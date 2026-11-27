@@ -194,6 +194,33 @@ test.describe( 'Post-Form-Security', () => {
         await editor.validateFrontendText( labelMarker );
     } );
 
+    test( 'PFG0105 : Script payloads in the unauthorized messages are escaped', { tag: [ '@Pro', '@Test_PFG0105' ] }, async () => {
+        const editor = new PostFormGapsPage( page );
+        await editor.openFormEditor( formId );
+        await editor.doOpenSettingsSection( 'General' );
+        test.skip( ! await editor.isSettingAvailable( 'view_control_role_enabled' ), 'View Control requires wpuf-pro' );
+        test.skip( ! wpCliAvailable(), 'Needs wp-cli to seed a blocked viewer' );
+
+        const marker = `QA_MSG_${ faker.string.alphanumeric( 5 ) }`;
+        await editor.doEnableRoleViewControl( 'Editor', `${ marker }${ xssPayload }` );
+
+        const title = `SEC Post ${ faker.string.alphanumeric( 5 ) }`;
+        await editor.openFrontendForm( pageSlug );
+        await editor.doSubmitFrontendPost( title, faker.lorem.paragraph() );
+        const postUrl = page.url().split( '?' )[ 0 ];
+
+        seedUserWithRole( subscriberLogin, `${ subscriberLogin }@example.test`, subscriberPass, 'subscriber' );
+
+        await editor.withUser( subscriberLogin, subscriberPass, async ( subscriberPage ) => {
+            await subscriberPage.goto( postUrl );
+            await expect( subscriberPage.locator( '//div[contains(@class,"wpuf-restricted-content")]' ).first() ).toContainText( marker );
+            expect( await subscriberPage.evaluate( () => ( window as any ).qaXssFired === true ) ).toBeFalsy();
+        } );
+
+        await editor.openFormEditor( formId );
+        await editor.doDisableViewControl();
+    } );
+
     test( 'PFG0106 : Custom HTML renders as authored', { tag: [ '@Lite', '@Test_PFG0106' ] }, async () => {
         const editor = new PostFormGapsPage( page );
         const marker = `QA_RAW_${ faker.string.alphanumeric( 5 ) }`;

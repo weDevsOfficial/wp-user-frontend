@@ -243,6 +243,7 @@ final class WP_User_Frontend {
         $this->container['api']          = new WeDevs\Wpuf\API();
         $this->container['integrations'] = new WeDevs\Wpuf\Integrations();
         $this->container['ai_manager']   = new WeDevs\Wpuf\AI_Manager();
+        $this->container['two_factor']   = new WeDevs\Wpuf\TwoFactor\Two_Factor_Manager();
         $this->container['post_form_block'] = new WeDevs\Wpuf\Blocks\PostForm();
         $this->container['subscription_packs_block'] = new WeDevs\Wpuf\Blocks\SubscriptionPacks();
 

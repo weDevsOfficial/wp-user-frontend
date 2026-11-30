@@ -146,6 +146,9 @@ export function setBlankItem() {
     return ({ dispatch, select }) => {
         const item = {
             meta_value: {},
+            // Top-level, as on a loaded pack: modifyItem( 'post_status' ) (Publish / Save as
+            // Draft) would otherwise land in meta_value and the server would publish a draft.
+            post_status: '',
         };
 
         const fields = select.getFields();
@@ -394,6 +397,13 @@ export function planAmountErrors(meta) {
         errors.push(['billing-amount', __('Enter a price of 0 or more.', 'wp-user-frontend')]);
     } else if (recurring && !(amount > 0)) {
         errors.push(['billing-amount', __('A recurring plan needs a price above 0.', 'wp-user-frontend')]);
+    }
+
+    // Expire In: -1 is "unlimited" (and 0 on older plans); any other negative number is a typo.
+    const expiration = number(get('expiration_number'));
+
+    if (!Number.isNaN(expiration) && expiration < 0 && -1 !== expiration) {
+        errors.push(['wpuf-expiration-number', __('Enter an expiry of 1 or more, or -1 for no expiry.', 'wp-user-frontend')]);
     }
 
     if (recurring) {

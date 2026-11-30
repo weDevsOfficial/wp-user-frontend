@@ -35,7 +35,7 @@ const CLASSIC_EMAIL = /^((([a-z]|\d|[!#\$%&'\*\+\-\/=\?\^_`{\|}~]|[\u00A0-\uD7FF
 const CLASSIC_URL = /^(http:\/\/www\.|https:\/\/www\.|http:\/\/|https:\/\/){1}[a-z0-9]+([\-\.]{1}[a-z0-9]+)*\.[a-z]{2,20}(:[0-9]{1,20})?(\/.*)?$/;
 
 /** The fields the classic form checks as e-mail (`data-type="email"`) and URL (`data-type="url"`). */
-export const EMAIL_TEMPLATES = [ 'email_address', 'secondary_email' ];
+export const EMAIL_TEMPLATES = [ 'email_address', 'secondary_email', 'user_email' ];
 export const URL_TEMPLATES = [ 'website_url' ];
 
 /** frontend-form.js editorContainingShortcode(): the first protected shortcode the content uses. */

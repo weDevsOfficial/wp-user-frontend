@@ -188,13 +188,17 @@ export function openValidationAlert( validator ) {
  * title for every form type) with the message as markup, e.g. the localized
  * `any_of_three_needed` / `email_needed` strings.
  *
- * @param {string} html Message markup.
+ * @param {string} html       Message markup.
+ * @param {string} [formType] Form type: a registration form says so in the title (develop said
+ *                            "Post Form" on every builder).
  *
  * @return {Promise<boolean>} Settles on close.
  */
-export function openSaveValidationError( html ) {
+export function openSaveValidationError( html, formType = '' ) {
+    const profile = 'wpuf_profile' === formType || 'profile' === formType;
+
     return dialogs.alert( {
-        title: __( 'Post Form Validation Error!', 'wp-user-frontend' ),
+        title: profile ? __( 'Registration Form Validation Error!', 'wp-user-frontend' ) : __( 'Post Form Validation Error!', 'wp-user-frontend' ),
         message: <Markup html={ html } />,
         confirmText: __( 'OK', 'wp-user-frontend' ),
     } );

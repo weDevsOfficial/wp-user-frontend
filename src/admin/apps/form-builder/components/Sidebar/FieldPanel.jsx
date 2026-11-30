@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { STORE_NAME } from '../../store';
 import { openProFieldAlert, openValidationAlert } from '../../common/BuilderDialogs';
 import { filterPanelSections } from '../../extensions/hooks';
@@ -79,6 +79,16 @@ export default function FieldPanel() {
                         ) ) }
                     </FieldGroup>
                 ) ) }
+                { searchTerm && ! filteredSections.some( ( section ) => section.fields.length ) && (
+                    // A search with no match: say so instead of an empty panel.
+                    <p className="m-0 px-1 py-6 text-center text-sm text-gray-500">
+                        { sprintf(
+                            /* translators: %s: the search term */
+                            __( 'No fields match "%s".', 'wp-user-frontend' ),
+                            searchTerm
+                        ) }
+                    </p>
+                ) }
             </div>
 
             <div className="mt-8 p-4 rounded-lg text-center border border-gray-200 bg-white">

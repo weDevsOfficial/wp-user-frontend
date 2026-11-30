@@ -497,7 +497,8 @@ class Dashboard_Overview {
                 'id'      => (int) $comment->comment_ID,
                 'author'  => (string) $comment->comment_author,
                 'avatar'  => (string) get_avatar_url( $comment, [ 'size' => 64 ] ),
-                'excerpt' => wp_trim_words( wp_strip_all_tags( $comment->comment_content ), 18 ),
+                // A plain ellipsis: the excerpt is shown as text, so '&hellip;' printed literally.
+                'excerpt' => wp_trim_words( wp_strip_all_tags( $comment->comment_content ), 18, '…' ),
                 'post'    => (string) get_the_title( (int) $comment->comment_post_ID ),
                 'url'     => (string) get_comment_link( $comment ),
                 'when'    => sprintf(

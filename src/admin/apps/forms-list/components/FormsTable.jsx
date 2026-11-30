@@ -309,7 +309,7 @@ const FormsTable = ( {
     const columns = applyFilters( 'wpuf.formsList.tableColumns', baseColumns, postType );
 
     return (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" style={ { position: 'relative' } /* keeps the absolute sr-only header inside: no page scroll at 782px */ }>
             <table className="w-full text-left border-collapse">
                 <thead className="border-0 border-b border-solid border-gray-200 bg-white">
                     <tr className="h-10 text-xs font-normal uppercase leading-[1.4] text-[#828282]">

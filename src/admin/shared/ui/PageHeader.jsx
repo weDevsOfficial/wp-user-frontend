@@ -10,6 +10,7 @@
  * Data comes from the boot payload (version, proVersion, plan, isPro, assetUrl).
  */
 import { __ } from '@wordpress/i18n';
+import { useEffect } from '@wordpress/element';
 import { addQueryArgs } from '@wordpress/url';
 import { cn } from '@wedevs/plugin-ui';
 
@@ -51,6 +52,16 @@ export function planLabel( plan ) {
  * @param {string} [props.helpLabel]  Its accessible name / tooltip.
  */
 export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', supportUrl = SUPPORT_URL, extra, helpUrl, helpLabel, className } ) {
+    // The Headway changelog widget: its script ran before this header printed the
+    // selector, so start it now (once; it fills the span).
+    useEffect( () => {
+        const icon = document.getElementById( 'wpuf-headway-icon' );
+
+        if ( icon && ! icon.childElementCount && window.Headway && window.HW_config && 'function' === typeof window.Headway.init ) {
+            window.Headway.init( window.HW_config );
+        }
+    }, [] );
+
     const boot = useBoot();
     const isPro = true === boot.isPro;
     const version = isPro && boot.proVersion ? boot.proVersion : boot.version;
@@ -99,7 +110,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                         </svg>
                     </a>
                 ) }
-                <span id="wpuf-headway-icon" className={ cn( 'border border-solid border-gray-100 mr-4 rounded-full p-1 hover:bg-slate-100', SHADOW ) }></span>
+                <span id="wpuf-headway-icon" className={ cn( 'border border-solid border-gray-100 mr-4 rounded-full p-1 hover:bg-slate-100 empty:hidden', SHADOW ) }></span>
                 <a className={ cn( OUTLINE, SHADOW, 'wpuf-feedback-link' ) } target="_blank" rel="noreferrer" href={ IDEAS_URL }>
                     { '💡 ' + __( 'Submit Ideas', 'wp-user-frontend' ) }
                 </a>

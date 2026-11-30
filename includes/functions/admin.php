@@ -151,7 +151,9 @@ function wpuf_load_headway_badge( $selector = '#wpuf-headway-icon' ) {
         const selector = '<?php echo $selector; ?>';
         const badgeCount = selector + ' ul li.headway-icon span#HW_badge_cont.HW_visible';
 
-        const HW_config = {
+        // var (not const): window.HW_config, so the React page header can start the
+        // widget once it has printed the selector (it is not in the page yet when this runs).
+        var HW_config = {
             selector: selector,
             account: 'JPqPQy',
             callbacks: {

@@ -63,7 +63,7 @@ export default function ActionMenu( { items, label, vertical = false, align = 'e
             ) : (
                 <DropdownMenuTrigger
                     aria-label={ label || __( 'Actions', 'wp-user-frontend' ) }
-                    className={ cn( 'inline-flex items-center justify-center rounded-md p-2 text-gray-400 bg-transparent border-0 cursor-pointer hover:bg-gray-50 hover:text-gray-600 focus-visible:ring-2 focus-visible:ring-primary/30', className ) }
+                    className={ cn( 'inline-flex items-center justify-center rounded-md p-2 text-gray-400 bg-transparent border-0 cursor-pointer hover:bg-gray-50 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30', className ) }
                 >
                     <Dots vertical={ vertical } />
                 </DropdownMenuTrigger>

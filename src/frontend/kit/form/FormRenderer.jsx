@@ -249,9 +249,12 @@ export default function FormRenderer( {
             { slots.before_form && <ServerHtml html={ slots.before_form } slug="before_form" /> }
             <form
                 ref={ formRef }
-                className={ cx( 'wpuf-form-add', `wpuf-form-${ layoutName }`, styleClass, ( busy || draftBusy ) && 'is-submitting' ) }
+                className={ cx( 'wpuf-form-add', `wpuf-form-${ layoutName }`, profile && 'wpuf-form-profile', styleClass, ( busy || draftBusy ) && 'is-submitting' ) }
                 data-mode={ schema.mode || undefined }
                 aria-busy={ busy || draftBusy ? 'true' : undefined }
+                // The form's own checks show the errors (inline, first one focused): the browser's
+                // bubbles for required / email / url fields hid them.
+                noValidate
                 action=""
                 method="post"
                 onSubmit={ ( event ) => {

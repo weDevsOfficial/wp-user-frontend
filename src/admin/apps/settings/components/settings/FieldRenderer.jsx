@@ -263,7 +263,7 @@ export default function FieldRenderer( { sectionId, field, value, onChange, forc
             { ! isProInactive && [ 'post_form', 'profile_form' ].includes( QUICK_LINKS[ field.name ] ) && <FormPrerequisite value={ value } /> }
             { /* HtmlField prints the description itself (help texts with links). */ }
             { normalized.__descHtml && HtmlField !== Component && (
-                <RawHTML className="mt-1 text-sm text-gray-500">{ normalized.__descHtml }</RawHTML>
+                <RawHTML className="mt-1 text-sm text-gray-500 [&_a]:!text-primary [&_a:hover]:!text-primary [&_a:focus]:!text-primary">{ normalized.__descHtml }</RawHTML>
             ) }
         </div>
     );

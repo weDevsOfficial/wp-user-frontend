@@ -185,10 +185,6 @@ function wpuf_settings_fields() {
                     'label'    => __( 'reCAPTCHA Secret Key', 'wp-user-frontend' ),
                     // A secret: the settings screen gets it masked and a masked value sent back keeps the stored one.
                     'callback' => 'wpuf_settings_password_preview',
-                    'desc'  => __(
-                        '<a target="_blank" href="https://www.google.com/recaptcha/">Register here</a> to get reCaptcha Site and Secret keys.',
-                        'wp-user-frontend'
-                    ),
                 ],
                 [
                     'name'    => 'enable_turnstile',
@@ -206,13 +202,6 @@ function wpuf_settings_fields() {
                     'label'      => __( 'Turnstile Secret Key', 'wp-user-frontend' ),
                     'depends_on' => 'enable_turnstile',
                     'callback'   => 'wpuf_settings_password_preview',
-                    'desc'       => sprintf(
-                        // translators: %s is a link
-                        __(
-                            '<a target="_blank" href="%1$s">Register here</a> to get Turnstile Site and Secret keys.',
-                            'wp-user-frontend'
-                        ), esc_url( 'https://developers.cloudflare.com/turnstile/' )
-                    ),
                 ],
                 [
                     'name'  => 'custom_css',

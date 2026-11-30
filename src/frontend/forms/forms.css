@@ -191,6 +191,14 @@
     background-repeat: no-repeat !important;
 }
 
+/* Select arrow colour per layout, as develop's post (frontend-form/layoutN.css) and
+   registration (reg-template-N.css) sheets drew it. */
+.wpuf-frontend form.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout1 .wpuf-select .wpuf-select__chevron { color: #6b7280; }
+.wpuf-frontend form.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout2 .wpuf-select .wpuf-select__chevron { color: #9cabc3; }
+.wpuf-frontend form.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 .wpuf-select .wpuf-select__chevron { color: #583d72; }
+.wpuf-frontend form.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout4 .wpuf-select .wpuf-select__chevron { color: #4b5563; }
+.wpuf-frontend form.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout5 .wpuf-select .wpuf-select__chevron { color: #b5bec3; }
+
 /* ---- Submit states in the new design ----
    The classic look (WordPress spinner gif, a fixed blue "disabled" button)
    is replaced: the button keeps its layout colour and dims, a token spinner
@@ -1635,4 +1643,210 @@
 /* "Use theme CSS" forms keep the theme's font. */
 .wpuf-frontend.wpuf-form-root:has(form.wpuf-theme-style) {
     --wpuf-fe-font: inherit;
+}
+
+/* ---- Registration / profile templates: develop's reg-template-N.css values ----
+   The registration templates differ from the post layouts in a few colours: the
+   radio / checkbox control (develop draws it, 1px in the template colour), typed
+   and select text, some borders and the section break. Fonts stay new. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout1 ul.wpuf-form li .wpuf-fields input[type="radio"],
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout1 ul.wpuf-form li .wpuf-fields input[type="checkbox"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-grid !important;
+    place-content: center !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 1px solid #9ca3af !important;
+    border-radius: 50% !important;
+    cursor: pointer !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout1 ul.wpuf-form li .wpuf-fields input[type="checkbox"] {
+    border-color: #9ca3af !important;
+    border-radius: 4px !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout1 ul.wpuf-form li .wpuf-fields input[type="radio"]:checked::before {
+    content: "" !important;
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    background: #9ca3af !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout1 ul.wpuf-form li .wpuf-fields input[type="checkbox"]:checked {
+    background: #9ca3af url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout2 ul.wpuf-form li .wpuf-fields input[type="radio"],
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout2 ul.wpuf-form li .wpuf-fields input[type="checkbox"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-grid !important;
+    place-content: center !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 1px solid #9cabc3 !important;
+    border-radius: 50% !important;
+    cursor: pointer !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout2 ul.wpuf-form li .wpuf-fields input[type="checkbox"] {
+    border-color: #9cabc3 !important;
+    border-radius: 4px !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout2 ul.wpuf-form li .wpuf-fields input[type="radio"]:checked::before {
+    content: "" !important;
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    background: #9cabc3 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout2 ul.wpuf-form li .wpuf-fields input[type="checkbox"]:checked {
+    background: #9cabc3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-fields input[type="radio"],
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-fields input[type="checkbox"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-grid !important;
+    place-content: center !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 1px solid #8726d3 !important;
+    border-radius: 50% !important;
+    cursor: pointer !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-fields input[type="checkbox"] {
+    border-color: #8726d3 !important;
+    border-radius: 4px !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-fields input[type="radio"]:checked::before {
+    content: "" !important;
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    background: #8726d3 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-fields input[type="checkbox"]:checked {
+    background: #8726d3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-fields input[type="radio"],
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-fields input[type="checkbox"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-grid !important;
+    place-content: center !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 1px solid #9ca3af !important;
+    border-radius: 50% !important;
+    cursor: pointer !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-fields input[type="checkbox"] {
+    border-color: #9ca3af !important;
+    border-radius: 4px !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-fields input[type="radio"]:checked::before {
+    content: "" !important;
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    background: #9ca3af !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-fields input[type="checkbox"]:checked {
+    background: #9ca3af url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-fields input[type="radio"],
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-fields input[type="checkbox"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-grid !important;
+    place-content: center !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 1px solid #9cabc3 !important;
+    border-radius: 50% !important;
+    cursor: pointer !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-fields input[type="checkbox"] {
+    border-color: #aebaba !important;
+    border-radius: 4px !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-fields input[type="radio"]:checked::before {
+    content: "" !important;
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    background: #9cabc3 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-fields input[type="checkbox"]:checked {
+    background: #aebaba url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout2 ul.wpuf-form li .wpuf-fields input:not([type="radio"]):not([type="checkbox"]),
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout2 ul.wpuf-form li .wpuf-fields textarea,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout2 .wpuf-select:not(.wpuf-select--sm) .wpuf-select__trigger {
+    color: #9cabc3 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-fields input:not([type="radio"]):not([type="checkbox"]),
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-fields textarea,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 .wpuf-select:not(.wpuf-select--sm) .wpuf-select__trigger {
+    color: #1e002b !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-fields input:not([type="radio"]):not([type="checkbox"]),
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-fields textarea,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 .wpuf-select:not(.wpuf-select--sm) .wpuf-select__trigger {
+    color: #9cabc3 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-fields textarea {
+    border-color: #e3e5e8 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-fields input:not([type="radio"]):not([type="checkbox"]):not([type="submit"]) {
+    border-color: #4a5971 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout1 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-title {
+    color: #111111 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout1 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-details {
+    color: #111111 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout2 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-details {
+    color: #9ca3af !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-title {
+    color: #8726d3 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-details {
+    color: #beb2c4 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-title {
+    color: #111111 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-details {
+    color: #111111 !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-details {
+    color: #9ca3af !important;
+}
+/* Control backgrounds as develop's templates (white radio, light checkbox on the light layouts). */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout1 ul.wpuf-form li .wpuf-fields input[type="radio"]:not(:checked) {
+    background: #ffffff !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout1 ul.wpuf-form li .wpuf-fields input[type="checkbox"]:not(:checked) {
+    background: #fafafa !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-fields input[type="radio"]:not(:checked) {
+    background: #ffffff !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-fields input[type="radio"]:not(:checked) {
+    background: #ffffff !important;
+}
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-fields input[type="checkbox"]:not(:checked) {
+    background: #fafafa !important;
 }

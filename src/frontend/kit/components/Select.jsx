@@ -33,8 +33,9 @@ export const SelectModeContext = createContext( 'custom' );
 const SEARCH_FROM = 12;
 
 const CHEVRON = (
-    <svg className="wpuf-select__chevron" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
-        <path d="M6 8l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    // develop's select arrow (frontend-form/layoutN.css, reg-template-N.css): 14x8, coloured per layout in forms.css.
+    <svg className="wpuf-select__chevron" width="14" height="8" viewBox="0 0 14 8" fill="none" aria-hidden="true" focusable="false">
+        <path d="M13.25 0.75L7 7L0.75 0.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 

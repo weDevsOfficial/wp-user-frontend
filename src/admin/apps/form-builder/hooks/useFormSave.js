@@ -52,7 +52,7 @@ export default function useFormSave() {
         const fieldsError = validateRequiredFields( formFields, formType ) || validateFieldMetaKeys( formFields );
 
         if ( fieldsError ) {
-            openSaveValidationError( fieldsError );
+            openSaveValidationError( fieldsError, formType );
             return;
         }
 
@@ -70,7 +70,7 @@ export default function useFormSave() {
         } );
 
         if ( invalidSettings.length ) {
-            openSaveValidationError( invalidSettingsMessage( invalidSettings ) );
+            openSaveValidationError( invalidSettingsMessage( invalidSettings ), formType );
             return;
         }
 
@@ -78,7 +78,7 @@ export default function useFormSave() {
         const paymentError = validatePaymentSettings( saveSettings );
 
         if ( paymentError ) {
-            openSaveValidationError( paymentError );
+            openSaveValidationError( paymentError, formType );
             return;
         }
 

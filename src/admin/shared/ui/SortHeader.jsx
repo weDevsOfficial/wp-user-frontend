@@ -48,7 +48,7 @@ export default function SortHeader( { column, label, sort, onSort, className } )
                 data-wpuf-ui=""
                 data-sort={ column }
                 onClick={ () => onSort( nextSort( sort, column ) ) }
-                className={ cn( 'inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs font-normal uppercase text-[#828282] hover:text-gray-900', active && 'text-gray-900' ) }
+                className={ cn( 'inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs font-normal uppercase text-[#828282] hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 rounded-sm', active && 'text-gray-900' ) }
             >
                 { label }
                 <Icon size={ 12 } aria-hidden="true" />

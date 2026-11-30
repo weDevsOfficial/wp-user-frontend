@@ -42,7 +42,7 @@ export default function Accordion( { title, description, icon, badge, defaultOpe
                         aria-expanded={ open }
                         aria-controls={ panelId }
                         onClick={ toggle }
-                        className={ cn( 'flex items-center justify-between w-full px-6 py-4 text-base! leading-6 font-semibold text-left rtl:text-right text-gray-900 bg-white gap-3 border-0 border-solid cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/30', open ? 'rounded-t-[10px] border-b border-gray-200' : 'rounded-[10px]' ) }
+                        className={ cn( 'flex items-center justify-between w-full px-6 py-4 text-base! leading-6 font-semibold text-left rtl:text-right text-gray-900 bg-white gap-3 border-0 border-solid cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30', open ? 'rounded-t-[10px] border-b border-gray-200' : 'rounded-[10px]' ) }
                     >
                         <span className="flex min-w-0 items-center gap-3">
                             { icon && <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">{ icon }</span> }
@@ -66,7 +66,7 @@ export default function Accordion( { title, description, icon, badge, defaultOpe
                 aria-expanded={ open }
                 aria-controls={ panelId }
                 onClick={ toggle }
-                className="flex w-full items-center gap-3 py-3 text-left bg-transparent border-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/30"
+                className="flex w-full items-center gap-3 py-3 text-left bg-transparent border-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             >
                 { icon && <span className="flex shrink-0 items-center">{ icon }</span> }
                 <span className="min-w-0 flex-1">

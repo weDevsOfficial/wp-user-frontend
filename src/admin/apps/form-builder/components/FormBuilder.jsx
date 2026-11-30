@@ -73,7 +73,9 @@ export default function FormBuilder() {
                     { /* White card on the gray page (D26 page look, owner 2026-10-04). Same
                          width as before (mx-4 = the old mr-8) and a ring, not a border, so the
                          stage keeps develop's sizes; the inner edge borders stay as transparent. */ }
-                    <div className="relative flex h-[calc(100vh-132px)] min-h-[480px] bg-white mx-4 mt-3 mb-4 rounded-lg ring-1 ring-gray-200 overflow-hidden">
+                    { /* Narrow screens (782px): the canvas keeps a usable width and the builder scrolls sideways
+                         instead of squeezing the fields to a few pixels. */ }
+                    <div className="relative flex h-[calc(100vh-132px)] min-h-[480px] bg-white mx-4 mt-3 mb-4 rounded-lg ring-1 ring-gray-200" style={ { overflowX: 'auto', overflowY: 'hidden' } }>
                         { /* Three columns (FlyForms builder): field palette, canvas, field options.
                              Each scroller is positioned, so the visually hidden inputs of plugin-ui's
                              radios / checkboxes (position: absolute) stay inside it; unpositioned,
@@ -81,7 +83,7 @@ export default function FormBuilder() {
                         <div className="relative w-[300px] xl:w-[320px] 2xl:w-[340px] shrink-0 h-full overflow-auto border-r border-gray-200 bg-white">
                             <Sidebar panel="fields" />
                         </div>
-                        <div className="relative min-w-0 flex-1 h-full px-6 py-5 overflow-auto">
+                        <div className="relative min-w-0 flex-1 h-full px-6 py-5 overflow-auto" style={ { minWidth: '420px' } }>
                             <BuilderCanvas />
                         </div>
                         <div className="relative w-[320px] xl:w-[340px] 2xl:w-[380px] shrink-0 h-full overflow-auto border-l border-gray-200">

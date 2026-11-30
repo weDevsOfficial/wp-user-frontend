@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from '@wordpress/element';
+import { useState, useCallback, useMemo, useRef } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, cn } from '@wedevs/plugin-ui';
@@ -142,13 +142,21 @@ export default function Header( { activeTab, onTabChange } ) {
         markDirty();
     };
 
-    const handleTitleBlur = () => {
+    // An emptied name goes back to the last one: a form saved without a name had a blank header.
+    const lastTitle = useRef( post.post_title || '' );
+
+    const keepTitle = () => {
         setIsTitleEditing( false );
+
+        if ( title.trim() ) {
+            lastTitle.current = title;
+        } else {
+            setTitle( lastTitle.current );
+        }
     };
 
-    const handleTitleConfirm = () => {
-        setIsTitleEditing( false );
-    };
+    const handleTitleBlur = keepTitle;
+    const handleTitleConfirm = keepTitle;
 
     const isPostForm = 'wpuf_forms' === formType || 'post' === formType;
     const submissionsPath = `/post-forms/${ post.ID }/submissions`;
@@ -169,7 +177,8 @@ export default function Header( { activeTab, onTabChange } ) {
                         className="mr-1.5 size-7 shrink-0"
                     />
                     { /* The form name (plugin-ui Input, edited in place; saved with the form) and the form switcher. */ }
-                    <div className="flex min-w-0 items-center gap-0.5">
+                    { /* The name keeps its width; the shortcode badges after it give way (they squeezed it to ~80px). */ }
+                    <div className="flex min-w-0 items-center gap-0.5" style={ { flexShrink: 0, maxWidth: '22rem' } }>
                         <div className="relative flex min-w-0 items-center">
                             <Input
                                 value={ title }

@@ -81,7 +81,7 @@ export default function ShortcodesTab( { isPro, upgradeUrl } ) {
                         <h2 className="m-0 text-sm font-semibold text-gray-900">{ category.title }</h2>
                         { category.description && <p className="m-0 mt-1 text-xs text-gray-500">{ category.description }</p> }
                     </header>
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto" style={ { position: 'relative' } /* keeps the absolute sr-only header inside: no page scroll at 782px */ }>
                         <table className="w-full border-collapse text-left text-sm">
                             <thead>
                                 <tr className="text-xs uppercase tracking-wide text-gray-500">

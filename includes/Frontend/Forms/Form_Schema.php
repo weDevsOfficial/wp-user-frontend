@@ -278,7 +278,8 @@ class Form_Schema implements Form_Schema_Provider {
                 'description'    => isset( $settings['form_description'] ) ? wp_kses_post( $settings['form_description'] ) : '',
                 'submit_text'    => ! empty( $settings['submit_text'] ) ? $settings['submit_text'] : __( 'Submit', 'wp-user-frontend' ),
                 'update_text'    => ! empty( $settings['update_text'] ) ? $settings['update_text'] : __( 'Update', 'wp-user-frontend' ),
-                'draft'          => isset( $settings['draft_post'] ) && wpuf_is_checkbox_or_toggle_on( $settings['draft_post'] ),
+                // Drafts need an account (the draft route refuses visitors): no dead "Save Draft" link for guests.
+                'draft'          => isset( $settings['draft_post'] ) && wpuf_is_checkbox_or_toggle_on( $settings['draft_post'] ) && is_user_logged_in(),
                 'multistep'      => isset( $settings['enable_multistep'] ) && wpuf_is_checkbox_or_toggle_on( $settings['enable_multistep'] ),
                 'progress'       => isset( $settings['multistep_progressbar_type'] ) ? $settings['multistep_progressbar_type'] : 'step_by_step',
             ],

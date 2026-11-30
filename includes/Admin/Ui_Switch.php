@@ -26,8 +26,8 @@ class Ui_Switch {
 
     public function __construct() {
         add_action( 'admin_init', [ $this, 'handle_switch' ] );
-        // The classic Settings form posts to options.php.
-        add_action( 'admin_init', [ \WeDevs\Wpuf\Legacy\Screens\Settings::class, 'register_for_save' ] );
+        // What the classic screens need outside their own page (options.php save, admin-ajax import).
+        add_action( 'admin_init', [ \WeDevs\Wpuf\Legacy\Bootstrap::class, 'admin_init' ] );
     }
 
     /**
@@ -39,9 +39,21 @@ class Ui_Switch {
      */
     public function screens() {
         $screens = [
-            'wpuf-settings' => [
+            'wpuf-settings'    => [
                 'key'     => 'settings',
                 'classic' => \WeDevs\Wpuf\Legacy\Screens\Settings::class,
+            ],
+            'wpuf_tools'       => [
+                'key'     => 'tools',
+                'classic' => \WeDevs\Wpuf\Legacy\Screens\Tools::class,
+            ],
+            'wpuf_transaction' => [
+                'key'     => 'transactions',
+                'classic' => \WeDevs\Wpuf\Legacy\Screens\Transactions::class,
+            ],
+            'wpuf_subscribers' => [
+                'key'     => 'subscribers',
+                'classic' => \WeDevs\Wpuf\Legacy\Screens\Subscribers::class,
             ],
         ];
 
@@ -243,7 +255,17 @@ class Ui_Switch {
             do_action( 'wpuf_admin_ui_switched', $screen['key'], $target, $user );
         }
 
-        wp_safe_redirect( add_query_arg( 'page', $slug, admin_url( 'admin.php' ) ) );
+        // Same screen, same arguments (e.g. the pack of the Subscribers list), without the switch ones.
+        $args = [ 'page' => $slug ];
+
+        foreach ( wp_unslash( $_GET ) as $key => $value ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each kept value is sanitized below.
+            if ( is_string( $value ) && ! in_array( $key, [ 'page', 'wpuf_ui', 'wpuf_ui_screen', '_wpnonce' ], true ) ) {
+                // Not sanitize_key(): it lowercases, and screens read e.g. `post_ID`.
+                $args[ preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $key ) ] = sanitize_text_field( $value );
+            }
+        }
+
+        wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
         exit;
     }
 }

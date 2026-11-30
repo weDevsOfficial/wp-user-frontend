@@ -84,6 +84,7 @@ class AppPage {
      */
     public function routes() {
         $routes = [];
+        $switch = wpuf()->platform()->get( \WeDevs\Wpuf\Admin\Ui_Switch::class );
 
         foreach ( $this->screens->all() as $screen ) {
             foreach ( $screen->app_routes() as $route ) {
@@ -96,7 +97,8 @@ class AppPage {
                     $route,
                     [
                         'screen' => $screen->slug(),
-                        'mode'   => ! empty( $route['in_app'] ) ? 'app' : 'page',
+                        // A screen the user switched to classic opens as its own page (ADR 0010).
+                        'mode'   => ! empty( $route['in_app'] ) && ! $switch->is_classic( $screen->slug() ) ? 'app' : 'page',
                         'page'   => isset( $route['page'] ) ? admin_url( $route['page'] ) : admin_url( 'admin.php?page=' . $screen->slug() ),
                     ]
                 );

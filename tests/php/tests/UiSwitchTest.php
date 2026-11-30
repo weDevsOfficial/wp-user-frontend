@@ -21,8 +21,8 @@ class UiSwitchTest extends WP_UnitTestCase {
         $switch = $this->switcher();
 
         $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf-settings' ) );
-        $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf_tools' ), 'no classic version yet' );
-        $this->assertSame( '', $switch->switch_url( 'wpuf_tools', Ui_Switch::CLASSIC_UI ) );
+        $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf-support' ), 'no classic version' );
+        $this->assertSame( '', $switch->switch_url( 'wpuf-support', Ui_Switch::CLASSIC_UI ) );
     }
 
     public function test_user_choice_is_per_screen() {
@@ -43,6 +43,18 @@ class UiSwitchTest extends WP_UnitTestCase {
         update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
         delete_user_meta( get_current_user_id(), Ui_Switch::USER_META );
         $this->assertSame( Ui_Switch::CLASSIC_UI, $switch->engine( 'wpuf-settings' ) );
+    }
+
+    public function test_tools_transactions_and_subscribers_have_classic_screens() {
+        $switch = $this->switcher();
+
+        foreach ( [ 'wpuf_tools', 'wpuf_transaction', 'wpuf_subscribers' ] as $slug ) {
+            $this->assertNotNull( $switch->screen( $slug ), $slug );
+        }
+
+        update_user_meta( get_current_user_id(), Ui_Switch::USER_META, [ 'tools' => 'classic' ] );
+        $this->assertInstanceOf( \WeDevs\Wpuf\Legacy\Screens\Tools::class, $switch->classic_screen( 'wpuf_tools' ) );
+        $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf_transaction' ), 'choices are per screen' );
     }
 
     public function test_switch_url_carries_a_raw_nonce() {

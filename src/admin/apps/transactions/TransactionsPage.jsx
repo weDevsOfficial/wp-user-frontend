@@ -302,7 +302,7 @@ export default function TransactionsPage( { context } ) {
 
     return (
         <PageShell>
-            <PageHeader utm="wpuf-transactions" />
+            <PageHeader classic="wpuf_transaction" utm="wpuf-transactions" />
 
             <div className="wpuf-transactions mt-6 pb-10">
                 <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">{ __( 'Transactions', 'wp-user-frontend' ) }</h1>

@@ -24,6 +24,11 @@ class Notice {
      */
     public static function render( $slug ) {
         $url = wpuf()->platform()->get( Ui_Switch::class )->switch_url( $slug, Ui_Switch::NEW_UI );
+
+        // The screen's own arguments go along (e.g. the pack of the Subscribers list).
+        if ( $url && isset( $_GET['post_ID'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view state.
+            $url = add_query_arg( 'post_ID', absint( wp_unslash( $_GET['post_ID'] ) ), $url ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        }
         ?>
         <div class="notice notice-info wpuf-classic-screen-notice" style="display:flex;align-items:center;gap:12px;justify-content:space-between;margin:12px 0;">
             <p>

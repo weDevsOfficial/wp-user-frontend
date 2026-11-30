@@ -60,7 +60,7 @@ export default function ToolsPage( { context } ) {
 
     return (
         <PageShell>
-            <PageHeader utm="wpuf-tools" />
+            <PageHeader classic="wpuf_tools" utm="wpuf-tools" />
 
             <div className="wpuf-tools mt-6 pb-10">
                 <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">{ __( 'Tools', 'wp-user-frontend' ) }</h1>

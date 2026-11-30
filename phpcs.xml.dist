@@ -17,6 +17,8 @@
     <!-- Classic admin screens (ADR 0010): develop's code copied as it was; removed with the classic screens. -->
     <exclude-pattern>*/includes/Legacy/Lib/*</exclude-pattern>
     <exclude-pattern>*/includes/Legacy/functions/*</exclude-pattern>
+    <exclude-pattern>*/includes/Legacy/Admin/*</exclude-pattern>
+    <exclude-pattern>*/includes/Legacy/views/*</exclude-pattern>
     <!-- Third-party Google reCAPTCHA library: references mcrypt (removed in PHP 8); Mailhide feature unused. -->
     <exclude-pattern>*/Lib/recaptchalib.php</exclude-pattern>
     <!-- Vendored weDevs settings library; kept as shipped so it can be updated from upstream. -->

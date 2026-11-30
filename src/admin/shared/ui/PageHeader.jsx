@@ -51,10 +51,12 @@ export function planLabel( plan ) {
  * @param {string} [props.helpLabel]  Its accessible name / tooltip.
  * @param {string} [props.classic]    Menu slug of the screen: a "Switch to classic" link when
  *                                    the screen has a classic version (boot `classicUrls`, ADR 0010).
+ * @param {Object} [props.classicArgs] Query arguments the classic page needs (e.g. `post_ID`).
  */
-export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', supportUrl = SUPPORT_URL, extra, helpUrl, helpLabel, classic, className } ) {
+export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', supportUrl = SUPPORT_URL, extra, helpUrl, helpLabel, classic, classicArgs, className } ) {
     const boot = useBoot();
-    const classicUrl = classic && boot.classicUrls ? boot.classicUrls[ classic ] : '';
+    const classicBase = classic && boot.classicUrls ? boot.classicUrls[ classic ] : '';
+    const classicUrl = classicBase && classicArgs ? addQueryArgs( classicBase, classicArgs ) : classicBase;
     const isPro = true === boot.isPro;
     const version = isPro && boot.proVersion ? boot.proVersion : boot.version;
     const plan = isPro ? planLabel( boot.plan ) : '';

@@ -317,7 +317,7 @@ export function getColumnCount( field ) {
 export function previewKind( field ) {
     const type = getWPUFFieldType( field );
 
-    if ( [ 'text', 'email', 'url', 'number', 'tel', 'post_title' ].includes( type ) ) {
+    if ( [ 'text', 'email', 'url', 'number', 'tel', 'post_title', 'numeric_text_field', 'phone_field' ].includes( type ) ) {
         return 'text';
     }
     if ( [ 'select', 'dropdown', 'dropdown_field', 'gender_field' ].includes( type ) ) {
@@ -359,7 +359,7 @@ export function previewKind( field ) {
     if ( [ 'really_simple_captcha', 'math_captcha' ].includes( field.type ) ) {
         return 'captcha';
     }
-    if ( 'taxonomy' === field.type ) {
+    if ( 'taxonomy' === field.type || 'taxonomy' === type || 'taxonomy' === field.template ) {
         return 'taxonomy';
     }
     if ( [ 'post_title', 'post_content', 'post_excerpt', 'post_tags' ].includes( field.type ) ) {

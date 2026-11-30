@@ -225,7 +225,8 @@ export default function SuccessStage( { title, initialFields, initialMessages, s
                         >
                             <div ref={ scroller } className="wpuf-chat-scrollable max-h-[calc(100vh-300px)] flex-1 overflow-y-auto" aria-live="polite">
                                 <div className="flex flex-col gap-4">
-                                    { chat.messages.map( ( message, index ) => (
+                                    { chat.messages.map( ( message, index ) => ( 'ai' === message.type && '...' === message.content && ! message.isProcessing ) ? null : (
+                                        // The "..." placeholder stays in the history sent to the API (as develop) but is not shown: an empty bubble.
                                         <ChatMessage
                                             key={ index }
                                             message={ message }

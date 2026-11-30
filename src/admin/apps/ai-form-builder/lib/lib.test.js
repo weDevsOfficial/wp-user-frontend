@@ -72,9 +72,24 @@ describe( 'fields', () => {
 describe( 'chat', () => {
     test( 'summary is a list for the chat and develop\'s HTML for the API', () => {
         const summary = buildSummary( 'Contact', [ { label: 'Email', required: 'yes', input_type: 'email' } ], '' );
-        expect( summary.items ).toEqual( [ { label: 'Email', required: true, description: 'Input field' } ] );
-        expect( summary.content ).toContain( '<li>Email (Required) - Input field</li>' );
+        expect( summary.items ).toEqual( [ { label: 'Email', required: true, description: 'Email address field' } ] );
+        expect( summary.content ).toContain( '<li>Email (Required) - Email address field</li>' );
         expect( summary.description ).toMatch( /ready/ );
+    } );
+
+    test( 'summary names each WPUF field type', () => {
+        const summary = buildSummary( 'Recipe', [
+            { label: 'Title', template: 'post_title', input_type: 'post_title' },
+            { label: 'Time', template: 'numeric_text_field', input_type: 'numeric_text_field' },
+            { label: 'Level', template: 'dropdown_field', input_type: 'select' },
+            { label: 'Photo', template: 'featured_image', input_type: 'image_upload' },
+            { label: 'Category', template: 'taxonomy', input_type: 'taxonomy' },
+            { label: 'Phone', template: 'phone_field', input_type: 'phone_field' },
+        ], '' );
+        expect( summary.items.map( ( item ) => item.description ) ).toEqual( [ 'Text input field', 'Numeric input field', 'Dropdown selection', 'File upload field', 'Category selection', 'Phone number field' ] );
+        expect( buildSummary( 'Join', [ { label: 'First', input_type: 'first_name' }, { label: 'Mail', input_type: 'user_email' }, { label: 'Pass', input_type: 'password' } ], '' ).items.map( ( item ) => item.description ) ).toEqual( [ 'Text input field', 'Email address field', 'Password field' ] );
+        expect( previewKind( { template: 'numeric_text_field', input_type: 'numeric_text_field' } ) ).toBe( 'text' );
+        expect( previewKind( { type: 'select', template: 'taxonomy', input_type: 'taxonomy' } ) ).toBe( 'taxonomy' );
     } );
 
     test( 'Accept / Reject only for real changes', () => {

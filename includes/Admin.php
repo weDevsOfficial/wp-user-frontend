@@ -209,6 +209,13 @@ class Admin {
      * @return void
      */
     public function enqueue_ai_form_builder_scripts( $form_type = 'post' ) {
+        // A classic site (ADR 0010) gets develop's Vue AI form builder bundle.
+        if ( Admin\Ui_Switch::is_classic_site() ) {
+            ( new Legacy\Admin\AI_Form_Handler() )->enqueue_scripts( $form_type );
+
+            return;
+        }
+
         wpuf()->platform()->get( Admin\Screens\AiFormBuilder::class )->enqueue( $form_type );
     }
 

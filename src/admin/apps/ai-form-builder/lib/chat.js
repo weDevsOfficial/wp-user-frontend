@@ -21,6 +21,46 @@ const TYPE_DESCRIPTIONS = {
     date: 'Date picker field',
     time: 'Time picker field',
     datetime: 'Date and time picker',
+    taxonomy: 'Category selection',
+    tags: 'Tags field',
+    multiselect: 'Multiple selection',
+    password: 'Password field',
+};
+
+// WPUF field names (summaryFieldType() gives these) to the types above: develop
+// keyed the list by HTML types only, so every field read "Input field".
+const TYPE_ALIASES = {
+    text_field: 'text',
+    post_title: 'text',
+    textarea_field: 'textarea',
+    post_content: 'textarea',
+    post_excerpt: 'textarea',
+    dropdown_field: 'select',
+    radio_field: 'radio',
+    checkbox_field: 'checkbox',
+    date_field: 'date',
+    time_field: 'time',
+    email_address: 'email',
+    website_url: 'url',
+    numeric_text_field: 'number',
+    phone_field: 'tel',
+    image_upload: 'file',
+    featured_image: 'file',
+    file_upload: 'file',
+    avatar: 'file',
+    profile_photo: 'file',
+    post_tags: 'tags',
+    multiple_select: 'multiselect',
+    country_list_field: 'select',
+    first_name: 'text',
+    last_name: 'text',
+    nickname: 'text',
+    display_name: 'text',
+    user_login: 'text',
+    user_email: 'email',
+    user_url: 'url',
+    user_bio: 'textarea',
+    biography: 'textarea',
 };
 
 const INFORMATIONAL_PHRASES = [
@@ -55,7 +95,7 @@ export function newSessionId( prefix ) {
  * @return {string} Description.
  */
 function fieldTypeDescription( type ) {
-    return TYPE_DESCRIPTIONS[ type ] || 'Input field';
+    return TYPE_DESCRIPTIONS[ TYPE_ALIASES[ type ] || type ] || 'Input field';
 }
 
 /**

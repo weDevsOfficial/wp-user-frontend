@@ -59,6 +59,10 @@ class AI_Form_Handler {
      * @return void
      */
     public function handle_ai_form_template() {
+        if ( $this->classic( 'handle_ai_form_template' ) ) {
+            return;
+        }
+
         $this->render_page( 'wpuf_create_from_template', 'wpuf-ai-form-generation', __( 'Create Form with AI', 'wp-user-frontend' ), 'wpuf-ai-form-generation' );
     }
 
@@ -70,6 +74,10 @@ class AI_Form_Handler {
      * @return void
      */
     public function handle_ai_form_generating() {
+        if ( $this->classic( 'handle_ai_form_generating' ) ) {
+            return;
+        }
+
         $this->render_page( 'wpuf_ai_generate_form', 'wpuf-ai-form-generating', __( 'Generating Form', 'wp-user-frontend' ), 'wpuf-ai-form-generation' );
     }
 
@@ -81,7 +89,31 @@ class AI_Form_Handler {
      * @return void
      */
     public function handle_ai_form_success() {
+        if ( $this->classic( 'handle_ai_form_success' ) ) {
+            return;
+        }
+
         $this->render_page( 'wpuf_ai_success', 'wpuf-ai-form-success', __( 'Form Created Successfully', 'wp-user-frontend' ), 'wpuf-ai-form-success' );
+    }
+
+    /**
+     * On a site on the classic UI (ADR 0010) develop's Vue AI form builder page
+     * prints instead (Legacy\Admin\AI_Form_Handler, same checks, exits).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $method Handler method of develop's copy
+     *
+     * @return bool Whether the classic page took the request
+     */
+    private function classic( $method ) {
+        if ( ! \WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() ) {
+            return false;
+        }
+
+        ( new \WeDevs\Wpuf\Legacy\Admin\AI_Form_Handler() )->{$method}();
+
+        return true;
     }
 
     /**

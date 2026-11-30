@@ -97,6 +97,72 @@ class UiSwitchTest extends WP_UnitTestCase {
         $_GET = [];
     }
 
+    public function test_classic_forms_list_without_orderby_is_newest_date_first() {
+        global $wp_rest_server;
+        $wp_rest_server = new WP_REST_Server();
+        do_action( 'rest_api_init', $wp_rest_server );
+
+        // Higher id, older date: id order and date order disagree.
+        $newer = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_date' => '2026-01-02 00:00:00' ] );
+        $older = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_date' => '2026-01-01 00:00:00' ] );
+
+        $ids = function ( $query ) use ( $wp_rest_server, $newer, $older ) {
+            $request = new WP_REST_Request( 'GET', '/wpuf/v1/wpuf_form' );
+            $request->set_query_params( $query );
+            $data = $wp_rest_server->dispatch( $request )->get_data();
+
+            return array_values( array_intersect( wp_list_pluck( $data['result'], 'ID' ), [ $newer, $older ] ) );
+        };
+
+        $this->assertSame( [ $older, $newer ], $ids( [] ), 'new UI keeps the id default' );
+
+        update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
+        $this->assertSame( [ $newer, $older ], $ids( [] ), 'classic list: newest date first, as develop' );
+        $this->assertSame( [ $older, $newer ], $ids( [ 'orderby' => 'id' ] ), 'an explicit orderby still wins' );
+
+        $wp_rest_server = null;
+    }
+
+    public function test_classic_admin_ajax_actions_only_on_a_classic_site() {
+        $actions = [ 'wpuf_form_builder_save_form', 'wpuf_form_setting_post', 'wpuf_form_roles', 'wpuf_import_forms' ];
+        $clear   = function () use ( $actions ) {
+            foreach ( $actions as $action ) {
+                remove_all_actions( 'wp_ajax_' . $action );
+            }
+        };
+
+        add_filter( 'wp_doing_ajax', '__return_true' );
+
+        $clear();
+        \WeDevs\Wpuf\Legacy\Bootstrap::admin_init();
+        foreach ( $actions as $action ) {
+            $this->assertFalse( has_action( 'wp_ajax_' . $action ), 'new UI: ' . $action );
+        }
+
+        update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
+        \WeDevs\Wpuf\Legacy\Bootstrap::admin_init();
+        foreach ( $actions as $action ) {
+            $this->assertNotFalse( has_action( 'wp_ajax_' . $action ), 'classic UI: ' . $action );
+        }
+
+        $clear();
+        remove_filter( 'wp_doing_ajax', '__return_true' );
+    }
+
+    public function test_pro_follows_the_site_choice() {
+        if ( ! class_exists( \WeDevs\Wpuf\Pro\Legacy\Bootstrap::class ) ) {
+            $this->markTestSkipped( 'Pro is not loaded (set WPUF_TESTS_WITH_PRO=1).' );
+        }
+
+        $this->assertFalse( \WeDevs\Wpuf\Pro\Legacy\Bootstrap::classic() );
+
+        update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
+        $this->assertTrue( \WeDevs\Wpuf\Pro\Legacy\Bootstrap::classic() );
+
+        $screens = apply_filters( 'wpuf_admin_ui_screens', [] );
+        $this->assertSame( \WeDevs\Wpuf\Pro\Legacy\Screens\Profile_Forms::class, $screens['wpuf-profile-forms']['classic'] );
+    }
+
     public function test_handle_switch_ignores_bad_nonce_and_low_capability() {
         $_GET = [ 'page' => 'wpuf-settings', 'wpuf_ui' => 'classic', 'wpuf_ui_screen' => 'settings', '_wpnonce' => 'bad' ];
 

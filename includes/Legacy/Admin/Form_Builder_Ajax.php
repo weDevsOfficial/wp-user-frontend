@@ -24,11 +24,10 @@ class Form_Builder_Ajax {
             wp_send_json_error( __( 'form data is missing', 'wp-user-frontend' ) );
         }
 
-        if ( ! wp_verify_nonce( $form_data['wpuf_form_builder_nonce'], 'wpuf_form_builder_save_form' ) ) {
-            wp_send_json_error( __( 'Unauthorized operation', 'wp-user-frontend' ) );
-        }
+        // Added to develop's copy: a missing nonce is refused without a PHP warning.
+        $nonce = isset( $form_data['wpuf_form_builder_nonce'] ) ? $form_data['wpuf_form_builder_nonce'] : '';
 
-        if ( ! current_user_can( wpuf_admin_role() ) ) {
+        if ( ! wp_verify_nonce( $nonce, 'wpuf_form_builder_save_form' ) ) {
             wp_send_json_error( __( 'Unauthorized operation', 'wp-user-frontend' ) );
         }
 

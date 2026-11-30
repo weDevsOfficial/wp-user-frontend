@@ -196,6 +196,10 @@ class Ui_Switch {
         /**
          * Filters the site's User Frontend UI (admin screens and frontend).
          *
+         * Add it from a plugin or mu-plugin: the frontend, admin-ajax and Pro
+         * services read it on `plugins_loaded`, so a filter added later (for
+         * example from a theme) changes the admin screens only.
+         *
          * @since WPUF_SINCE
          *
          * @param string $ui new|classic

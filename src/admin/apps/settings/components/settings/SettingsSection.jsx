@@ -128,10 +128,10 @@ const groupFields = ( fields ) => {
 /**
  * @param {Object} props
  * @param {string} props.sectionId   Section id.
- * @param {string} [props.tabTitle]  Title of the tab showing it (hides a repeated section title).
+ * @param {string} [props.tabTitle]  Title of the tab showing it (accepted from callers; the section title always shows).
  * @param {string} [props.searchTab] While searching: the tab that holds the section.
  */
-export default function SettingsSection( { sectionId, tabTitle, searchTab } ) {
+export default function SettingsSection( { sectionId, searchTab } ) {
     const { section, fields, values, sectionHtml, search, forcePro } = useSelect(
         ( select ) => {
             const store = select( STORE_NAME );
@@ -200,9 +200,10 @@ export default function SettingsSection( { sectionId, tabTitle, searchTab } ) {
     const groups = hasHeadings ? groupFields( visibleFields ) : null;
 
     // Section titles can carry HTML (e.g. a Pro badge) — render as plain text.
-    // Hide the section heading when it just repeats the active tab title.
+    // Every section card shows its title, also when it repeats the tab name (owner 2026-11-30:
+    // a card without its heading looked broken next to the General tab's).
     const title = stripTags( section && section.title );
-    const showTitle = title && title.toLowerCase() !== ( tabTitle || '' ).toLowerCase();
+    const showTitle = !! title;
 
     return (
         <section className="mb-6 rounded-[10px] border border-gray-200 bg-white p-6 shadow-sm" data-settings-section={ sectionId }>

@@ -73,6 +73,9 @@ export default function ActionMenu( { items, label, vertical = false, align = 'e
                     <DropdownMenuItem
                         key={ item.key || item.action || item.label }
                         disabled={ item.disabled }
+                        // plugin-ui darkens every child of a highlighted item unless it is its
+                        // destructive variant: Trash keeps a red icon on hover (as FlyHR's row actions).
+                        variant={ item.destructive ? 'destructive' : 'default' }
                         onClick={ () => item.onClick?.( item ) }
                         className={ cn(
                             'flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm cursor-pointer',

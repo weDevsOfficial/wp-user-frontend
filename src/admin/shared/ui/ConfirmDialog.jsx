@@ -6,7 +6,7 @@
  * from plugin-ui.
  *
  * - `variant` (alert | panel | card) is kept for callers; every variant uses
- *   the same plugin-ui look ("card" centres the header).
+ *   the same plugin-ui look (icon beside the text, as the delete dialog).
  * - `icon` picks the media: delete (trash, red), warning (amber), oops
  *   (amber), info (primary), pro (crown, primary), none; `media` replaces it.
  * - Content dialogs (upsells, field notices) pass `children`, `hideTitle`,
@@ -49,7 +49,7 @@ const ICONS = {
  * @param {boolean}  props.open            Open.
  * @param {*}        props.title           Title.
  * @param {*}        [props.message]       Message.
- * @param {string}   [props.variant]       alert|panel|card (card centres the header).
+ * @param {string}   [props.variant]       alert|panel|card (same layout; kept for callers).
  * @param {string}   [props.icon]          delete|warning|oops|info|pro|none (default by tone).
  * @param {*}        [props.media]         Image or icon shown instead of `icon`.
  * @param {*}        [props.children]      Extra content below the message.
@@ -126,15 +126,16 @@ export default function ConfirmDialog( {
                         <X className="size-4" aria-hidden="true" />
                     </button>
                 ) }
-                { /* Icon beside the text (card: above it, centred); plugin-ui's media grid leaves a wide gap. */ }
+                { /* Icon beside the text in every variant (a centred card header left the text and buttons
+                   misaligned under plugin-ui); plugin-ui's media grid leaves a wide gap. */ }
                 <AlertDialogHeader
                     className={ cn(
                         'flex gap-4 place-items-start',
-                        'card' === variant ? 'flex-col items-center text-center sm:items-center sm:text-center' : 'flex-row items-start text-left sm:text-left'
+                        'flex-row items-start text-left sm:text-left'
                     ) }
                 >
                     { image && <div className="shrink-0">{ image }</div> }
-                    <div className={ cn( 'grid min-w-0 flex-1 gap-1.5', 'card' === variant && 'justify-items-center' ) }>
+                    <div className="grid min-w-0 flex-1 gap-1.5">
                         <AlertDialogTitle className={ hideTitle ? 'sr-only' : undefined }>{ title }</AlertDialogTitle>
                         { /* Server markup in messages: no WordPress admin paragraph margins or sizes. */ }
                         { message && <AlertDialogDescription className="[&_p]:m-0 [&_p]:text-[length:inherit] [&_p]:leading-[inherit] [&_p+p]:mt-2">{ message }</AlertDialogDescription> }

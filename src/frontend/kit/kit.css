@@ -291,6 +291,84 @@
     gap: 8px;
 }
 
+/* ---- Empty state (EmptyState): one look per size everywhere ---- */
+.wpuf-frontend .wpuf-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 24px;
+    color: var(--wpuf-fe-text);
+    text-align: center;
+}
+
+/* Boxed on its own (className "wpuf-card"): keep the section padding, not the card's. */
+.wpuf-frontend .wpuf-card.wpuf-empty-state--section {
+    padding: 48px 24px;
+}
+
+.wpuf-frontend .wpuf-empty-state__icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    background: var(--wpuf-fe-hover);
+    color: var(--wpuf-fe-faint);
+}
+
+.wpuf-frontend .wpuf-empty-state__title {
+    margin: 16px 0 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--wpuf-fe-text);
+}
+
+.wpuf-frontend .wpuf-empty-state__text {
+    max-width: 420px;
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--wpuf-fe-muted);
+}
+
+.wpuf-frontend .wpuf-empty-state__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.wpuf-frontend .wpuf-empty-state__actions .wpuf-btn {
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-empty-state--compact {
+    padding: 16px 0 8px;
+}
+
+.wpuf-frontend .wpuf-empty-state--compact .wpuf-empty-state__icon {
+    width: 40px;
+    height: 40px;
+}
+
+.wpuf-frontend .wpuf-empty-state--compact .wpuf-empty-state__title {
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+.wpuf-frontend .wpuf-empty-state--compact .wpuf-empty-state__text {
+    margin-top: 2px;
+    font-size: 13px;
+}
+
+.wpuf-frontend .wpuf-empty-state--compact .wpuf-empty-state__actions {
+    margin-top: 12px;
+}
+
 /* A closed form's classic box (wpuf-info / wpuf-message) in the notice look. */
 .wpuf-frontend.wpuf-form-gate > .wpuf-info,
 .wpuf-frontend.wpuf-form-gate > .wpuf-message {
@@ -1655,11 +1733,6 @@
     padding: 16px;
     margin: 0;
     border-top: 1px solid var(--wpuf-fe-border);
-}
-
-.wpuf-frontend .wpuf-empty {
-    padding: 32px 16px;
-    text-align: center;
 }
 
 .wpuf-frontend .wpuf-table-wrap {

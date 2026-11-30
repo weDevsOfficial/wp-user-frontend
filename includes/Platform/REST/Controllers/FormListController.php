@@ -90,6 +90,24 @@ class FormListController extends RestController {
                 ],
             ] + $this->collection_args( array_keys( self::SUBMISSION_ORDERBY ), 'date', [ 'per_page' => 10, 'search' => 's' ] )
         );
+
+        $this->route(
+            '/' . $this->base . '/(?P<id>[\d]+)/overview',
+            WP_REST_Server::READABLE,
+            'get_overview',
+            [ $this, 'permission_check' ],
+            [
+                'id'    => [
+                    'type'              => 'integer',
+                    'sanitize_callback' => 'absint',
+                ],
+                'range' => [
+                    'type'              => 'integer',
+                    'default'           => 30,
+                    'sanitize_callback' => 'absint',
+                ],
+            ]
+        );
     }
 
     /**
@@ -214,7 +232,9 @@ class FormListController extends RestController {
          * columns), e.g. Pro's AI Review when the form has it on. Each column:
          * `key`, `label`. Fill each row's value with
          * `wpuf_form_submissions_item` (`$item['extra'][ $key ]` = [ 'text',
-         * 'tone' (green|yellow|red|gray|blue|orange), 'title' ]).
+         * 'tone' (green|yellow|red|gray|blue|orange), 'title', optional
+         * 'action' => [ 'label', 'route' (a wpuf/v1 POST route), 'data' ] shown
+         * as a link next to the badge; the rows load again after it ]).
          *
          * @since WPUF_SINCE
          *
@@ -289,11 +309,175 @@ class FormListController extends RestController {
                 'extra_columns' => array_values( $extra_columns ),
                 'comments'   => $comments,
                 'post_type'  => $post_type,
-                'form'       => [
-                    'id'       => $form_id,
-                    'title'    => wp_strip_all_tags( get_the_title( $form_id ) ),
-                    'edit_url' => admin_url( 'admin.php?page=wpuf-post-forms&action=edit&id=' . $form_id ),
+                'form'       => $this->form_summary( $form_id ),
+            ]
+        );
+    }
+
+    /**
+     * The form header data of a post form's pages (Overview, Submissions).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $form_id Form ID.
+     *
+     * @return array id, title, edit_url, preview_url, forms (the switcher's list)
+     */
+    private function form_summary( $form_id ) {
+        $preview = get_wpuf_preview_page();
+        // The header's form switcher: every post form, as the builder lists them.
+        $forms = get_posts(
+            [
+                'post_type'   => 'wpuf_forms',
+                'post_status' => 'any',
+                'numberposts' => -1,
+                'orderby'     => 'title',
+                'order'       => 'ASC',
+            ]
+        );
+
+        return [
+            'id'       => $form_id,
+            'forms'    => array_map(
+                function ( $form ) {
+                    return [
+                        'id'    => $form->ID,
+                        'title' => '' !== $form->post_title ? wp_strip_all_tags( $form->post_title ) : __( '(no title)', 'wp-user-frontend' ),
+                    ];
+                },
+                $forms
+            ),
+            'title'    => wp_strip_all_tags( get_the_title( $form_id ) ),
+            'edit_url' => admin_url( 'admin.php?page=wpuf-post-forms&action=edit&id=' . $form_id ),
+            // The builder header's Preview (same preview page and query).
+            'preview_url' => $preview ? add_query_arg(
+                [
+                    'wpuf_preview' => 1,
+                    'form_id'      => $form_id,
                 ],
+                $preview
+            ) : '',
+        ];
+    }
+
+    /**
+     * Overview of one post form: submissions per day of the last 7 / 30 / 90
+     * days against the period before, the all-time count per status and the
+     * latest five submissions.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request.
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function get_overview( $request ) {
+        global $wpdb;
+
+        $form_id = absint( $request['id'] );
+
+        if ( ! $form_id || 'wpuf_forms' !== get_post_type( $form_id ) || ! current_user_can( 'edit_post', $form_id ) ) {
+            return new WP_Error( 'wpuf_invalid_form', __( 'Form not found.', 'wp-user-frontend' ), [ 'status' => 404 ] );
+        }
+
+        $range     = in_array( (int) $request['range'], [ 7, 30, 90 ], true ) ? (int) $request['range'] : 30;
+        $settings  = wpuf_get_form_settings( $form_id );
+        $post_type = ! empty( $settings['post_type'] ) ? sanitize_key( $settings['post_type'] ) : 'post';
+        // The Submissions page's status tabs ("All" is their sum).
+        $statuses     = [ 'publish', 'pending', 'draft', 'future', 'private' ];
+        $placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
+        $today        = current_datetime()->setTime( 0, 0 );
+        $first        = $today->modify( '-' . ( $range - 1 ) . ' days' );
+        $previous     = $first->modify( '-' . $range . ' days' );
+        $join         = "FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_wpuf_form_id' AND m.meta_value = %s WHERE p.post_type = %s AND p.post_status IN ({$placeholders})";
+
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery -- table names and %s placeholders only; values go through prepare().
+        $by_status = $wpdb->get_results(
+            $wpdb->prepare( "SELECT p.post_status AS status, COUNT(*) AS total {$join} GROUP BY p.post_status", array_merge( [ (string) $form_id, $post_type ], $statuses ) ),
+            OBJECT_K
+        );
+        // Both periods in one query, by the post's local date.
+        $by_day = $wpdb->get_results(
+            $wpdb->prepare( "SELECT DATE(p.post_date) AS day, COUNT(*) AS total {$join} AND p.post_date >= %s GROUP BY DATE(p.post_date)", array_merge( [ (string) $form_id, $post_type ], $statuses, [ $previous->format( 'Y-m-d H:i:s' ) ] ) ),
+            OBJECT_K
+        );
+        // phpcs:enable
+
+        $days    = [];
+        $current = 0;
+        $before  = 0;
+
+        foreach ( $by_day as $day => $row ) {
+            if ( $day < $first->format( 'Y-m-d' ) ) {
+                $before += (int) $row->total;
+            }
+        }
+
+        for ( $i = 0; $i < $range; $i++ ) {
+            $date     = $first->modify( '+' . $i . ' days' )->format( 'Y-m-d' );
+            $count    = isset( $by_day[ $date ] ) ? (int) $by_day[ $date ]->total : 0;
+            $current += $count;
+            $days[]   = [
+                'date'  => $date,
+                'count' => $count,
+            ];
+        }
+
+        $count = function ( $status ) use ( $by_status ) {
+            return isset( $by_status[ $status ] ) ? (int) $by_status[ $status ]->total : 0;
+        };
+
+        $latest = get_posts(
+            [
+                'post_type'      => $post_type,
+                'post_status'    => $statuses,
+                'posts_per_page' => 5,
+                'orderby'        => 'date',
+                'order'          => 'DESC',
+                'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+                    [
+                        'key'   => '_wpuf_form_id',
+                        'value' => $form_id,
+                    ],
+                ],
+            ]
+        );
+
+        cache_users( array_unique( array_map( 'intval', wp_list_pluck( $latest, 'post_author' ) ) ) );
+
+        $labels = get_post_statuses();
+        $items  = [];
+
+        foreach ( $latest as $post ) {
+            $author  = get_userdata( $post->post_author );
+            $items[] = [
+                'id'           => $post->ID,
+                'title'        => wp_strip_all_tags( $post->post_title ),
+                'status'       => $post->post_status,
+                'status_label' => isset( $labels[ $post->post_status ] ) ? $labels[ $post->post_status ] : ucfirst( $post->post_status ),
+                /* translators: %s: time since the post was submitted, e.g. 2 hours */
+                'date_label'   => sprintf( __( '%s ago', 'wp-user-frontend' ), human_time_diff( (int) get_post_timestamp( $post ) ) ),
+                'author'       => $author ? $author->display_name : __( 'Guest', 'wp-user-frontend' ),
+                'edit_url'     => current_user_can( 'edit_post', $post->ID ) ? get_edit_post_link( $post->ID, 'raw' ) : '',
+            ];
+        }
+
+        return rest_ensure_response(
+            [
+                'range'  => $range,
+                'form'   => $this->form_summary( $form_id ),
+                'tiles'  => [
+                    'submissions' => $current,
+                    'previous'    => $before,
+                    // Percent change; null when the period before had none.
+                    'change'      => $before ? round( ( $current - $before ) / $before * 100, 1 ) : null,
+                    'publish'     => $count( 'publish' ),
+                    'pending'     => $count( 'pending' ),
+                    'draft'       => $count( 'draft' ),
+                    'total'       => array_sum( array_map( $count, $statuses ) ),
+                ],
+                'days'   => $days,
+                'latest' => $items,
             ]
         );
     }

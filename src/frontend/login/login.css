@@ -607,3 +607,14 @@
     color: inherit !important;
     font-weight: 600;
 }
+
+/* Keyboard focus on the links (Lost Password, Register, Log in): underline
+   and the kit focus ring, never the theme's blue outline. */
+.wpuf-frontend.wpuf-login-root a:focus-visible,
+.wpuf-frontend.wpuf-login-root.wpuf-login-styled .wpuf-action-links a:focus-visible,
+.wpuf-frontend.wpuf-login-root.wpuf-login-styled form.wpuf-login-form.wpuf-form-add:not(.wpuf-theme-style) .wpuf-lost-password a:focus-visible {
+    outline: none !important;
+    border-radius: 2px;
+    text-decoration: underline !important;
+    box-shadow: var(--wpuf-fe-focus, 0 0 0 3px rgba(17, 24, 39, 0.18)) !important;
+}

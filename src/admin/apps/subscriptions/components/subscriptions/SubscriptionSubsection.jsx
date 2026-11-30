@@ -5,7 +5,6 @@
 import { Accordion, Notice, ProBadge } from '@wpuf/components';
 import { CalendarClock, CreditCard, Eye, FileText, Gauge, Layers, Palette, Settings2, Tags } from 'lucide-react';
 import SubscriptionField from './SubscriptionField';
-import ProTooltip from './ProTooltip';
 import { SubscriptionAfterSubsection } from '../../slots';
 import { subscriptionsData } from '../../boot';
 
@@ -38,12 +37,9 @@ const SubscriptionSubsection = ( { subSection, fields, subscription, onFieldChan
 			} )() }
 			badge={
 				// develop always renders this span (8px gap even without a badge).
-				<span className="pro-icon-title relative group ml-2">
+				<span className="ml-2 inline-flex">
 					{ subSection.is_pro && ! wpufSubscriptions.isProActive && (
-						<>
-							<ProBadge link={ false } />
-							<ProTooltip />
-						</>
+						<ProBadge upgradeUrl={ wpufSubscriptions.upgradeUrl } utm="wpuf-subscriptions" tooltip />
 					) }
 				</span>
 			}

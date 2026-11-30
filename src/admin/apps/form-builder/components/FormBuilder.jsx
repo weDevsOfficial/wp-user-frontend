@@ -80,23 +80,23 @@ export default function FormBuilder() {
             { activeTab === 'form-editor' && (
                 // One drag-and-drop context for the palette and the canvas (D16).
                 <BuilderDnd>
-                    { /* White card on the gray page (D26 page look, owner 2026-10-04). Same
-                         width as before (mx-4 = the old mr-8) and a ring, not a border, so the
-                         stage keeps develop's sizes; the inner edge borders stay as transparent. */ }
+                    { /* Three white cards on the gray page, detached by the same 12px gap as the header
+                         above (owner 2026-11-30; was one card with inner borders). Rings, not borders,
+                         so the stage keeps develop's sizes. */ }
                     { /* Narrow screens (782px): the canvas keeps a usable width and the builder scrolls sideways
                          instead of squeezing the fields to a few pixels. */ }
-                    <div className="relative flex h-[calc(100vh-132px)] min-h-[480px] bg-white mx-4 mt-3 mb-4 rounded-lg ring-1 ring-gray-200" style={ { overflowX: 'auto', overflowY: 'hidden' } }>
+                    <div className="relative flex gap-3 p-px h-[calc(100vh-132px)] min-h-[480px] mx-4 mt-3 mb-4" style={ { overflowX: 'auto', overflowY: 'hidden' } }>
                         { /* Three columns (FlyForms builder): field palette, canvas, field options.
                              Each scroller is positioned, so the visually hidden inputs of plugin-ui's
                              radios / checkboxes (position: absolute) stay inside it; unpositioned,
                              they anchored to the page and stretched its scroll (owner 2026-10-14). */ }
-                        <div className="relative w-[300px] xl:w-[320px] 2xl:w-[340px] shrink-0 h-full overflow-auto border-r border-gray-200 bg-white">
+                        <div className="relative w-[300px] xl:w-[320px] 2xl:w-[340px] shrink-0 h-full overflow-auto rounded-lg bg-white ring-1 ring-gray-200">
                             <Sidebar panel="fields" />
                         </div>
-                        <div className="relative min-w-0 flex-1 h-full px-6 py-5 overflow-auto" style={ { minWidth: '420px' } }>
+                        <div className="relative min-w-0 flex-1 h-full px-6 py-5 overflow-auto rounded-lg bg-white ring-1 ring-gray-200" style={ { minWidth: '420px' } }>
                             <BuilderCanvas />
                         </div>
-                        <div className="relative w-[320px] xl:w-[340px] 2xl:w-[380px] shrink-0 h-full overflow-auto border-l border-gray-200">
+                        <div className="relative w-[320px] xl:w-[340px] 2xl:w-[380px] shrink-0 h-full overflow-auto rounded-lg bg-white ring-1 ring-gray-200">
                             <Sidebar panel="options" />
                         </div>
                     </div>

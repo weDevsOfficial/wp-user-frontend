@@ -9,6 +9,7 @@
 namespace WeDevs\Wpuf\Platform\Providers;
 
 use WeDevs\Wpuf\Builder\FormSave;
+use WeDevs\Wpuf\Platform\REST\Controllers\AdminDashboardController;
 use WeDevs\Wpuf\Platform\REST\Controllers\FormListController;
 use WeDevs\Wpuf\Platform\REST\Controllers\FormsController;
 use WeDevs\Wpuf\Platform\REST\Controllers\FreeModulesController;
@@ -133,6 +134,14 @@ class RestServiceProvider extends ServiceProvider {
             TransactionsController::class,
             function ( $container ) {
                 return new TransactionsController( $container->get( TransactionService::class ) );
+            }
+        );
+
+        // wpuf/v1/admin/dashboard (User Frontend > Dashboard).
+        $this->share_tagged(
+            AdminDashboardController::class,
+            function () {
+                return new AdminDashboardController();
             }
         );
 

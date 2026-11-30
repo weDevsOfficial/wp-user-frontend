@@ -19,7 +19,7 @@
  * @since WPUF_SINCE
  */
 import { Suspense, lazy, useEffect, useRef, useState } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import Field from '../components/Field';
 import { Counter, limitState } from './basic';
 import { uploadFile } from '../api';
@@ -34,7 +34,7 @@ const editorAvailable = () => 'function' === typeof window.wp?.editor?.initializ
 const escapeAttr = ( text ) => String( text || '' ).replace( /&/g, '&amp;' ).replace( /"/g, '&quot;' ).replace( /</g, '&lt;' );
 
 /** The classic "Insert Photo" button: uploads an image and hands its tag to the editor. */
-function InsertImage( { formId, nonce, onInsert } ) {
+function InsertImage( { formId, nonce, maxSize, onInsert } ) {
     const input = useRef( null );
     const [ busy, setBusy ] = useState( false );
     const [ message, setMessage ] = useState( '' );
@@ -43,6 +43,17 @@ function InsertImage( { formId, nonce, onInsert } ) {
         const file = files && files[ 0 ];
 
         if ( ! file ) {
+            return;
+        }
+
+        if ( maxSize && file.size > maxSize ) {
+            /* translators: %s: the size limit, e.g. 2 MB */
+            setMessage( sprintf( __( 'File size is too big. The limit is %s.', 'wp-user-frontend' ), `${ Math.round( ( maxSize / ( 1024 * 1024 ) ) * 10 ) / 10 } MB` ) );
+
+            if ( input.current ) {
+                input.current.value = '';
+            }
+
             return;
         }
 
@@ -175,7 +186,7 @@ export default function RichTextField( { field, value, onChange, onBlur, formId,
             data-engine={ rich ? engine : undefined }
             invalid={ limitState( field, stripTags( value ) ).violated }
         >
-            { canInsert && <InsertImage formId={ formId } nonce={ schema?.nonces?.upload || '' } onInsert={ insertImage } /> }
+            { canInsert && <InsertImage formId={ formId } nonce={ schema?.nonces?.upload || '' } maxSize={ Number( schema?.max_upload || 0 ) } onInsert={ insertImage } /> }
             { 'tiptap' === engine ? (
                 <>
                     <Suspense fallback={ <div className="wpuf-tiptap wpuf-tiptap--loading" aria-busy="true" /> }>

@@ -7,12 +7,15 @@ import { __ } from '@wordpress/i18n';
 import { WpufProviders, PageFooter, PageHeader, PageShell } from '@wpuf/components';
 import FormsList from './components/FormsList';
 import SubmissionsPage from './components/SubmissionsPage';
+import OverviewPage from './components/OverviewPage';
 
 /**
  * @param {Object} props
  * @param {number} [props.submissionsOf] Form ID: show that post form's Submissions page.
+ * @param {number} [props.overviewOf]    Form ID: show that post form's Overview page.
  */
-const FormsListApp = ( { submissionsOf = 0 } ) => {
+const FormsListApp = ( { submissionsOf = 0, overviewOf = 0 } ) => {
+    const formPage = submissionsOf || overviewOf;
     const postType = window.wpuf_forms_list.post_type
         ? window.wpuf_forms_list.post_type
         : 'wpuf_forms';
@@ -38,11 +41,15 @@ const FormsListApp = ( { submissionsOf = 0 } ) => {
     return (
         <WpufProviders host>
             <PageShell>
-                { /* The Submissions page has the builder's header card instead. */ }
-                { submissionsOf ? null : <PageHeader utm="wpuf-form-builder" helpUrl={ help.url } helpLabel={ help.label } /> }
-                { submissionsOf ? (
-                    <SubmissionsPage formId={ submissionsOf } />
-                ) : (
+                { /* A form's Overview / Submissions page has the builder's header card instead. */ }
+                { formPage ? null : <PageHeader utm="wpuf-form-builder" helpUrl={ help.url } helpLabel={ help.label } /> }
+                { /* A form page sits flush like the builder's form (it cancels #wpcontent's 20px padding), so the bars line up. */ }
+                { formPage ? (
+                    <div style={ { marginLeft: -20, width: 'calc(100% + 20px)' } }>
+                        { overviewOf ? <OverviewPage formId={ overviewOf } /> : <SubmissionsPage formId={ submissionsOf } /> }
+                    </div>
+                ) : null }
+                { formPage ? null : (
                     <FormsList
                         postType={ postType }
                         formType={ formType }
@@ -50,7 +57,7 @@ const FormsListApp = ( { submissionsOf = 0 } ) => {
                         pageTitle={ pageTitle }
                     />
                 ) }
-                { submissionsOf ? null : <PageFooter classic={ 'post' === formType ? 'wpuf-post-forms' : 'wpuf-profile-forms' } /> }
+                { formPage ? null : <PageFooter classic={ 'post' === formType ? 'wpuf-post-forms' : 'wpuf-profile-forms' } /> }
             </PageShell>
         </WpufProviders>
     );

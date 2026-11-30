@@ -153,8 +153,8 @@ class PostFormsList extends Screen {
                 'in_app'    => true,
                 'menuLink'  => true,
                 'container' => 'wpuf-post-forms-list-table-view',
-                'containerClass' => 'wpuf-h-100vh wpuf-bg-white wpuf-ml-[-20px] wpuf-py-0 wpuf-px-[20px]',
-                'notices'   => true,
+                // The builder's page (full width, no notices box): Form Editor / Settings / Submissions read as one screen.
+                'bodyClasses' => [ 'wpuf-builder-screen' ],
                 'page'      => 'admin.php?page=wpuf-post-forms',
             ],
             [
@@ -186,6 +186,19 @@ class PostFormsList extends Screen {
                 'page'        => 'admin.php?page=wpuf-post-forms&action=edit&id=:id',
             ],
             [
+                'id'        => 'post-form-overview',
+                'path'      => '/post-forms/:id/overview',
+                'title'     => __( 'Overview', 'wp-user-frontend' ),
+                'app'       => 'forms-list',
+                'boot'      => 'post_forms',
+                'in_app'    => true,
+                'menuPath'  => '/post-forms',
+                'container' => 'wpuf-post-forms-list-table-view',
+                // The builder's page (full width, no notices box): Overview / Form Editor / Settings / Submissions read as one screen.
+                'bodyClasses' => [ 'wpuf-builder-screen' ],
+                'page'      => 'admin.php?page=wpuf-post-forms',
+            ],
+            [
                 'id'        => 'post-form-submissions',
                 'path'      => '/post-forms/:id/submissions',
                 'title'     => __( 'Submissions', 'wp-user-frontend' ),
@@ -194,8 +207,8 @@ class PostFormsList extends Screen {
                 'in_app'    => true,
                 'menuPath'  => '/post-forms',
                 'container' => 'wpuf-post-forms-list-table-view',
-                'containerClass' => 'wpuf-h-100vh wpuf-bg-white wpuf-ml-[-20px] wpuf-py-0 wpuf-px-[20px]',
-                'notices'   => true,
+                // The builder's page (full width, no notices box): Form Editor / Settings / Submissions read as one screen.
+                'bodyClasses' => [ 'wpuf-builder-screen' ],
                 'page'      => 'admin.php?page=wpuf-post-forms',
             ],
             [

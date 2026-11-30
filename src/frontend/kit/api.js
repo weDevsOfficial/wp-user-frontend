@@ -139,6 +139,9 @@ export const uploadFile = ( path, file, fields = {}, onProgress = null, { signal
 
         if ( xhr.status >= 200 && xhr.status < 300 ) {
             resolve( data );
+        } else if ( 413 === xhr.status ) {
+            // The web server refused the body before WordPress saw it.
+            reject( Object.assign( new Error( __( 'File size is too big for the server.', 'wp-user-frontend' ) ), { code: 'too_large', status: 413, data: {} } ) );
         } else {
             try {
                 fail( data );

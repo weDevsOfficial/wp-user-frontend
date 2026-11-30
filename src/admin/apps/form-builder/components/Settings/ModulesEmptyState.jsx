@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { Button } from '@wpuf/components';
+import { Button, ProPreview } from '@wpuf/components';
 import { adminUrl, builderData } from '../../utils/boot';
 
 /**
@@ -15,21 +15,8 @@ export default function ModulesEmptyState( { isProActive } ) {
     // (Named apart from the imported adminUrl(): reusing the name threw on render.)
     const admin = adminUrl() || data.admin_url || '';
 
-    return (
-        <div className={ `py-4 border-b border-gray-300 flex items-center justify-evenly flex-col h-[70vh] p-4 relative rounded-sm border border-transparent border-dashed group/pro-item wpuf-transition-all${ isProActive ? '' : ' hover:border-primary opacity-50 hover:opacity-100' }` }>
-            { ! isProActive && (
-                <>
-                    <Button
-                        className="absolute top-[50%] left-[50%] -translate-y-[50%] -translate-x-[50%] z-30 opacity-0 group-hover/pro-item:opacity-100 wpuf-transition-all"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        href={ proLink }
-                    >
-                        { __( 'Upgrade to PRO', 'wp-user-frontend' ) }
-                    </Button>
-                    <div className="z-20 absolute top-0 left-0 w-full h-full shadow-xs bg-emerald-50 group-hover/pro-item:opacity-50 opacity-0" />
-                </>
-            ) }
+    const body = (
+        <div className="flex h-[70vh] flex-col items-center justify-evenly p-4">
             <div className="flex flex-col items-center">
                 <svg width="161" height="161" viewBox="0 0 161 161" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="80.5" cy="80.5" r="80.5" fill="#F3F3F4" />
@@ -84,4 +71,6 @@ export default function ModulesEmptyState( { isProActive } ) {
             </div>
         </div>
     );
+
+    return isProActive ? body : <ProPreview upgradeUrl={ proLink } utm="wpuf-form-builder">{ body }</ProPreview>;
 }

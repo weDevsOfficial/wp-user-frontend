@@ -19,6 +19,7 @@ import {
     PageFooter,
     PageHeader,
     PageShell,
+    ProBadge,
     SearchInput,
     Tabs,
     Toggle,
@@ -54,7 +55,7 @@ const PERKS = [
  */
 function ModuleCard( { item, locked, busy, onToggle, onLocked } ) {
     return (
-        <li className="m-0 flex flex-col gap-4 rounded-lg border border-solid border-gray-200 bg-white p-5 shadow-sm" data-module={ item.id }>
+        <li className={ `m-0 flex flex-col gap-4 rounded-lg border border-solid border-gray-200 bg-white p-5 shadow-sm transition-colors ${ locked ? 'hover:border-primary hover:bg-emerald-50/60 focus-within:border-primary' : '' }` } data-module={ item.id }>
             <div className="flex gap-4">
                 { item.thumbnail ? (
                     <img src={ item.thumbnail } alt="" width={ 50 } height={ 50 } className={ `h-[50px] w-[50px] shrink-0 rounded-md object-contain ${ locked ? 'opacity-70 grayscale-[30%]' : '' }` } />
@@ -75,10 +76,7 @@ function ModuleCard( { item, locked, busy, onToggle, onLocked } ) {
 
             <div className="mt-auto flex items-center justify-between gap-3 border-0 border-t border-solid border-gray-200 pt-3">
                 { locked ? (
-                    <Badge variant="pill" tone="warning">
-                        <Crown size={ 12 } aria-hidden="true" />
-                        { __( 'Pro', 'wp-user-frontend' ) }
-                    </Badge>
+                    <ProBadge utm="wpuf-modules" tooltip />
                 ) : (
                     <Badge variant="pill" tone={ item.active ? 'success' : 'neutral' }>
                         { item.active ? __( 'Active', 'wp-user-frontend' ) : __( 'Inactive', 'wp-user-frontend' ) }
@@ -89,7 +87,7 @@ function ModuleCard( { item, locked, busy, onToggle, onLocked } ) {
                     <button
                         type="button"
                         onClick={ () => onLocked( item ) }
-                        className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-solid border-amber-300 bg-white px-3 text-xs font-semibold text-amber-800 hover:bg-amber-50"
+                        className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-solid border-primary bg-white px-3 text-xs font-semibold text-primary hover:bg-primary hover:text-white focus-visible:bg-primary focus-visible:text-white"
                     >
                         <Lock size={ 13 } aria-hidden="true" />
                         { __( 'Upgrade', 'wp-user-frontend' ) }

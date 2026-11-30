@@ -697,6 +697,22 @@
     outline: none;
 }
 
+/* Billing Address: the classic validator marks the row; the row stays clear, the
+   input turns red and the message shows under it like the other account forms. */
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) #wpuf-payment-gateway .has-error {
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) #wpuf-payment-gateway .has-error input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+    border-color: var(--wpuf-fe-danger) !important;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12) !important;
+}
+
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) #wpuf-payment-gateway .has-error .wpuf-error-msg {
+    margin-top: 6px;
+}
+
 /* ---- Edit Profile (profile form) and Billing Address: the Change Password look ----
    Header + one card (App.jsx); inside it the form drops its own card and takes
    the account form style: labels on top, kit inputs, the primary button on

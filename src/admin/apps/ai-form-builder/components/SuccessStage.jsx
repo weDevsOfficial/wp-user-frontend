@@ -260,9 +260,9 @@ export default function SuccessStage( { title, initialFields, initialMessages, s
                                     <button
                                         type="button"
                                         onClick={ send }
-                                        disabled={ locked }
+                                        disabled={ locked || ! input.trim() }
                                         aria-label={ __( 'Send', 'wp-user-frontend' ) }
-                                        className={ cn( 'wpuf-send-button absolute bottom-2.5 right-2.5 flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-primary text-white transition-colors hover:bg-primaryHover', locked && 'cursor-not-allowed opacity-50' ) }
+                                        className={ cn( 'wpuf-send-button absolute bottom-2.5 right-2.5 flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-primary text-white transition-colors hover:bg-primaryHover', ( locked || ! input.trim() ) && 'cursor-not-allowed opacity-50' ) }
                                     >
                                         <SendIcon />
                                     </button>

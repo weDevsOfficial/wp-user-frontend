@@ -14,6 +14,7 @@
 import { useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Check, CalendarClock, BadgeDollarSign, ClipboardList } from '../icons';
+import { EmptyState } from './layout';
 import confirmDialog from './confirm';
 import { Button, Pill, cx } from './primitives';
 import ServerHtml from './ServerHtml';
@@ -251,11 +252,14 @@ export function SubscriptionCard( { info } ) {
         const [ title, text ] = texts[ info.state ] || texts.none;
 
         body = (
-            <div className={ cx( 'wpuf-state-card', `wpuf-state-card--plan-${ info.state }` ) } role="status">
-                <span className="wpuf-state-card__icon" aria-hidden="true"><ClipboardList size={ 22 } /></span>
-                <h3 className="wpuf-state-card__title">{ title }</h3>
-                { text && <p className="wpuf-state-card__text">{ text }</p> }
-                { 'none' === info.state && browse }
+            <div role="status">
+                <EmptyState
+                    icon={ ClipboardList }
+                    title={ title }
+                    description={ text }
+                    actions={ 'none' === info.state && browse }
+                    className={ cx( 'wpuf-card', `wpuf-state-card--plan-${ info.state }` ) }
+                />
             </div>
         );
     }

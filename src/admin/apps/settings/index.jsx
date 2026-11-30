@@ -11,7 +11,7 @@ import { useEffect, useState, useCallback, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Save, SearchX } from 'lucide-react';
 
-import { Button, EmptyState, Notice, PageFooter, PageHeader, PageShell, SkeletonBar, Tabs, WpufProviders } from '@wpuf/components';
+import { Button, EmptyState, Notice, PageFooter, PageHeader, PageShell, SkeletonBar, Tabs, WpufProviders, notify } from '@wpuf/components';
 import SettingsNav from './components/settings/SettingsNav';
 import SettingsSection, { PROVIDER_SECTIONS } from './components/settings/SettingsSection';
 import { stripTags } from './components/settings/utils';
@@ -51,27 +51,12 @@ const SettingsApp = () => {
     const [ pendingTab, setPendingTab ] = useState( null );
     const legacyOnly = Array.isArray( boot.legacy_only ) ? boot.legacy_only : [];
     const [ activeSub, setActiveSub ] = useState( null );
-    const [ justSaved, setJustSaved ] = useState( false );
-    const savedTimer = useRef( null );
-
-    // Explicit "Saved" confirmation: driven by the save() thunk's boolean result,
-    // not inferred from isSaving/error transitions.
+    // Save feedback: the toast every other admin screen shows (was an inline "Saved" chip).
     const handleSave = useCallback( async () => {
-        const ok = await save();
-        if ( ok ) {
-            setJustSaved( true );
-            if ( savedTimer.current ) {
-                clearTimeout( savedTimer.current );
-            }
-            savedTimer.current = setTimeout( () => setJustSaved( false ), 2500 );
+        if ( await save() ) {
+            notify( __( 'Settings saved.', 'wp-user-frontend' ) );
         }
     }, [ save ] );
-
-    useEffect( () => () => {
-        if ( savedTimer.current ) {
-            clearTimeout( savedTimer.current );
-        }
-    }, [] );
 
     const sectionTitle = ( id ) => {
         const s = sections.find( ( x ) => x.id === id );
@@ -392,12 +377,7 @@ const SettingsApp = () => {
             { /* Nothing to save on a search without results (unless edits are pending). */ }
             { ( searchHasResults || isDirty ) && (
             <div className="wpuf-settings-actions sticky bottom-0 z-10 mt-6 flex items-center justify-end gap-3 rounded-[10px] border border-gray-200 bg-white px-6 py-4 shadow-[0_-1px_3px_rgba(0,0,0,0.06)]">
-                { justSaved ? (
-                    <span className="me-auto flex items-center gap-1 text-xs font-medium text-emerald-600">
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
-                        { __( 'Saved', 'wp-user-frontend' ) }
-                    </span>
-                ) : isDirty ? (
+                { isDirty ? (
                     <span className="me-auto text-xs text-gray-400">
                         { __( 'Unsaved changes', 'wp-user-frontend' ) }
                     </span>

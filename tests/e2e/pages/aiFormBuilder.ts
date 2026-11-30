@@ -80,10 +80,14 @@ export class AiFormBuilderPage extends Base {
             return;
         }
 
-        if ('' === this.saved) {
-            aiWp(['option', 'delete', 'wpuf_ai']);
-        } else {
-            aiWp(['option', 'update', 'wpuf_ai', this.saved, '--format=json']);
+        try {
+            if ('' === this.saved) {
+                aiWp(['option', 'delete', 'wpuf_ai']);
+            } else {
+                aiWp(['option', 'update', 'wpuf_ai', this.saved, '--format=json']);
+            }
+        } catch {
+            // wp-cli exits 1 when the value is already the saved one ("unchanged"): nothing to put back.
         }
 
         this.saved = null;
@@ -91,7 +95,8 @@ export class AiFormBuilderPage extends Base {
 
     /** Provider requests the mock answered since configureMock(). */
     mockCalls(): number {
-        return parseInt(aiWp(['option', 'get', 'wpuf_ai_mock_calls']).trim(), 10) || 0;
+        // The last line: a local wp-cli may print PHP deprecation notices first.
+        return parseInt(aiWp(['option', 'get', 'wpuf_ai_mock_calls']).trim().split('\n').pop() || '', 10) || 0;
     }
 
     /** Whether WPUF Pro is active on the site under test. */
@@ -158,16 +163,15 @@ export class AiFormBuilderPage extends Base {
         return evalJson(out);
     }
 
-    /** Pick an integration in the "Form Type (Optional)" select by its label. */
+    /** Pick an integration in the form type filter by its label. */
     async selectIntegration(label: string) {
-        await this.page.locator(this.S.integrationSelect).click();
-        await this.page.locator(this.S.selectItem, { hasText: label }).first().click();
+        await this.page.locator(this.S.integrationPill, { hasText: label }).first().click();
         await expect(this.page.locator(this.S.integrationSelect)).toContainText(label);
     }
 
-    /** Labels of the prompt template buttons. */
+    /** Titles of the prompt template cards. */
     async promptLabels(): Promise<string[]> {
-        return this.page.locator(this.S.promptButtons).allInnerTexts();
+        return this.page.locator(`${this.S.promptButtons} [data-prompt-label]`).allInnerTexts();
     }
 
     /** Labels of the preview fields, in order. */

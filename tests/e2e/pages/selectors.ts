@@ -2490,7 +2490,9 @@ export const Selectors = {
         counter: 'text=/\\d+\\/300 Characters/',
         promptButtons: '#wpuf-ai-form-builder button[aria-pressed]',
         activePrompt: '#wpuf-ai-form-builder button[aria-pressed="true"]',
-        integrationSelect: '#wpuf-ai-integration',
+        // The form type filter pills (radios); the checked one is the selected integration.
+        integrationSelect: '#wpuf-ai-integration [role="radio"][aria-checked="true"]',
+        integrationPill: '#wpuf-ai-integration [role="radio"]',
         selectItem: '[data-slot="select-item"]',
         generateButton: 'button:has-text("Generate Form")',
         // Stage 2

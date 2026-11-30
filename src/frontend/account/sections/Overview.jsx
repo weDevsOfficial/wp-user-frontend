@@ -59,7 +59,7 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
         return stat.sub || '';
     };
 
-    const since = profile.registered ? new Date( profile.registered.replace( ' ', 'T' ) + 'Z' ).toLocaleDateString( undefined, { year: 'numeric', month: 'long', day: 'numeric' } ) : '';
+    const since = profile.member_since || '';
     // The classic quick links (after `wpuf_my_account_tab_links`), else the sections.
     const links = Array.isArray( quickLinks ) ? quickLinks : sections.filter( ( section ) => 'dashboard' !== section.slug );
 

@@ -7,8 +7,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { applyFilters } from '@wordpress/hooks';
 import { Minus, Plus } from 'lucide-react';
-import { DateTime, HelpTip, MultiSelect, NumberInput, ProBadge, Select, TextInput, Textarea, Toggle } from '@wpuf/components';
-import ProTooltip from './ProTooltip';
+import { DateTime, HelpTip, MultiSelect, NumberInput, ProBadge, ProPreview, Select, TextInput, Textarea, Toggle } from '@wpuf/components';
 import { subscriptionsData } from '../../boot';
 import { openRoute } from '../../../../app/client';
 
@@ -236,6 +235,8 @@ const SubscriptionField = ( { field, fieldId, subscription, onFieldChange } ) =>
 		return customField;
 	}
 
+	const InputBox = isPro ? ProPreview : 'div';
+	const boxProps = isPro ? { upgradeUrl: wpufSubscriptions.upgradeUrl, utm: 'wpuf-subscriptions' } : { className: 'relative' };
 	const invalid = error ? 'border-red-500 focus-visible:border-red-500' : '';
 
 	return (
@@ -247,29 +248,17 @@ const SubscriptionField = ( { field, fieldId, subscription, onFieldChange } ) =>
 					{ field.is_required && <span className="ml-1 text-red-500" aria-hidden="true">*</span> }
 					{ field.tooltip && <span className="ml-2"><HelpTip text={ field.tooltip } /></span> }
 					{ isPro && (
-						<span className="pro-icon-title relative pt-1 group ml-2">
-							<ProBadge link={ false } />
-							<ProTooltip />
+						<span className="ml-2 inline-flex">
+							<ProBadge upgradeUrl={ wpufSubscriptions.upgradeUrl } utm="wpuf-subscriptions" tooltip />
 						</span>
 					) }
 				</div>
 			) }
 
 			{/* Field Input */}
-			<div className="col-span-2 relative group">
-				{/* Pro overlay */}
-				{ isPro && (
-					<div className="hidden rounded-md border border-dashed border-emerald-600 group-hover:flex cursor-pointer absolute items-center justify-center bg-emerald-50/50 backdrop-blur-xs z-10 p-4 w-[104%] h-[180%] top-[-40%] left-[-2%]">
-						<a
-							href={ wpufSubscriptions.upgradeUrl || '#' }
-							target="_blank"
-							rel="noopener noreferrer"
-							className="wpuf-button button-upgrade-to-pro inline-flex items-center px-4 py-2 bg-emerald-600 focus:bg-emerald-700 hover:bg-emerald-700 text-white rounded-md gap-2 font-medium text-sm"
-						>
-							{ __( 'Upgrade to Pro', 'wp-user-frontend' ) }
-						</a>
-					</div>
-				) }
+			<div className="col-span-2">
+				{ /* A Pro field while Pro is inactive: the shared preview (disabled, Upgrade to PRO on hover). */ }
+				<InputBox { ...boxProps }>
 
 				{ field.type === 'input-text' && (
 					<TextInput
@@ -487,6 +476,7 @@ const SubscriptionField = ( { field, fieldId, subscription, onFieldChange } ) =>
 						<span className="label-text-alt text-red-500">{ error.message }</span>
 					</div>
 				) }
+				</InputBox>
 			</div>
 		</div>
 	);

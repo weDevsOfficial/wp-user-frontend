@@ -947,7 +947,7 @@ class Form_Schema implements Form_Schema_Provider {
                 $field['help'] = wp_kses_post( stripslashes( $field['help'] ) );
             }
 
-            if ( in_array( $field['template'], [ 'post_content', 'textarea_field' ], true ) && isset( $field['rich'] ) && in_array( $field['rich'], [ 'yes', 'teeny' ], true ) ) {
+            if ( in_array( $field['template'], [ 'post_content', 'textarea_field', 'post_excerpt', 'user_bio' ], true ) && isset( $field['rich'] ) && in_array( $field['rich'], [ 'yes', 'teeny' ], true ) ) {
                 $field['editor'] = $this->editor_settings( $field, (int) $form_id );
                 $field['editor']['engine'] = $this->editor_engine( $field );
             }
@@ -1428,7 +1428,7 @@ class Form_Schema implements Form_Schema_Provider {
                 // with stored content (the client falls back to TinyMCE when that
                 // content does not round-trip); a new, empty TipTap field needs only
                 // WordPress' small `editor` script (wpautop).
-                if ( in_array( $field['template'], [ 'post_content', 'textarea_field' ], true ) && ! empty( $field['editor'] ) ) {
+                if ( in_array( $field['template'], [ 'post_content', 'textarea_field', 'post_excerpt', 'user_bio' ], true ) && ! empty( $field['editor'] ) ) {
                     $engine = isset( $field['editor']['engine'] ) ? $field['editor']['engine'] : 'tinymce';
                     $value  = isset( $field['value'] ) && is_string( $field['value'] ) ? trim( $field['value'] ) : '';
 

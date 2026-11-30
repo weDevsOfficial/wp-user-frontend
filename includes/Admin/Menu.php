@@ -27,6 +27,15 @@ class Menu {
         $this->all_submenu_hooks['app'] = $app_hook;
         wpuf()->platform()->get( App\AppPage::class )->register( $app_hook );
 
+        // The Dashboard (Admin\Screens\Dashboard) is new UI only: a classic site keeps develop's menu.
+        if ( ! Ui_Switch::is_classic_site() ) {
+            $dashboard_hook = add_submenu_page( $this->parent_slug, __( 'Dashboard', 'wp-user-frontend' ), __( 'Dashboard', 'wp-user-frontend' ), $capability, 'wpuf-dashboard', [ $this, 'dashboard_page' ] );
+
+            $this->all_submenu_hooks['dashboard'] = $dashboard_hook;
+
+            add_action( 'load-' . $dashboard_hook, [ $this, 'dashboard_load' ] );
+        }
+
         $post_forms_hook = add_submenu_page(
             $this->parent_slug,
             __( 'Post Forms', 'wp-user-frontend' ),
@@ -371,6 +380,28 @@ class Menu {
     public function plugin_settings_page() {
         // Rendered by Admin\Screens\Settings (task 2.5a).
         $this->screens()->render( 'wpuf-settings' );
+    }
+
+    /**
+     * Load step of the User Frontend > Dashboard page: opens the app route.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function dashboard_load() {
+        $this->screens()->load( 'wpuf-dashboard' );
+    }
+
+    /**
+     * The User Frontend > Dashboard page content
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function dashboard_page() {
+        $this->screens()->render( 'wpuf-dashboard' );
     }
 
     /**

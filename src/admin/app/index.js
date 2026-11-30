@@ -628,7 +628,10 @@ const start = () => {
     }
 
     if ( ! initial ) {
-        initial = window.location.hash.startsWith( '#/' ) ? window.location.hash.slice( 1 ) : '/post-forms';
+        // The Dashboard is the landing route where it exists (not on a classic site).
+        const landing = routes.some( ( route ) => '/dashboard' === route.path ) ? '/dashboard' : '/post-forms';
+
+        initial = window.location.hash.startsWith( '#/' ) ? window.location.hash.slice( 1 ) : landing;
     }
 
     window.history.replaceState( null, '', `${ app.pageUrl }#${ initial }` );

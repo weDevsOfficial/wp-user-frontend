@@ -7,7 +7,8 @@
  */
 import { __ } from '@wordpress/i18n';
 import { useEffect, useMemo, useState } from '@wordpress/element';
-import { Button, Select, Textarea } from '@wpuf/components';
+import { Button, Textarea } from '@wpuf/components';
+import { ArrowLeft } from 'lucide-react';
 import { cn } from '@wedevs/plugin-ui';
 
 import { config, fetchIntegrations } from '../api';
@@ -55,6 +56,8 @@ export default function InputStage( { description, promptId, integration, genera
                     return;
                 }
 
+                // Only integrations whose plugin is active get a filter and prompts.
+                list = list.filter( ( item ) => false !== item.enabled );
                 setIntegrations( list );
 
                 // A remembered integration that is gone falls back to none.
@@ -98,99 +101,122 @@ export default function InputStage( { description, promptId, integration, genera
         onGenerate( { description, promptId, integration } );
     };
 
-    const integrationOptions = [
-        { value: '', label: loading ? __( 'Loading integrations...', 'wp-user-frontend' ) : __( 'Regular Form (No Integration)', 'wp-user-frontend' ) },
-        ...integrations.map( ( item ) => ( { value: item.id, label: item.label } ) ),
-    ];
+    // The integration filter: regular form first, then each active integration.
+    const filters = [ { id: '', label: __( 'Regular Form', 'wp-user-frontend' ) }, ...integrations ];
+    const typeLabel = 'post' === formType ? __( 'Post Form', 'wp-user-frontend' ) : __( 'Registration Form', 'wp-user-frontend' );
+    const badge = ( integrations.find( ( item ) => item.id === integration ) || {} ).label || typeLabel;
 
     return (
         <div className="wpuf-ai-form-wrapper relative min-h-screen w-full overflow-hidden bg-[#f0f0f1] font-sans">
-            <div className="wpuf-ai-form-content mx-auto mt-16 mb-10 w-full max-w-[720px] px-4">
-                <div className="mb-6 text-center">
-                    <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary"><SparklesIcon /></span>
-                    <h2 className="m-0 mb-1 text-2xl font-bold leading-8 text-gray-900">{ __( 'Create Form with AI', 'wp-user-frontend' ) }</h2>
-                    <p className="m-0 text-sm text-gray-500">{ __( 'Automatically generate smart, customizable forms using AI.', 'wp-user-frontend' ) }</p>
-                </div>
+            { /* Back sits at the page's left edge, apart from the centred content. */ }
+            <div className="absolute left-5 top-5 z-10">
+                <Button variant="secondary" size="sm" onClick={ () => window.history.back() }>
+                    <ArrowLeft size={ 14 } aria-hidden="true" />
+                    { __( 'Back', 'wp-user-frontend' ) }
+                </Button>
+            </div>
+            <div className="wpuf-ai-form-content mx-auto mt-8 mb-10 w-full max-w-[1040px] px-4">
+                <div className="relative px-2 pt-12 pb-6">
 
-                <div className="mb-6">
-                    <Textarea
-                        value={ description }
-                        onChange={ editDescription }
-                        rows={ 6 }
-                        maxLength={ MAX_DESCRIPTION }
-                        placeholder={ __( 'Describe your form', 'wp-user-frontend' ) }
-                        aria-label={ __( 'Describe your form', 'wp-user-frontend' ) }
-                        className="wpuf-ai-description w-full resize-none rounded-md border-gray-300 bg-white! px-3 py-2.5 text-sm text-gray-700 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/10"
-                    />
-                    <div className="mt-1.5 text-right text-[13px] text-gray-500">
-                        { description.length }/{ MAX_DESCRIPTION } { __( 'Characters', 'wp-user-frontend' ) }
+                    <div className="mx-auto mb-8 max-w-[720px] text-center">
+                        <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary"><SparklesIcon /></span>
+                        <h2 className="m-0 mb-2 text-[28px] font-semibold leading-9 text-gray-900">
+                            { __( 'Create Form with AI', 'wp-user-frontend' ) }
+                        </h2>
+                        <p className="m-0 text-[15px] leading-6 text-gray-500">{ __( 'Automatically generate smart, customizable forms using AI.', 'wp-user-frontend' ) }</p>
                     </div>
-                </div>
 
-                { ( integrations.length > 0 || loading ) && (
-                    <div className="mb-6">
-                        <label htmlFor="wpuf-ai-integration" className="mb-1.5 block text-sm font-medium text-gray-900">
-                            { __( 'Form Type (Optional)', 'wp-user-frontend' ) }
-                        </label>
-                        <Select
-                            id="wpuf-ai-integration"
-                            value={ integration }
-                            options={ integrationOptions }
-                            disabled={ loading }
-                            onChange={ ( next ) => onChange( { integration: next, promptId: '', description: '' } ) }
-                            className="w-full"
+                    { /* The prompt box: the description with its counter and Generate inside (one field to fill). */ }
+                    <div className="mx-auto max-w-[720px] rounded-lg border border-solid border-gray-300 bg-white transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/10">
+                        <Textarea
+                            value={ description }
+                            onChange={ editDescription }
+                            rows={ 4 }
+                            maxLength={ MAX_DESCRIPTION }
+                            placeholder={ __( 'Describe your form, e.g. a job application form that collects a resume and phone number', 'wp-user-frontend' ) }
+                            aria-label={ __( 'Describe your form', 'wp-user-frontend' ) }
+                            onKeyDown={ ( event ) => {
+                                if ( 'Enter' === event.key && ( event.metaKey || event.ctrlKey ) ) {
+                                    event.preventDefault();
+                                    generate();
+                                }
+                            } }
+                            className="wpuf-ai-description w-full resize-none border-0! bg-transparent! px-4 pt-3.5 pb-1 text-sm text-gray-700 shadow-none! focus-visible:ring-0!"
                         />
-                        <p className="m-0 mt-1.5 text-[13px] text-gray-500">
-                            { loading ? (
-                                <span className="inline-flex items-center gap-2">
-                                    <Spinner />
-                                    { __( 'Loading available integrations...', 'wp-user-frontend' ) }
-                                </span>
-                            ) : __( 'Choose a form type if you want to create a form for a specific integration', 'wp-user-frontend' ) }
-                        </p>
-                    </div>
-                ) }
-
-                <div className="mb-6">
-                    <p className="m-0 mb-3 text-sm font-medium text-gray-900">{ __( 'Or create using our Prompts:', 'wp-user-frontend' ) }</p>
-                    <div className="flex flex-wrap gap-2">
-                        { templates.map( ( template ) => (
-                            <button
-                                key={ template.id }
-                                type="button"
-                                aria-pressed={ promptId === template.id }
-                                onClick={ () => pickPrompt( template ) }
-                                className={ cn(
-                                    'h-8 cursor-pointer rounded-full border border-solid px-3 text-[13px] font-medium transition-all',
-                                    promptId === template.id
-                                        ? 'wpuf-prompt-btn-active border-primary bg-primary text-white'
-                                        : 'border-gray-200 bg-white text-gray-700 hover:border-primary hover:text-primary'
-                                ) }
+                        <div className="flex items-center justify-between gap-3 px-4 pb-3">
+                            <span className="text-[13px] text-gray-500">
+                                { description.length }/{ MAX_DESCRIPTION } { __( 'Characters', 'wp-user-frontend' ) }
+                            </span>
+                            <Button
+                                onClick={ generate }
+                                disabled={ ! description.trim() }
+                                busy={ generating }
+                                className="wpuf-ai-generate"
                             >
-                                { template.label }
-                            </button>
-                        ) ) }
+                                { generating ? __( 'Generating...', 'wp-user-frontend' ) : __( 'Generate Form', 'wp-user-frontend' ) }
+                                { ! generating && <SparklesIcon /> }
+                            </Button>
+                        </div>
                     </div>
-                </div>
 
-                <div className="flex justify-end gap-3 border-0 border-t border-solid border-gray-200 pt-6">
-                    <Button
-                        variant="secondary"
-                        onClick={ () => window.history.back() }
-                        size="lg"
-                    >
-                        { __( 'Back', 'wp-user-frontend' ) }
-                    </Button>
-                    <Button
-                        onClick={ generate }
-                        disabled={ ! description.trim() }
-                        busy={ generating }
-                        size="lg"
-                        className="wpuf-ai-generate"
-                    >
-                        { generating ? __( 'Generating...', 'wp-user-frontend' ) : __( 'Generate Form', 'wp-user-frontend' ) }
-                        { ! generating && <SparklesIcon /> }
-                    </Button>
+                    <div className="mx-auto mt-10 max-w-[840px]">
+                        <p className="m-0 mb-4 text-center text-sm font-medium text-gray-700">{ __( 'Or, start from one of these prompts', 'wp-user-frontend' ) }</p>
+
+                        { /* Form type filter (the integrations of develop's "Form Type (Optional)" select). */ }
+                        { loading ? (
+                            <p className="m-0 mb-6 flex items-center justify-center gap-2 text-[13px] text-gray-500">
+                                <Spinner />
+                                { __( 'Loading available integrations...', 'wp-user-frontend' ) }
+                            </p>
+                        ) : integrations.length > 0 && (
+                            <div id="wpuf-ai-integration" role="radiogroup" aria-label={ __( 'Form Type (Optional)', 'wp-user-frontend' ) } className="mb-6 flex flex-wrap justify-center gap-2">
+                                { filters.map( ( item ) => {
+                                    const active = ( integration || '' ) === item.id;
+
+                                    return (
+                                        <button
+                                            key={ item.id || 'regular' }
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={ active }
+                                            onClick={ () => ! active && onChange( { integration: item.id, promptId: '', description: '' } ) }
+                                            className={ cn(
+                                                'h-9 cursor-pointer rounded-full border border-solid px-4 text-[13px] font-medium transition-colors',
+                                                active ? 'border-primary bg-primary text-white' : 'border-gray-200 bg-gray-50 text-gray-700 hover:border-primary hover:text-primary'
+                                            ) }
+                                        >
+                                            { item.label }
+                                        </button>
+                                    );
+                                } ) }
+                            </div>
+                        ) }
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            { templates.map( ( template ) => {
+                                const active = promptId === template.id;
+
+                                return (
+                                    <button
+                                        key={ template.id }
+                                        type="button"
+                                        aria-pressed={ active }
+                                        onClick={ () => pickPrompt( template ) }
+                                        className={ cn(
+                                            'flex cursor-pointer flex-col items-start gap-2 rounded-lg border border-solid bg-white p-4 text-left transition-all hover:shadow-sm',
+                                            active ? 'wpuf-prompt-btn-active border-primary ring-2 ring-primary/20' : 'border-gray-200 hover:border-primary'
+                                        ) }
+                                    >
+                                        <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600">{ badge }</span>
+                                        <span data-prompt-label="" className="text-sm font-semibold leading-5 text-gray-900">{ template.label }</span>
+                                        { instructions[ template.id ] && (
+                                            <span className="line-clamp-3 text-[13px] leading-5 text-gray-500">{ instructions[ template.id ] }</span>
+                                        ) }
+                                    </button>
+                                );
+                            } ) }
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

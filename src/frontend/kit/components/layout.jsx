@@ -9,7 +9,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { Button, cx } from './primitives';
 import ServerHtml from './ServerHtml';
-import { ClipboardList, Lock } from '../icons';
+import { ClipboardList, Inbox, Lock } from '../icons';
 
 export function Card( { title, actions, children, className = '', as: Tag = 'section', ...rest } ) {
     return (
@@ -150,6 +150,33 @@ export function StateCard( { state = {} } ) {
             { state.action?.url && (
                 <Button href={ state.action.url }>{ state.action.label }</Button>
             ) }
+        </div>
+    );
+}
+
+/**
+ * The one empty state of the frontend apps (the admin EmptyState "card"
+ * look): a tinted round badge with a muted icon, a title, an optional muted
+ * line and an optional action. Size "section" fills a page section or list
+ * card; "compact" fits a small side card.
+ *
+ * @param {Object}   props
+ * @param {Function} [props.icon]        Icon component from the kit's icons (default Inbox).
+ * @param {*}        props.title         Title.
+ * @param {*}        [props.description] Muted text under the title.
+ * @param {*}        [props.actions]     Button(s).
+ * @param {string}   [props.size]        section | compact
+ * @param {string}   [props.className]   Extra classes.
+ */
+export function EmptyState( { icon: Icon = Inbox, title, description, actions, size = 'section', className = '' } ) {
+    const compact = 'compact' === size;
+
+    return (
+        <div className={ cx( 'wpuf-empty-state', `wpuf-empty-state--${ compact ? 'compact' : 'section' }`, className ) }>
+            <span className="wpuf-empty-state__icon" aria-hidden="true"><Icon size={ compact ? 18 : 28 } strokeWidth={ 1.75 } /></span>
+            <p className="wpuf-empty-state__title">{ title }</p>
+            { description && <p className="wpuf-empty-state__text">{ description }</p> }
+            { actions && <div className="wpuf-empty-state__actions">{ actions }</div> }
         </div>
     );
 }

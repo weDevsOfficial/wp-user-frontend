@@ -7,7 +7,7 @@
  * @since WPUF_SINCE
  */
 import { __, sprintf } from '@wordpress/i18n';
-import { Avatar, Button, Card, Pill, StatCard, cx, icons } from '@wpuf/frontend-kit';
+import { Avatar, Button, Card, EmptyState, Pill, StatCard, cx, icons } from '@wpuf/frontend-kit';
 
 const { AlertCircle, BadgeDollarSign, CalendarClock, CheckCircle2, Clock, FileText, Lock, MessageSquare, Receipt } = icons;
 
@@ -132,10 +132,12 @@ export function PlanCard( { plan } ) {
                     ) }
                 </>
             ) : (
-                <div className="wpuf-dashboard-side__empty">
-                    <p className="wpuf-muted">{ states[ plan.state ] || states.none }</p>
-                    { plan.packs_url && <Button href={ plan.packs_url }>{ __( 'Browse plans', 'wp-user-frontend' ) }</Button> }
-                </div>
+                <EmptyState
+                    size="compact"
+                    icon={ BadgeDollarSign }
+                    title={ states[ plan.state ] || states.none }
+                    actions={ plan.packs_url && <Button href={ plan.packs_url }>{ __( 'Browse plans', 'wp-user-frontend' ) }</Button> }
+                />
             ) }
         </Card>
     );
@@ -149,10 +151,7 @@ export function CommentsCard( { comments } ) {
     return (
         <Card className="wpuf-dashboard-side wpuf-dashboard-comments" title={ __( 'Recent comments', 'wp-user-frontend' ) }>
             { ! comments.length ? (
-                <div className="wpuf-dashboard-side__empty">
-                    <span className="wpuf-dashboard-side__disc" aria-hidden="true"><MessageSquare size={ 18 } /></span>
-                    <p className="wpuf-muted">{ __( 'No comments on your posts yet.', 'wp-user-frontend' ) }</p>
-                </div>
+                <EmptyState size="compact" icon={ MessageSquare } title={ __( 'No comments on your posts yet.', 'wp-user-frontend' ) } />
             ) : (
                 <ul className="wpuf-dashboard-feed">
                     { comments.map( ( comment ) => (
@@ -195,10 +194,7 @@ export function PaymentsCard( { payments } ) {
     return (
         <Card className="wpuf-dashboard-side wpuf-dashboard-payments" title={ __( 'Recent payments', 'wp-user-frontend' ) } actions={ all }>
             { ! payments.items.length ? (
-                <div className="wpuf-dashboard-side__empty">
-                    <span className="wpuf-dashboard-side__disc" aria-hidden="true"><Receipt size={ 18 } /></span>
-                    <p className="wpuf-muted">{ __( 'No payments yet.', 'wp-user-frontend' ) }</p>
-                </div>
+                <EmptyState size="compact" icon={ Receipt } title={ __( 'No payments yet.', 'wp-user-frontend' ) } />
             ) : (
                 <ul className="wpuf-dashboard-payments__list">
                     { payments.items.map( ( payment ) => (

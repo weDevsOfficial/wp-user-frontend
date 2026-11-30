@@ -98,7 +98,7 @@ export class SettingsScreenPage extends Base {
     /** Click Save and wait for the "Saved" confirmation. */
     async save() {
         await this.saveButton.click();
-        await expect(this.page.getByText('Saved', { exact: true })).toBeVisible({ timeout: 15000 });
+        await expect(this.page.getByText('Settings saved.', { exact: true })).toBeVisible({ timeout: 15000 });
     }
 
     /** Click the footer Cancel button (reverts unsaved edits in place). */

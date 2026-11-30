@@ -11,7 +11,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
 import { applyFilters, doAction } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
-import { Avatar, AvatarPhoto, Button, CoverPhotoActions, Notice, Pill, ProfileHero, RailItem, ServerHtml, SkeletonLines, api, icons, loadAssets } from '@wpuf/frontend-kit';
+import { Avatar, AvatarPhoto, Button, CoverPhotoActions, EmptyState, Notice, Pill, ProfileHero, RailItem, ServerHtml, SkeletonLines, api, icons, loadAssets } from '@wpuf/frontend-kit';
 import { listen, pageOf, urlFor } from './router';
 import Overview from './sections/Overview';
 import Posts from './sections/Posts';
@@ -25,7 +25,7 @@ const { CalendarDays, LogOut, Mail, Pencil, iconByName } = icons;
 const CARD_SECTIONS = {
     'edit-profile': {
         title: __( 'Account details', 'wp-user-frontend' ),
-        lead: __( 'Update your personal information and change your password here.', 'wp-user-frontend' ),
+        lead: __( 'Update your personal information here.', 'wp-user-frontend' ),
     },
     'billing-address': {
         title: __( 'Billing Address', 'wp-user-frontend' ),
@@ -147,7 +147,7 @@ export default function App( { data, root } ) {
         go( slug, { pagenum: url.searchParams.get( 'pagenum' ) } );
     }, [ settings.page_url, sections, go ] );
 
-    const since = person.registered ? new Date( person.registered.replace( ' ', 'T' ) + 'Z' ) : null;
+    const since = person.member_since || '';
 
     let body;
 
@@ -161,7 +161,7 @@ export default function App( { data, root } ) {
     const Custom = section ? applyFilters( 'wpuf.frontend.account.section.component', null, section ) : null;
 
     if ( ! section ) {
-        body = <Notice kind="info">{ __( 'There is nothing to show on this page yet.', 'wp-user-frontend' ) }</Notice>;
+        body = <EmptyState className="wpuf-card" title={ __( 'There is nothing to show on this page yet.', 'wp-user-frontend' ) } />;
     } else if ( 'dashboard' === section.slug && 'native' === section.kind ) {
         body = <Overview profile={ person } stats={ stats } sections={ sections } quickLinks={ settings.quick_links } go={ go } pageUrl={ settings.page_url } />;
     } else if ( 'posts' === section.kind ) {
@@ -224,7 +224,7 @@ export default function App( { data, root } ) {
                             <span className="wpuf-meta-pill">
                                 <CalendarDays size={ 14 } aria-hidden="true" />
                                 { /* translators: %s: date */ }
-                                { sprintf( __( 'Member since %s', 'wp-user-frontend' ), since.toLocaleDateString( undefined, { year: 'numeric', month: 'short', day: 'numeric' } ) ) }
+                                { sprintf( __( 'Member since %s', 'wp-user-frontend' ), since ) }
                             </span>
                         ) }
                         { person.email && (

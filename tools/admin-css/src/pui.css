@@ -359,6 +359,83 @@ body.wpuf-admin-screen #wpbody-content .wpuf-help {
     display: none;
 }
 
+/* The review ask and the sale promo carry their own logo layout (Promotion.php):
+   the same frame, laid out as icon + text, with a primary action. */
+.wpuf-admin-notices .wpuf-own-notice #wpuf-bfcm-notice,
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 40px 16px 16px !important;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice {
+    position: relative;
+    box-sizing: border-box;
+    margin: 0 0 12px !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 10px;
+    background: #f9fafb !important;
+    color: #4b5563;
+    font-size: 14px;
+    line-height: 20px;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-bfcm-notice .wpuf-logo-wrapper,
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice .wpuf-review-thumbnail {
+    flex: 0 0 auto;
+    margin: 0 !important;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-bfcm-notice .wpuf-logo-wrapper img,
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice .wpuf-review-thumbnail img {
+    display: block;
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 8px;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice h3 {
+    margin: 0 0 4px !important;
+    color: #111827;
+    font-size: 14px !important;
+    font-weight: 600;
+    line-height: 20px;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice p {
+    margin: 0 !important;
+    font-size: 14px;
+    line-height: 20px;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice .wpuf-review-ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 8px 0 0 !important;
+    padding: 0;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice .wpuf-review-ul li {
+    margin: 0;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice .wpuf-review-ul a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #059669;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice .wpuf-review-ul a:hover {
+    text-decoration: underline;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-bfcm-notice .button-primary {
+    margin-top: 8px;
+    border-color: #059669;
+    border-radius: 6px;
+    background: #059669;
+}
+.wpuf-admin-notices .wpuf-own-notice #wpuf-bfcm-notice .button-primary:hover {
+    border-color: #047857;
+    background: #047857;
+}
+
 /* Toast card (src/admin/shared/toast/ToastCard.jsx, FlyHR's): the body drains
    as the timer runs (a countdown, so no reduced-motion guard, like FlyHR). */
 @keyframes wpuf-toast-progress {

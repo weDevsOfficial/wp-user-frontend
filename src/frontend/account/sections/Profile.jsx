@@ -180,6 +180,31 @@ export function ChangePassword() {
     const submit = async ( event ) => {
         event.preventDefault();
         setNotice( null );
+
+        // The server's checks first (it has no length rule), every error at once.
+        const found = {};
+
+        if ( ! values.current_password ) {
+            found.current_password = __( 'Please enter your current password.', 'wp-user-frontend' );
+        }
+
+        if ( ! values.pass1 ) {
+            found.pass1 = __( 'Please enter a new password.', 'wp-user-frontend' );
+        }
+
+        if ( ! values.pass2 ) {
+            found.pass2 = __( 'Please confirm your new password.', 'wp-user-frontend' );
+        } else if ( values.pass1 && values.pass1 !== values.pass2 ) {
+            found.pass2 = __( 'New passwords do not match.', 'wp-user-frontend' );
+        }
+
+        if ( Object.keys( found ).length ) {
+            setErrors( found );
+            document.getElementById( 'cp_' + Object.keys( found )[ 0 ] )?.focus();
+
+            return;
+        }
+
         setBusy( true );
 
         try {

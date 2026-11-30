@@ -15,10 +15,12 @@ registerScreen( 'forms-list', [ 'wpuf-post-forms-list-table-view', 'wpuf-profile
     const root = createRoot( container );
     const route = context && context.route ? context.route.id : '';
 
-    // A post form's Submissions page shares the list's boot, sheet and shell.
-    const submissionsOf = 'post-form-submissions' === route ? parseInt( context.params.id, 10 ) || 0 : 0;
+    // A post form's Overview and Submissions pages share the list's boot, sheet and shell.
+    const formId = context && context.params ? parseInt( context.params.id, 10 ) || 0 : 0;
+    const submissionsOf = 'post-form-submissions' === route ? formId : 0;
+    const overviewOf = 'post-form-overview' === route ? formId : 0;
 
-    root.render( <FormsListApp submissionsOf={ submissionsOf } /> );
+    root.render( <FormsListApp submissionsOf={ submissionsOf } overviewOf={ overviewOf } /> );
 
     return () => root.unmount();
 } );

@@ -16,6 +16,7 @@ import { STORE_NAME } from '../../stores/settings/constants';
 import { stripTags } from './utils';
 import { settingsData } from '../../boot';
 import SectionNotes from './SectionNotes';
+import ProBadge from './kit/ProBadge';
 import { Button } from '@wpuf/components';
 import { openSettingsSection } from './navigate';
 
@@ -219,8 +220,10 @@ export default function SettingsSection( { sectionId, searchTab } ) {
                 </div>
             ) : showTitle ? (
                 <>
-                    <h3 className="-mx-6 -mt-6 mb-6 border-0 border-b border-solid border-gray-200 px-6 py-4 text-base! font-semibold leading-6 text-gray-900">
+                    <h3 className="-mx-6 -mt-6 mb-6 flex items-center gap-2 border-0 border-b border-solid border-gray-200 px-6 py-4 text-base! font-semibold leading-6 text-gray-900">
                         { title }
+                        { /* develop's crown on a Pro section's tab, with its tooltip. */ }
+                        { forcePro && <ProBadge /> }
                     </h3>
                 </>
             ) : null }

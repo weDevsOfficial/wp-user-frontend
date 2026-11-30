@@ -34,7 +34,7 @@ const registry = {
     custom_hidden_field: HiddenField,
     textarea_field: TextareaOrRich,
     post_content: RichTextField,
-    post_excerpt: TextareaField,
+    post_excerpt: TextareaOrRich,
     post_tags: TagsField,
     dropdown_field: SelectField,
     multiple_select: MultiSelectField,

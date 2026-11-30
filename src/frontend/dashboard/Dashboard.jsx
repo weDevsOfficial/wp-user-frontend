@@ -13,12 +13,12 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Card, Notice, Pagination, PostsTable, SkeletonRows, confirmDialog, cx, icons } from '@wpuf/frontend-kit';
+import { Card, EmptyState, Notice, Pagination, PostsTable, SkeletonRows, confirmDialog, cx, icons } from '@wpuf/frontend-kit';
 import ProfileHeader from './ProfileHeader';
 import { Attention, CommentsCard, PaymentsCard, PlanCard, StatusCards } from './Overview';
 import { store } from './store';
 
-const { Search } = icons;
+const { FileText, Search } = icons;
 
 const PARAMS = { status: 'status', search: 'q', type: 'type' };
 
@@ -204,11 +204,12 @@ export default function Dashboard( { mountKey, signed } ) {
                     { list.loading && ! data.items.length ? (
                         <SkeletonRows rows={ 5 } cols={ 4 } />
                     ) : ! data.items.length ? (
-                        <p className="wpuf-muted wpuf-empty">
-                            { filtered
+                        <EmptyState
+                            icon={ filtered ? Search : FileText }
+                            title={ filtered
                                 ? __( 'No posts match these filters.', 'wp-user-frontend' )
                                 : sprintf( /* translators: %s: post type labels */ __( 'No %s found', 'wp-user-frontend' ), labels ) }
-                        </p>
+                        />
                     ) : (
                         <PostsTable
                             type={ data.post_types.join( ' ' ) }

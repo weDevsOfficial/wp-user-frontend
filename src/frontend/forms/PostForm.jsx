@@ -145,10 +145,38 @@ export default function PostForm( { schema: boot, root } ) {
         return body;
     };
 
+    // The form-level notice, then (after the render that shows the errors) the
+    // first field with an error focused and in view.
+    const [ focusTick, setFocusTick ] = useState( 0 );
+    const focusFirstError = () => {
+        setFormError( __( 'Please fix the errors to proceed', 'wp-user-frontend' ) );
+        setFocusTick( ( tick ) => tick + 1 );
+    };
+
+    useEffect( () => {
+        if ( ! focusTick ) {
+            return;
+        }
+
+        const first = root.querySelector( '.has-error input:not([type="hidden"]), .has-error select:not(.wpuf-select__native), .has-error textarea:not([hidden]), .has-error [role="combobox"], .has-error [contenteditable="true"], .has-error [tabindex="0"]' );
+
+        if ( first ) {
+            // Centred, so a sticky header or the admin bar does not cover it.
+            first.focus( { preventScroll: true } );
+
+            const row = first.closest( 'li.wpuf-el' ) || first;
+            const smooth = ! ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches );
+
+            row.scrollIntoView( { block: 'center', behavior: smooth ? 'smooth' : 'auto' } );
+        }
+    }, [ focusTick ] ); // eslint-disable-line react-hooks/exhaustive-deps
+
     // The classic failed-submit popup (SweetAlert warning with the server message).
     const showError = ( e ) => {
-        if ( e.data && e.data.errors && 'object' === typeof e.data.errors ) {
-            form.setErrors( ( current ) => ( { ...current, ...e.data.errors } ) );
+        const keyed = e.data && e.data.errors && 'object' === typeof e.data.errors ? e.data.errors : {};
+
+        if ( Object.keys( keyed ).length ) {
+            form.setErrors( ( current ) => ( { ...current, ...keyed } ) );
         }
 
         // The captcha token was used: each captcha field resets itself (the invisible
@@ -157,6 +185,15 @@ export default function PostForm( { schema: boot, root } ) {
 
         if ( formEl ) {
             formEl.dispatchEvent( new window.CustomEvent( 'wpuf:captcha:reset' ) );
+        }
+
+        // An error for a field on screen shows under that field only, not in a dialog too.
+        if ( Object.keys( keyed ).some( ( name ) => form.visible.has( name ) ) ) {
+            // The list is inert while busy: free it in the same render, so the field can take focus.
+            setBusy( false );
+            focusFirstError();
+
+            return;
         }
 
         alertDialog( { html: e.message || __( 'Something went wrong', 'wp-user-frontend' ) } );
@@ -187,20 +224,7 @@ export default function PostForm( { schema: boot, root } ) {
         }
 
         if ( Object.keys( errors ).length ) {
-            setFormError( __( 'Please fix the errors to proceed', 'wp-user-frontend' ) );
-            window.setTimeout( () => {
-                const first = root.querySelector( '.has-error input:not([type="hidden"]), .has-error select:not(.wpuf-select__native), .has-error textarea:not([hidden]), .has-error [role="combobox"], .has-error [contenteditable="true"], .has-error [tabindex="0"]' );
-
-                if ( first ) {
-                    // Centred, so a sticky header or the admin bar does not cover it.
-                    first.focus( { preventScroll: true } );
-
-                    const row = first.closest( 'li.wpuf-el' ) || first;
-                    const smooth = ! ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches );
-
-                    row.scrollIntoView( { block: 'center', behavior: smooth ? 'smooth' : 'auto' } );
-                }
-            }, 0 );
+            focusFirstError();
 
             return;
         }

@@ -23,6 +23,8 @@
     "dev:admin": "wp-scripts start --config webpack.admin.config.js",
     "build:form-builder": "WPUF_ENTRY=form-builder wp-scripts build --config webpack.admin.config.js",
     "build:ai-form-builder": "WPUF_ENTRY=ai-form-builder wp-scripts build --config webpack.admin.config.js && node tools/admin-css/build.mjs ai-form-builder",
+    "build:dashboard": "WPUF_ENTRY=dashboard wp-scripts build --config webpack.admin.config.js && node tools/admin-css/build.mjs pages",
+    "build:premium": "WPUF_ENTRY=premium wp-scripts build --config webpack.admin.config.js && node tools/admin-css/build.mjs pages",
     "dev:form-builder": "WPUF_ENTRY=form-builder wp-scripts start --config webpack.admin.config.js",
     "build:forms-list-screen": "WPUF_ENTRY=forms-list-screen wp-scripts build --config webpack.admin.config.js",
     "dev:forms-list-screen": "WPUF_ENTRY=forms-list-screen wp-scripts start --config webpack.admin.config.js",

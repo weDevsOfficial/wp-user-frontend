@@ -8,7 +8,7 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Card, Notice, Pagination, PostsTable, SkeletonRows, confirmDialog } from '@wpuf/frontend-kit';
+import { Card, EmptyState, Notice, Pagination, PostsTable, SkeletonRows, confirmDialog, icons } from '@wpuf/frontend-kit';
 import { store } from '../store';
 
 /**
@@ -105,10 +105,10 @@ export default function Posts( { type, label, pageUrl } ) {
                 { state.loading && ! data ? (
                     <SkeletonRows rows={ 5 } cols={ 4 } />
                 ) : ! data || ! data.items.length ? (
-                    <p className="wpuf-muted wpuf-empty">
-                        { /* translators: %s: post type label */ }
-                        { sprintf( __( 'No %s found', 'wp-user-frontend' ), data?.post_type?.label || label ) }
-                    </p>
+                    <EmptyState
+                        icon={ icons.FileText }
+                        title={ sprintf( /* translators: %s: post type label */ __( 'No %s found', 'wp-user-frontend' ), data?.post_type?.label || label ) }
+                    />
                 ) : (
                     <PostsTable type={ type } items={ data.items } columns={ columns } deleting={ deleting } onDelete={ remove } busy={ state.loading } />
                 ) }

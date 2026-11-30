@@ -10,14 +10,12 @@
 import { useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { request, restPath } from '@wpuf/api';
-import { Badge, Button, EmptyState, ErrorState, Pagination, SearchInput, SkeletonBar, SortHeader, Tabs } from '@wpuf/components';
-import { ArrowLeft, Inbox, MessageSquare, SearchX } from 'lucide-react';
-import { openRoute } from '../../../app/client';
-import { foldMenu, unfoldMenu } from '../../form-builder/skeleton';
+import { Badge, Button, EmptyState, ErrorState, Pagination, SearchInput, SortHeader, Tabs, notify } from '@wpuf/components';
+import { MessageSquare, SearchX } from 'lucide-react';
 import TableSkeleton from './TableSkeleton';
 import { STATUS_TONES } from '../utils/constants';
-import { adminScript } from '../boot';
-import { newPageUrl } from './FormPages';
+import FormBar from './FormBar';
+import NoSubmissions from './NoSubmissions';
 
 const TH = 'px-4 font-normal';
 const TD = 'px-4 py-2.5 align-middle text-[13px]';
@@ -33,9 +31,7 @@ const STATUS_TABS = () => [
 ];
 
 // Badge tones of the extra columns (`wpuf_form_submissions_columns` tone names).
-const TONE = { green: 'success', yellow: 'warning', red: 'danger', blue: 'info', gray: 'neutral' };
-
-const formsUrl = () => adminScript().admin_url + 'admin.php?page=wpuf-post-forms';
+const TONE = { green: 'success', yellow: 'warning', orange: 'warning', red: 'danger', blue: 'info', gray: 'neutral' };
 
 /**
  * @param {Object} props
@@ -52,15 +48,19 @@ const SubmissionsPage = ( { formId } ) => {
     const [ loading, setLoading ] = useState( true );
     const [ error, setError ] = useState( null );
     const [ attempt, setAttempt ] = useState( 0 );
+    const [ busyAction, setBusyAction ] = useState( '' );
 
-    // Submissions is the builder's third tab: the WordPress menu folds to its
-    // icon rail like on Form Editor and Settings, and opens again on leave
-    // unless the user had it folded already.
-    useEffect( () => {
-        foldMenu();
-
-        return unfoldMenu;
-    }, [] );
+    // An extra column's row action: POST its route (wpuf/v1), then load the rows again.
+    const runAction = ( key, action ) => {
+        setBusyAction( key );
+        request( restPath( 'wpuf/v1', action.route ), { method: 'POST', data: action.data || {} } )
+            .then( ( response ) => notify( ( response && response.message ) || action.done || __( 'Done.', 'wp-user-frontend' ) ) )
+            .catch( ( failure ) => notify( ( failure && failure.message ) || __( 'Something went wrong. Please try again.', 'wp-user-frontend' ), 'error' ) )
+            .finally( () => {
+                setBusyAction( '' );
+                setAttempt( ( value ) => value + 1 );
+            } );
+    };
 
     // Search waits for typing to pause, like the forms list.
     useEffect( () => {
@@ -87,30 +87,6 @@ const SubmissionsPage = ( { formId } ) => {
         };
     }, [ formId, page, perPage, status, query, sort, attempt ] );
 
-    // Where the form is shown (empty state: link it, or put it on a page).
-    const [ formPages, setFormPages ] = useState( null );
-    const [ copied, setCopied ] = useState( false );
-
-    useEffect( () => {
-        let live = true;
-
-        request( restPath( 'wpuf/v1', '/admin/forms/pages' ), { query: { ids: [ formId ] } } )
-            .then( ( response ) => live && setFormPages( ( response && response.pages && response.pages[ formId ] ) || [] ) )
-            .catch( () => live && setFormPages( null ) );
-
-        return () => {
-            live = false;
-        };
-    }, [ formId ] );
-
-    const copyShortcode = () => {
-        const text = `[wpuf_form id="${ formId }"]`;
-
-        ( window.navigator.clipboard ? window.navigator.clipboard.writeText( text ) : Promise.reject() )
-            .then( () => setCopied( true ) )
-            .catch( () => setCopied( false ) );
-    };
-
     const counts = ( data && data.counts ) || {};
     // Counts only once known (no "(0)" flash while the first page loads).
     const tabs = STATUS_TABS().map( ( tab ) => ( data ? { ...tab, count: counts[ tab.id ] || 0 } : tab ) );
@@ -124,11 +100,6 @@ const SubmissionsPage = ( { formId } ) => {
     const taxColumns = ( data && data.columns ) || [];
     const hasComments = !! ( data && data.comments );
     const extraColumns = ( data && data.extra_columns ) || [];
-
-    const back = ( event ) => {
-        event.preventDefault();
-        openRoute( '/post-forms', formsUrl() );
-    };
 
     let content;
 
@@ -164,33 +135,7 @@ const SubmissionsPage = ( { formId } ) => {
                     </Button>
                 }
             />
-        ) : (
-            <EmptyState
-                size="card"
-                icon={ Inbox }
-                title={ __( 'No submissions yet', 'wp-user-frontend' ) }
-                description={ formPages && formPages.length
-                    /* translators: %s: page titles */
-                    ? sprintf( __( 'The form is shown on %s. Posts submitted through it appear here.', 'wp-user-frontend' ), formPages.map( ( page ) => page.title ).join( ', ' ) )
-                    : __( 'Add the form to a page; posts submitted through it appear here.', 'wp-user-frontend' ) }
-                actions={ formPages && formPages.length ? (
-                    formPages[ 0 ].view ? (
-                        <Button variant="secondary" href={ formPages[ 0 ].view } target="_blank" rel="noopener noreferrer">
-                            { __( 'View the page', 'wp-user-frontend' ) }
-                        </Button>
-                    ) : null
-                ) : (
-                    <>
-                        <Button href={ newPageUrl( { post_title: form ? form.title : '' }, `[wpuf_form id="${ formId }"]` ) } target="_blank" rel="noopener noreferrer">
-                            { __( 'Add to a new page', 'wp-user-frontend' ) }
-                        </Button>
-                        <Button variant="secondary" onClick={ copyShortcode }>
-                            { copied ? __( 'Copied', 'wp-user-frontend' ) : __( 'Copy shortcode', 'wp-user-frontend' ) }
-                        </Button>
-                    </>
-                ) }
-            />
-        );
+        ) : <NoSubmissions formId={ formId } form={ form } />;
     } else {
         content = (
             <>
@@ -238,9 +183,22 @@ const SubmissionsPage = ( { formId } ) => {
                                         return (
                                             <td key={ column.key } className={ TD }>
                                                 { value && value.text ? (
-                                                    <Badge title={ value.title || '' } tone={ TONE[ value.tone ] || 'neutral' } className="max-w-56 truncate px-2">
-                                                        { value.text }
-                                                    </Badge>
+                                                    <span className="inline-flex items-center gap-2">
+                                                        <Badge title={ value.title || '' } tone={ TONE[ value.tone ] || 'neutral' } className="max-w-56 truncate px-2">
+                                                            { value.text }
+                                                        </Badge>
+                                                        { value.action && value.action.route ? (
+                                                            // A row action of the column (e.g. Pro's AI Review "Retry"), then the rows load again.
+                                                            <button
+                                                                type="button"
+                                                                className="cursor-pointer border-0 bg-transparent p-0 text-xs font-medium text-primary hover:underline disabled:cursor-wait disabled:opacity-60"
+                                                                disabled={ busyAction === item.id + column.key }
+                                                                onClick={ () => runAction( item.id + column.key, value.action ) }
+                                                            >
+                                                                { value.action.label }
+                                                            </button>
+                                                        ) : null }
+                                                    </span>
                                                 ) : <span className="text-gray-400" aria-hidden="true">&mdash;</span> }
                                             </td>
                                         );
@@ -284,38 +242,9 @@ const SubmissionsPage = ( { formId } ) => {
 
     return (
         <div>
-            { /* The builder's header card (icon, form name, ID, the form's tabs), so
-                 Form Editor / Settings / Submissions read as one screen. */ }
-            <div className="mt-4 rounded-lg bg-white px-4 py-2.5 ring-1 ring-gray-200">
-                <div className="flex items-center justify-between gap-4">
-                    <div className="flex min-w-0 flex-1 items-center">
-                        <a href="#/post-forms" onClick={ back } className="mr-2 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-gray-500 no-underline hover:bg-gray-100 hover:text-gray-900 focus:text-gray-900" aria-label={ __( 'Back to forms', 'wp-user-frontend' ) } title={ __( 'Back to forms', 'wp-user-frontend' ) }>
-                            <ArrowLeft className="size-4" aria-hidden="true" />
-                        </a>
-                        <img src={ `${ adminScript().asset_url || '' }/images/wpuf-icon-circle.svg` } alt="" className="mr-1.5 size-7 shrink-0" />
-                        { form
-                            ? <span className="truncate px-2 text-sm font-medium text-gray-900">{ form.title }</span>
-                            : <SkeletonBar className="mx-2 h-4 w-40" /> }
-                        { form ? (
-                            <span className="ml-3 shrink-0 rounded-md border border-solid border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-medium leading-none text-gray-600">#{ form.id }</span>
-                        ) : null }
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1 rounded-lg bg-gray-100 p-1" role="tablist">
-                        <a href={ `#/post-forms/${ formId }/edit` } role="tab" aria-selected={ false } className="rounded-md px-3 py-1.5 text-sm font-medium leading-5 text-gray-500 no-underline hover:text-gray-900 focus:text-gray-900 focus:shadow-none">
-                            { __( 'Form Editor', 'wp-user-frontend' ) }
-                        </a>
-                        <a href={ `#/post-forms/${ formId }/edit?tab=settings` } role="tab" aria-selected={ false } className="rounded-md px-3 py-1.5 text-sm font-medium leading-5 text-gray-500 no-underline hover:text-gray-900 focus:text-gray-900 focus:shadow-none">
-                            { __( 'Settings', 'wp-user-frontend' ) }
-                        </a>
-                        <span role="tab" aria-selected="true" className="rounded-md bg-white px-3 py-1.5 text-sm font-medium leading-5 text-gray-900 shadow-xs">
-                            { __( 'Submissions', 'wp-user-frontend' ) }
-                        </span>
-                    </div>
-                    <div className="flex-1" />
-                </div>
-            </div>
+            <FormBar formId={ formId } form={ form } active="submissions" />
 
-            <div className="mt-4 rounded-[10px] border border-solid border-gray-200 bg-white shadow-sm">
+            <div className="mx-4 mt-3 mb-4 rounded-lg bg-white ring-1 ring-gray-200">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-0 border-b border-solid border-gray-200 px-4 pt-3 pb-2">
                     <Tabs
                         variant="toolbar"

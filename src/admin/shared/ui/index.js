@@ -20,6 +20,7 @@ export { default as ConfirmDialog, useConfirm } from './ConfirmDialog';
 export { default as Tooltip, HelpTip } from './Tooltip';
 export { default as HelpTextIcon } from './HelpTextIcon';
 export { default as ProBadge } from './ProBadge';
+export { default as ProPreview } from './ProPreview';
 export { default as Pagination } from './Pagination';
 export { default as EmptyState } from './EmptyState';
 export { default as Skeleton, Loading, SkeletonBar, TableSkeleton } from './Skeleton';

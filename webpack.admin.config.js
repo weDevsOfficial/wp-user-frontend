@@ -31,6 +31,8 @@ const entries = {
     transactions: './src/admin/apps/transactions/index.jsx',
     'coupons-promo': './src/admin/apps/coupons-promo/index.jsx',
     'modules-preview': './src/admin/apps/modules-preview/index.jsx',
+    premium: './src/admin/apps/premium/index.jsx',
+    dashboard: './src/admin/apps/dashboard/index.jsx',
 };
 
 // The shared layer (design.md D24): bundles @wpuf/* sources and plugin-ui,

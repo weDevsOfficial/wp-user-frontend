@@ -5,7 +5,7 @@
  * @since WPUF_SINCE
  */
 import { __, sprintf } from '@wordpress/i18n';
-import { CancelPlanForm, Notice, PlanCard, ServerHtml } from '@wpuf/frontend-kit';
+import { CancelPlanForm, EmptyState, Notice, PlanCard, ServerHtml, icons } from '@wpuf/frontend-kit';
 
 export default function Plans( { data } ) {
     const cards = data.cards || [];
@@ -41,7 +41,7 @@ export default function Plans( { data } ) {
                     ) ) }
                 </ul>
             ) : data.pay ? null : (
-                <p className="wpuf-muted wpuf-plans__empty">{ __( 'No subscription packs are available right now.', 'wp-user-frontend' ) }</p>
+                <EmptyState icon={ icons.BadgeDollarSign } title={ __( 'No subscription packs are available right now.', 'wp-user-frontend' ) } className="wpuf-plans__empty" />
             ) }
 
             { data.slots?.after && <ServerHtml html={ data.slots.after } slug="plans-after" /> }

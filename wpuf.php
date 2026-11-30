@@ -275,10 +275,10 @@ final class WP_User_Frontend {
                 || ( ( defined( 'DOING_AJAX' ) && DOING_AJAX ) && $request_act === 'elementor_ajax' );
 
             if ( $is_elementor ) {
-                $this->legacy( 'frontend' );
+                $this->frontend();
             }
         } else {
-            $this->legacy( 'frontend' );
+            $this->frontend();
         }
 
         if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
@@ -376,7 +376,30 @@ final class WP_User_Frontend {
      * @return void
      */
     public function init_ajax() {
+        if ( WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() ) {
+            $this->container['ajax'] = WeDevs\Wpuf\Legacy\Bootstrap::ajax();
+
+            return;
+        }
+
         $this->legacy( 'ajax' );
+    }
+
+    /**
+     * Build the frontend: develop's frontend when the site runs the classic UI (ADR 0010), else the new one.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    private function frontend() {
+        if ( WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() ) {
+            $this->container['frontend'] = WeDevs\Wpuf\Legacy\Bootstrap::frontend();
+
+            return;
+        }
+
+        $this->legacy( 'frontend' );
     }
 
     /**

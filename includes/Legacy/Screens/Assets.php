@@ -32,10 +32,18 @@ class Assets {
         wp_enqueue_script( 'wpuf-legacy-sweetalert2', WPUF_ASSET_URI . '/vendor/sweetalert2/sweetalert2.js', [], WPUF_VERSION, true );
         wp_enqueue_script( 'wpuf-legacy-admin', WPUF_ASSET_URI . '/legacy/js/wpuf-admin.js', [ 'jquery' ], WPUF_VERSION, true );
 
-        wp_localize_script(
-            'wpuf-legacy-admin',
-            'wpuf_admin_script',
-            [
+        wp_localize_script( 'wpuf-legacy-admin', 'wpuf_admin_script', self::admin_script_data() );
+    }
+
+    /**
+     * Develop's wpuf_admin_script data (Admin::enqueue_common_scripts()).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array
+     */
+    public static function admin_script_data() {
+        return [
                 'ajaxurl'                      => admin_url( 'admin-ajax.php' ),
                 'nonce'                        => wp_create_nonce( 'wpuf_nonce' ),
                 'cleared_schedule_lock'        => __( 'Post lock has been cleared', 'wp-user-frontend' ),
@@ -57,7 +65,6 @@ class Assets {
                     '</div>'
                 ),
                 'upgradeUrl'                   => esc_url( 'https://wedevs.com/wp-user-frontend-pro/pricing/' ),
-            ]
-        );
+        ];
     }
 }

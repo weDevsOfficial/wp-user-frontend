@@ -3,12 +3,13 @@
 namespace WeDevs\Wpuf\Admin;
 
 /**
- * Classic (4.3.x) or new (React) admin screens, one choice per user for the
- * whole User Frontend admin (as WP ERP's HR switch).
+ * Classic (4.3.x) or new (React) User Frontend, one choice for the whole
+ * site: the admin screens and the frontend (forms, dashboard, account, login,
+ * registration, subscription packs) follow it for everybody.
  *
- * Order: the site setting that forces one UI for everybody
- * (Settings > General "Admin interface"), then the user's own choice (user
- * meta, remembered), then the new UI. A screen has a classic version
+ * The choice is Settings > General "Interface" (wpuf_general[admin_ui]); the
+ * footer switch on every switchable admin screen writes the same value. The
+ * new UI is the default. A screen has a classic version
  * only when it is listed in screens() with a classic class; the classic
  * screens are a frozen copy of develop under includes/Legacy and go away in
  * a later release (ADR 0010).
@@ -22,7 +23,6 @@ class Ui_Switch {
 
     const NEW_UI       = 'new';
     const CLASSIC_UI   = 'classic';
-    const USER_META    = 'wpuf_admin_ui';
     const NONCE_ACTION = 'wpuf_switch_ui';
 
     public function __construct() {
@@ -98,20 +98,38 @@ class Ui_Switch {
     }
 
     /**
-     * The UI forced for everybody: '' (each user chooses), new or classic.
+     * The site's UI: new or classic.
      *
      * @since WPUF_SINCE
      *
      * @return string
      */
-    public function forced() {
-        $forced = (string) wpuf_get_option( 'admin_ui', 'wpuf_general', '' );
+    public static function site_ui() {
+        /**
+         * Filters the site's User Frontend UI (admin screens and frontend).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param string $ui new|classic
+         */
+        $ui = apply_filters( 'wpuf_ui', (string) wpuf_get_option( 'admin_ui', 'wpuf_general', self::NEW_UI ) );
 
-        return in_array( $forced, [ self::NEW_UI, self::CLASSIC_UI ], true ) ? $forced : '';
+        return self::CLASSIC_UI === $ui ? self::CLASSIC_UI : self::NEW_UI;
     }
 
     /**
-     * The UI a screen opens in for the current user.
+     * Whether the site runs the classic UI (admin and frontend).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return bool
+     */
+    public static function is_classic_site() {
+        return self::CLASSIC_UI === self::site_ui();
+    }
+
+    /**
+     * The UI an admin screen opens in.
      *
      * @since WPUF_SINCE
      *
@@ -126,15 +144,10 @@ class Ui_Switch {
             return self::NEW_UI;
         }
 
-        $engine = $this->forced();
-
-        // One choice for the whole User Frontend admin, remembered per user (as WP ERP's HR switch).
-        if ( '' === $engine ) {
-            $engine = self::CLASSIC_UI === get_user_meta( get_current_user_id(), self::USER_META, true ) ? self::CLASSIC_UI : self::NEW_UI;
-        }
+        $engine = self::site_ui();
 
         /**
-         * Filters the UI of an admin screen for the current user.
+         * Filters the UI of one admin screen.
          *
          * @since WPUF_SINCE
          *
@@ -148,7 +161,7 @@ class Ui_Switch {
     }
 
     /**
-     * Whether a screen opens classic for the current user.
+     * Whether an admin screen opens classic.
      *
      * @since WPUF_SINCE
      *
@@ -187,8 +200,8 @@ class Ui_Switch {
     }
 
     /**
-     * URL that switches a screen for the current user ('' when the switch is
-     * not available: no classic version, or one UI is forced).
+     * URL that switches the site's UI from a screen ('' when the screen has
+     * no classic version).
      *
      * @since WPUF_SINCE
      *
@@ -200,7 +213,7 @@ class Ui_Switch {
     public function switch_url( $slug, $target ) {
         $screen = $this->screen( $slug );
 
-        if ( ! $screen || '' !== $this->forced() ) {
+        if ( ! $screen ) {
             return '';
         }
 
@@ -244,24 +257,21 @@ class Ui_Switch {
             return;
         }
 
-        // One UI forced for everybody: the choice can not be stored.
-        if ( '' === $this->forced() ) {
-            $user = get_current_user_id();
+        // The whole site switches (admin and frontend); the user lands back on the screen they switched from.
+        $general             = (array) get_option( 'wpuf_general', [] );
+        $general['admin_ui'] = $target;
+        update_option( 'wpuf_general', $general );
 
-            // The whole admin switches; the user lands back on the screen they switched from.
-            update_user_meta( $user, self::USER_META, $target );
-
-            /**
-             * Fires after a user switched an admin screen.
-             *
-             * @since WPUF_SINCE
-             *
-             * @param string $key    Screen key
-             * @param string $target new|classic
-             * @param int    $user   User id
-             */
-            do_action( 'wpuf_admin_ui_switched', $screen['key'], $target, $user );
-        }
+        /**
+         * Fires after an admin switched the site's UI.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param string $key    Screen key the switch was made from
+         * @param string $target new|classic
+         * @param int    $user   User id
+         */
+        do_action( 'wpuf_admin_ui_switched', $screen['key'], $target, get_current_user_id() );
 
         // Same screen, same arguments (e.g. the pack of the Subscribers list), without the switch ones.
         $args = [ 'page' => $slug ];

@@ -25,8 +25,8 @@ class UiSwitchTest extends WP_UnitTestCase {
         $this->assertSame( '', $switch->switch_url( 'wpuf-support', Ui_Switch::CLASSIC_UI ) );
     }
 
-    public function test_one_choice_for_the_whole_admin() {
-        update_user_meta( get_current_user_id(), Ui_Switch::USER_META, Ui_Switch::CLASSIC_UI );
+    public function test_one_site_choice_for_every_screen_and_every_user() {
+        update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
 
         $switch = $this->switcher();
 
@@ -35,20 +35,16 @@ class UiSwitchTest extends WP_UnitTestCase {
         }
 
         $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf-support' ), 'a screen without a classic version stays new' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $this->assertTrue( Ui_Switch::is_classic_site(), 'the frontend follows the same choice for every visitor' );
+        $this->assertNotSame( '', $switch->switch_url( 'wpuf-settings', Ui_Switch::NEW_UI ) );
     }
 
-    public function test_site_setting_forces_one_ui_and_hides_the_switch() {
-        update_user_meta( get_current_user_id(), Ui_Switch::USER_META, Ui_Switch::CLASSIC_UI );
-        update_option( 'wpuf_general', [ 'admin_ui' => 'new' ] );
+    public function test_old_empty_setting_means_new() {
+        update_option( 'wpuf_general', [ 'admin_ui' => '' ] );
 
-        $switch = $this->switcher();
-
-        $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf-settings' ) );
-        $this->assertSame( '', $switch->switch_url( 'wpuf-settings', Ui_Switch::CLASSIC_UI ) );
-
-        update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
-        delete_user_meta( get_current_user_id(), Ui_Switch::USER_META );
-        $this->assertSame( Ui_Switch::CLASSIC_UI, $switch->engine( 'wpuf-settings' ) );
+        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui() );
     }
 
     public function test_tools_transactions_and_subscribers_have_classic_screens() {
@@ -61,11 +57,11 @@ class UiSwitchTest extends WP_UnitTestCase {
         $this->assertInstanceOf( \WeDevs\Wpuf\Legacy\Screens\Tools::class, $switch->classic_screen( 'wpuf_tools' ) );
     }
 
-    public function test_classic_post_forms_covers_only_the_list_route() {
+    public function test_classic_post_forms_covers_the_list_and_the_builder() {
         $classic = new \WeDevs\Wpuf\Legacy\Screens\Post_Forms();
 
         $this->assertTrue( $classic->covers( [ 'path' => '/post-forms' ] ) );
-        $this->assertFalse( $classic->covers( [ 'path' => '/post-forms/:id/edit' ] ), 'the builder stays new until its classic copy' );
+        $this->assertTrue( $classic->covers( [ 'path' => '/post-forms/:id/edit' ] ) );
     }
 
     public function test_switch_url_carries_a_raw_nonce() {
@@ -79,16 +75,15 @@ class UiSwitchTest extends WP_UnitTestCase {
     }
 
     public function test_handle_switch_ignores_bad_nonce_and_low_capability() {
-        $user = get_current_user_id();
         $_GET = [ 'page' => 'wpuf-settings', 'wpuf_ui' => 'classic', 'wpuf_ui_screen' => 'settings', '_wpnonce' => 'bad' ];
 
         $this->switcher()->handle_switch();
-        $this->assertSame( '', get_user_meta( $user, Ui_Switch::USER_META, true ), 'bad nonce: nothing stored' );
+        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui(), 'bad nonce: nothing stored' );
 
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
         $_GET['_wpnonce'] = wp_create_nonce( Ui_Switch::NONCE_ACTION );
         $this->switcher()->handle_switch();
-        $this->assertSame( '', get_user_meta( get_current_user_id(), Ui_Switch::USER_META, true ), 'subscriber: nothing stored' );
+        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui(), 'subscriber: nothing stored' );
 
         $_GET = [];
     }

@@ -19,6 +19,8 @@
     <exclude-pattern>*/includes/Legacy/functions/*</exclude-pattern>
     <exclude-pattern>*/includes/Legacy/Admin/*</exclude-pattern>
     <exclude-pattern>*/includes/Legacy/views/*</exclude-pattern>
+    <exclude-pattern>*/includes/Legacy/Frontend/*</exclude-pattern>
+    <exclude-pattern>*/includes/Legacy/root/*</exclude-pattern>
     <!-- Third-party Google reCAPTCHA library: references mcrypt (removed in PHP 8); Mailhide feature unused. -->
     <exclude-pattern>*/Lib/recaptchalib.php</exclude-pattern>
     <!-- Vendored weDevs settings library; kept as shipped so it can be updated from upstream. -->

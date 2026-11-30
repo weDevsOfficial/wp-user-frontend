@@ -110,14 +110,13 @@ function wpuf_settings_fields() {
                 ],
                 [
                     'name'    => 'admin_ui',
-                    'label'   => __( 'Admin interface', 'wp-user-frontend' ),
-                    'desc'    => __( 'Each user can switch a User Frontend admin screen between the new design and the classic one. Choose a design here to use it for everybody. The classic screens will be removed in a future version.', 'wp-user-frontend' ),
+                    'label'   => __( 'Interface', 'wp-user-frontend' ),
+                    'desc'    => __( 'The design of User Frontend for the whole site: the admin screens and the frontend forms, dashboard, account, login, registration and subscription pages. The switch at the bottom of the admin screens changes the same setting. The classic design will be removed in a future version.', 'wp-user-frontend' ),
                     'type'    => 'select',
-                    'default' => '',
+                    'default' => 'new',
                     'options' => [
-                        ''        => __( 'Let each user choose', 'wp-user-frontend' ),
-                        'new'     => __( 'Always the new design', 'wp-user-frontend' ),
-                        'classic' => __( 'Always the classic screens', 'wp-user-frontend' ),
+                        'new'     => __( 'New design', 'wp-user-frontend' ),
+                        'classic' => __( 'Classic design', 'wp-user-frontend' ),
                     ],
                 ],
                 [

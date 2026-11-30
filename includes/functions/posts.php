@@ -1214,7 +1214,9 @@ function wpuf_get_terms( $taxonomy = 'category' ) {
     );
 
     foreach ( $terms as $key => $term ) {
-        $items[ $term->term_id ] = $term->name;
+        // The classic (Vue) form builder renders these labels: neutralize mustache delimiters so a
+        // crafted term name stays literal text and is never evaluated as a Vue template (stored XSS).
+        $items[ $term->term_id ] = wpuf_neutralize_template_delimiters( $term->name );
     }
 
     return $items;

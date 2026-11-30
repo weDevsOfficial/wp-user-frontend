@@ -8,7 +8,7 @@ use WeDevs\Wpuf\Legacy\Admin\Admin_Form_Handler;
 /**
  * Classic Post Forms screen: develop's Vue forms list (built forms-list.min.js)
  * with its template modal and list actions (ADR 0010). The form builder
- * (action=edit / add-new) is not classic yet: those requests go to the new builder.
+ * (action=edit / add-new) is develop's Vue builder too.
  *
  * @since WPUF_SINCE
  */
@@ -36,7 +36,7 @@ class Post_Forms {
      * @return bool
      */
     public function covers( array $route ) {
-        return isset( $route['path'] ) && '/post-forms' === $route['path'];
+        return isset( $route['path'] ) && in_array( $route['path'], [ '/post-forms', '/post-forms/new', '/post-forms/:id/edit' ], true );
     }
 
     /**
@@ -48,7 +48,7 @@ class Post_Forms {
      */
     public function load() {
         if ( $this->is_builder() ) {
-            wpuf()->platform()->get( Registry::class )->load_new( 'wpuf-post-forms' );
+            $this->load_builder();
 
             return;
         }
@@ -63,6 +63,56 @@ class Post_Forms {
         do_action( 'wpuf_load_post_forms' );
 
         add_action( 'admin_enqueue_scripts', [ $this, 'enqueue' ], 20 );
+    }
+
+    /**
+     * Develop's builder: develop's Admin_Form::post_forms_builder_init() on
+     * wpuf_load_post_forms (it creates the form on add-new, then the Vue
+     * builder on edit). v5's own builder setup on that hook is taken off for
+     * this request; develop's builder handles are registered first.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    private function load_builder() {
+        $v5_builder = wpuf()->platform()->get( \WeDevs\Wpuf\Admin\Forms\Admin_Form::class );
+        remove_action( 'wpuf_load_post_forms', [ $v5_builder, 'post_forms_builder_init' ] );
+
+        $builder = new \WeDevs\Wpuf\Legacy\Admin\Post_Form_Builder();
+        add_action( 'wpuf_load_post_forms', [ $builder, 'post_forms_builder_init' ] );
+
+        /**
+         * A classic builder request: add-ons swap their builder parts for the classic ones (Pro does).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param string $post_type Form post type
+         */
+        do_action( 'wpuf_legacy_builder_load', 'wpuf_forms' );
+
+        /** This action is documented in develop's includes/Admin/Menu.php */
+        do_action( 'wpuf_load_post_forms' );
+
+        add_action( 'admin_enqueue_scripts', [ Builder_Assets::class, 'register' ], 1 );
+        add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_builder' ], 20 );
+    }
+
+    /**
+     * What develop's builder page had besides the builder's own files: the
+     * shared admin data, no v5-only helpers.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function enqueue_builder() {
+        wp_dequeue_script( 'wpuf-dialog' );
+        wp_dequeue_style( 'wpuf-dialog' );
+        wp_enqueue_style( 'wpuf-admin' );
+        wp_enqueue_style( 'wpuf-admin-form-builder' );
+        wp_enqueue_script( 'wpuf-admin' );
+        wp_localize_script( 'wpuf-admin', 'wpuf_admin_script', Assets::admin_script_data() );
     }
 
     /**
@@ -117,7 +167,8 @@ class Post_Forms {
      */
     public function render() {
         if ( $this->is_builder() ) {
-            wpuf()->platform()->get( Registry::class )->render_new( 'wpuf-post-forms' );
+            // develop's views/post-form.php
+            do_action( 'wpuf_admin_form_builder_view' );
 
             return;
         }

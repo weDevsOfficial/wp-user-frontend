@@ -70,7 +70,7 @@ h2.swal2-title {
 span.wpuf_help {
   height: 16px;
   width: 16px;
-  background: url('../../images/help.png') no-repeat;
+  background: url('../images/help.png') no-repeat;
   cursor: pointer;
   float: right;
   display: none;
@@ -78,7 +78,7 @@ span.wpuf_help {
 span.wpuf-loading {
   height: 16px;
   width: 16px;
-  background: url('../../images/wpspin_light.gif') no-repeat;
+  background: url('../images/wpspin_light.gif') no-repeat;
   padding: 0;
   margin: 5px 10px;
   right: -40px;
@@ -102,19 +102,19 @@ span.wpuf-loading {
 .wpuf_loading {
   height: 16px;
   width: 16px;
-  background: url('../../images/wpspin_light.gif') no-repeat;
+  background: url('../images/wpspin_light.gif') no-repeat;
   padding: 0 0 0 20px;
   margin-bottom: 10px;
 }
 .wpuf-status-completed {
-  background: url(../../images/completed.png);
+  background: url(../images/completed.png);
   background-size: cover;
   width: 18px;
   height: 18px;
   display: block;
 }
 .wpuf-status-processing {
-  background: url(../../images/processing.png);
+  background: url(../images/processing.png);
   background-size: cover;
   width: 18px;
   height: 18px;
@@ -309,7 +309,7 @@ span.wpuf-loading {
   padding-bottom: 15px;
 }
 .wpuf-premium .wp-badge {
-  background: #40ce65 url(../../images/wpuf-pro.png) no-repeat;
+  background: #40ce65 url(../images/wpuf-pro.png) no-repeat;
   background-size: 100px 90px;
   background-position: 35px 5px;
 }

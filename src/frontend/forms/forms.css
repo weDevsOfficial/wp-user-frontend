@@ -454,6 +454,11 @@
     margin-bottom: 24px;
 }
 
+/* The message of a server-rendered field (Pro's required signature) sits under its row. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add ul.wpuf-form .wpuf-slot-error > .wpuf-error-msg {
+    margin: -16px 0 24px;
+}
+
 /* A repeat field without inner fields (the pre-4.1.9 shape) keeps one bare text input
    in its instance; the container sits outside any `li`, so it gets the control look here. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container > .wpuf-repeat-instance > input.textfield {

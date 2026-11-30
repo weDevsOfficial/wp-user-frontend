@@ -102,7 +102,13 @@ class FormListController extends RestController {
      * @return array orderby, order
      */
     private function query_order( $request, array $columns, $default ) {
-        $column = isset( $columns[ $request['orderby'] ] ) ? $request['orderby'] : $default;
+        // The classic UI's forms lists (develop's Vue app) send no orderby; develop's endpoint then
+        // sorted newest first by date (ADR 0010).
+        if ( isset( $columns['date'] ) && ! array_key_exists( 'orderby', $request->get_query_params() ) && \WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() ) {
+            $default = 'date';
+        }
+
+        $column = isset( $columns[ $request['orderby'] ] ) && array_key_exists( 'orderby', $request->get_query_params() ) ? $request['orderby'] : $default;
 
         return [
             'orderby' => $columns[ $column ],

@@ -27,6 +27,19 @@ class Assets {
         // v5's copy of develop's subscriptions-old.js (it needs the two helpers above); the classic screens load develop's.
         wp_dequeue_script( 'wpuf-subscriptions' );
 
+        // The new screens' sheets develop did not load, also when another sheet depends on them.
+        add_filter( 'print_styles_array', [ self::class, 'drop_new_styles' ] );
+
+        // develop's upload script and no new-screen helpers.
+        wp_deregister_script( 'wpuf-upload' );
+        wp_register_script( 'wpuf-upload', WPUF_ASSET_URI . '/legacy/js/upload.min.js', [ 'jquery', 'plupload-handlers', 'jquery-ui-sortable' ], WPUF_VERSION, true );
+        add_filter(
+            'print_scripts_array',
+            function ( $handles ) {
+                return array_values( array_diff( (array) $handles, [ 'wpuf-dialog', 'wpuf-rest' ] ) );
+            }
+        );
+
         wp_enqueue_style( 'wpuf-legacy-admin', WPUF_ASSET_URI . '/legacy/css/admin.css', [], WPUF_VERSION );
         wp_enqueue_style( 'wpuf-legacy-sweetalert2', WPUF_ASSET_URI . '/vendor/sweetalert2/sweetalert2.css', [], WPUF_VERSION );
         wp_enqueue_script( 'wpuf-legacy-sweetalert2', WPUF_ASSET_URI . '/vendor/sweetalert2/sweetalert2.js', [], WPUF_VERSION, true );
@@ -66,5 +79,18 @@ class Assets {
 			),
 			'upgradeUrl'                   => esc_url( 'https://wedevs.com/wp-user-frontend-pro/pricing/' ),
         ];
+    }
+
+    /**
+     * Take the new screens' shared sheets off a classic page's print list.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string[] $handles Style handles to print
+     *
+     * @return string[]
+     */
+    public static function drop_new_styles( $handles ) {
+        return array_values( array_diff( (array) $handles, [ 'wpuf-admin', 'wpuf-dialog', 'wpuf-forms-pro-utilities' ] ) );
     }
 }

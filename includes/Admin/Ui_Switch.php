@@ -31,6 +31,33 @@ class Ui_Switch {
         add_action( 'admin_init', [ \WeDevs\Wpuf\Legacy\Bootstrap::class, 'admin_init' ] );
         // On a classic site every User Frontend admin page offers the way back (after the classic screens' own line).
         add_filter( 'admin_footer_text', [ $this, 'classic_footer_text' ], 101 );
+        add_action( 'admin_enqueue_scripts', [ $this, 'classic_common_assets' ], 30 );
+    }
+
+    /**
+     * On a classic site every User Frontend admin page (develop's module pages
+     * too) gets develop's common admin files, as develop's Admin did; the
+     * classic screens and builders load their own.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function classic_common_assets() {
+        $screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+        if ( ! self::is_classic_site() || ! $screen || 'toplevel_page_wp-user-frontend' === $screen->id || ! preg_match( '/wpuf|user-frontend/', $screen->id . ' ' . $screen->post_type ) ) {
+            return;
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- view selection.
+        $action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
+
+        if ( in_array( $action, [ 'edit', 'add-new' ], true ) && preg_match( '/wpuf-(post|profile)-forms/', $screen->id ) ) {
+            return;
+        }
+
+        \WeDevs\Wpuf\Legacy\Screens\Assets::enqueue_common();
     }
 
     /**

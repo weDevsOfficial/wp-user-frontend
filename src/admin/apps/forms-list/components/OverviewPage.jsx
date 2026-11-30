@@ -246,6 +246,8 @@ const OverviewPage = ( { formId } ) => {
         <div>
             <FormBar formId={ formId } form={ form } active="overview" />
 
+            { /* The page content keeps the app's 1400px width; only the bar above runs full width like the editor's. */ }
+            <div style={ { maxWidth: '1432px', margin: '0 auto' } }>
             <div className="mx-4 mt-3 mb-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -276,6 +278,7 @@ const OverviewPage = ( { formId } ) => {
                 </div>
 
                 { content }
+            </div>
             </div>
         </div>
     );

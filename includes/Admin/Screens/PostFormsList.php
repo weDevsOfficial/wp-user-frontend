@@ -153,8 +153,8 @@ class PostFormsList extends Screen {
                 'in_app'    => true,
                 'menuLink'  => true,
                 'container' => 'wpuf-post-forms-list-table-view',
-                // The builder's page (full width, no notices box): Form Editor / Settings / Submissions read as one screen.
-                'bodyClasses' => [ 'wpuf-builder-screen' ],
+                'containerClass' => 'wpuf-h-100vh wpuf-bg-white wpuf-ml-[-20px] wpuf-py-0 wpuf-px-[20px]',
+                'notices'   => true,
                 'page'      => 'admin.php?page=wpuf-post-forms',
             ],
             [

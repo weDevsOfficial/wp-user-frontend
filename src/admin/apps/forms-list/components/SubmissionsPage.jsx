@@ -244,6 +244,8 @@ const SubmissionsPage = ( { formId } ) => {
         <div>
             <FormBar formId={ formId } form={ form } active="submissions" />
 
+            { /* The page content keeps the app's 1400px width; only the bar above runs full width like the editor's. */ }
+            <div style={ { maxWidth: '1432px', margin: '0 auto' } }>
             <div className="mx-4 mt-3 mb-4 rounded-lg bg-white ring-1 ring-gray-200">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-0 border-b border-solid border-gray-200 px-4 pt-3 pb-2">
                     <Tabs
@@ -264,6 +266,7 @@ const SubmissionsPage = ( { formId } ) => {
                 </div>
 
                 { content }
+            </div>
             </div>
         </div>
     );

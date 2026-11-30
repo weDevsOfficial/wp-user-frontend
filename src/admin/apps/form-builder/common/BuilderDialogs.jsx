@@ -70,7 +70,7 @@ export function openCustomFieldTooltip( fieldId ) {
     return dialogs.open( ( { close } ) => (
         <ConfirmDialog
             open
-            title={ __( 'Do you want to show custom field data inside your post ?', 'wp-user-frontend' ) }
+            title={ __( 'Do you want to show custom field data inside your post?', 'wp-user-frontend' ) }
             icon="info"
             cancelText={ __( "Don't show again", 'wp-user-frontend' ) }
             confirmText={ __( 'OK', 'wp-user-frontend' ) }

@@ -168,12 +168,12 @@ test.describe('AI Form Builder', () => {
 
         await page.locator(ai.S.regenerateButton).click();
         await expect(page.locator(ai.S.regenerateDialog)).toBeVisible();
-        await page.locator(ai.S.dialogAction).click(); // Cancel (green, as develop)
+        await page.locator(ai.S.dialogCancel).click(); // Cancel
         await expect(page.locator(ai.S.regenerateDialog)).toHaveCount(0);
         await expect(page.locator(ai.S.successHeading)).toBeVisible();
 
         await page.locator(ai.S.regenerateButton).click();
-        await page.locator(ai.S.dialogCancel).click(); // Leave & Regenerate
+        await page.locator(ai.S.dialogAction).click(); // Leave & Regenerate
         await expect(page.locator(ai.S.inputHeading)).toBeVisible();
         await expect(page.locator(ai.S.description)).toHaveValue('');
     });
@@ -274,7 +274,7 @@ test.describe('AI Form Builder', () => {
         await expect(page.locator(ai.S.previewTitle)).toHaveText('Mock Contact Form (woocommerce)');
 
         await page.locator(ai.S.regenerateButton).click();
-        await page.locator(ai.S.dialogCancel).click(); // Leave & Regenerate
+        await page.locator(ai.S.dialogAction).click(); // Leave & Regenerate
         await expect(page.locator(ai.S.inputHeading)).toBeVisible();
         await expect(page.locator(ai.S.integrationSelect)).toContainText('WooCommerce');
         expect(await ai.promptLabels()).toEqual(woo);

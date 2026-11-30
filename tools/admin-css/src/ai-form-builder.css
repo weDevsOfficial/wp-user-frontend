@@ -101,51 +101,65 @@
 }
 
 /*
- * Develop's AI builder modals on the shared ConfirmDialog. The dialogs render in
- * a body-level portal and their buttons carry plugin-ui's !important classes,
- * so the sizes are set here, scoped to each dialog's class.
+ * The generated-form celebration, FlyHR's onboarding finish: the party emoji
+ * pops in, and each confetti piece (Confetti.jsx) leaves its centre, arcs out
+ * and up to its own point (--wpuf-dx / --wpuf-dy), then falls (--wpuf-fall)
+ * while spinning and fading.
  */
-.pui-root:has(> .wpuf-ai-regenerate-dialog) > [data-slot="alert-dialog-overlay"] {
-    background-color: rgba(0, 0, 0, 0.75) !important;
-    backdrop-filter: none !important;
+.wpuf-ai-confetti-piece {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    animation-name: wpuf-ai-confetti-burst;
+    animation-timing-function: cubic-bezier(0.15, 0.65, 0.35, 1);
+    animation-iteration-count: 1;
+    animation-fill-mode: both;
 }
 
-.pui-root:has(> .wpuf-ai-pro-fields-dialog) > [data-slot="alert-dialog-overlay"],
-.pui-root:has(> .wpuf-ai-pro-warning-dialog) > [data-slot="alert-dialog-overlay"] {
-    background-color: rgba(0, 0, 0, 0.5) !important;
-    backdrop-filter: none !important;
+@keyframes wpuf-ai-confetti-burst {
+    0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+    }
+
+    35% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--wpuf-dx)), calc(-50% + var(--wpuf-dy))) scale(1) rotate(calc(var(--wpuf-spin) * 0.4));
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--wpuf-dx) * 1.25), calc(-50% + var(--wpuf-dy) + var(--wpuf-fall))) scale(0.9) rotate(var(--wpuf-spin));
+    }
 }
 
-.wpuf-ai-regenerate-dialog,
-.wpuf-ai-pro-fields-dialog {
-    border-radius: 10px !important;
+.wpuf-ai-celebrate {
+    animation: wpuf-ai-celebrate 0.5s ease;
 }
 
-.wpuf-ai-regenerate-dialog {
-    min-height: 360px;
-    justify-content: center;
+@keyframes wpuf-ai-celebrate {
+    0% {
+        opacity: 0;
+        transform: scale(0);
+    }
+
+    50% {
+        transform: scale(1.2);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
-.wpuf-ai-regenerate-dialog [data-slot="alert-dialog-action"],
-.wpuf-ai-regenerate-dialog [data-slot="alert-dialog-cancel"] {
-    min-width: 160px !important;
-    height: 40px !important;
-    margin: 0 6px !important;
-    border-radius: 6px !important;
-    font-size: 14px !important;
-}
+@media (prefers-reduced-motion: reduce) {
+    .wpuf-ai-confetti-piece {
+        display: none;
+    }
 
-.wpuf-ai-pro-fields-dialog [data-slot="alert-dialog-action"],
-.wpuf-ai-pro-fields-dialog [data-slot="alert-dialog-cancel"] {
-    height: 40px !important;
-    margin: 0 6px !important;
-    padding: 0 20px !important;
-    border-radius: 6px !important;
-    font-size: 14px !important;
-    line-height: 20px !important;
-}
-
-/* The button row follows the field list directly (develop). */
-.wpuf-ai-pro-fields-dialog > :last-child {
-    margin-top: 0 !important;
+    .wpuf-ai-celebrate {
+        animation: none;
+    }
 }

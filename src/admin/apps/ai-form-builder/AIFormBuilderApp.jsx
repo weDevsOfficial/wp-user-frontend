@@ -39,8 +39,6 @@ function showGenerationError( message, notAFormHint ) {
     const i18n = config().i18n || {};
 
     return dialogs.oops( message, {
-        // Develop's AI error title is orange (the builder's Oops alerts are green).
-        title: <span style={ { color: '#FF9000' } }>{ __( 'Oops...', 'wp-user-frontend' ) }</span>,
         confirmText: i18n.tryAgain || __( 'Try Again', 'wp-user-frontend' ),
         className: 'wpuf-ai-error-dialog',
         // A provider error is usually the API key or the model: offer the settings.
@@ -51,7 +49,7 @@ function showGenerationError( message, notAFormHint ) {
             </Button>
         ),
         children: notAFormHint ? (
-            <div style={ { display: 'flex', alignItems: 'center', gap: 8, margin: '20px 28.8px 4px', padding: 16, color: '#1d4ed8', background: '#f0f9ff', border: '1px solid #dbeafe', borderRadius: 12, fontSize: 14, lineHeight: 1.5, textAlign: 'left' } }>
+            <div className="rounded-lg border border-blue-100 bg-sky-50 px-3 py-2.5 text-sm leading-5 text-blue-700">
                 { i18n.nonFormRequest || __( 'I can only help with form creation. Try: "Create a contact form"', 'wp-user-frontend' ) }
             </div>
         ) : null,
@@ -77,7 +75,7 @@ function showProFieldWarning( message ) {
         tone: 'primary',
         showClose: true,
         className: 'wpuf-ai-pro-warning-dialog',
-        children: message ? <div style={ { padding: '10px 12px', borderRadius: 8, background: '#f9fafb', border: '1px solid #e5e7eb', fontSize: 13, lineHeight: '20px', color: '#4b5563' } }>{ message }</div> : null,
+        children: message ? <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm leading-5 text-gray-600">{ message }</div> : null,
         // A plugin-ui outline button beside the action (was a WordPress-blue link button).
         extraActions: (
             <Button variant="secondary" href="https://wedevs.com/wp-user-frontend-pro/pricing/" target="_blank" rel="noreferrer">

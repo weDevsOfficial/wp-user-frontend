@@ -1496,7 +1496,7 @@
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add .wpuf-multistep-progressbar .wpuf-step-item:not(.active-step):not(.completed-step) .wpuf-step-circle {
-    color: var(--wpuf-fe-muted);
+    color: var(--wpuf-m-muted, var(--wpuf-fe-muted));
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add .wpuf-multistep-progressbar .wpuf-step-item.active-step .wpuf-step-circle {
@@ -1513,7 +1513,7 @@
     max-width: 100%;
     margin-top: 8px;
     padding: 0 4px;
-    color: var(--wpuf-fe-muted);
+    color: var(--wpuf-m-muted, var(--wpuf-fe-muted));
     font-size: 13px;
     font-weight: 500;
     line-height: 1.35;
@@ -1522,12 +1522,45 @@
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add .wpuf-multistep-progressbar .wpuf-step-item.active-step .wpuf-step-label {
-    color: var(--wpuf-fe-text);
+    color: var(--wpuf-m-input-text, var(--wpuf-fe-text));
     font-weight: 600;
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add .wpuf-multistep-progressbar .wpuf-step-item.completed-step .wpuf-step-label {
-    color: var(--wpuf-fe-text);
+    color: var(--wpuf-m-input-text, var(--wpuf-fe-text));
+}
+
+/* Progressbar type: the current step's title next to "Step N of M". */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add .wpuf-multistep-progressbar .wpuf-progressbar-step-title {
+    margin-left: 6px;
+    color: var(--wpuf-m-muted, var(--wpuf-fe-muted));
+    font-weight: 500;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add .wpuf-multistep-progressbar .wpuf-progressbar-fill {
+    transition: width 0.3s ease;
+}
+
+/* The step shown fades in; the focus moved to it for keyboard and screen readers draws no ring. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset.field-active {
+    animation: wpuf-step-in 0.2s ease-out;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset:focus {
+    outline: none;
+}
+
+@keyframes wpuf-step-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset.field-active {
+        animation: none;
+    }
 }
 
 .wpuf-frontend.wpuf-form-root .screen-reader-text {
@@ -1583,17 +1616,24 @@
     flex-basis: 100%;
 }
 
-/* Previous is the secondary action: outline in the kit's neutral colours (the
-   layout sheets paint it like Next with !important); size and shape stay the layout's. */
+/* The classic clearfix ::before / ::after would be flex items: Submit ended 12px short of the right edge. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset li.wpuf-submit.wpuf-submit--with-prev::before,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset li.wpuf-submit.wpuf-submit--with-prev::after {
+    display: none;
+}
+
+/* Previous is the secondary action: an outline in the template's own text and border
+   colours on a clear background, so it also sits right on the dark layouts (the layout
+   sheets paint it like Next with !important); size and shape stay the layout's. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset button.wpuf-multistep-prev-btn {
-    color: var(--wpuf-fe-text) !important;
-    background: var(--wpuf-fe-surface) !important;
-    border: 1px solid var(--wpuf-fe-border) !important;
-    box-shadow: var(--wpuf-fe-shadow) !important;
+    color: var(--wpuf-m-input-text, var(--wpuf-fe-text)) !important;
+    background: transparent !important;
+    border: 1px solid var(--wpuf-m-border, var(--wpuf-fe-border)) !important;
+    box-shadow: none !important;
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset button.wpuf-multistep-prev-btn:hover {
-    background: var(--wpuf-fe-hover) !important;
+    background: var(--wpuf-m-hover, var(--wpuf-fe-hover)) !important;
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset button.wpuf-multistep-nav-btn:focus-visible {

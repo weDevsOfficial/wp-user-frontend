@@ -6,6 +6,7 @@ import { STORE_NAME } from '../../store';
 import SettingsField from './SettingsField';
 import { orderedOptions } from './fields/settingOptions';
 import ProPreviewWrapper from './ProPreviewWrapper';
+import MultistepPreview from './fields/MultistepPreview';
 import { useFieldVisibility, MUTUAL_EXCLUSIONS } from './useFieldDependencies';
 import { shownFirstOption } from './shownFirstOptions';
 import { builderData } from '../../utils/boot';
@@ -238,7 +239,7 @@ export default function SettingsSection( { sectionKey, sectionData } ) {
                                     const inputName = settingName( fieldName, fieldDef );
                                     const settingValue = resolveSettingValue( settings, fieldName, fieldDef );
 
-                                    return (
+                                    const row = (
                                         <SettingsField
                                             key={ fieldName }
                                             slotKey={ fieldName }
@@ -251,6 +252,13 @@ export default function SettingsSection( { sectionKey, sectionData } ) {
                                             resolveValue={ ( subName, subDef ) => resolveSettingValue( settings, subName, subDef ) }
                                         />
                                     );
+
+                                    // Pro's Multi-Step colours end with Background Color: the live step preview follows it.
+                                    if ( 'ms_bgcolor' === fieldName && isVisible( fieldName, fieldDef ) ) {
+                                        return [ row, <MultistepPreview key="multistep-preview" settings={ visibilitySettings } /> ];
+                                    }
+
+                                    return row;
                                 } ) }
                                 { subSection.pro_preview && (
                                     <ProPreviewWrapper

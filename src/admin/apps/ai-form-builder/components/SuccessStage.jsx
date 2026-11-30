@@ -55,16 +55,15 @@ function RegenerateDialog( { open, onConfirm, onCancel } ) {
         <ConfirmDialog
             open={ open }
             title={ __( 'Are you sure you want to leave and regenerate the form?', 'wp-user-frontend' ) }
-            message={ __( "If you decide to leave and regenerate the form, please be aware that you will lost the information you've currently generated.", 'wp-user-frontend' ) }
+            message={ __( "If you decide to leave and regenerate the form, please be aware that you will lose the information you've currently generated.", 'wp-user-frontend' ) }
             icon="warning"
-            // Develop's order: "Leave & Regenerate" (outline) then "Cancel" (green, the safe default).
-            cancelText={ __( 'Leave & Regenerate', 'wp-user-frontend' ) }
-            confirmText={ __( 'Cancel', 'wp-user-frontend' ) }
-            tone="primary"
+            // The admin dialog order: Cancel (the safe choice, focused) then the destructive action.
+            confirmText={ __( 'Leave & Regenerate', 'wp-user-frontend' ) }
+            tone="danger"
+            focusCancel
             className="wpuf-ai-regenerate-dialog"
-            onCancel={ onConfirm }
-            onConfirm={ onCancel }
-            onDismiss={ onCancel }
+            onConfirm={ onConfirm }
+            onCancel={ onCancel }
         />
     );
 }

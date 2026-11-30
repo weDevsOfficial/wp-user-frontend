@@ -10,8 +10,8 @@ import { KeyRound } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 
 const KeyIcon = () => (
-    <span className="flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600" aria-hidden="true">
-        <KeyRound className="size-6" />
+    <span className="flex size-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600" aria-hidden="true">
+        <KeyRound className="size-5" />
     </span>
 );
 

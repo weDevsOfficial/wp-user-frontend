@@ -1,18 +1,21 @@
 /**
  * Stage 2, "Generating your form...": four steps 1.5 s apart; once the AI
- * answered (`done`), confetti after 0.5 s and `onComplete` after 2.5 s
- * (develop's FormProcessingStage.vue timing).
+ * answered (`done`), the celebration after 0.5 s (FlyHR's onboarding finish:
+ * a popping party emoji with a confetti burst from it) and `onComplete` after
+ * 2.5 s (develop's FormProcessingStage.vue timing).
  *
  * @since WPUF_SINCE
  */
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from '@wordpress/element';
 import { cn } from '@wedevs/plugin-ui';
+import { PartyPopper } from 'lucide-react';
 
 import { assetUrl } from '../api';
+import Confetti from './Confetti';
 
 const STEP_DELAY = 1500;
-const CONFETTI_DELAY = 500;
+const CELEBRATE_DELAY = 500;
 const COMPLETE_DELAY = 2500;
 
 const STEPS = () => [
@@ -53,7 +56,7 @@ function StepMarker( { state } ) {
  */
 export default function ProcessingStage( { done, onComplete } ) {
     const [ step, setStep ] = useState( 1 );
-    const [ confetti, setConfetti ] = useState( false );
+    const [ celebrate, setCelebrate ] = useState( false );
     const base = assetUrl();
 
     useEffect( () => {
@@ -68,7 +71,7 @@ export default function ProcessingStage( { done, onComplete } ) {
         }
 
         const timers = [
-            setTimeout( () => setConfetti( true ), CONFETTI_DELAY ),
+            setTimeout( () => setCelebrate( true ), CELEBRATE_DELAY ),
             setTimeout( () => onComplete?.(), COMPLETE_DELAY ),
         ];
 
@@ -80,34 +83,41 @@ export default function ProcessingStage( { done, onComplete } ) {
     return (
         <div className="wpuf-ai-form-wrapper relative flex h-screen w-full items-center justify-center overflow-hidden bg-[#F5F5F5] font-sans" role="status" aria-live="polite">
             <div className="wpuf-ai-form-content mx-4 h-auto min-h-[416px] w-full max-w-[768px] rounded-lg border border-slate-300 bg-white p-6 sm:mx-auto sm:p-9">
-                <div className="mb-5 flex justify-center">
-                    <img src={ `${ base }/images/ai-star.gif` } alt={ __( 'Processing', 'wp-user-frontend' ) } className="size-24" />
+                <div className="relative mb-5 flex h-24 items-center justify-center">
+                    { celebrate ? (
+                        <>
+                            <Confetti />
+                            { /* The party popper in the plugin's green (FlyHR's pop, our colours). */ }
+                            <span className="wpuf-ai-celebrate flex size-20 items-center justify-center rounded-full bg-emerald-50 text-primary ring-8 ring-emerald-50/60" role="img" aria-label={ __( 'Celebration', 'wp-user-frontend' ) }>
+                                <PartyPopper size={ 40 } strokeWidth={ 1.75 } aria-hidden="true" />
+                            </span>
+                        </>
+                    ) : (
+                        <img src={ `${ base }/images/ai-star.gif` } alt={ __( 'Processing', 'wp-user-frontend' ) } className="size-24" />
+                    ) }
                 </div>
-                <h3 className="m-0 mb-6 text-center text-xl font-semibold text-gray-900">{ __( 'Generating your form...', 'wp-user-frontend' ) }</h3>
+                <h3 className="m-0 mb-6 text-center text-xl font-semibold text-gray-900">
+                    { celebrate ? __( 'Your form is ready!', 'wp-user-frontend' ) : __( 'Generating your form...', 'wp-user-frontend' ) }
+                </h3>
                 <div className="grid grid-cols-1 justify-items-center gap-2">
                     { STEPS().map( ( text, index ) => {
                         const number = index + 1;
                         let state = 'todo';
 
-                        if ( step > number ) {
+                        if ( celebrate || step > number ) {
                             state = 'done';
                         } else if ( step === number ) {
                             state = 'current';
                         }
 
                         return (
-                            <div key={ number } className={ cn( 'flex w-full max-w-md items-center justify-center gap-3', step >= number ? 'opacity-100' : 'opacity-40' ) }>
+                            <div key={ number } className={ cn( 'flex w-full max-w-md items-center justify-center gap-3', celebrate || step >= number ? 'opacity-100' : 'opacity-40' ) }>
                                 <div className="shrink-0"><StepMarker state={ state } /></div>
                                 <p className="m-0 flex-1 text-sm leading-6 text-gray-600">{ text }</p>
                             </div>
                         );
                     } ) }
                 </div>
-                { confetti && base && (
-                    <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center">
-                        <img src={ `${ base }/images/confetti_transparent.gif` } alt="" className="size-full object-cover" />
-                    </div>
-                ) }
             </div>
         </div>
     );

@@ -37,7 +37,10 @@ function Progress( { type, steps, step } ) {
         return (
             <div className="wpuf-multistep-progressbar" role="progressbar" aria-valuemin={ 0 } aria-valuemax={ 100 } aria-valuenow={ percent } aria-label={ text }>
                 <div className="wpuf-progressbar-header">
-                    <span className="wpuf-progressbar-step-text">{ text }</span>
+                    <span>
+                        <span className="wpuf-progressbar-step-text">{ text }</span>
+                        { steps[ step ]?.title && <span className="wpuf-progressbar-step-title">{ steps[ step ].title }</span> }
+                    </span>
                     <span className="wpuf-progressbar-percent">{ percent }%</span>
                 </div>
                 <div className="wpuf-progressbar-track">
@@ -187,6 +190,15 @@ export default function FormRenderer( {
         setStepError( '' );
         setStep( ( current ) => Math.max( 0, Math.min( steps.list.length - 1, current + direction ) ) );
         scrollToForm( event );
+        // The clicked button is hidden with its step: move the focus to the step now shown
+        // (not into a field, so phones do not pop the keyboard), else it falls to <body>.
+        window.setTimeout( () => {
+            const shown = formRef.current && formRef.current.querySelector( 'fieldset.wpuf-multistep-fieldset.field-active' );
+
+            if ( shown ) {
+                shown.focus( { preventScroll: true } );
+            }
+        }, 0 );
     };
 
     const submitLabel = 'edit' === schema.mode || 'profile' === schema.mode ? layout.update_text : layout.submit_text;
@@ -275,6 +287,15 @@ export default function FormRenderer( {
                     <li className="wpuf-form-anchor" hidden aria-hidden="true" style={ { display: 'none' } } />
                     { slots.fields_top && <ServerHtml html={ multistep ? withoutProgressHost( slots.fields_top ) : slots.fields_top } slug="fields_top" className="wpuf-slot-inline" /> }
                     { multistep && <Progress type={ layout.progress } steps={ steps.list } step={ step } /> }
+                    { multistep && (
+                        <li className="screen-reader-text" aria-live="polite">
+                            { steps.list[ step ]?.title
+                                /* translators: 1: current step, 2: total steps, 3: step title */
+                                ? sprintf( __( 'Step %1$d of %2$d: %3$s', 'wp-user-frontend' ), step + 1, steps.list.length, steps.list[ step ].title )
+                                /* translators: 1: current step, 2: total steps */
+                                : sprintf( __( 'Step %1$d of %2$d', 'wp-user-frontend' ), step + 1, steps.list.length ) }
+                        </li>
+                    ) }
                     { slots.form_top && <ServerHtml html={ slots.form_top } slug="form_top" className="wpuf-slot-inline" /> }
 
                     { schema.guest?.fields && (
@@ -317,7 +338,7 @@ export default function FormRenderer( {
                         );
 
                         return (
-                            <fieldset key={ index } className={ cx( 'wpuf-multistep-fieldset', index === step && 'field-active' ) } style={ index === step ? undefined : { display: 'none' } }>
+                            <fieldset key={ index } tabIndex={ -1 } aria-label={ item.title || undefined } className={ cx( 'wpuf-multistep-fieldset', index === step && 'field-active' ) } style={ index === step ? undefined : { display: 'none' } }>
                                 <legend style={ { display: 'none' } }>{ item.title }</legend>
                                 { item.fields.map( renderField ) }
                                 { index === step && stepError && <div className="wpuf-errors">{ stepError }</div> }

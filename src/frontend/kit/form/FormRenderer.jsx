@@ -250,6 +250,7 @@ export default function FormRenderer( {
             <form
                 ref={ formRef }
                 className={ cx( 'wpuf-form-add', `wpuf-form-${ layoutName }`, styleClass, ( busy || draftBusy ) && 'is-submitting' ) }
+                data-mode={ schema.mode || undefined }
                 aria-busy={ busy || draftBusy ? 'true' : undefined }
                 action=""
                 method="post"

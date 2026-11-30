@@ -39,7 +39,6 @@ class Submission_Validator {
         'repeat_field',
         'address_field',
         'google_map',
-        'signature_field',
         'qr_code',
         'embed',
         'ratings',
@@ -148,6 +147,11 @@ class Submission_Validator {
         }
 
         $value = array_key_exists( $name, $posted ) ? $posted[ $name ] : null;
+
+        // Pro's signature posts the drawing as an SVG string; anything else is no signature.
+        if ( 'signature_field' === $template ) {
+            return $this->is_required( $field ) && ( ! is_string( $value ) || ! preg_match( '/^\s*<svg/i', $value ) ) ? $this->required_message( $label ) : '';
+        }
 
         if ( $this->is_empty( $value, $template ) ) {
             return $this->is_required( $field ) ? $this->required_message( $label ) : '';

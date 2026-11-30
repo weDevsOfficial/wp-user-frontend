@@ -86,6 +86,26 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         );
     }
 
+    public function test_required_signature_needs_an_svg() {
+        $this->with_field_type( 'signature_field', [ $this, 'signature_checks' ] );
+    }
+
+    public function signature_checks() {
+        $validator = new Submission_Validator();
+        $signature = $this->field( 'sign', 'signature_field', [ 'input_type' => 'signature_field' ] );
+
+        $this->assertSame( 'Sign is required.', $validator->validate( [ $signature ], [] ) );
+        $this->assertSame( 'Sign is required.', $validator->validate( [ $signature ], [ 'sign' => '' ] ) );
+        $this->assertSame( 'Sign is required.', $validator->validate( [ $signature ], [ 'sign' => 'not a drawing' ] ) );
+        $this->assertSame( '', $validator->validate( [ $signature ], [ 'sign' => '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>' ] ) );
+
+        $optional = $this->field( 'sign', 'signature_field', [ 'input_type' => 'signature_field', 'required' => 'no' ] );
+        $this->assertSame( '', $validator->validate( [ $optional ], [] ), 'optional signature may stay empty' );
+
+        $conditional = $this->field( 'sign', 'signature_field', [ 'input_type' => 'signature_field', 'wpuf_cond' => [ 'condition_status' => 'yes' ] ] );
+        $this->assertSame( '', $validator->validate( [ $conditional ], [] ), 'conditional logic may hide it' );
+    }
+
     public function test_number_range() {
         $this->with_field_type( 'numeric_text_field', [ $this, 'number_range_checks' ] );
     }

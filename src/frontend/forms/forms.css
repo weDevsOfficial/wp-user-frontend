@@ -376,6 +376,28 @@
     --wpuf-m-hover: #465050;
 }
 
+/* Registration / profile forms: where Pro's registration templates differ from the post ones (measured on develop). */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout2:is([data-mode="registration"], [data-mode="profile"]) {
+    --wpuf-m-btn-border: 3px solid #3b82f6;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3:is([data-mode="registration"], [data-mode="profile"]) {
+    --wpuf-m-border: #d7c3dd;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3:is([data-mode="registration"], [data-mode="profile"]) ul.wpuf-form.wpuf-form li .wpuf-fields textarea {
+    border-color: #beb2c4 !important;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout4:is([data-mode="registration"], [data-mode="profile"]) ul.wpuf-form.wpuf-form li .wpuf-fields textarea {
+    border-radius: 10px !important;
+    background-color: transparent !important;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout5:is([data-mode="registration"], [data-mode="profile"]) {
+    --wpuf-m-btn-border: 3px solid #7bc087;
+}
+
 /* Rows (server-rendered fields sit in `div.wpuf-slot-inline` slots) */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form > li,
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form > .wpuf-slot-inline > li {
@@ -479,6 +501,17 @@
     border-color: var(--wpuf-m-accent) !important;
     outline: none !important;
     box-shadow: 0 0 0 3px var(--wpuf-m-ring) !important;
+}
+
+/* Template 4: develop's textarea is white with 10px corners and a lighter border (its inputs stay square on #fafafa). */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style):not([data-mode="registration"]):not([data-mode="profile"]).wpuf-form-layout4 ul.wpuf-form.wpuf-form li .wpuf-fields textarea {
+    border-color: #e3e5e8 !important;
+    border-radius: 10px !important;
+    background-color: #ffffff !important;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style):not([data-mode="registration"]):not([data-mode="profile"]).wpuf-form-layout4 ul.wpuf-form.wpuf-form li .wpuf-fields textarea:focus {
+    border-color: var(--wpuf-m-accent) !important;
 }
 
 /* Template 3 keeps its underline fields. */

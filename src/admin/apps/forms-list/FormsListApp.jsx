@@ -50,7 +50,7 @@ const FormsListApp = ( { submissionsOf = 0 } ) => {
                         pageTitle={ pageTitle }
                     />
                 ) }
-                { submissionsOf ? null : <PageFooter /> }
+                { submissionsOf ? null : <PageFooter classic={ 'post' === formType ? 'wpuf-post-forms' : 'wpuf-profile-forms' } /> }
             </PageShell>
         </WpufProviders>
     );

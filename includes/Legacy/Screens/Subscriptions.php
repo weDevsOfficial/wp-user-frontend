@@ -42,6 +42,11 @@ class Subscriptions {
     public function enqueue() {
         Assets::enqueue_common();
 
+        // wpuf_load_subscription_page also enqueues the new React app (Admin_Subscription): not here.
+        wp_dequeue_script( 'wpuf-subscriptions-screen' );
+        wp_dequeue_script( 'wpuf-admin-subscriptions' );
+        wp_dequeue_style( 'wpuf-subscriptions-screen' );
+
         $schema = new Subscription_Schema();
 
         wp_enqueue_script( 'wpuf-legacy-admin-subscriptions', WPUF_ASSET_URI . '/legacy/js/subscriptions.min.js', [], WPUF_VERSION, true );
@@ -78,7 +83,6 @@ class Subscriptions {
      * @return void
      */
     public function render() {
-        Notice::render( 'wpuf_subscription' );
         ?>
         <div id="wpuf-subscription-page" class="wpuf-pr-[20px]">
             <noscript>

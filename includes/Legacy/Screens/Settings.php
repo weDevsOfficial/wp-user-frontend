@@ -213,7 +213,6 @@ class Settings {
                     <a class="feedback-link" target="_blank" href="<?php echo esc_url( 'https://feedback.wedevs.com/b/user-frontend' ); ?>">💡 <?php esc_html_e( 'Submit Ideas', 'wp-user-frontend' ); ?></a>
                 </span>
             </h2>
-            <?php Notice::render( 'wpuf-settings' ); ?>
             <div class="wpuf-settings-wrap">
                 <?php
                 settings_errors();

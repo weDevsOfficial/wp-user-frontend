@@ -98,7 +98,7 @@ class AppPage {
                     [
                         'screen' => $screen->slug(),
                         // A screen the user switched to classic opens as its own page (ADR 0010).
-                        'mode'   => ! empty( $route['in_app'] ) && ! $switch->is_classic( $screen->slug() ) ? 'app' : 'page',
+                        'mode'   => ! empty( $route['in_app'] ) && ! $this->classic_covers( $switch, $screen->slug(), $route ) ? 'app' : 'page',
                         'page'   => isset( $route['page'] ) ? admin_url( $route['page'] ) : admin_url( 'admin.php?page=' . $screen->slug() ),
                     ]
                 );
@@ -517,6 +517,29 @@ class AppPage {
      */
     public function body_class( $classes ) {
         return trim( $classes . ' wpuf-admin-screen wpuf-admin-app' );
+    }
+
+    /**
+     * Whether the user's classic version of a screen replaces this app route
+     * (a classic screen may cover only some routes, e.g. the forms list but
+     * not the builder yet).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WeDevs\Wpuf\Admin\Ui_Switch $switch Switch
+     * @param string                          $slug   Menu slug
+     * @param array                           $route  Route
+     *
+     * @return bool
+     */
+    private function classic_covers( $switch, $slug, array $route ) {
+        if ( ! $switch->is_classic( $slug ) ) {
+            return false;
+        }
+
+        $classic = $switch->classic_screen( $slug );
+
+        return ! method_exists( $classic, 'covers' ) || $classic->covers( $route );
     }
 
     /**

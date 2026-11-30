@@ -8,7 +8,7 @@ import { useState, useCallback, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { SlotFillProvider } from '@wordpress/components';
 import { doAction } from '@wordpress/hooks';
-import { WpufProviders, PageHeader, PageShell, UnsavedGuard } from '@wpuf/components';
+import { WpufProviders, PageFooter, PageHeader, PageShell, UnsavedGuard } from '@wpuf/components';
 import SubscriptionForm from './components/subscriptions/SubscriptionForm';
 import SubscriptionList from './components/subscriptions/SubscriptionList';
 import ContentHeader from './components/subscriptions/ContentHeader';
@@ -144,8 +144,6 @@ const SubscriptionsApp = () => {
     return (
         <PageShell>
             <PageHeader
-                classic={ 'subscribers' === action && subscriptionId ? 'wpuf_subscribers' : 'wpuf_subscription' }
-                classicArgs={ 'subscribers' === action && subscriptionId ? { post_ID: subscriptionId } : undefined }
                 utm="wpuf-subscription"
                 helpUrl="https://wedevs.com/docs/wp-user-frontend-pro/subscription-payment/?utm_source=wpuf-footer-help&utm_medium=text-link&utm_campaign=learn-more-subscription"
                 helpLabel={ __( 'Learn more about Subscription', 'wp-user-frontend' ) }
@@ -205,6 +203,10 @@ const SubscriptionsApp = () => {
             {/* Quick edit / preferences notices go to the shared toasts (develop's Notice list position) */}
             <Notices />
 
+            <PageFooter
+                classic={ 'subscribers' === action && subscriptionId ? 'wpuf_subscribers' : 'wpuf_subscription' }
+                classicArgs={ 'subscribers' === action && subscriptionId ? { post_ID: subscriptionId } : undefined }
+            />
         </PageShell>
     );
 };

@@ -44,7 +44,6 @@ class Transactions {
      * @return void
      */
     public function render() {
-        Notice::render( 'wpuf_transaction' );
 
         $wpuf_legacy_transactions = $this->table ? $this->table : new List_Table_Transactions();
 

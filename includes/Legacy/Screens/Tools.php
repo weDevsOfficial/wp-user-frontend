@@ -73,8 +73,6 @@ class Tools {
      * @return void
      */
     public function render() {
-        Notice::render( 'wpuf_tools' );
-
         $wpuf_legacy_tools = $this->tools ? $this->tools : new Admin_Tools();
 
         include WPUF_INCLUDES . '/Legacy/views/tools.php';

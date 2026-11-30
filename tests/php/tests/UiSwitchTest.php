@@ -25,14 +25,20 @@ class UiSwitchTest extends WP_UnitTestCase {
         $this->assertSame( '', $switch->switch_url( 'wpuf-support', Ui_Switch::CLASSIC_UI ) );
     }
 
-    public function test_user_choice_is_per_screen() {
-        update_user_meta( get_current_user_id(), Ui_Switch::USER_META, [ 'settings' => 'classic' ] );
+    public function test_one_choice_for_the_whole_admin() {
+        update_user_meta( get_current_user_id(), Ui_Switch::USER_META, Ui_Switch::CLASSIC_UI );
 
-        $this->assertSame( Ui_Switch::CLASSIC_UI, $this->switcher()->engine( 'wpuf-settings' ) );
+        $switch = $this->switcher();
+
+        foreach ( [ 'wpuf-settings', 'wpuf_tools', 'wpuf_transaction', 'wpuf_subscription', 'wpuf-post-forms' ] as $slug ) {
+            $this->assertSame( Ui_Switch::CLASSIC_UI, $switch->engine( $slug ), $slug );
+        }
+
+        $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf-support' ), 'a screen without a classic version stays new' );
     }
 
     public function test_site_setting_forces_one_ui_and_hides_the_switch() {
-        update_user_meta( get_current_user_id(), Ui_Switch::USER_META, [ 'settings' => 'classic' ] );
+        update_user_meta( get_current_user_id(), Ui_Switch::USER_META, Ui_Switch::CLASSIC_UI );
         update_option( 'wpuf_general', [ 'admin_ui' => 'new' ] );
 
         $switch = $this->switcher();
@@ -48,13 +54,18 @@ class UiSwitchTest extends WP_UnitTestCase {
     public function test_tools_transactions_and_subscribers_have_classic_screens() {
         $switch = $this->switcher();
 
-        foreach ( [ 'wpuf_tools', 'wpuf_transaction', 'wpuf_subscribers', 'wpuf_subscription' ] as $slug ) {
+        foreach ( [ 'wpuf_tools', 'wpuf_transaction', 'wpuf_subscribers', 'wpuf_subscription', 'wpuf-post-forms' ] as $slug ) {
             $this->assertNotNull( $switch->screen( $slug ), $slug );
         }
 
-        update_user_meta( get_current_user_id(), Ui_Switch::USER_META, [ 'tools' => 'classic' ] );
         $this->assertInstanceOf( \WeDevs\Wpuf\Legacy\Screens\Tools::class, $switch->classic_screen( 'wpuf_tools' ) );
-        $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf_transaction' ), 'choices are per screen' );
+    }
+
+    public function test_classic_post_forms_covers_only_the_list_route() {
+        $classic = new \WeDevs\Wpuf\Legacy\Screens\Post_Forms();
+
+        $this->assertTrue( $classic->covers( [ 'path' => '/post-forms' ] ) );
+        $this->assertFalse( $classic->covers( [ 'path' => '/post-forms/:id/edit' ] ), 'the builder stays new until its classic copy' );
     }
 
     public function test_switch_url_carries_a_raw_nonce() {

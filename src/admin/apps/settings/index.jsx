@@ -257,7 +257,6 @@ const SettingsApp = () => {
     return (
         <PageShell className="wpuf-settings-screen">
             <PageHeader
-                classic="wpuf-settings"
                 utm="wpuf-settings"
                 supportUrl={ boot.support_url || undefined }
             />
@@ -419,7 +418,7 @@ const SettingsApp = () => {
             </div>
             ) }
 
-            <PageFooter />
+            <PageFooter classic="wpuf-settings" />
 
 
             { pendingTab && (

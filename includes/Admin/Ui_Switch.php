@@ -3,11 +3,12 @@
 namespace WeDevs\Wpuf\Admin;
 
 /**
- * Classic (4.3.x) or new (React) admin screen, per screen and per user.
+ * Classic (4.3.x) or new (React) admin screens, one choice per user for the
+ * whole User Frontend admin (as WP ERP's HR switch).
  *
  * Order: the site setting that forces one UI for everybody
- * (Settings > General "Admin interface"), then the user's own choice for
- * that screen (user meta), then the new UI. A screen has a classic version
+ * (Settings > General "Admin interface"), then the user's own choice (user
+ * meta, remembered), then the new UI. A screen has a classic version
  * only when it is listed in screens() with a classic class; the classic
  * screens are a frozen copy of develop under includes/Legacy and go away in
  * a later release (ADR 0010).
@@ -39,6 +40,10 @@ class Ui_Switch {
      */
     public function screens() {
         $screens = [
+            'wpuf-post-forms'  => [
+                'key'     => 'post_forms',
+                'classic' => \WeDevs\Wpuf\Legacy\Screens\Post_Forms::class,
+            ],
             'wpuf-settings'    => [
                 'key'     => 'settings',
                 'classic' => \WeDevs\Wpuf\Legacy\Screens\Settings::class,
@@ -58,6 +63,8 @@ class Ui_Switch {
             'wpuf_subscribers' => [
                 'key'     => 'subscribers',
                 'classic' => \WeDevs\Wpuf\Legacy\Screens\Subscribers::class,
+                // A page under the pack post type: its load hook only fires on this URL.
+                'parent'  => 'edit.php?post_type=wpuf_subscription',
             ],
         ];
 
@@ -121,10 +128,9 @@ class Ui_Switch {
 
         $engine = $this->forced();
 
+        // One choice for the whole User Frontend admin, remembered per user (as WP ERP's HR switch).
         if ( '' === $engine ) {
-            $prefs  = get_user_meta( get_current_user_id(), self::USER_META, true );
-            $prefs  = is_array( $prefs ) ? $prefs : [];
-            $engine = isset( $prefs[ $screen['key'] ] ) && self::CLASSIC_UI === $prefs[ $screen['key'] ] ? self::CLASSIC_UI : self::NEW_UI;
+            $engine = self::CLASSIC_UI === get_user_meta( get_current_user_id(), self::USER_META, true ) ? self::CLASSIC_UI : self::NEW_UI;
         }
 
         /**
@@ -240,12 +246,10 @@ class Ui_Switch {
 
         // One UI forced for everybody: the choice can not be stored.
         if ( '' === $this->forced() ) {
-            $user  = get_current_user_id();
-            $prefs = get_user_meta( $user, self::USER_META, true );
-            $prefs = is_array( $prefs ) ? $prefs : [];
+            $user = get_current_user_id();
 
-            $prefs[ $screen['key'] ] = $target;
-            update_user_meta( $user, self::USER_META, $prefs );
+            // The whole admin switches; the user lands back on the screen they switched from.
+            update_user_meta( $user, self::USER_META, $target );
 
             /**
              * Fires after a user switched an admin screen.
@@ -269,7 +273,7 @@ class Ui_Switch {
             }
         }
 
-        wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
+        wp_safe_redirect( add_query_arg( $args, admin_url( isset( $screen['parent'] ) ? $screen['parent'] : 'admin.php' ) ) );
         exit;
     }
 }

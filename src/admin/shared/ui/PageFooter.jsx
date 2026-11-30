@@ -7,6 +7,7 @@
  */
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef, useState } from '@wordpress/element';
+import { addQueryArgs } from '@wordpress/url';
 import { cn } from '@wedevs/plugin-ui';
 
 import { useBoot } from '../hooks';
@@ -15,8 +16,11 @@ import { useBoot } from '../hooks';
  * @param {Object} props
  * @param {*}      [props.children] A small line under the logo (e.g. a classic view link).
  */
-export default function PageFooter( { children, className } ) {
+export default function PageFooter( { children, className, classic, classicArgs } ) {
     const boot = useBoot();
+    // ADR 0010: the way to the classic screens (one choice for the whole admin), as WP ERP's app footer.
+    const classicBase = classic && boot.classicUrls ? boot.classicUrls[ classic ] : '';
+    const classicUrl = classicBase && classicArgs ? addQueryArgs( classicBase, classicArgs ) : classicBase;
 
     // The wrapper keeps FlyHR's 24px gap (its main panel's bottom padding)
     // between the content and the footer, and pushes it to the bottom. Layout
@@ -26,7 +30,7 @@ export default function PageFooter( { children, className } ) {
             <footer
                 data-wpuf-ui=""
                 data-wpuf-bleed=""
-                className="-ml-5 w-[calc(100%+40px)] flex flex-col flex-wrap items-center justify-center gap-2 bg-white px-5 py-6"
+                className="relative -ml-5 w-[calc(100%+40px)] flex flex-col flex-wrap items-center justify-center gap-2 bg-white px-5 py-6"
             >
                 { boot.assetUrl && (
                     <img
@@ -37,6 +41,15 @@ export default function PageFooter( { children, className } ) {
                     />
                 ) }
                 { children && <p className="m-0 text-xs text-gray-500">{ children }</p> }
+                { classicUrl && (
+                    // Right edge of the footer, centred on the logo row: the footer keeps its height.
+                    <a
+                        className="wpuf-switch-classic text-xs text-gray-500 no-underline hover:text-gray-700 hover:underline focus:text-gray-700 focus:shadow-none sm:absolute sm:right-5 sm:top-1/2 sm:-translate-y-1/2"
+                        href={ classicUrl }
+                    >
+                        { __( 'Switch to the classic screens', 'wp-user-frontend' ) }
+                    </a>
+                ) }
             </footer>
         </div>
     );

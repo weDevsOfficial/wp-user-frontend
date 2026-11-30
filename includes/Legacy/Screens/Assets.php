@@ -20,6 +20,12 @@ class Assets {
     public static function enqueue_common() {
         wp_dequeue_script( 'wpuf-admin' );
         wp_dequeue_style( 'wpuf-admin' );
+        // The new screens' dialog and REST helpers: develop had neither.
+        wp_dequeue_script( 'wpuf-dialog' );
+        wp_dequeue_style( 'wpuf-dialog' );
+        wp_dequeue_script( 'wpuf-rest' );
+        // v5's copy of develop's subscriptions-old.js (it needs the two helpers above); the classic screens load develop's.
+        wp_dequeue_script( 'wpuf-subscriptions' );
 
         wp_enqueue_style( 'wpuf-legacy-admin', WPUF_ASSET_URI . '/legacy/css/admin.css', [], WPUF_VERSION );
         wp_enqueue_style( 'wpuf-legacy-sweetalert2', WPUF_ASSET_URI . '/vendor/sweetalert2/sweetalert2.css', [], WPUF_VERSION );

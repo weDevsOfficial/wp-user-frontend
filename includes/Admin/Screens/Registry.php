@@ -106,10 +106,27 @@ class Registry {
 
         if ( $classic ) {
             $classic->load();
+            // The way back to the new design, in the footer (WP ERP style).
+            \WeDevs\Wpuf\Legacy\Screens\Notice::footer( $slug );
 
             return;
         }
 
+        $this->load_new( $slug );
+    }
+
+    /**
+     * The new screen's load step (redirect into the app or the screen's own
+     * load), also used by a classic screen for the parts it has no classic
+     * version of yet.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $slug Menu slug
+     *
+     * @return void
+     */
+    public function load_new( $slug ) {
         $screen = $this->get( $slug );
 
         if ( ! $screen ) {
@@ -232,6 +249,19 @@ class Registry {
             return;
         }
 
+        $this->render_new( $slug );
+    }
+
+    /**
+     * The new screen's render, also for the parts a classic screen has no classic version of yet.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $slug Menu slug
+     *
+     * @return void
+     */
+    public function render_new( $slug ) {
         $screen = $this->get( $slug );
 
         if ( $screen ) {

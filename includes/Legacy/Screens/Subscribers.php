@@ -24,7 +24,6 @@ class Subscribers {
      * @return void
      */
     public function render() {
-        Notice::render( 'wpuf_subscribers' );
 
         include WPUF_INCLUDES . '/Legacy/views/subscribers.php';
     }

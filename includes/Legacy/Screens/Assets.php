@@ -44,27 +44,27 @@ class Assets {
      */
     public static function admin_script_data() {
         return [
-                'ajaxurl'                      => admin_url( 'admin-ajax.php' ),
-                'nonce'                        => wp_create_nonce( 'wpuf_nonce' ),
-                'cleared_schedule_lock'        => __( 'Post lock has been cleared', 'wp-user-frontend' ),
-                'asset_url'                    => WPUF_ASSET_URI,
-                'admin_url'                    => admin_url(),
-                'support_url'                  => esc_url( 'https://wedevs.com/contact/?utm_source=wpuf-subscription' ),
-                'version'                      => WPUF_VERSION,
-                'pro_version'                  => defined( 'WPUF_PRO_VERSION' ) ? WPUF_PRO_VERSION : '',
-                'isProActive'                  => class_exists( 'WP_User_Frontend_Pro' ),
-                'plan'                         => function_exists( 'wpuf_pro_current_plan' ) ? wpuf_pro_current_plan() : '',
-                'protected_shortcodes'         => function_exists( 'wpuf_get_protected_shortcodes' ) ? wpuf_get_protected_shortcodes() : [],
-                'protected_shortcodes_message' => sprintf(
-                    // translators: %1$s is the opening div tag, %2$s is the shortcode [wpuf-registration], %3$s is the opening strong tag, %4$s is the closing strong tag, %5$s is the closing div tag
-                    __( '%1$sThis post contains a sensitive short-code %2$s, that may allow others to sign-up with distinguished roles. If unsure, remove the short-code before publishing (recommended) %3$sas this may be exploited as a security vulnerability.%4$s', 'wp-user-frontend' ),
-                    '<div style="font-size: 1em; text-align: justify; color: darkgray">',
-                    '[wpuf-registration]',
-                    '<strong>',
-                    '</strong>',
-                    '</div>'
-                ),
-                'upgradeUrl'                   => esc_url( 'https://wedevs.com/wp-user-frontend-pro/pricing/' ),
+			'ajaxurl'                      => admin_url( 'admin-ajax.php' ),
+			'nonce'                        => wp_create_nonce( 'wpuf_nonce' ),
+			'cleared_schedule_lock'        => __( 'Post lock has been cleared', 'wp-user-frontend' ),
+			'asset_url'                    => WPUF_ASSET_URI,
+			'admin_url'                    => admin_url(),
+			'support_url'                  => esc_url( 'https://wedevs.com/contact/?utm_source=wpuf-subscription' ),
+			'version'                      => WPUF_VERSION,
+			'pro_version'                  => defined( 'WPUF_PRO_VERSION' ) ? WPUF_PRO_VERSION : '',
+			'isProActive'                  => class_exists( 'WP_User_Frontend_Pro' ),
+			'plan'                         => function_exists( 'wpuf_pro_current_plan' ) ? wpuf_pro_current_plan() : '',
+			'protected_shortcodes'         => function_exists( 'wpuf_get_protected_shortcodes' ) ? wpuf_get_protected_shortcodes() : [],
+			'protected_shortcodes_message' => sprintf(
+				// translators: %1$s is the opening div tag, %2$s is the shortcode [wpuf-registration], %3$s is the opening strong tag, %4$s is the closing strong tag, %5$s is the closing div tag
+				__( '%1$sThis post contains a sensitive short-code %2$s, that may allow others to sign-up with distinguished roles. If unsure, remove the short-code before publishing (recommended) %3$sas this may be exploited as a security vulnerability.%4$s', 'wp-user-frontend' ),
+				'<div style="font-size: 1em; text-align: justify; color: darkgray">',
+				'[wpuf-registration]',
+				'<strong>',
+				'</strong>',
+				'</div>'
+			),
+			'upgradeUrl'                   => esc_url( 'https://wedevs.com/wp-user-frontend-pro/pricing/' ),
         ];
     }
 }

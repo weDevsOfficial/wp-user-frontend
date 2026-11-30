@@ -5,12 +5,12 @@ namespace WeDevs\Wpuf\Legacy\Frontend;
 // Classic UI (ADR 0010): develop's includes/Traits/FieldableTrait.php (4.3.x) as it was; namespace and class references moved to the legacy copy. Removed with the classic UI.
 
 use Invisible_Recaptcha;
-use WeDevs\Wpuf\Fields\Form_Field_Featured_Image;
-use WeDevs\Wpuf\Fields\Form_Field_Post_Content;
-use WeDevs\Wpuf\Fields\Form_Field_Post_Excerpt;
-use WeDevs\Wpuf\Fields\Form_Field_Post_Tags;
-use WeDevs\Wpuf\Fields\Form_Field_Post_Taxonomy;
-use WeDevs\Wpuf\Fields\Form_Field_Post_Title;
+use WeDevs\Wpuf\Legacy\Frontend\Fields\Form_Field_Featured_Image;
+use WeDevs\Wpuf\Legacy\Frontend\Fields\Form_Field_Post_Content;
+use WeDevs\Wpuf\Legacy\Frontend\Fields\Form_Field_Post_Excerpt;
+use WeDevs\Wpuf\Legacy\Frontend\Fields\Form_Field_Post_Tags;
+use WeDevs\Wpuf\Legacy\Frontend\Fields\Form_Field_Post_Taxonomy;
+use WeDevs\Wpuf\Legacy\Frontend\Fields\Form_Field_Post_Title;
 
 trait FieldableTrait {
     /**
@@ -34,7 +34,7 @@ trait FieldableTrait {
     public function add_field_settings( $field_settings ) {
         $this->set_wp_post_types();
 
-        if ( class_exists( 'WeDevs\Wpuf\Fields\Field_Contract' ) ) {
+        if ( class_exists( 'WeDevs\Wpuf\Legacy\Frontend\Fields\Field_Contract' ) ) {
             $field_settings['post_title']     = new Form_Field_Post_Title();
             $field_settings['post_content']   = new Form_Field_Post_Content();
             $field_settings['post_excerpt']   = new Form_Field_Post_Excerpt();

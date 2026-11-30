@@ -256,9 +256,10 @@ body.wpuf-admin-screen #wpbody-content .wpuf-help {
 
 /* Content width like FlyHR's app shell (`mx-auto w-full max-w-[1400px]`): every
    screen of the admin app is centred at 1400px at most, except the builders
-   (post / registration form builder and the AI form builder), which keep the
-   full width for their canvas. */
-#wpuf-admin-app:not([data-wpuf-app="form-builder"]):not([data-wpuf-app="ai-form-builder"]) > * {
+   (post / registration form builder and the AI form builder) and the pages
+   that share the builder's header bar (body.wpuf-builder-screen: a form's
+   Overview and Submissions), which keep the full width. */
+body:not(.wpuf-builder-screen) #wpuf-admin-app:not([data-wpuf-app="form-builder"]):not([data-wpuf-app="ai-form-builder"]) > * {
     box-sizing: border-box;
     width: 100%;
     max-width: 1400px;
@@ -270,7 +271,7 @@ body.wpuf-admin-screen #wpbody-content .wpuf-help {
    AppFooter sit outside the capped content): centred under the capped content,
    `--wpuf-app-w` is the app width (src/admin/app/index.js). Without it they keep
    their 20px bleed. */
-#wpuf-admin-app:not([data-wpuf-app="form-builder"]):not([data-wpuf-app="ai-form-builder"]) [data-wpuf-bleed] {
+body:not(.wpuf-builder-screen) #wpuf-admin-app:not([data-wpuf-app="form-builder"]):not([data-wpuf-app="ai-form-builder"]) [data-wpuf-bleed] {
     box-sizing: border-box !important;
     width: var(--wpuf-app-w, calc(100% + 40px)) !important;
     max-width: none !important;

@@ -406,7 +406,7 @@ class Assets {
                 'deps' => [ 'jquery' ],
             ],
             'headway'                  => [
-                'src'  => '//cdn.headwayapp.co/widget.js',
+                'src'  => WPUF_ASSET_URI . '/vendor/headway.js', // Changed in develop's copy: the plugin's own file, no remote script (wp.org).
             ],
             'turnstile'                  => [
                 'src'  => 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onloadTurnstileCallback',

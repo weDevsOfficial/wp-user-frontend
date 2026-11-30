@@ -247,13 +247,7 @@ class Form_Builder {
      */
     public function admin_print_scripts() {
         ?>
-        <script>
-            if (!window.Promise) {
-                var promise_polyfill = document.createElement( 'script' );
-                promise_polyfill.setAttribute( 'src', 'https://cdnjs.cloudflare.com/polyfill/v3/polyfill.js?version=4.8.0&features=default' );
-                document.head.appendChild( promise_polyfill );
-            }
-        </script>
+        <?php // Removed from develop's copy: a remote Promise polyfill for browsers without Promise (no remote scripts, wp.org). ?>
         <script>
             var wpuf_form_builder_mixins = function ( mixins, mixin_parent ) {
                 if (!mixins || !mixins.length) {

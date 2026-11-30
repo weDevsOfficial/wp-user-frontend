@@ -38,6 +38,8 @@ jobs:
           php-version: '7.4'
           # bin/make-pot.mjs (grunt i18n) extracts the POT with WP-CLI.
           tools: wp-cli
+          # make-pot parses the built JS bundles: ~930 MB peak, more than PHP's default 128M.
+          ini-values: memory_limit=-1
 
       # `pnpm build` ends with bin/verify-build.mjs, so a half-built bundle fails here.
       - name: Install and build

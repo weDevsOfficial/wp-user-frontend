@@ -265,6 +265,12 @@
     font-weight: 500;
 }
 
+/* Template 4 sets `display: block` on every `.wpuf-fields textarea`, which showed
+   the rich editor's hidden mirror textarea as a second box under the editor. */
+.wpuf-frontend form.wpuf-form-add ul.wpuf-form li .wpuf-fields textarea[hidden] {
+    display: none !important;
+}
+
 /* The layouts 3-5 style every `.wpuf-fields input`, which showed the hidden file
    input as a native "Choose File" next to the classic button (the classic form
    has no such input, plupload adds its own). Hidden in every layout. */
@@ -287,8 +293,8 @@
 /*
  * Modern design of the React forms (owner 2026-10-14: "frontend form need
  * modern design enhancement"), post and registration / profile forms, every
- * template. Each layout keeps its own colours (the palette below, measured
- * from frontend-form/layout1-5.css and Pro reg-template-1-5.css); the rhythm,
+ * template. Each layout keeps develop's colours, borders, radii and button
+ * shape (the palette below, measured on the classic layout1-5 forms); the rhythm,
  * sizes and states are shared: rows 24px apart, 14px labels, 44px controls
  * with a soft shadow and an accent focus ring, 13px help text, a 44px button.
  * Only for the plugin's own design: "Use Theme CSS" forms are left to the
@@ -297,29 +303,34 @@
  * set the same property with it.
  */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) {
-    --wpuf-m-text: #374151;
+    --wpuf-m-text: #4b5563;
     --wpuf-m-muted: #6b7280;
-    --wpuf-m-input-bg: #ffffff;
-    --wpuf-m-input-text: #111827;
-    --wpuf-m-border: #d1d5db;
+    --wpuf-m-input-bg: #fafafa;
+    --wpuf-m-input-text: #4b5563;
+    --wpuf-m-border: #dcdcdc;
     --wpuf-m-accent: #0088bb;
     --wpuf-m-accent-text: #ffffff;
     --wpuf-m-ring: rgba(0, 136, 187, 0.2);
-    --wpuf-m-radius: 10px;
-    --wpuf-m-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
-    --wpuf-m-card: 0 0 0 1px rgba(16, 24, 40, 0.06), 0 4px 16px -4px rgba(16, 24, 40, 0.08);
+    --wpuf-m-radius: 5px;
+    --wpuf-m-btn-radius: 85px;
+    --wpuf-m-btn-border: 3px solid #ffffff;
+    --wpuf-m-shadow: none;
+    --wpuf-m-card: none;
     --wpuf-m-pop: #ffffff;
     --wpuf-m-hover: #f3f4f6;
     box-shadow: var(--wpuf-m-card);
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout2 {
-    --wpuf-m-text: #c7d2e3;
+    --wpuf-m-text: #9cabc3;
     --wpuf-m-muted: #8d9bb3;
     --wpuf-m-input-bg: #222c3c;
     --wpuf-m-input-text: #ffffff;
     --wpuf-m-border: #344156;
     --wpuf-m-accent: #3b82f6;
+    --wpuf-m-accent-text: #000000;
+    --wpuf-m-radius: 10px;
+    --wpuf-m-btn-border: 2px solid #3b82f6;
     --wpuf-m-ring: rgba(59, 130, 246, 0.35);
     --wpuf-m-shadow: none;
     --wpuf-m-card: none;
@@ -331,8 +342,8 @@
     --wpuf-m-text: #1e002b;
     --wpuf-m-muted: #7b6a84;
     --wpuf-m-input-bg: transparent;
-    --wpuf-m-input-text: #1e002b;
-    --wpuf-m-border: #d7c3dd;
+    --wpuf-m-input-text: #000000;
+    --wpuf-m-border: #beb2c4;
     --wpuf-m-accent: #8726d3;
     --wpuf-m-ring: rgba(135, 38, 211, 0.18);
 }
@@ -341,8 +352,9 @@
     --wpuf-m-text: #1f7a86;
     --wpuf-m-muted: #5f7f84;
     --wpuf-m-input-bg: #fafafa;
-    --wpuf-m-border: #d5dfe1;
-    --wpuf-m-accent: #2b95a3;
+    --wpuf-m-border: #dcdcdc;
+    --wpuf-m-radius: 0;
+    --wpuf-m-accent: #3ca6b4;
     --wpuf-m-ring: rgba(60, 166, 180, 0.22);
 }
 
@@ -353,7 +365,10 @@
     --wpuf-m-input-text: #ffffff;
     --wpuf-m-border: #6b7a6e;
     --wpuf-m-accent: #7bc087;
-    --wpuf-m-accent-text: #1f2626;
+    --wpuf-m-accent-text: #394141;
+    --wpuf-m-radius: 10px;
+    --wpuf-m-btn-radius: 6px;
+    --wpuf-m-btn-border: 2px solid #7bc087;
     --wpuf-m-ring: rgba(123, 192, 135, 0.35);
     --wpuf-m-shadow: none;
     --wpuf-m-card: none;
@@ -382,6 +397,12 @@
     font-size: 14px !important;
     font-weight: 500 !important;
     line-height: 20px !important;
+}
+
+/* Right-position labels: a gap to the control (the layout sheets set none, so the text touched the field). */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.form-label-right li .wpuf-label {
+    box-sizing: border-box;
+    padding-left: 16px !important;
 }
 
 /* Controls */
@@ -428,9 +449,38 @@
     box-shadow: 0 0 0 3px var(--wpuf-m-ring) !important;
 }
 
+/* Pro's repeat container is a direct child of the list (no `li`): the row gap the fields get. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form > .wpuf-repeat-container {
+    margin-bottom: 24px;
+}
+
+/* A repeat field without inner fields (the pre-4.1.9 shape) keeps one bare text input
+   in its instance; the container sits outside any `li`, so it gets the control look here. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container > .wpuf-repeat-instance > input.textfield {
+    box-sizing: border-box;
+    width: 100%;
+    height: 44px !important;
+    padding: 10px 14px !important;
+    border: 1px solid var(--wpuf-m-border) !important;
+    border-radius: var(--wpuf-m-radius) !important;
+    background-color: var(--wpuf-m-input-bg) !important;
+    box-shadow: var(--wpuf-m-shadow) !important;
+    color: var(--wpuf-m-input-text) !important;
+    font-size: 15px !important;
+    line-height: 22px !important;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container > .wpuf-repeat-instance > input.textfield:focus {
+    border-color: var(--wpuf-m-accent) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--wpuf-m-ring) !important;
+}
+
 /* Template 3 keeps its underline fields. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form.wpuf-form li .wpuf-fields input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"])),
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form.wpuf-form li .wpuf-fields select {
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form.wpuf-form li .wpuf-fields select,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form.wpuf-form li .wpuf-fields textarea,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form.wpuf-form .wpuf-repeat-container > .wpuf-repeat-instance > input.textfield {
     padding-left: 0 !important;
     border-width: 0 0 1px !important;
     border-radius: 0 !important;
@@ -438,7 +488,8 @@
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form.wpuf-form li .wpuf-fields input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"])):focus,
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form.wpuf-form li .wpuf-fields select:focus {
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form.wpuf-form li .wpuf-fields select:focus,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form.wpuf-form li .wpuf-fields textarea:focus {
     box-shadow: 0 1px 0 0 var(--wpuf-m-accent) !important;
 }
 
@@ -682,7 +733,7 @@
     padding: 8px 12px !important;
 }
 
-/* Upload buttons: a drop-area look. */
+/* Upload buttons: the layout's solid control border (as the classic form), accent on hover. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form li .wpuf-attachment-upload-filelist a.file-selector {
     display: inline-flex !important;
     align-items: center;
@@ -692,11 +743,11 @@
     width: 100%;
     min-height: 44px;
     padding: 10px 16px !important;
-    border: 1px dashed var(--wpuf-m-border) !important;
+    border: 1px solid var(--wpuf-m-border) !important;
     border-radius: var(--wpuf-m-radius) !important;
     background-color: var(--wpuf-m-input-bg) !important;
     box-shadow: none !important;
-    color: var(--wpuf-m-text) !important;
+    color: var(--wpuf-m-input-text) !important;
     font-size: 14px !important;
     font-weight: 500 !important;
     transition: border-color 0.15s ease, color 0.15s ease;
@@ -746,10 +797,10 @@
     min-height: 44px;
     height: auto !important;
     padding: 11px 24px !important;
-    border: 0 !important;
-    border-radius: var(--wpuf-m-radius) !important;
+    border: var(--wpuf-m-btn-border) !important;
+    border-radius: var(--wpuf-m-btn-radius) !important;
     background-color: var(--wpuf-m-accent) !important;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12) !important;
+    box-shadow: none !important;
     color: var(--wpuf-m-accent-text) !important;
     font-size: 15px !important;
     font-weight: 600 !important;
@@ -1145,9 +1196,10 @@
     cursor: pointer;
 }
 
-/* Pro's registration templates hide the checkbox and draw a box on the label; the native control replaces it. */
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields label.wpuf-checkbox-block::before,
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields label.wpuf-checkbox-block::after,
+/* Pro's registration templates hide the checkbox and draw a box on the label (or on the
+   pricing item's `div.wpuf-checkbox-block`); the native control replaces it. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-checkbox-block::before,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-checkbox-block::after,
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields label.wpuf-checkbox-inline::before,
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields label.wpuf-checkbox-inline::after {
     content: none !important;

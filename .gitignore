@@ -82,6 +82,8 @@ openspec/
 # wp-env local test plugins scaffold (mounted by tests/e2e/.wp-env.json)
 /plugins/
 /assets/*
+# Classic admin screens (ADR 0010): develop's built files, kept as static copies.
+!/assets/legacy/
 
 # React admin bundles (webpack.admin.config.js) and the settings stylesheet:
 # generated, produced fresh in the release workflow.

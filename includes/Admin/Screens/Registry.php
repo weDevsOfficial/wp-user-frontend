@@ -101,6 +101,15 @@ class Registry {
      * @return void
      */
     public function load( $slug ) {
+        // The user (or the site setting) picked the classic screen (ADR 0010).
+        $classic = $this->classic( $slug );
+
+        if ( $classic ) {
+            $classic->load();
+
+            return;
+        }
+
         $screen = $this->get( $slug );
 
         if ( ! $screen ) {
@@ -215,11 +224,34 @@ class Registry {
      * @return void
      */
     public function render( $slug ) {
+        $classic = $this->classic( $slug );
+
+        if ( $classic ) {
+            $classic->render();
+
+            return;
+        }
+
         $screen = $this->get( $slug );
 
         if ( $screen ) {
             $screen->render();
         }
+    }
+
+    /**
+     * The classic screen of a slug when it opens classic for this user, else null.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $slug Menu slug
+     *
+     * @return object|null
+     */
+    private function classic( $slug ) {
+        $switch = wpuf()->platform()->get( \WeDevs\Wpuf\Admin\Ui_Switch::class );
+
+        return $switch->is_classic( $slug ) ? $switch->classic_screen( $slug ) : null;
     }
 
     /**

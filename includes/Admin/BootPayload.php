@@ -47,6 +47,8 @@ class BootPayload {
             'isPro'      => wpuf_is_pro_active(),
             'plan'       => function_exists( 'wpuf_pro_current_plan' ) ? (string) wpuf_pro_current_plan() : '',
             'canManage'  => current_user_can( wpuf_admin_role() ),
+            // Screens the user can switch to the classic version: menu slug => switch URL (ADR 0010).
+            'classicUrls' => $this->classic_urls(),
         ];
 
         /**
@@ -68,6 +70,29 @@ class BootPayload {
          * @param array $data Payload.
          */
         return (array) apply_filters( 'wpuf_admin_boot_' . $screen, $data );
+    }
+
+    /**
+     * Switch-to-classic URLs of the screens that have a classic version
+     * (none while the site forces one UI).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array menu slug => URL
+     */
+    private function classic_urls() {
+        $switch = wpuf()->platform()->get( Ui_Switch::class );
+        $urls   = [];
+
+        foreach ( array_keys( $switch->screens() ) as $slug ) {
+            $url = $switch->switch_url( $slug, Ui_Switch::CLASSIC_UI );
+
+            if ( $url ) {
+                $urls[ $slug ] = $url;
+            }
+        }
+
+        return $urls;
     }
 
     /**

@@ -29,6 +29,7 @@ class AdminServiceProvider extends ServiceProvider {
     const SERVICES = [
         'admin_welcome'         => \WeDevs\Wpuf\Admin\Admin_Welcome::class,
         'menu'                  => \WeDevs\Wpuf\Admin\Menu::class,
+        'ui_switch'             => \WeDevs\Wpuf\Admin\Ui_Switch::class,
         'dashboard_metabox'     => \WeDevs\Wpuf\Admin\Dashboard_Metabox::class,
         'form_template'         => \WeDevs\Wpuf\Admin\Forms\Post\Templates\Post_Form_Templates::class,
         'admin_form'            => \WeDevs\Wpuf\Admin\Forms\Admin_Form::class,

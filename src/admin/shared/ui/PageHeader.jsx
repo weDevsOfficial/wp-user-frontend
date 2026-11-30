@@ -49,9 +49,12 @@ export function planLabel( plan ) {
  * @param {string} [props.helpUrl]    The screen's docs page: a help icon before the
  *                                    Headway icon (was the "Learn more" footer band, D26).
  * @param {string} [props.helpLabel]  Its accessible name / tooltip.
+ * @param {string} [props.classic]    Menu slug of the screen: a "Switch to classic" link when
+ *                                    the screen has a classic version (boot `classicUrls`, ADR 0010).
  */
-export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', supportUrl = SUPPORT_URL, extra, helpUrl, helpLabel, className } ) {
+export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', supportUrl = SUPPORT_URL, extra, helpUrl, helpLabel, classic, className } ) {
     const boot = useBoot();
+    const classicUrl = classic && boot.classicUrls ? boot.classicUrls[ classic ] : '';
     const isPro = true === boot.isPro;
     const version = isPro && boot.proVersion ? boot.proVersion : boot.version;
     const plan = isPro ? planLabel( boot.plan ) : '';
@@ -84,6 +87,11 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
             </div>
             <div className="flex justify-end items-center w-2/4">
                 { extra }
+                { classicUrl && (
+                    <a className={ cn( OUTLINE, SHADOW, 'wpuf-switch-classic' ) } href={ classicUrl }>
+                        { __( 'Switch to classic', 'wp-user-frontend' ) }
+                    </a>
+                ) }
                 { helpUrl && (
                     <a
                         href={ helpUrl }

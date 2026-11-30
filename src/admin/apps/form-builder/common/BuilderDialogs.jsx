@@ -49,7 +49,8 @@ function Markup( { html, style } ) {
  * @return {Promise<boolean>} Settles on close.
  */
 export function showOops( message ) {
-    return dialogs.oops( message );
+    // One look for the builder's notices: title, text, OK (no corner close).
+    return dialogs.oops( message, { showClose: false } );
 }
 
 /**
@@ -72,7 +73,7 @@ export function openCustomFieldTooltip( fieldId ) {
             title={ __( 'Do you want to show custom field data inside your post ?', 'wp-user-frontend' ) }
             icon="info"
             cancelText={ __( "Don't show again", 'wp-user-frontend' ) }
-            confirmText={ __( 'Okay', 'wp-user-frontend' ) }
+            confirmText={ __( 'OK', 'wp-user-frontend' ) }
             tone="primary"
             onCancel={ () => close( 'hide' ) }
             onConfirm={ () => close() }
@@ -162,24 +163,37 @@ export function openProFieldAlert( title, fieldMsg ) {
 
 /**
  * A field that needs settings first (reCAPTCHA / Turnstile keys, Maps API key):
- * the field's validator message, its call to action (a link to the settings)
- * and OK.
+ * the field's validator message, OK and its call to action ("Go to Settings"
+ * or the link's own text), opened in a new tab so the form is not left.
  *
  * @param {Object} validator { msg_title, msg, cta, icon }.
  *
  * @return {Promise<*>} Settles on close.
  */
 export function openValidationAlert( validator ) {
-    const i18n = builderData().i18n || {};
-
-    return dialogs.alert( {
-        title: <Markup html={ validator.msg_title } />,
-        message: <Markup html={ validator.msg } />,
+    const link = validator.cta ? new window.DOMParser().parseFromString( validator.cta, 'text/html' ).querySelector( 'a[href]' ) : null;
+    // The dialog's own title and text sizes: drop the config's colour / size classes.
+    const options = {
+        title: <Markup html={ String( validator.msg_title || '' ).replace( /\sclass="[^"]*"/g, '' ) } />,
+        message: <Markup html={ String( validator.msg || '' ).replace( /\bwpuf-text-xl\b/g, '' ) } />,
         icon: 'warning',
-        // The field's call to action (a link to its settings), as a text link next to OK.
-        extraActions: validator.cta ? <Markup html={ validator.cta } style={ { alignSelf: 'center', marginRight: 8, fontSize: 14, fontWeight: 500 } } /> : null,
-        confirmText: i18n.ok || __( 'OK', 'wp-user-frontend' ),
-        showClose: true,
+        tone: 'primary',
+    };
+
+    if ( ! link ) {
+        return dialogs.alert( { ...options, confirmText: __( 'OK', 'wp-user-frontend' ) } );
+    }
+
+    // A link to the plugin settings says so; any other (e.g. Google's key page) keeps its own text.
+    const toSettings = /[#/?&]settings\b|page=wpuf-settings/.test( link.getAttribute( 'href' ) );
+    const confirmText = toSettings ? __( 'Go to Settings', 'wp-user-frontend' ) : link.textContent.trim().replace( /\.$/, '' );
+
+    return dialogs.confirm( { ...options, cancelText: __( 'OK', 'wp-user-frontend' ), confirmText } ).then( ( go ) => {
+        if ( go ) {
+            window.open( link.href, '_blank', 'noopener' );
+        }
+
+        return go;
     } );
 }
 
@@ -217,7 +231,7 @@ export function openHiddenTaxonomies() {
         title: __( 'Pro Fields Hidden', 'wp-user-frontend' ),
         message: __( 'This form includes custom taxonomy fields from third-party plugins. These are Pro-only and are hidden in both the builder and frontend until WPUF Pro is activated.', 'wp-user-frontend' ),
         icon: 'pro',
-        confirmText: __( 'Okay', 'wp-user-frontend' ),
+        confirmText: __( 'OK', 'wp-user-frontend' ),
         className: 'wpuf-pro-taxonomy-warning',
         width: '40rem',
         children: <img src={ url + '/images/event-pro-field.jpeg' } alt={ __( 'Event Pro Field preview', 'wp-user-frontend' ) } style={ IMAGE } />,

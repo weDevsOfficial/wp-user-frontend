@@ -6,7 +6,7 @@
  *
  * @since WPUF_SINCE
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
 
 const REQUIRED = {
@@ -14,6 +14,7 @@ const REQUIRED = {
     wpuf_profile: [
         'submit_text', 'update_text', 'message', 'reg_page_id', 'registration_url', 'update_message', 'profile_page_id', 'profile_url',
         'verification_subject', 'verification_body', 'welcome_email_subject', 'welcome_email_body',
+        'admin_email_subject', 'admin_email_body',
     ],
 };
 
@@ -111,7 +112,10 @@ export function invalidRequiredSettings( { settings, formType, items, isVisible 
             return;
         }
 
-        const value = Object.prototype.hasOwnProperty.call( settings, key ) ? settings[ key ] : ( located.def.value || located.def.default || '' );
+        // A setting named `wpuf_settings[group][key]` is stored in its group (registration e-mails).
+        const group = /^wpuf_settings\[(\w+)\]\[\w+\]$/.exec( located.def.name || '' );
+        const owner = ( group ? settings[ group[ 1 ] ] : settings ) || {};
+        const value = Object.prototype.hasOwnProperty.call( owner, key ) ? owner[ key ] : ( located.def.value || located.def.default || '' );
         const problem = settingProblem( key, value );
 
         if ( problem ) {
@@ -135,6 +139,6 @@ export function invalidSettingsMessage( invalid ) {
 
     return '<p>' + escape(
         /* translators: %d: number of settings */
-        sprintf( __( 'Fix %d setting(s) in the Settings tab before saving:', 'wp-user-frontend' ), invalid.length )
+        sprintf( _n( 'Fix %d setting in the Settings tab before saving:', 'Fix %d settings in the Settings tab before saving:', invalid.length, 'wp-user-frontend' ), invalid.length )
     ) + '</p><ul style="list-style:disc;padding-left:1.25rem;margin:0">' + rows.join( '' ) + '</ul>';
 }

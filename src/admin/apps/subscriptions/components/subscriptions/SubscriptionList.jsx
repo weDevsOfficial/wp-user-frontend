@@ -158,10 +158,17 @@ const SubscriptionList = () => {
 	// Messages based on status
 	const emptyMessages = useMemo( () => ( {
 		all: __( 'Powerful Subscription Features for Monetizing Your Content. Unlock a World of Possibilities with WPUF\'s Subscription Features – From Charging Users for Posting to Exclusive Content Access.', 'wp-user-frontend' ),
-		publish: __( 'Ops! It looks like you haven\'t published any subscriptions yet. To create a new subscription and start monetizing your content, click the \'Add Subscription\' button above.', 'wp-user-frontend' ),
-		draft: __( 'Ops! It looks like you haven\'t saved any subscriptions as drafts yet.', 'wp-user-frontend' ),
-		trash: __( 'Your trash is empty! If you delete a subscription, it will be moved here.', 'wp-user-frontend' ),
+		publish: __( 'To create a new subscription and start monetizing your content, click the \'Add Subscription\' button.', 'wp-user-frontend' ),
+		draft: __( 'Subscriptions you save as drafts show up here.', 'wp-user-frontend' ),
+		trash: __( 'If you delete a subscription, it will be moved here.', 'wp-user-frontend' ),
 	} ), [] );
+
+	// Card title per status (the text above goes under it).
+	const emptyTitles = {
+		publish: __( 'No published subscriptions yet', 'wp-user-frontend' ),
+		draft: __( 'No draft subscriptions', 'wp-user-frontend' ),
+		trash: __( 'Your trash is empty', 'wp-user-frontend' ),
+	};
 
 	const headerMessage = useMemo( () => ( {
 		all: __( 'Manage and monitor all your subscriptions. Edit details or create new ones as needed.', 'wp-user-frontend' ),
@@ -199,8 +206,10 @@ const SubscriptionList = () => {
 			<EmptyState
 				size={ isAll ? 'page' : 'card' }
 				icon={ isAll ? Package : Inbox }
-				title={ isAll ? __( 'No Subscription created yet!', 'wp-user-frontend' ) : emptyMessages[ currentSubscriptionStatus ] }
-				description={ isAll ? emptyMessages[ currentSubscriptionStatus ] : null }
+				// The "+" pill marks the empty list itself, not an empty status tab (as the forms lists).
+				showPlus={ isAll }
+				title={ isAll ? __( 'No Subscription created yet!', 'wp-user-frontend' ) : emptyTitles[ currentSubscriptionStatus ] }
+				description={ emptyMessages[ currentSubscriptionStatus ] }
 				// The Published / Drafts texts point at "Add Subscription": offer it there too.
 				actions={ 'trash' !== currentSubscriptionStatus ? (
 					<Button onClick={ goToNew }>

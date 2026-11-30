@@ -244,6 +244,7 @@ const SubscriptionField = ( { field, fieldId, subscription, onFieldChange } ) =>
 			{ field.label && (
 				<div className="flex items-center text-sm font-medium leading-5 text-gray-700">
 					<label htmlFor={ field.name } dangerouslySetInnerHTML={ { __html: field.label } } />
+					{ field.is_required && <span className="ml-1 text-red-500" aria-hidden="true">*</span> }
 					{ field.tooltip && <span className="ml-2"><HelpTip text={ field.tooltip } /></span> }
 					{ isPro && (
 						<span className="pro-icon-title relative pt-1 group ml-2">

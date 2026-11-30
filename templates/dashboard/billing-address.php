@@ -144,7 +144,7 @@ if ( isset( $_POST['update_billing_address'] ) ) {
     </div>
 
     <!-- Address Line 1 -->
-    <div>
+    <div class="wpuf-fields">
         <label for="wpuf_biiling_add_line_1" class="wpuf-block wpuf-text-sm wpuf-font-medium wpuf-text-gray-700 wpuf-mb-2">
             <?php esc_html_e( 'Address Line 1', 'wp-user-frontend' ); ?>
             <span class="wpuf-text-red-500">*</span>
@@ -154,6 +154,7 @@ if ( isset( $_POST['update_billing_address'] ) ) {
             data-type="text"
             type="text"
             name="wpuf_biiling_add_line_1"
+            data-label="<?php esc_attr_e( 'Address Line 1', 'wp-user-frontend' ); ?>"
             id="wpuf_biiling_add_line_1"
             value="<?php echo esc_attr( $add_line_1 ); ?>"
             class="wpuf-w-full wpuf-rounded-md wpuf-border wpuf-border-solid wpuf-border-gray-300 wpuf-bg-white wpuf-px-3 wpuf-py-2 wpuf-text-sm wpuf-leading-5 wpuf-text-gray-900 wpuf-shadow-sm focus:wpuf-border-primary focus:wpuf-ring-primary"
@@ -178,7 +179,7 @@ if ( isset( $_POST['update_billing_address'] ) ) {
 
     <div class="wpuf-grid wpuf-grid-cols-1 md:wpuf-grid-cols-2 wpuf-gap-6">
         <!-- City -->
-        <div>
+        <div class="wpuf-fields">
             <label for="wpuf_biiling_city" class="wpuf-block wpuf-text-sm wpuf-font-medium wpuf-text-gray-700 wpuf-mb-2">
                 <?php esc_html_e( 'City', 'wp-user-frontend' ); ?>
                 <span class="wpuf-text-red-500">*</span>
@@ -187,6 +188,7 @@ if ( isset( $_POST['update_billing_address'] ) ) {
                 data-required="yes"
                 type="text"
                 name="wpuf_biiling_city"
+                data-label="<?php esc_attr_e( 'City', 'wp-user-frontend' ); ?>"
                 id="wpuf_biiling_city"
                 data-type="text"
                 value="<?php echo esc_attr( $city ); ?>"
@@ -195,7 +197,7 @@ if ( isset( $_POST['update_billing_address'] ) ) {
         </div>
 
         <!-- ZIP Code -->
-        <div>
+        <div class="wpuf-fields">
             <label for="wpuf_biiling_zip_code" class="wpuf-block wpuf-text-sm wpuf-font-medium wpuf-text-gray-700 wpuf-mb-2">
                 <?php esc_html_e( 'Postal/ZIP Code', 'wp-user-frontend' ); ?>
                 <span class="wpuf-text-red-500">*</span>
@@ -204,6 +206,7 @@ if ( isset( $_POST['update_billing_address'] ) ) {
                 data-required="yes"
                 type="text"
                 name="wpuf_biiling_zip_code"
+                data-label="<?php esc_attr_e( 'Postal/ZIP Code', 'wp-user-frontend' ); ?>"
                 id="wpuf_biiling_zip_code"
                 data-type="text"
                 value="<?php echo esc_attr( $zip_code ); ?>"

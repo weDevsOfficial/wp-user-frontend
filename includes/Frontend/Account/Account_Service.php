@@ -322,6 +322,8 @@ class Account_Service {
             'role'         => $role,
             'role_label'   => isset( $roles[ $role ] ) ? translate_user_role( $roles[ $role ] ) : ucfirst( $role ),
             'registered'   => (string) $user->user_registered,
+            // The site's date format and timezone, as the dashboard shows it (Dashboard_Overview).
+            'member_since' => $user->user_registered ? date_i18n( get_option( 'date_format' ), strtotime( $user->user_registered ) ) : '',
             'avatar'       => [
                 'url'      => $avatar['url'] ? (string) $avatar['url'] : '',
                 'initials' => (string) $avatar['initials'],
@@ -617,7 +619,10 @@ class Account_Service {
         ob_start();
         wpuf_show_post_status( $status );
 
-        return trim( wp_strip_all_tags( (string) ob_get_clean() ) );
+        $label = trim( wp_strip_all_tags( (string) ob_get_clean() ) );
+
+        // The rows say "Draft" like the Drafts tab; the classic "Offline" stays in the classic list, a filtered label stays as filtered.
+        return 'draft' === $status && __( 'Offline', 'wp-user-frontend' ) === $label ? __( 'Draft', 'wp-user-frontend' ) : $label;
     }
 
     /**

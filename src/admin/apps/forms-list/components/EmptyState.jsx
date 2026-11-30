@@ -16,7 +16,9 @@ const EmptyState = ( { type, formType = 'post', onAddNew, onAIFormBuilder, onCle
             <SharedEmptyState
                 size="card"
                 icon={ SearchX }
+                showPlus={ false }
                 title={ __( 'No forms found matching your search!', 'wp-user-frontend' ) }
+                description={ __( 'Try a different search term.', 'wp-user-frontend' ) }
                 actions={ onClearSearch ? <Button size="sm" variant="secondary" onClick={ onClearSearch }>{ __( 'Clear search', 'wp-user-frontend' ) }</Button> : null }
             />
         );
@@ -27,6 +29,7 @@ const EmptyState = ( { type, formType = 'post', onAddNew, onAIFormBuilder, onCle
             <SharedEmptyState
                 size="card"
                 icon={ Inbox }
+                showPlus={ false }
                 title={ __( 'No Items Here!', 'wp-user-frontend' ) }
                 description={ __( 'No forms have this status.', 'wp-user-frontend' ) }
                 actions={ onShowAll ? <Button size="sm" variant="secondary" onClick={ onShowAll }>{ __( 'View all forms', 'wp-user-frontend' ) }</Button> : null }

@@ -898,6 +898,13 @@ function wpuf_get_post_form_builder_setting_menu_contents() {
     unset( $post_types['wpuf_coupon'] );
     unset( $post_types['oembed_cache'] );
 
+    // The new builder's select shows each type's name ("Posts"); the stored value stays the slug.
+    // The classic builder (ADR 0010) keeps develop's slugs.
+    foreach ( \WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() ? [] : $post_types as $slug => $name ) {
+        $object              = get_post_type_object( $slug );
+        $post_types[ $slug ] = $object && ! empty( $object->labels->name ) ? $object->labels->name : $name;
+    }
+
     $template_options = [
         ''                                        => __( '-- Select Template --', 'wp-user-frontend' ),
         'post_form_template_post'                 => __( 'Post Form', 'wp-user-frontend' ),

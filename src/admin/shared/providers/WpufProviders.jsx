@@ -29,10 +29,11 @@ export default function WpufProviders( { children, withToaster = true, host = fa
     return (
         <ThemeProvider pluginId={ PLUGIN_ID } tokens={ wpufTokens } darkTokens={ wpufDarkTokens } mode="light" className={ host ? 'wpuf-pui-host' : '' }>
             <ErrorBoundary>{ children }</ErrorBoundary>
-            { /* plugin-ui's default Toaster (bottom right) with rich colours per type (pui.css). */ }
+            { /* plugin-ui's default Toaster (bottom right) with rich colours per type (pui.css),
+               raised above the sticky Save / Cancel bars (sonner keeps 24px on the other sides). */ }
             { withToaster && (
                 <div data-wpuf-ui="">
-                    <Toaster richColors />
+                    <Toaster richColors offset={ { bottom: 96 } } mobileOffset={ { bottom: 96 } } />
                 </div>
             ) }
             { /* Dialogs opened through `dialogs` (one host per page, with the Toaster). */ }

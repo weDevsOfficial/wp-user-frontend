@@ -214,7 +214,10 @@ class ReportDataTest extends WP_UnitTestCase {
         $this->assertSame( 3.0, $transactions['totals']['tax'] );
         $this->assertSame( 32.0, $transactions['totals']['net'] );
         $this->assertSame( 3, $transactions['totals']['count'] );
-        $this->assertSame( [], $transactions['breakdown'] );
+        // Completed payments by gateway (the helper's payments use paypal): count and amount.
+        $this->assertSame( [ 'paypal' ], wp_list_pluck( $transactions['breakdown'], 'key' ) );
+        $this->assertSame( 3, $transactions['breakdown'][0]['value'] );
+        $this->assertIsString( $transactions['breakdown'][0]['sales'] );
         $this->assertIsString( $transactions['totals']['sales_text'] );
     }
 

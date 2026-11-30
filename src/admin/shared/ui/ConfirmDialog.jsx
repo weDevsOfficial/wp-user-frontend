@@ -1,7 +1,7 @@
 /**
  * Confirmation dialog, the one WPUF admin confirm / alert, on plugin-ui's
  * AlertDialog in its own design: header (media, title, description),
- * optional body, footer with plugin-ui buttons (Cancel outline, the action
+ * optional body, footer with plugin-ui buttons (Cancel grey outline, the action
  * destructive for "danger", default otherwise). Focus trap and Escape come
  * from plugin-ui.
  *
@@ -147,6 +147,8 @@ export default function ConfirmDialog( {
                     { false !== cancelText && (
                         <AlertDialogCancel
                             variant="outline"
+                            // The admin's grey secondary button (plugin-ui's outline is primary green).
+                            className="border-gray-300! bg-white! text-gray-700! hover:bg-gray-50!"
                             autoFocus={ focusCancel }
                             disabled={ busy }
                             onClick={ ( event ) => {

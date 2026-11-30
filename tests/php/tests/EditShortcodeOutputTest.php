@@ -19,13 +19,14 @@ class EditShortcodeOutputTest extends WP_UnitTestCase {
         return [ $html, $printed, ob_get_level() - $level ];
     }
 
-    public function test_guest_gets_the_login_form_returned_not_printed() {
+    public function test_guest_gets_the_login_gate_returned_not_printed() {
         wp_set_current_user( 0 );
 
         [ $html, $printed, $open ] = $this->render();
 
-        $this->assertStringContainsString( 'You are not logged in', $html );
-        $this->assertStringContainsString( 'loginform', $html );
+        // The login gate card the account and dashboard show.
+        $this->assertStringContainsString( 'wpuf-state-card--login', $html );
+        $this->assertStringContainsString( 'wp-login.php', $html );
         $this->assertSame( '', $printed );
         $this->assertSame( 0, $open, 'no buffer left open' );
     }

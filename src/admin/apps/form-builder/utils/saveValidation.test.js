@@ -55,11 +55,23 @@ describe( 'validateFieldMetaKeys', () => {
         expect( validateFieldMetaKeys( [
             { template: 'text_field', is_meta: 'yes', name: 'phone', label: 'Phone' },
             { template: 'column_field', is_meta: 'no', inner_fields: { 'column-1': [ { template: 'text_field', is_meta: 'yes', name: 'phone', label: 'Mobile' } ] } },
-        ] ) ).toContain( 'Phone, Mobile use the same meta key' );
+        ] ) ).toContain( 'Phone (row 1), Mobile (row 2) use the same meta key' );
         expect( validateFieldMetaKeys( [
             { template: 'date_field', is_meta: 'yes', name: '_EventStartDate', label: 'Start' },
             { template: 'text_field', is_meta: 'yes', name: '_eventstartdate', label: 'Text' },
-        ] ) ).toContain( 'Start, Text use the same meta key' );
+        ] ) ).toContain( 'Start (row 1), Text (row 2) use the same meta key' );
+    } );
+
+    test( 'the offending fields are reported, the later duplicate first', () => {
+        const offending = [];
+
+        validateFieldMetaKeys( [
+            { id: 1, template: 'text_field', is_meta: 'yes', name: 'a', label: 'Text' },
+            { id: 2, template: 'text_field', is_meta: 'yes', name: 'b', label: 'Text' },
+            { id: 3, template: 'text_field', is_meta: 'yes', name: 'b', label: 'Text' },
+        ], offending );
+
+        expect( offending ).toEqual( [ 3 ] );
     } );
 
     test( 'post fields, distinct keys and repeat-field inner keys are fine', () => {

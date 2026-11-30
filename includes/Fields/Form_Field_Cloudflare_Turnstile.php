@@ -10,8 +10,6 @@ class Form_Field_Cloudflare_Turnstile extends Field_Contract {
         $this->name       = __( 'Cloudflare Turnstile', 'wp-user-frontend' );
         $this->input_type = 'cloudflare_turnstile';
         $this->icon       = 'cloud';
-
-        wp_enqueue_script( 'wpuf-turnstile' );
     }
 
     /**
@@ -36,6 +34,9 @@ class Form_Field_Cloudflare_Turnstile extends Field_Contract {
         }
 
         $action = 'non_interactive' === $action ? 'non-interactive' : $action;
+
+        // Only the classic markup needs the onload script; the React field loads its own explicit one.
+        wp_enqueue_script( 'wpuf-turnstile' );
         ?>
 
         <li <?php $this->print_list_attributes( $field_settings ); ?>>

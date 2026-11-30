@@ -205,6 +205,12 @@ class Subscription_Schema {
         $free   = '0.00' === $amount || 0.0 === (float) $amount;
         $args   = isset( $view['query_args'] ) && is_array( $view['query_args'] ) ? $view['query_args'] : [];
         $url    = isset( $view['query_url'] ) ? (string) $view['query_url'] : '';
+        $button = isset( $view['button_name'] ) ? wp_strip_all_tags( (string) $view['button_name'] ) : '';
+
+        // The default free label repeats the price ("Free"): an action word instead, unless the admin set one.
+        if ( $free && __( 'Free', 'wp-user-frontend' ) === $button && ! Stores::settings()->get( 'wpuf_subscription_settings', 'free_label', '' ) ) {
+            $button = __( 'Get Started', 'wp-user-frontend' );
+        }
 
         return [
             'id'          => (int) $pack->ID,
@@ -219,7 +225,7 @@ class Subscription_Schema {
             'cycle'       => trim( wp_strip_all_tags( isset( $view['recurring_des'] ) ? (string) $view['recurring_des'] : '' ) ),
             'trial'       => isset( $view['trial_des'] ) ? wp_strip_all_tags( (string) $view['trial_des'] ) : '',
             'recurring'   => isset( $pack->meta_value['recurring_pay'] ) && wpuf_is_checkbox_or_toggle_on( $pack->meta_value['recurring_pay'] ),
-            'button'      => isset( $view['button_name'] ) ? wp_strip_all_tags( (string) $view['button_name'] ) : '',
+            'button'      => $button,
             'url'         => $url ? esc_url_raw( add_query_arg( $args, $url ) ) : '',
             // The classic card disables every button while the user has a completed pack.
             'disabled'    => isset( $view['current_pack_status'] ) && 'completed' === $view['current_pack_status'],

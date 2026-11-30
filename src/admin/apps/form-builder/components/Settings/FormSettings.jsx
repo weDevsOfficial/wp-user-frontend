@@ -1,4 +1,4 @@
-import { useState, useMemo } from '@wordpress/element';
+import { useEffect, useState, useMemo } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
@@ -9,7 +9,7 @@ import SettingsSection from './SettingsSection';
 import LegacySlot, { getLegacySlots } from '../../common/LegacySlot';
 import ModulesEmptyState from './ModulesEmptyState';
 import SettingsRecommendations from './SettingsRecommendations';
-import useFormSave from '../../hooks/useFormSave';
+import useFormSave, { REVEAL_EVENT } from '../../hooks/useFormSave';
 import { BuilderSlot, settingsSlotName } from '../../slots';
 import { getRouteQuery, inApp, setRouteQuery } from '../../../../app/client';
 import { Button, Notice } from '@wpuf/components';
@@ -55,6 +55,15 @@ export default function FormSettings() {
         setActiveTabState( section );
         setRouteQuery( { tab: 'settings', section } );
     };
+
+    // A refused save opens the section its problem is in.
+    useEffect( () => {
+        const onReveal = ( event ) => event.detail.section && setActiveTabState( event.detail.section );
+
+        window.addEventListener( REVEAL_EVENT, onReveal );
+
+        return () => window.removeEventListener( REVEAL_EVENT, onReveal );
+    }, [] );
 
     // Find the section data for the active tab
     const activeSectionData = useMemo( () => {

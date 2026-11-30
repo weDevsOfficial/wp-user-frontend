@@ -16,7 +16,7 @@ export default function ModulesEmptyState( { isProActive } ) {
     const admin = adminUrl() || data.admin_url || '';
 
     return (
-        <div className="py-4 border-b border-gray-300 flex items-center justify-evenly flex-col h-[70vh] p-4 relative rounded-sm border border-transparent hover:border-primary border-dashed group/pro-item wpuf-transition-all opacity-50 hover:opacity-100">
+        <div className={ `py-4 border-b border-gray-300 flex items-center justify-evenly flex-col h-[70vh] p-4 relative rounded-sm border border-transparent border-dashed group/pro-item wpuf-transition-all${ isProActive ? '' : ' hover:border-primary opacity-50 hover:opacity-100' }` }>
             { ! isProActive && (
                 <>
                     <Button
@@ -69,7 +69,7 @@ export default function ModulesEmptyState( { isProActive } ) {
                     { __( 'No modules have been activated yet.', 'wp-user-frontend' ) }
                 </p>
                 <p className="text-sm text-gray-500 mt-2">
-                    { __( 'Turn on a module (for example Post Expiration or Comments) to configure it for this form.', 'wp-user-frontend' ) }
+                    { __( 'Turn on a module that adds form settings (for example Mailchimp, Zapier or SMS Notification) to configure it for this form.', 'wp-user-frontend' ) }
                 </p>
                 { isProActive && (
                     <Button

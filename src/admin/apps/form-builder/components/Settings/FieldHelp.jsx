@@ -14,6 +14,7 @@ import { Button, Notice } from '@wpuf/components';
 
 import { STORE_NAME } from '../../store';
 import { builderData } from '../../utils/boot';
+import { findRecommendations } from '../../utils/settingsRecommendations';
 
 // Form settings that pick a page.
 const PAGE_FIELDS = [ 'page_id', 'edit_page_id', 'ppp_payment_success_page', 'reg_page_id', 'profile_page_id' ];
@@ -156,6 +157,7 @@ const PackHelp = () => {
  */
 export default function FieldHelp( { name, field, value } ) {
     const settings = useSelect( ( select ) => select( STORE_NAME ).getSettings() || {}, [] );
+    const fields = useSelect( ( select ) => select( STORE_NAME ).getFormFields() || [], [] );
     const isPostForm = 'wpuf_forms' === builderData().form_type;
 
     if ( PAGE_FIELDS.includes( name ) && 'select' === field.type ) {
@@ -166,7 +168,10 @@ export default function FieldHelp( { name, field, value } ) {
         return <AccountHelp value={ value } />;
     }
 
-    if ( 'payment_options' === name && [ 'on', 'yes', true, 'true' ].includes( value ) ) {
+    // The banner on top already warns about the site payment setup: say it once.
+    const bannerWarns = () => findRecommendations( settings, builderData(), fields ).some( ( item ) => 'site_payments' === item.key );
+
+    if ( 'payment_options' === name && [ 'on', 'yes', true, 'true' ].includes( value ) && ! bannerWarns() ) {
         return <PaymentHelp />;
     }
 

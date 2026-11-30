@@ -74,6 +74,17 @@ class SubscriptionSchemaTest extends WP_UnitTestCase {
         $this->assertSame( 'Buy Now', $card['button'] );
     }
 
+    public function test_free_pack_button_is_an_action_not_the_price() {
+        update_post_meta( $this->pack, '_billing_amount', '0' );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+
+        $this->assertSame( 'Get Started', $this->card( $this->schema()->packs() )['button'] );
+
+        update_option( 'wpuf_subscription_settings', [ 'free_label' => 'Free' ] );
+        $this->assertSame( 'Free', $this->card( $this->schema()->packs() )['button'], 'a label the admin set stays' );
+        delete_option( 'wpuf_subscription_settings' );
+    }
+
     public function test_pack_details_filter_reaches_the_react_card() {
         add_filter(
             'wpuf_subscription_pack_details_args', function ( $args ) {

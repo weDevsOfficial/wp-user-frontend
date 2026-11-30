@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { applyFilters } from '@wordpress/hooks';
+import { __ } from '@wordpress/i18n';
 import { STORE_NAME } from '../../store';
 import SettingsField from './SettingsField';
 import { orderedOptions } from './fields/settingOptions';
@@ -266,44 +267,62 @@ export default function SettingsSection( { sectionKey, sectionData } ) {
         );
     }
 
+    // Sections of direct fields get the header card the sub-sections have:
+    // the menu title and what the section is for.
+    const titles = applyFilters( 'wpuf.formBuilder.settingsTabs', builderData().settings_titles || {} );
+    const headerTitle = ( Object.values( titles ).map( ( top ) => top && top.sub_items && top.sub_items[ sectionKey ] ).find( Boolean ) || {} ).label;
+    const headerDesc = {
+        payment_settings: __( 'Charge for posting with this form: pay per post or a subscription pack, and where users go after paying.', 'wp-user-frontend' ),
+        advanced: __( 'Comments on submitted posts, when the form is open and how many entries it takes.', 'wp-user-frontend' ),
+        post_expiration: __( 'Set when posts from this form expire and what happens to them then.', 'wp-user-frontend' ),
+    }[ sectionKey ];
+
     // Direct fields at top level (no section prop) — Vue uses wpuf-settings-body -mt-6
     return (
         <div className="wpuf-settings-section">
             <div
-                className="wpuf-settings-body mb-6 rounded-[10px] border border-gray-200 bg-white px-6 pb-6 shadow-sm"
+                className="wpuf-settings-body mb-6 rounded-[10px] border border-gray-200 bg-white shadow-sm"
                 data-settings-body={ sectionKey }
             >
-                { Object.entries( filteredData ).map( ( [ fieldName, fieldDef ] ) => {
-                    if ( fieldName === 'pro_preview' ) {
-                        return null;
-                    }
-                    if ( ! fieldDef || typeof fieldDef !== 'object' ) {
-                        return null;
-                    }
-                    const inputName = settingName( fieldName, fieldDef );
-                    const settingValue = resolveSettingValue( settings, fieldName, fieldDef );
-
-                    return (
-                        <SettingsField
-                            key={ fieldName }
-                            slotKey={ fieldName }
-                            hideControl={ ! isVisible( fieldName, fieldDef ) }
-                            field={ fieldDef }
-                            name={ inputName }
-                            value={ settingValue }
-                            onChange={ handleChange }
-                            settings={ resolvedSettings }
-                            resolveValue={ ( subName, subDef ) => resolveSettingValue( settings, subName, subDef ) }
-                        />
-                    );
-                } ) }
-                { filteredData.pro_preview && (
-                    <ProPreviewWrapper
-                        proPreview={ filteredData.pro_preview }
-                        onChange={ handleChange }
-                        settings={ settings }
-                    />
+                { headerTitle && (
+                    <div className="border-0 border-b border-solid border-gray-200 px-6 py-4">
+                        <p className="text-base font-semibold text-gray-900 m-0 leading-6">{ headerTitle }</p>
+                        { headerDesc && <p className="text-gray-500 text-sm leading-5 mb-0! mt-1!">{ headerDesc }</p> }
+                    </div>
                 ) }
+                <div className="px-6 pb-6">
+                    { Object.entries( filteredData ).map( ( [ fieldName, fieldDef ] ) => {
+                        if ( fieldName === 'pro_preview' ) {
+                            return null;
+                        }
+                        if ( ! fieldDef || typeof fieldDef !== 'object' ) {
+                            return null;
+                        }
+                        const inputName = settingName( fieldName, fieldDef );
+                        const settingValue = resolveSettingValue( settings, fieldName, fieldDef );
+
+                        return (
+                            <SettingsField
+                                key={ fieldName }
+                                slotKey={ fieldName }
+                                hideControl={ ! isVisible( fieldName, fieldDef ) }
+                                field={ fieldDef }
+                                name={ inputName }
+                                value={ settingValue }
+                                onChange={ handleChange }
+                                settings={ resolvedSettings }
+                                resolveValue={ ( subName, subDef ) => resolveSettingValue( settings, subName, subDef ) }
+                            />
+                        );
+                    } ) }
+                    { filteredData.pro_preview && (
+                        <ProPreviewWrapper
+                            proPreview={ filteredData.pro_preview }
+                            onChange={ handleChange }
+                            settings={ settings }
+                        />
+                    ) }
+                </div>
             </div>
         </div>
     );

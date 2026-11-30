@@ -123,25 +123,29 @@ export function validatePaymentSettings( settings ) {
  * @since WPUF_SINCE
  *
  * @param {Array} formFields Form fields.
+ * @param {Array} [offending] Filled with the ids of the fields to fix (first one first).
  * @return {string|null} Error message (HTML, escaped) or null if valid.
  */
-export function validateFieldMetaKeys( formFields ) {
+export function validateFieldMetaKeys( formFields, offending = [] ) {
     const escape = ( text ) => String( text ).replace( /[&<>"']/g, ( c ) => ( { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ c ] ) );
     const missing = [];
     const groups = { form: {} };
 
-    const collect = ( fields, group ) => {
-        ( Array.isArray( fields ) ? fields : [] ).forEach( ( field ) => {
+    // `row`: the field's position on the canvas (fields in a column or repeat field share their parent's).
+    const collect = ( fields, group, parentRow ) => {
+        ( Array.isArray( fields ) ? fields : [] ).forEach( ( field, index ) => {
             if ( ! field || 'object' !== typeof field ) {
                 return;
             }
+
+            const row = parentRow || index + 1;
 
             if ( field.inner_fields && 'object' === typeof field.inner_fields ) {
                 const inner = Array.isArray( field.inner_fields ) ? [ field.inner_fields ] : Object.values( field.inner_fields );
                 const innerGroup = 'repeat_field' === field.template ? 'repeat:' + ( field.name || field.id ) : group;
 
                 groups[ innerGroup ] = groups[ innerGroup ] || {};
-                inner.forEach( ( list ) => collect( list, innerGroup ) );
+                inner.forEach( ( list ) => collect( list, innerGroup, row ) );
             }
 
             if ( 'yes' !== field.is_meta ) {
@@ -153,15 +157,16 @@ export function validateFieldMetaKeys( formFields ) {
 
             if ( ! name ) {
                 missing.push( label );
+                offending.push( field.id );
                 return;
             }
 
             // WordPress matches meta keys without case (the meta_key column's collation).
-            ( groups[ group ][ name.toLowerCase() ] = groups[ group ][ name.toLowerCase() ] || [] ).push( label );
+            ( groups[ group ][ name.toLowerCase() ] = groups[ group ][ name.toLowerCase() ] || [] ).push( { label, row, id: field.id } );
         } );
     };
 
-    collect( formFields, 'form' );
+    collect( formFields, 'form', 0 );
 
     const rows = missing.map( ( label ) => '<li>' + escape(
         /* translators: %s: field label */
@@ -170,9 +175,13 @@ export function validateFieldMetaKeys( formFields ) {
 
     Object.values( groups ).forEach( ( names ) => Object.entries( names ).forEach( ( [ name, labels ] ) => {
         if ( labels.length > 1 ) {
+            offending.push( labels[ 1 ].id );
             rows.push( '<li>' + escape(
                 /* translators: 1: field labels, 2: meta key */
-                sprintf( __( '%1$s use the same meta key "%2$s".', 'wp-user-frontend' ), labels.join( ', ' ), name )
+                sprintf( __( '%1$s use the same meta key "%2$s".', 'wp-user-frontend' ), labels.map( ( item ) => sprintf(
+                    /* translators: 1: field label, 2: position of the field on the form */
+                    __( '%1$s (row %2$d)', 'wp-user-frontend' ), item.label, item.row
+                ) ).join( ', ' ), name )
             ) + '</li>' );
         }
     } ) );

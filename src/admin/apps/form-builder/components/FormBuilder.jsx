@@ -12,6 +12,7 @@ import { PageFooter, PageShell } from '@wpuf/components';
 import LegacySlot, { getLegacySlots } from '../common/LegacySlot';
 import { foldMenu, unfoldMenu } from '../skeleton';
 import { getRouteQuery, setRouteQuery } from '../../../app/client';
+import { REVEAL_EVENT } from '../hooks/useFormSave';
 
 export default function FormBuilder() {
     const { formType } = useSelect( ( select ) => {
@@ -29,6 +30,15 @@ export default function FormBuilder() {
     };
 
     useDirtyState();
+
+    // A refused save opens the tab its problem is in (useFormSave revealProblem).
+    useEffect( () => {
+        const onReveal = ( event ) => changeTab( event.detail.tab );
+
+        window.addEventListener( REVEAL_EVENT, onReveal );
+
+        return () => window.removeEventListener( REVEAL_EVENT, onReveal );
+    }, [] ); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Fields that are not React state (legacy PHP slots: Pro module and
     // integration settings) mark the form dirty when the user edits them, so

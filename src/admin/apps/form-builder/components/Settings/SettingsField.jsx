@@ -42,6 +42,8 @@ const FIELD_MAP = {
     'card-radio': CardRadioField,
 };
 
+const PAYMENT_COSTS = [ 'pay_per_post_cost', 'fallback_ppp_cost' ];
+
 // The label attribute is HTML-escaped by PHP (esc_attr).
 const decodeLabel = ( text ) => {
     const area = document.createElement( 'textarea' );
@@ -181,6 +183,8 @@ function SettingsFieldControl( { fieldKey, field, name, value, onChange, setting
     // missing while it is shown; the save is refused until it is filled.
     const required = requiredSettings( builderData().form_type ).includes( fieldKey );
     const problem = required ? settingProblem( fieldKey, value ) : '';
+    // The payment costs block the save while shown (saveValidation.js validatePaymentSettings).
+    const marked = required || PAYMENT_COSTS.includes( fieldKey );
 
     // Vue wraps every field in <div class="mt-6 wpuf-input-container"> and
     // prints `long_help` under any field. `note` and `long_help` are filtered
@@ -188,7 +192,7 @@ function SettingsFieldControl( { fieldKey, field, name, value, onChange, setting
     return (
         <div className="mt-5 wpuf-input-container">
             <FieldComponent
-                field={ required ? { ...field, required: true } : field }
+                field={ marked ? { ...field, required: true } : field }
                 name={ name }
                 value={ value }
                 onChange={ onChange }

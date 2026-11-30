@@ -49,10 +49,20 @@ describe( 'required form settings', () => {
         expect( invalidRequiredSettings( { settings: missing, formType: 'wpuf_forms', items, isVisible: shown( missing ) } ) ).toEqual( [] );
     } );
 
+    test( 'a setting stored in a group is read from it', () => {
+        const items = { s: { section: { n: { label: 'Admin', fields: { admin_email_subject: { name: 'wpuf_settings[notification][admin_email_subject]', default: 'New user' } } } } } };
+        const check = ( settings ) => invalidRequiredSettings( { settings, formType: 'wpuf_profile', items, isVisible: () => true } ).map( ( item ) => item.key );
+
+        expect( check( {} ) ).toEqual( [] );
+        expect( check( { notification: { admin_email_subject: '' } } ) ).toEqual( [ 'admin_email_subject' ] );
+    } );
+
     test( 'the message names each setting and its section, escaped', () => {
         const html = invalidSettingsMessage( [ { label: 'Submit <b>', section: 'Before Post Settings', problem: 'This field is required.' } ] );
 
         expect( html ).toContain( 'Submit &lt;b&gt;' );
         expect( html ).toContain( '(Before Post Settings)' );
+        expect( html ).toContain( 'Fix 1 setting in' );
+        expect( invalidSettingsMessage( [ { label: 'A', problem: 'x' }, { label: 'B', problem: 'y' } ] ) ).toContain( 'Fix 2 settings in' );
     } );
 } );

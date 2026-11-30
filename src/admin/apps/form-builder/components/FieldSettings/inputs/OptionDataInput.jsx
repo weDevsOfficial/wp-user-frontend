@@ -27,6 +27,14 @@ import { openRoute } from '../../../../../app/client';
 import { builderData } from '../../../utils/boot';
 import { optionProblems } from '../../../utils/saveValidation';
 
+// Enter / Space on a div role="button".
+const activate = ( event, run ) => {
+    if ( 'Enter' === event.key || ' ' === event.key ) {
+        event.preventDefault();
+        run();
+    }
+};
+
 /**
  * Generate a random ID for option rows.
  */
@@ -142,7 +150,11 @@ export default function OptionDataInput( { optionField, field } ) {
 
     const deleteOption = useCallback( ( index ) => {
         if ( options.length === 1 ) {
-            dialogs.alert( { title: i18n.last_choice_warn_msg || __( 'You must have at least one option.', 'wp-user-frontend' ) } );
+            dialogs.alert( {
+                title: __( 'Option needed', 'wp-user-frontend' ),
+                message: i18n.last_choice_warn_msg || __( 'You must have at least one option.', 'wp-user-frontend' ),
+                confirmText: __( 'OK', 'wp-user-frontend' ),
+            } );
             return;
         }
         const newOptions = [ ...options ];
@@ -367,16 +379,19 @@ export default function OptionDataInput( { optionField, field } ) {
                                                     />
                                                 </td>
                                             ) }
-                                            <td>
+                                            { /* Fixed width: the last row's add button does not narrow its inputs. */ }
+                                            <td style={ { width: 60, flexShrink: 0 } }>
                                                 <div className="flex ml-2">
                                                     <div
-                                                        onClick={ () => deleteOption( index ) }
-                                                        className="action-buttons hover:cursor-pointer"
+                                                        onClick={ () => options.length > 1 && deleteOption( index ) }
+                                                        className={ `action-buttons ${ options.length > 1 ? 'hover:cursor-pointer text-gray-700 hover:text-red-600' : 'cursor-not-allowed opacity-40' }` }
                                                         role="button"
-                                                        tabIndex={ 0 }
-                                                        onKeyDown={ ( e ) => e.key === 'Enter' && deleteOption( index ) }
+                                                        aria-label={ __( 'Remove option', 'wp-user-frontend' ) }
+                                                        aria-disabled={ options.length > 1 ? undefined : 'true' }
+                                                        tabIndex={ options.length > 1 ? 0 : -1 }
+                                                        onKeyDown={ ( e ) => options.length > 1 && activate( e, () => deleteOption( index ) ) }
                                                     >
-                                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6 border rounded-2xl border-gray-400 hover:border-primary p-1">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className={ `size-6 border rounded-2xl border-gray-400 p-1 ${ options.length > 1 ? 'hover:border-red-600' : '' }` } aria-hidden="true">
                                                             <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
                                                         </svg>
                                                     </div>
@@ -385,10 +400,11 @@ export default function OptionDataInput( { optionField, field } ) {
                                                             onClick={ addOption }
                                                             className="plus-buttons hover:cursor-pointer border-0!"
                                                             role="button"
+                                                            aria-label={ __( 'Add option', 'wp-user-frontend' ) }
                                                             tabIndex={ 0 }
-                                                            onKeyDown={ ( e ) => e.key === 'Enter' && addOption() }
+                                                            onKeyDown={ ( e ) => activate( e, addOption ) }
                                                         >
-                                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="ml-1 size-6 border rounded-2xl border-gray-400 p-1">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="ml-1 size-6 border rounded-2xl border-gray-400 hover:border-primary p-1" aria-hidden="true">
                                                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                                                             </svg>
                                                         </div>

@@ -22,19 +22,17 @@ export default function TextMetaInput( { optionField, value, onChange } ) {
                 </label>
                 <SettingHelpText text={ optionField.help_text } />
             </div>
-            <div className="mt-2">
-                <TextInput
-                    id={ optionField.name }
-                    value={ value ?? '' }
-                    // Meta keys must be valid identifiers: lowercase, no spaces or
-                    // special characters (mirrors the auto-generated key). Prevents
-                    // invalid keys like "radio button" that break the field wrapper
-                    // CSS class and the input id / label "for" association.
-                    onChange={ ( next ) => onChange( next.replace( /\W/g, '_' ).toLowerCase() ) }
-                    readOnly={ isReadOnly }
-                    className="w-full"
-                />
-            </div>
+            <TextInput
+                id={ optionField.name }
+                value={ value ?? '' }
+                // Meta keys must be valid identifiers: lowercase, no spaces or
+                // special characters (mirrors the auto-generated key). Prevents
+                // invalid keys like "radio button" that break the field wrapper
+                // CSS class and the input id / label "for" association.
+                onChange={ ( next ) => onChange( next.replace( /\W/g, '_' ).toLowerCase() ) }
+                readOnly={ isReadOnly }
+                className="w-full"
+            />
         </div>
     );
 }

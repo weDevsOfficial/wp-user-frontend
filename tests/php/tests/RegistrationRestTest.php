@@ -290,6 +290,8 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $this->assertFalse( $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => $taken->user_email ] )->get_data()['available'] );
         $this->assertTrue( $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => 'freshuser' ] )->get_data()['available'] );
         $this->assertSame( [ 'available' => true ], $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => 'fresh@example.com' ] )->get_data() );
+        $this->assertSame( [ 'available' => false ], $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => 'takenuser' ] )->get_data(), 'taken: no reason' );
+        $this->assertSame( [ 'available' => false, 'reason' => 'invalid' ], $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => 'ux reg!!' ] )->get_data(), 'invalid characters say so' );
 
         wp_set_current_user( $taken->ID );
         $this->assertSame( 400, $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => 'freshuser' ] )->get_status(), 'visitors only' );

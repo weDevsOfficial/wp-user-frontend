@@ -44,9 +44,10 @@ function SettingSection( { title, settings, field, defaultOpen, isBasic = false 
 }
 
 export default function FieldOptionsPanel() {
-    const { editingField, editingFieldConfig, fieldSettings, i18n } = useSelect( ( select ) => {
+    const { editingField, editingFieldConfig, fieldSettings, i18n, hasFields } = useSelect( ( select ) => {
         const store = select( STORE_NAME );
         return {
+            hasFields: store.getFormFields().length > 0,
             editingField: store.getEditingField(),
             editingFieldConfig: store.getEditingFieldConfig(),
             fieldSettings: store.getFieldSettings(),
@@ -87,7 +88,9 @@ export default function FieldOptionsPanel() {
                         { __( 'No field selected', 'wp-user-frontend' ) }
                     </p>
                     <p className="m-0! max-w-[220px] text-sm leading-5 text-gray-500">
-                        { i18n.empty_field_options_msg || __( 'Click on a field to edit its options.', 'wp-user-frontend' ) }
+                        { hasFields
+                            ? __( 'Select a field to edit its options.', 'wp-user-frontend' )
+                            : i18n.empty_field_options_msg || __( 'Click on a field to edit its options.', 'wp-user-frontend' ) }
                     </p>
                 </div>
             </div>

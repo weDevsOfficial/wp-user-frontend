@@ -124,8 +124,15 @@ class Registration {
         $roleencoded = wpuf_encryption( $userrole, $user_nonce );
         $reg_page = $this->get_registration_url();
 
+        // No registration page set: a styled notice, the fix for an admin.
         if ( false === $reg_page ) {
-            return '';
+            wp_enqueue_style( 'wpuf-frontend-runtime-style' );
+
+            $text = current_user_can( wpuf_admin_role() )
+                ? __( 'Select a Registration Page in WP User Frontend > Settings > Login / Registration to show the registration form here. Only administrators see this notice.', 'wp-user-frontend' )
+                : __( 'Registration is not available right now. Please contact the site owner.', 'wp-user-frontend' );
+
+            return '<div class="wpuf-frontend wpuf-form-gate"><div class="wpuf-info">' . esc_html( $text ) . '</div></div>';
         }
         ob_start();
         if ( is_user_logged_in() ) {

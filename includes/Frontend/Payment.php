@@ -114,7 +114,13 @@ class Payment {
                 ) . '</div></div>';
 
             case 'no_page':
-                return esc_html__( 'Please select your payment page from admin panel', 'wp-user-frontend' );
+                $this->enqueue_checkout_style();
+
+                return '<div class="wpuf-frontend wpuf-form-gate wpuf-checkout-gate"><div class="wpuf-info">' . (
+                    current_user_can( wpuf_admin_role() )
+                        ? esc_html__( 'Please select your payment page from admin panel', 'wp-user-frontend' ) . ' ' . esc_html__( '(WP User Frontend > Settings > Payments > Payment Page. Only administrators see this notice.)', 'wp-user-frontend' )
+                        : esc_html__( 'Payments are not available right now. Please contact the site owner.', 'wp-user-frontend' )
+                ) . '</div></div>';
 
             case 'no_pack':
                 $this->enqueue_checkout_style();

@@ -14,8 +14,9 @@ export default function MessageModal( { title, message, onClose, tone = 'error',
             message={ 'string' === typeof message ? <span className="whitespace-pre-line">{ message }</span> : message }
             confirmText={ actionLabel || __( 'OK', 'wp-user-frontend' ) }
             cancelText={ false }
-            tone={ 'error' === tone ? 'danger' : 'primary' }
-            icon="warning"
+            // A notice, not a destructive action: the default (non-red) button.
+            tone="primary"
+            icon={ 'error' === tone ? 'warning' : 'info' }
             onConfirm={ onClose }
             onCancel={ onClose }
         />

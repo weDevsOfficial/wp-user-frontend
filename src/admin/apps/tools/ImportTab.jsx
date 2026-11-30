@@ -17,6 +17,7 @@ export default function ImportTab() {
     const [ file, setFile ] = useState( null );
     const [ over, setOver ] = useState( false );
     const [ busy, setBusy ] = useState( false );
+    const [ error, setError ] = useState( '' );
 
     const pick = ( picked ) => {
         if ( ! picked ) {
@@ -24,11 +25,12 @@ export default function ImportTab() {
         }
 
         if ( ! /\.json$/i.test( picked.name ) ) {
-            notify( __( 'Provided file is not a JSON file.', 'wp-user-frontend' ), 'error' );
+            setError( __( 'Provided file is not a JSON file.', 'wp-user-frontend' ) );
 
             return;
         }
 
+        setError( '' );
         setFile( picked );
     };
 
@@ -48,8 +50,11 @@ export default function ImportTab() {
 
             notify( result.message );
             clear();
-        } catch ( error ) {
-            notify( error.message || __( 'Could not import forms.', 'wp-user-frontend' ), 'error' );
+        } catch ( failure ) {
+            const message = failure.message || __( 'Could not import forms.', 'wp-user-frontend' );
+
+            setError( message );
+            notify( message, 'error' );
         } finally {
             setBusy( false );
         }
@@ -72,15 +77,16 @@ export default function ImportTab() {
                     setOver( false );
                     pick( event.dataTransfer.files?.[ 0 ] );
                 } }
-                className={ `mt-4 flex cursor-pointer flex-col items-center rounded-[10px] border-2 border-dashed px-6 py-10 text-center ${ over ? 'border-primary bg-emerald-50' : 'border-gray-300 bg-gray-50 hover:border-gray-400' }` }
+                className={ `mt-4 flex cursor-pointer flex-col items-center rounded-[10px] border-2 border-dashed px-6 py-10 text-center ${ over ? 'border-primary bg-emerald-50' : ( error ? 'border-red-500 bg-red-50' : 'border-gray-300 bg-gray-50 hover:border-gray-400' ) }` }
             >
                 <span className="inline-flex size-12 items-center justify-center rounded-full bg-white text-primary shadow-sm" aria-hidden="true">
                     <Upload size={ 22 } strokeWidth={ 1.75 } />
                 </span>
                 <span className="mt-3 text-sm font-medium text-gray-900">{ __( 'Drop a JSON file here or click to choose', 'wp-user-frontend' ) }</span>
                 <span className="mt-1 text-xs text-gray-500">{ __( 'Only .json export files', 'wp-user-frontend' ) }</span>
-                <input ref={ input } id="wpuf-import-file" type="file" accept=".json,application/json" className="sr-only" onChange={ ( event ) => pick( event.target.files?.[ 0 ] ) } />
+                <input ref={ input } id="wpuf-import-file" type="file" accept=".json,application/json" className="sr-only" aria-invalid={ !! error } aria-describedby={ error ? 'wpuf-import-error' : undefined } onChange={ ( event ) => pick( event.target.files?.[ 0 ] ) } />
             </label>
+            { error && <p id="wpuf-import-error" className="m-0 mt-2 text-sm text-red-600" role="alert">{ error }</p> }
 
             { file && (
                 <div className="mt-4 flex items-center gap-3 rounded-lg border border-solid border-gray-200 px-4 py-3">

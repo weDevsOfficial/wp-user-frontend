@@ -292,6 +292,8 @@ class Form_Schema implements Form_Schema_Provider {
             // The shortcodes a rich editor may not use (the classic wpuf_frontend.protected_shortcodes).
             'protected_shortcodes' => function_exists( 'wpuf_get_protected_shortcodes' ) ? array_values( (array) wpuf_get_protected_shortcodes() ) : [],
             'messages' => $this->messages(),
+            // The server's upload limit in bytes: "Insert Photo" checks a file against it first.
+            'max_upload' => wp_max_upload_size(),
             'nonces'   => [
                 'submit' => wp_create_nonce( 'wpuf_form_add' ),
                 'upload' => wp_create_nonce( 'wpuf-upload-nonce' ),
@@ -342,7 +344,11 @@ class Form_Schema implements Form_Schema_Provider {
         $page_id             = isset( $atts['page_id'] ) ? (int) $atts['page_id'] : (int) get_the_ID();
 
         if ( 'profile' === $mode && ! $user_id ) {
-            $state = [ 'open' => false, 'reason' => 'login', 'message' => __( 'Please login to update your profile!', 'wp-user-frontend' ) ];
+            $state = [
+                'open'    => false,
+                'reason'  => 'login',
+                'message' => esc_html__( 'Please login to update your profile!', 'wp-user-frontend' ) . ' <a href="' . esc_url( wp_login_url( get_permalink() ) ) . '">' . esc_html__( 'Log in', 'wp-user-frontend' ) . '</a>',
+            ];
         } elseif ( 'registration' === $mode && is_user_logged_in() ) {
             $state = [ 'open' => false, 'reason' => 'logged_in', 'message' => __( 'You are already logged in!', 'wp-user-frontend' ) ];
         } elseif ( 'registration' === $mode && ! ( is_multisite() ? 'user' === Stores::settings()->wp_option( 'registration', false, true ) : 1 === (int) Stores::settings()->wp_option( 'users_can_register' ) ) ) {
@@ -411,6 +417,7 @@ class Form_Schema implements Form_Schema_Provider {
             // The shortcodes a rich editor may not use (the classic wpuf_frontend.protected_shortcodes).
             'protected_shortcodes' => function_exists( 'wpuf_get_protected_shortcodes' ) ? array_values( (array) wpuf_get_protected_shortcodes() ) : [],
             'messages'     => $this->messages(),
+            'max_upload'   => wp_max_upload_size(),
             'nonces'       => [
                 'submit' => wp_create_nonce( 'wpuf_form_add' ),
                 'upload' => wp_create_nonce( 'wpuf-upload-nonce' ),

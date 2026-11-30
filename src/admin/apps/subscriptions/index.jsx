@@ -167,7 +167,8 @@ const SubscriptionsApp = () => {
                         {action !== 'edit' && action !== 'new' && <SetupChecklist />}
                         <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:gap-0">
                             <StatusSidebar
-                                status={status}
+                                // A new plan is not in any status yet: no row is current.
+                                status={action === 'new' ? '' : status}
                                 counts={allCount}
                                 isList={action !== 'edit' && action !== 'new'}
                                 onSelect={handleStatusClick}

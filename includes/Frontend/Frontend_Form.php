@@ -61,9 +61,12 @@ class Frontend_Form extends Frontend_Render_Form {
 
         // Returned, not printed: printed output escaped the shortcode's place (on
         // block themes it landed before <!DOCTYPE html>).
+        // The login gate card the account and dashboard show a visitor.
         if ( ! is_user_logged_in() ) {
-            return wp_kses_post( '<div class="wpuf-message">' . __( 'You are not logged in', 'wp-user-frontend' ) . '</div>' )
-                . wp_login_form( [ 'echo' => false ] );
+            ob_start();
+            wpuf_load_template( 'unauthorized.php', [ 'message' => wpuf_get_option( 'un_auth_msg', 'wpuf_dashboard' ) ] );
+
+            return ob_get_clean();
         }
 
         $nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : '';
@@ -143,15 +146,24 @@ class Frontend_Form extends Frontend_Render_Form {
         // One buffer, opened after every early return (each closes nothing then).
         ob_start();
 
-        $msg = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : '';
+        $msg    = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : '';
+        $mounts = $this->renderer()->mounts( 'edit_form' );
 
         if ( $msg === 'post_updated' ) {
-            echo wp_kses_post( '<div class="wpuf-success">' );
-            echo wp_kses_post( str_replace( '{link}', get_permalink( $post_id ), $this->form_settings['update_message'] ?? '' ) );
-            echo wp_kses_post( '</div>' );
+            $updated = str_replace( '{link}', get_permalink( $post_id ), $this->form_settings['update_message'] ?? '' );
+
+            if ( $mounts ) {
+                // The kit's success notice above the React form.
+                wp_enqueue_style( 'wpuf-frontend-runtime-style' );
+                echo wp_kses_post( '<div class="wpuf-frontend"><div class="wpuf-notice wpuf-notice--success" role="status"><div class="wpuf-notice__body">' . $updated . '</div></div></div>' );
+            } else {
+                echo wp_kses_post( '<div class="wpuf-success">' );
+                echo wp_kses_post( $updated );
+                echo wp_kses_post( '</div>' );
+            }
         }
 
-        if ( $this->renderer()->mounts( 'edit_form' ) ) {
+        if ( $mounts ) {
             // What printed above (the "post updated" notice) stays before the app.
             return ob_get_clean() . $this->mount_form( (int) $form_id, (int) $post_id, $atts );
         }

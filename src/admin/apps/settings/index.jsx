@@ -9,9 +9,9 @@ import { createRoot } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useEffect, useState, useCallback, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Save } from 'lucide-react';
+import { Save, SearchX } from 'lucide-react';
 
-import { Button, Notice, PageFooter, PageHeader, PageShell, SkeletonBar, Tabs, WpufProviders } from '@wpuf/components';
+import { Button, EmptyState, Notice, PageFooter, PageHeader, PageShell, SkeletonBar, Tabs, WpufProviders } from '@wpuf/components';
 import SettingsNav from './components/settings/SettingsNav';
 import SettingsSection, { PROVIDER_SECTIONS } from './components/settings/SettingsSection';
 import { stripTags } from './components/settings/utils';
@@ -323,7 +323,8 @@ const SettingsApp = () => {
             <div className="flex items-start gap-6">
                 <SettingsNav
                     ia={ ia }
-                    activeTab={ activeTab }
+                    // Search results span every tab: no tab is current while searching.
+                    activeTab={ searching ? null : activeTab }
                     onSelect={ handleSelectTab }
                     search={ search }
                     onSearch={ setSearch }
@@ -356,19 +357,20 @@ const SettingsApp = () => {
                     { offShown ? <ModuleOff title={ offShown.title } /> : null }
 
                     { searching && ! searchHasResults ? (
-                        <div className="flex flex-col items-center justify-center py-16 text-center">
-                            <svg className="mb-4 h-12 w-12 text-gray-300" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                            </svg>
-                            <p className="m-0 text-base font-medium text-gray-700">
-                                { __( 'No settings found', 'wp-user-frontend' ) }
-                            </p>
-                            <p className="mt-1 mb-0 text-sm text-gray-400">
-                                { __( 'Try a different keyword.', 'wp-user-frontend' ) }
-                            </p>
-                            <Button size="sm" variant="secondary" className="mt-4" onClick={ () => setSearch( '' ) }>
-                                { __( 'Clear search', 'wp-user-frontend' ) }
-                            </Button>
+                        // The shared empty state, in a card like the sections (every no-match screen looks the same).
+                        <div className="rounded-[10px] border border-gray-200 bg-white shadow-sm">
+                            <EmptyState
+                                size="card"
+                                icon={ SearchX }
+                                showPlus={ false }
+                                title={ __( 'No settings found', 'wp-user-frontend' ) }
+                                description={ __( 'Try a different keyword.', 'wp-user-frontend' ) }
+                                actions={
+                                    <Button size="sm" variant="secondary" onClick={ () => setSearch( '' ) }>
+                                        { __( 'Clear search', 'wp-user-frontend' ) }
+                                    </Button>
+                                }
+                            />
                         </div>
                     ) : (
                         renderedSections.map( ( sectionId ) => (
@@ -387,7 +389,9 @@ const SettingsApp = () => {
                 Add Employee form (owner 2026-10-06): it follows the window bottom
                 while the section is taller than the window and sits above the
                 logo footer, never over it. */ }
-            <div className="wpuf-settings-actions sticky bottom-0 z-10 mt-6 flex items-center justify-end gap-3 rounded-[10px] border border-gray-200 bg-white/95 px-6 py-4 shadow-[0_-1px_3px_rgba(0,0,0,0.06)] backdrop-blur">
+            { /* Nothing to save on a search without results (unless edits are pending). */ }
+            { ( searchHasResults || isDirty ) && (
+            <div className="wpuf-settings-actions sticky bottom-0 z-10 mt-6 flex items-center justify-end gap-3 rounded-[10px] border border-gray-200 bg-white px-6 py-4 shadow-[0_-1px_3px_rgba(0,0,0,0.06)]">
                 { justSaved ? (
                     <span className="me-auto flex items-center gap-1 text-xs font-medium text-emerald-600">
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
@@ -415,6 +419,7 @@ const SettingsApp = () => {
                     { isSaving ? __( 'Saving…', 'wp-user-frontend' ) : __( 'Save', 'wp-user-frontend' ) }
                 </Button>
             </div>
+            ) }
             </div>
             ) }
 

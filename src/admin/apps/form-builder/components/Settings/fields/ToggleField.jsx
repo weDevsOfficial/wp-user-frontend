@@ -13,7 +13,7 @@ const isOn = ( value ) => true === value || [ 'on', 'yes', 'true', '1' ].include
 
 /**
  * Toggle setting (develop type="toggle") on the shared Toggle (4.4e): label
- * and help on the left, the switch on the right, in develop's 2/5 row.
+ * and help, the switch right after them (aligned with the full-width inputs).
  * Develop's post form toggle posts a hidden 'off'; the registration form
  * toggle has none, so off leaves the key out (modules check isset).
  */
@@ -23,13 +23,12 @@ export default function ToggleField( { field, name, value, onChange } ) {
     const showProBadge = ! data.is_pro_active && BADGE_FIELDS.includes( name );
 
     return (
-        <div className="flex items-center justify-between w-2/5">
+        <div className="flex items-center gap-3">
             <SettingLabel field={ field } htmlFor={ name }>
                 { showProBadge && <span className="ml-2 inline-flex"><ProBadge link={ false } /></span> }
             </SettingLabel>
             <Toggle
                 id={ name }
-                className="ml-2"
                 value={ isOn( value ) ? 'on' : 'off' }
                 checkedValue="on"
                 uncheckedValue={ offValue }

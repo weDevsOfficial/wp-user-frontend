@@ -16,8 +16,8 @@ import { Tabs } from '@wpuf/components';
  * @param {Function} props.onSelect ( status ) => void
  */
 const StatusSidebar = ( { status, counts, isList, onSelect } ) => {
-	// develop shows a count pill only when the status has packs.
-	const countOf = ( id ) => ( counts && counts[ id ] > 0 ? counts[ id ] : undefined );
+	// Every status shows its count (0 too) once the counts have loaded.
+	const countOf = ( id ) => ( counts && Object.keys( counts ).length ? parseInt( counts[ id ], 10 ) || 0 : undefined );
 	const tabs = [
 		{ id: 'all', label: __( 'All Subscriptions', 'wp-user-frontend' ), count: countOf( 'all' ) },
 		{ id: 'publish', label: __( 'Published', 'wp-user-frontend' ), count: countOf( 'publish' ) },
@@ -27,7 +27,7 @@ const StatusSidebar = ( { status, counts, isList, onSelect } ) => {
 
 	// develop (measured): 240px column, rows 48px clear of a 2px divider, first row level with the title.
 	return (
-		<nav className="shrink-0 lg:w-60 lg:border-0 lg:border-r-2 lg:border-solid lg:border-gray-200 lg:pr-12 lg:pt-3">
+		<nav className="shrink-0 lg:w-64 lg:border-0 lg:border-r-2 lg:border-solid lg:border-gray-200 lg:pr-12 lg:pt-3">
 			<Tabs
 				variant="vertical"
 				tabs={ tabs }

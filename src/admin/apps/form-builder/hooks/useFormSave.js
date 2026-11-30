@@ -1,5 +1,5 @@
-import { useState, useCallback } from '@wordpress/element';
-import { select as selectStore, useSelect, useDispatch } from '@wordpress/data';
+import { useState, useCallback, useEffect } from '@wordpress/element';
+import { dispatch, select as selectStore, useSelect, useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { STORE_NAME } from '../store';
 import { stripSessionIds } from '../store/reducer';
@@ -11,12 +11,84 @@ import { request, restPath } from '@wpuf/api';
 import { setPendingClean } from '../common/saveState';
 import { withShownFirstOptions } from '../components/Settings/shownFirstOptions';
 import { isOn, validateFieldMetaKeys, validatePaymentSettings, validateRequiredFields } from '../utils/saveValidation';
-import { invalidRequiredSettings, invalidSettingsMessage } from '../utils/requiredSettings';
+import { findSettingDef, invalidRequiredSettings, invalidSettingsMessage } from '../utils/requiredSettings';
 import { isFieldShown } from '../components/Settings/useFieldDependencies';
+import { setRouteQuery } from '../../../app/client';
 
 // One save at a time for the whole builder: the header Save and the Settings tab's
 // Save Form are separate hook instances, each with its own `isSaving`.
 let saveInFlight = false;
+// Every instance shows the same busy state (both buttons say "Saving").
+const savingListeners = new Set();
+const setSaving = ( value ) => {
+    saveInFlight = value;
+    savingListeners.forEach( ( listener ) => listener( value ) );
+};
+
+// Event FormBuilder (tab) and FormSettings (section) follow to show a problem.
+export const REVEAL_EVENT = 'wpuf-form-builder-reveal';
+
+/**
+ * The settings section (e.g. `payment_settings`) a setting sits in.
+ *
+ * @param {Object} items Builder settings items.
+ * @param {string} key   Setting key.
+ *
+ * @return {string} Section key, '' when not found.
+ */
+function sectionOf( items, key ) {
+    for ( const top of Object.values( items || {} ) ) {
+        for ( const [ section, data ] of Object.entries( top || {} ) ) {
+            // Sections of direct fields (Payment Settings) hold the key itself.
+            if ( ( data && data[ key ] ) || findSettingDef( data, key ) ) {
+                return section;
+            }
+        }
+    }
+
+    return '';
+}
+
+/**
+ * After a refused save: open the tab / section (or the field's options) the
+ * problem is in, mark its input invalid until the next edit and focus it.
+ *
+ * @param {Object} args
+ * @param {string} [args.setting] Setting key (Settings tab).
+ * @param {*}      [args.fieldId] Field id (Form Editor, field options).
+ * @param {string} args.inputId   Id (or `[key]` name suffix) of the input.
+ */
+function revealProblem( { setting, fieldId, inputId } ) {
+    const section = setting ? sectionOf( ( window.wpuf_form_builder || {} ).settings_items, setting ) : '';
+    const tab = setting ? 'form-settings' : 'form-editor';
+
+    // A Settings tab mounted later opens the section from the route query.
+    if ( section ) {
+        setRouteQuery( { tab: 'settings', section } );
+    }
+
+    window.dispatchEvent( new window.CustomEvent( REVEAL_EVENT, { detail: { tab, section } } ) );
+
+    if ( fieldId ) {
+        dispatch( STORE_NAME ).openFieldSettings( fieldId );
+    }
+
+    // After the tab / section / panel rendered.
+    setTimeout( () => {
+        const root = document.getElementById( 'wpuf-form-builder' ) || document;
+        const id = window.CSS && window.CSS.escape ? window.CSS.escape( inputId ) : inputId;
+        const input = root.querySelector( `#${ id }` ) || root.querySelector( `[id$="[${ inputId }]"], [name$="[${ inputId }]"]` );
+
+        if ( ! input ) {
+            return;
+        }
+
+        input.setAttribute( 'aria-invalid', 'true' );
+        input.addEventListener( 'input', () => input.removeAttribute( 'aria-invalid' ), { once: true } );
+        input.scrollIntoView( { block: 'center' } );
+        input.focus();
+    }, 300 );
+}
 
 /**
  * Hook for handling form save over REST (`wpuf/v1/admin/forms/{id}`).
@@ -28,7 +100,13 @@ let saveInFlight = false;
  * @return {Object} { isSaving, saveForm }
  */
 export default function useFormSave() {
-    const [ isSaving, setIsSaving ] = useState( false );
+    const [ isSaving, setIsSaving ] = useState( saveInFlight );
+
+    useEffect( () => {
+        savingListeners.add( setIsSaving );
+
+        return () => savingListeners.delete( setIsSaving );
+    }, [] );
 
     const { formFields, notifications, settings, formType, isDirty } = useSelect( ( select ) => {
         const store = select( STORE_NAME );
@@ -49,10 +127,18 @@ export default function useFormSave() {
         }
 
         // Validate required fields exist
-        const fieldsError = validateRequiredFields( formFields, formType ) || validateFieldMetaKeys( formFields );
+        const requiredError = validateRequiredFields( formFields, formType );
 
-        if ( fieldsError ) {
-            openSaveValidationError( fieldsError, formType );
+        if ( requiredError ) {
+            openSaveValidationError( requiredError, formType );
+            return;
+        }
+
+        const metaFields = [];
+        const metaError = validateFieldMetaKeys( formFields, metaFields );
+
+        if ( metaError ) {
+            openSaveValidationError( metaError, formType ).then( () => revealProblem( { fieldId: metaFields[ 0 ], inputId: 'name' } ) );
             return;
         }
 
@@ -70,7 +156,7 @@ export default function useFormSave() {
         } );
 
         if ( invalidSettings.length ) {
-            openSaveValidationError( invalidSettingsMessage( invalidSettings ), formType );
+            openSaveValidationError( invalidSettingsMessage( invalidSettings ), formType ).then( () => revealProblem( { setting: invalidSettings[ 0 ].key, inputId: invalidSettings[ 0 ].key } ) );
             return;
         }
 
@@ -78,19 +164,19 @@ export default function useFormSave() {
         const paymentError = validatePaymentSettings( saveSettings );
 
         if ( paymentError ) {
-            openSaveValidationError( paymentError, formType );
+            const costKey = 'enable_pay_per_post' === saveSettings.choose_payment_option ? 'pay_per_post_cost' : 'fallback_ppp_cost';
+
+            openSaveValidationError( paymentError, formType ).then( () => revealProblem( { setting: costKey, inputId: costKey } ) );
             return;
         }
 
         fireBeforeSave();
-        saveInFlight = true;
-        setIsSaving( true );
+        setSaving( true );
 
         const formElement = document.getElementById( 'wpuf-form-builder' );
 
         if ( ! formElement ) {
-            saveInFlight = false;
-            setIsSaving( false );
+            setSaving( false );
             return;
         }
 
@@ -149,8 +235,7 @@ export default function useFormSave() {
                     sent.settings = store.getSettings();
                 }
 
-                saveInFlight = false;
-                setIsSaving( false );
+                setSaving( false );
                 setCurrentPanel( 'form-fields-v4-1' );
 
                 setPendingClean( new Promise( ( resolve ) => {
@@ -166,8 +251,7 @@ export default function useFormSave() {
                 fireAfterSave();
             } )
             .catch( ( error ) => {
-                saveInFlight = false;
-                setIsSaving( false );
+                setSaving( false );
 
                 if ( error && 'string' === typeof error.message && error.status ) {
                     showToast( error.message, 'error' );

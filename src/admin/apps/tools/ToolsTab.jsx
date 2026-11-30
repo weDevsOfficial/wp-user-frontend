@@ -69,7 +69,8 @@ function Section( { title, description, children } ) {
 function DangerRow( { title, text, children } ) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-4 border-0 border-t border-solid border-red-100 px-5 py-4 first:border-t-0">
-            <div className="min-w-0">
+            { /* Grows beside the action, so a long text never pushes the button below it. */ }
+            <div className="min-w-0 flex-1 basis-64">
                 <h3 className="m-0 text-sm font-semibold text-gray-900">{ title }</h3>
                 <p className="m-0 mt-0.5 text-sm text-gray-500">{ text }</p>
             </div>
@@ -141,7 +142,7 @@ export default function ToolsTab( { tools } ) {
                         </ToolCard>
                     ) }
 
-                    <ToolCard icon={ FilePlus2 } title={ __( 'Page Installation', 'wp-user-frontend' ) } description={ __( 'Clicking this button will create required pages for the plugin. Note: It\'ll not delete/replace existing pages.', 'wp-user-frontend' ) }>
+                    <ToolCard icon={ FilePlus2 } title={ __( 'Page Installation', 'wp-user-frontend' ) } description={ __( 'Create the pages the plugin needs. Existing pages are not deleted or replaced.', 'wp-user-frontend' ) }>
                         <Button busy={ 'pages' === busy } onClick={ () => run( 'pages', 'install-pages' ) }>{ __( 'Install WPUF Pages', 'wp-user-frontend' ) }</Button>
                     </ToolCard>
                 </div>

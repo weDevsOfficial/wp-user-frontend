@@ -35,6 +35,9 @@
 /qa-stories
 /RELEASE_NOTES.md
 
+# The classic UI's develop baseline (bin/build.sh --legacy reads it; ADR 0010)
+/includes/Legacy/DEVELOP_REF
+
 # Dotfiles / dev config (root-anchored)
 /.babelrc
 /.editorconfig

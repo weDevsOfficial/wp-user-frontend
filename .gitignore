@@ -16,6 +16,7 @@ export.sh
 !/bin/zip.mjs
 !/bin/clean-build.mjs
 !/bin/version-replace.mjs
+!/bin/build.sh
 nbproject
 node_modules
 includes/pro

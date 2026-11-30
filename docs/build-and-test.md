@@ -122,6 +122,19 @@ before handoff.
 - Pro: `node tools/make-pot.mjs` links each React string to its bundle (`assets/js/<bundle>.js`;
   core reads `.min.js` as `.js` for translations).
 
+## Classic and new UI build (`bin/build.sh`)
+
+The site-wide switch (ADR 0010) serves either the new UI or the classic one: develop's code, copied under `includes/Legacy`, with develop's built files committed under `assets/legacy`. One script builds both, each on its own toolchain:
+
+| Command | What it does |
+|---|---|
+| `pnpm build` | New UI only (the classic files are committed). |
+| `pnpm run build:all` | Classic stage from `upstream/develop`, then the new UI. |
+| `pnpm run build:legacy` | Classic stage only. |
+| `bin/build.sh --legacy=v4.3.16` | Classic stage from a release tag (any git ref). |
+
+The classic stage builds `<ref>` in a temporary worktree on develop's Node (its `.nvmrc`, via nvm: `~/.nvm` or Herd's) with npm, refreshes every file under `assets/legacy` from that build, and prints the develop PHP files the `includes/Legacy` copies come from that changed since `includes/Legacy/DEVELOP_REF`. Re-sync those by hand: the copies carry marked changes ("Added to / Changed in develop's copy"), so the script never overwrites PHP. It then moves `DEVELOP_REF` to `<ref>`. Run it after every 4.x release before 5.0.0. Pro has the same script, `wpuf-pro/tools/build.sh` (`pnpm run build:all` / `build:legacy` there), for its `assets/legacy`, `includes/Legacy` and `includes/Legacy/modules`; its classic stage also checks out the free plugin at `--free-ref=<ref>` (default `upstream/develop`) next to it, since develop's Pro forms list imports free's Vue components. Both scripts install the pnpm version `packageManager` pins when the active Node has none (Node 25+ ships no corepack).
+
 ## Release build check (local)
 
 Generated assets are gitignored, so a release only works if CI builds every React part. Check it locally before tagging:

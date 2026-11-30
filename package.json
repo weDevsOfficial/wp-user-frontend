@@ -14,6 +14,8 @@
     "release": "pnpm install --frozen-lockfile && pnpm clean && pnpm build && pnpm run i18n && pnpm zip",
     "build": "pnpm run build:tailwind && pnpm run build:admin && pnpm run build:frontend && pnpm run build:tailwind-minify && pnpm run build:admin-css && pnpm run build:user-directory && pnpm run build:blocks && pnpm run build:sanitize && pnpm run build:verify",
     "build:verify": "node bin/verify-build.mjs",
+    "build:all": "bash bin/build.sh --legacy",
+    "build:legacy": "bash bin/build.sh --legacy --skip-new",
     "build:sanitize": "node bin/sanitize-dist.mjs",
     "build:blocks": "wp-scripts build --config webpack.config.js",
     "watch:blocks": "wp-scripts start --config webpack.config.js",

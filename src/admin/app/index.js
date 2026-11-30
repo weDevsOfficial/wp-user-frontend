@@ -411,7 +411,23 @@ const render = async () => {
     syncChrome( route );
     syncPage( route );
     wantedGroup = group;
+
+    // A loading state while the route's stylesheets load (the screen mounts only
+    // once they apply, so it never shows unstyled). Shown after 150ms so a fast
+    // switch does not flash it; inline styles, as the sheets may not be there yet.
+    const loading = document.createElement( 'div' );
+    const showLoading = window.setTimeout( () => {
+        loading.className = 'wpuf-route-loading';
+        loading.setAttribute( 'role', 'status' );
+        loading.setAttribute( 'aria-label', __( 'Loading…', 'wp-user-frontend' ) );
+        loading.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:60vh;';
+        loading.innerHTML = '<span style="width:28px;height:28px;border:3px solid #d1fae5;border-top-color:#059669;border-radius:50%;animation:wpuf-route-spin .8s linear infinite;display:inline-block"></span><style>@keyframes wpuf-route-spin{to{transform:rotate(360deg)}}</style>';
+        container().append( loading );
+    }, 150 );
+
     await activateStyles( group );
+    window.clearTimeout( showLoading );
+    loading.remove();
 
     if ( token !== renderToken ) {
         return;

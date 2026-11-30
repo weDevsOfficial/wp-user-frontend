@@ -18,9 +18,12 @@ import { useBoot } from '../hooks';
  */
 export default function PageFooter( { children, className, classic, classicArgs } ) {
     const boot = useBoot();
-    // ADR 0010: the way to the classic screens (one choice for the whole admin), as WP ERP's app footer.
+    // ADR 0010: the way to the classic UI (one choice for the whole site), as WP ERP's app footer.
+    // A screen with a classic version names it; any other screen switches the site and lands on
+    // its route's old page (the classic page when there is one, else the same screen).
     const classicBase = classic && boot.classicUrls ? boot.classicUrls[ classic ] : '';
-    const classicUrl = classicBase && classicArgs ? addQueryArgs( classicBase, classicArgs ) : classicBase;
+    const siteUrl = ! classic && boot.siteSwitchUrl ? addQueryArgs( boot.siteSwitchUrl, { wpuf_ui_back: routePage( boot ) } ) : '';
+    const classicUrl = ( classicBase && classicArgs ? addQueryArgs( classicBase, classicArgs ) : classicBase ) || siteUrl;
 
     // The wrapper keeps FlyHR's 24px gap (its main panel's bottom padding)
     // between the content and the footer, and pushes it to the bottom. Layout
@@ -47,12 +50,43 @@ export default function PageFooter( { children, className, classic, classicArgs 
                         className="wpuf-switch-classic text-xs text-gray-500 no-underline hover:text-gray-700 hover:underline focus:text-gray-700 focus:shadow-none sm:absolute sm:right-5 sm:top-1/2 sm:-translate-y-1/2"
                         href={ classicUrl }
                     >
-                        { __( 'Switch to the classic screens', 'wp-user-frontend' ) }
+                        { ! classicBase && 'classic' === boot.siteUi
+                            ? __( 'Switch back to the new design', 'wp-user-frontend' )
+                            : __( 'Switch to the classic screens', 'wp-user-frontend' ) }
                     </a>
                 ) }
             </footer>
         </div>
     );
+}
+
+/**
+ * The old page URL of the app route on screen (its params filled in), or the
+ * current URL outside the app / for an unknown route.
+ *
+ * @param {Object} boot Boot payload (`app.routes` inside the admin app).
+ *
+ * @return {string} Admin URL.
+ */
+function routePage( boot ) {
+    const routes = ( boot.app && boot.app.routes ) || [];
+    const path = window.location.hash.replace( /^#/, '' ).split( '?' )[ 0 ];
+
+    for ( const route of routes ) {
+        const keys = [];
+        const pattern = new RegExp( '^' + route.path.replace( /:([A-Za-z_]+)/g, ( m, key ) => {
+            keys.push( key );
+
+            return '([^/]+)';
+        } ) + '$' );
+        const match = path ? path.match( pattern ) : null;
+
+        if ( match && route.page ) {
+            return route.page.replace( /:([A-Za-z_]+)/g, ( m, key ) => encodeURIComponent( match[ keys.indexOf( key ) + 1 ] || '' ) );
+        }
+    }
+
+    return window.location.href;
 }
 
 /**

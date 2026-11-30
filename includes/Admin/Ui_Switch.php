@@ -29,6 +29,67 @@ class Ui_Switch {
         add_action( 'admin_init', [ $this, 'handle_switch' ] );
         // What the classic screens need outside their own page (options.php save, admin-ajax import).
         add_action( 'admin_init', [ \WeDevs\Wpuf\Legacy\Bootstrap::class, 'admin_init' ] );
+        // On a classic site every User Frontend admin page offers the way back (after the classic screens' own line).
+        add_filter( 'admin_footer_text', [ $this, 'classic_footer_text' ], 101 );
+    }
+
+    /**
+     * URL that switches the whole site from any admin page and returns to
+     * $back (an admin URL; the switch screen otherwise).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $target new|classic
+     * @param string $back   Admin URL to land on
+     *
+     * @return string
+     */
+    public function site_switch_url( $target, $back = '' ) {
+        $args = [
+            'wpuf_ui'        => self::CLASSIC_UI === $target ? self::CLASSIC_UI : self::NEW_UI,
+            'wpuf_ui_screen' => 'site',
+            '_wpnonce'       => wp_create_nonce( self::NONCE_ACTION ),
+        ];
+
+        if ( '' !== $back ) {
+            $args['wpuf_ui_back'] = rawurlencode( $back );
+        }
+
+        // Raw `&` (not wp_nonce_url()'s `&amp;`): the URL also travels in the React boot JSON.
+        return add_query_arg( $args, admin_url( 'admin.php' ) );
+    }
+
+    /**
+     * The footer line of a User Frontend admin page on a classic site that has
+     * no classic line of its own (develop's module pages, the screens without a
+     * classic version).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $text Footer text
+     *
+     * @return string
+     */
+    public function classic_footer_text( $text ) {
+        $screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+        if ( ! self::is_classic_site() || ! $screen || false !== strpos( (string) $text, 'wpuf-classic-footer' ) || ! current_user_can( wpuf_admin_role() ) ) {
+            return $text;
+        }
+
+        // The admin app page prints its own footer (PageFooter) and hides WordPress's.
+        if ( 'toplevel_page_wp-user-frontend' === $screen->id || ! preg_match( '/wpuf|user-frontend|wp-user-frontend/', $screen->id . ' ' . $screen->post_type ) ) {
+            return $text;
+        }
+
+        $back = set_url_scheme( ( is_ssl() ? 'https://' : 'http://' ) . ( isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '' ) . ( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' ) );
+
+        return sprintf(
+            '<span class="wpuf-classic-footer">%s <a href="%s" class="wpuf-classic-footer-switch" style="font-weight:600;text-decoration:underline;">%s</a></span>',
+            esc_html__( 'We have redesigned the User Frontend admin. The classic screens will be removed in a future version.', 'wp-user-frontend' ),
+            esc_url( $this->site_switch_url( self::NEW_UI, $back ) ),
+            esc_html__( 'Try the new design →', 'wp-user-frontend' )
+        );
     }
 
     /**
@@ -237,6 +298,12 @@ class Ui_Switch {
      * @return void
      */
     public function handle_switch() {
+        if ( isset( $_GET['wpuf_ui'], $_GET['wpuf_ui_screen'] ) && 'site' === $_GET['wpuf_ui_screen'] ) {
+            $this->handle_site_switch();
+
+            return;
+        }
+
         if ( ! isset( $_GET['wpuf_ui'], $_GET['wpuf_ui_screen'], $_GET['page'] ) ) {
             return;
         }
@@ -284,6 +351,45 @@ class Ui_Switch {
         }
 
         wp_safe_redirect( add_query_arg( $args, admin_url( isset( $screen['parent'] ) ? $screen['parent'] : 'admin.php' ) ) );
+        exit;
+    }
+
+    /**
+     * A switch made from any admin page (site_switch_url()): store it, then
+     * land on the given admin URL.
+     *
+     * @return void
+     */
+    private function handle_site_switch() {
+        if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ), self::NONCE_ACTION ) ) {
+            return;
+        }
+
+        if ( ! current_user_can( wpuf_admin_role() ) ) {
+            return;
+        }
+
+        $target = isset( $_GET['wpuf_ui'] ) ? sanitize_key( wp_unslash( $_GET['wpuf_ui'] ) ) : '';
+
+        if ( ! in_array( $target, [ self::NEW_UI, self::CLASSIC_UI ], true ) ) {
+            return;
+        }
+
+        $general             = (array) get_option( 'wpuf_general', [] );
+        $general['admin_ui'] = $target;
+        update_option( 'wpuf_general', $general );
+
+        /** This action is documented in handle_switch() */
+        do_action( 'wpuf_admin_ui_switched', 'site', $target, get_current_user_id() );
+
+        $back = isset( $_GET['wpuf_ui_back'] ) ? esc_url_raw( wp_unslash( $_GET['wpuf_ui_back'] ) ) : '';
+
+        // Only back into this site's admin.
+        if ( '' === $back || 0 !== strpos( $back, admin_url() ) ) {
+            $back = admin_url( 'admin.php?page=wp-user-frontend' );
+        }
+
+        wp_safe_redirect( $back );
         exit;
     }
 }

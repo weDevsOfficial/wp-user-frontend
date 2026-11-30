@@ -49,6 +49,10 @@ class BootPayload {
             'canManage'  => current_user_can( wpuf_admin_role() ),
             // Screens the user can switch to the classic version: menu slug => switch URL (ADR 0010).
             'classicUrls' => $this->classic_urls(),
+            // The whole site from any screen; the footer adds `wpuf_ui_back` (the route's old page).
+            // On a classic site the new screens without a classic version offer the way back.
+            'siteUi'        => Ui_Switch::site_ui(),
+            'siteSwitchUrl' => wpuf()->platform()->get( Ui_Switch::class )->site_switch_url( Ui_Switch::is_classic_site() ? Ui_Switch::NEW_UI : Ui_Switch::CLASSIC_UI ),
         ];
 
         /**

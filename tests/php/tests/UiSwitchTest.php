@@ -74,6 +74,29 @@ class UiSwitchTest extends WP_UnitTestCase {
         $this->assertSame( 1, wp_verify_nonce( $args['_wpnonce'], Ui_Switch::NONCE_ACTION ) );
     }
 
+    public function test_site_switch_url_works_from_any_screen_and_keeps_the_way_back() {
+        $url = $this->switcher()->site_switch_url( Ui_Switch::CLASSIC_UI, admin_url( 'admin.php?page=wpuf_reports' ) );
+
+        parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
+        $this->assertSame( 'classic', $args['wpuf_ui'] );
+        $this->assertSame( 'site', $args['wpuf_ui_screen'] );
+        $this->assertSame( admin_url( 'admin.php?page=wpuf_reports' ), $args['wpuf_ui_back'] );
+        $this->assertSame( 1, wp_verify_nonce( $args['_wpnonce'], Ui_Switch::NONCE_ACTION ) );
+    }
+
+    public function test_site_switch_refuses_bad_nonce_and_low_capability() {
+        $_GET = [ 'wpuf_ui' => 'classic', 'wpuf_ui_screen' => 'site', '_wpnonce' => 'bad' ];
+        $this->switcher()->handle_switch();
+        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui(), 'bad nonce: nothing stored' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $_GET['_wpnonce'] = wp_create_nonce( Ui_Switch::NONCE_ACTION );
+        $this->switcher()->handle_switch();
+        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui(), 'subscriber: nothing stored' );
+
+        $_GET = [];
+    }
+
     public function test_handle_switch_ignores_bad_nonce_and_low_capability() {
         $_GET = [ 'page' => 'wpuf-settings', 'wpuf_ui' => 'classic', 'wpuf_ui_screen' => 'settings', '_wpnonce' => 'bad' ];
 

@@ -78,6 +78,15 @@ export default function UploadField( { field, value, onChange, formId, error, sc
     const [ message, setMessage ] = useState( '' );
     const input = useRef( null );
     const container = useRef( null );
+    // The latest value and uploads in flight: batches and removals overlap with uploads still running.
+    const latest = useRef( ids );
+    const pending = useRef( 0 );
+    latest.current = ids;
+
+    const commit = ( next ) => {
+        latest.current = next;
+        onChange( next );
+    };
 
     const zone = 'file_upload' === field.template;
     const max = SINGLE.includes( field.template ) ? 1 : Number( field.count || 0 ) || 1;
@@ -93,10 +102,9 @@ export default function UploadField( { field, value, onChange, formId, error, sc
 
     const add = async ( files ) => {
         setMessage( '' );
-        let current = [ ...ids ];
 
         for ( const file of Array.from( files ) ) {
-            if ( current.length + Object.keys( progress ).length >= max ) {
+            if ( latest.current.length + pending.current >= max ) {
                 /* translators: %d: number of files */
                 setMessage( sprintf( __( 'You have uploaded the maximum number of files (%d).', 'wp-user-frontend' ), max ) );
                 break;
@@ -121,17 +129,19 @@ export default function UploadField( { field, value, onChange, formId, error, sc
             const preview = /^image\//.test( file.type || '' ) && window.URL && 'function' === typeof window.URL.createObjectURL ? window.URL.createObjectURL( file ) : '';
 
             setProgress( ( state ) => ( { ...state, [ key ]: { ratio: 0, name: file.name, preview } } ) );
+            pending.current++;
 
             try {
                 const result = await uploadFile( '/uploads', file, { form_id: formId, type: field.name, wpuf_nonce: schema?.nonces?.upload || '' }, ( ratio ) => setProgress( ( state ) => ( state[ key ] ? { ...state, [ key ]: { ...state[ key ], ratio } } : state ) ) );
                 const attachId = String( result.attach_id );
 
                 setItems( ( list ) => [ ...list, { id: attachId, url: result.url, thumb: result.thumb, title: result.title, stored: false } ] );
-                current = [ ...current, attachId ];
-                onChange( current );
+                commit( [ ...latest.current, attachId ] );
             } catch ( e ) {
                 setMessage( e.message );
             } finally {
+                pending.current--;
+
                 if ( preview ) {
                     window.URL.revokeObjectURL( preview );
                 }
@@ -162,7 +172,7 @@ export default function UploadField( { field, value, onChange, formId, error, sc
         }
 
         setItems( ( list ) => list.filter( ( entry ) => entry.id !== item.id ) );
-        onChange( ids.filter( ( entry ) => entry !== item.id ) );
+        commit( latest.current.filter( ( entry ) => entry !== item.id ) );
     };
 
     const full = ids.length >= max;

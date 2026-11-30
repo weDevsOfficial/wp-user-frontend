@@ -545,7 +545,7 @@ class Account_Service {
             ],
             get_permalink( $edit_page )
         ) : '';
-        $can_delete  = $this->deletion_allowed() && ( (int) $post->post_author === get_current_user_id() || current_user_can( 'delete_others_pages' ) );
+        $can_delete  = $this->deletion_allowed() && ( (int) $post->post_author === get_current_user_id() || current_user_can( 'delete_post', $post->ID ) );
         $pay_url     = '';
         $payment_url = get_permalink( Stores::settings()->get( 'wpuf_payment', 'payment_page' ) );
 
@@ -642,7 +642,7 @@ class Account_Service {
 
         $is_author = (int) $post->post_author === get_current_user_id();
 
-        if ( ! $is_author && ! current_user_can( 'delete_others_pages' ) ) {
+        if ( ! $is_author && ! current_user_can( 'delete_post', $post->ID ) ) {
             return new WP_Error( 'wpuf_account_forbidden', __( 'You are not the post author. Cheating huh!', 'wp-user-frontend' ), [ 'status' => 403 ] );
         }
 

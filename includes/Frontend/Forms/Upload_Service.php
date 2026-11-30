@@ -135,6 +135,13 @@ class Upload_Service {
             if ( is_wp_error( $limit_error ) ) {
                 return $limit_error;
             }
+        } else {
+            // Insert Photo takes images only (no field limits to apply on this path).
+            $check = wp_check_filetype( (string) $file['name'] );
+
+            if ( empty( $check['type'] ) || 0 !== strpos( $check['type'], 'image/' ) ) {
+                return new WP_Error( 'wpuf_upload_type', __( 'File extension not allowed.', 'wp-user-frontend' ), [ 'status' => 400 ] );
+            }
         }
 
         $attach_id = $this->store_file( $file );

@@ -247,7 +247,7 @@ class Dashboard_Service {
             return new WP_Error( 'wpuf_dashboard_delete_disabled', __( 'Deleting posts is turned off.', 'wp-user-frontend' ), [ 'status' => 403 ] );
         }
 
-        if ( (int) $post->post_author !== get_current_user_id() && ! current_user_can( 'delete_others_pages' ) ) {
+        if ( (int) $post->post_author !== get_current_user_id() && ! current_user_can( 'delete_post', $post->ID ) ) {
             return new WP_Error( 'wpuf_dashboard_forbidden', __( 'You are not the post author. Cheating huh!', 'wp-user-frontend' ), [ 'status' => 403 ] );
         }
 

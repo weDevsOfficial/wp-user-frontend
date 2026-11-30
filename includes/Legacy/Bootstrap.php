@@ -17,10 +17,14 @@ class Bootstrap {
      * @return void
      */
     public static function admin_init() {
+        // Nothing of develop's code runs on a site on the new UI.
+        if ( ! \WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() ) {
+            return;
+        }
+
         Screens\Settings::register_for_save();
 
-        // Develop's admin-ajax actions exist only while the site runs the classic UI; the new UI never calls them.
-        if ( ! wp_doing_ajax() || ! \WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() ) {
+        if ( ! wp_doing_ajax() ) {
             return;
         }
 

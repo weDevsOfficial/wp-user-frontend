@@ -16,6 +16,7 @@ export const HOOKS = Object.freeze( {
     FORM_BUILDER_AFTER_SAVE: 'wpuf.formBuilder.afterSave',
     FORM_BUILDER_PANEL_SECTIONS: 'wpuf.formBuilder.panelSections',
     FORM_BUILDER_FIELD_SETTINGS: 'wpuf.formBuilder.fieldSettings',
+    FORM_BUILDER_REQUIRED_SETTINGS: 'wpuf.formBuilder.requiredSettings',
     FORM_BUILDER_FIELD_DEPENDENCIES: 'wpuf.formBuilder.fieldDependencies',
     FORM_BUILDER_FIELD_CSS_CLASSES: 'wpuf.formBuilder.fieldCssClasses',
     FORM_BUILDER_CANVAS_RENDER: 'wpuf.formBuilder.canvasRender',

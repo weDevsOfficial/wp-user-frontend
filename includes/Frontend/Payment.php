@@ -564,7 +564,9 @@ class Payment {
         } else {
             $address_fields = wpuf_get_user_address();
         }
-        if ( ! empty( $address_fields ) ) {
+        // Only the signed-in payer's own address is stored: a visitor paying for a post
+        // must not overwrite its author's (often the default post owner's) address.
+        if ( ! empty( $address_fields ) && is_user_logged_in() && (int) $userdata->ID === get_current_user_id() ) {
             update_user_meta( $userdata->ID, 'wpuf_address_fields', $address_fields );
         }
         /**

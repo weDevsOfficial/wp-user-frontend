@@ -9,7 +9,7 @@
  *
  * @since WPUF_SINCE
  */
-import { useRef, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Field, ServerHtml, cx, icons } from '@wpuf/frontend-kit';
 
@@ -84,6 +84,20 @@ export function useLoginSubmit( send, onDone ) {
     const [ busy, setBusy ] = useState( false );
     const [ errors, setErrors ] = useState( [] );
     const sending = useRef( false );
+
+    // Back to this page from the next one (bfcache): the form works again.
+    useEffect( () => {
+        const reset = ( event ) => {
+            if ( event.persisted ) {
+                sending.current = false;
+                setBusy( false );
+            }
+        };
+
+        window.addEventListener( 'pageshow', reset );
+
+        return () => window.removeEventListener( 'pageshow', reset );
+    }, [] );
 
     const submit = async ( form ) => {
         if ( sending.current ) {

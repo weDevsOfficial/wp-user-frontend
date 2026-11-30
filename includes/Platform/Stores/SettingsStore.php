@@ -322,7 +322,11 @@ class SettingsStore {
 
         $options[ $key ] = $value;
 
-        return $this->write_section( $section_id, $options );
+        // One value written by code (wpuf_update_option()), as develop did: no
+        // wpuf_settings_saved, which only the settings screen's save fires.
+        update_option( $section_id, $options );
+
+        return get_option( $section_id, [] );
     }
 
     /**

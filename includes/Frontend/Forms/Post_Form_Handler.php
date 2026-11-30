@@ -322,6 +322,14 @@ class Post_Form_Handler {
                 wpuf()->ajax->send_error( $can_edit->get_error_message() );
             }
 
+            // A post is edited with the form that made it: another form would bring its own
+            // post type, edit status and payment rules. An admin may still move a post.
+            $post_form_id = Stores::submissions()->form_id( $post_id );
+
+            if ( $post_form_id && $post_form_id !== $form_id && 'wpuf_forms' === get_post_type( $post_form_id ) && ! current_user_can( wpuf_admin_role() ) ) {
+                wpuf()->ajax->send_error( __( 'Invalid form.', 'wp-user-frontend' ) );
+            }
+
             $post = get_post( $post_id );
             $post_author_id = (int) $post->post_author;
 
@@ -865,7 +873,7 @@ class Post_Form_Handler {
                 }
 
                 // guest post is enabled and details are off
-            } elseif ( ( ! empty( $this->form_settings['post_permission'] ) && 'guest_post' === $this->form_settings['post_permission'] ) && ! wpuf_is_checkbox_or_toggle_on( $this->form_settings['guest_details'] ) ) {
+            } elseif ( ( ! empty( $this->form_settings['post_permission'] ) && 'guest_post' === $this->form_settings['post_permission'] ) && ! wpuf_is_checkbox_or_toggle_on( $this->form_settings['guest_details'] ?? '' ) ) {
                 $post_author = $default_post_author;
             } elseif ( ! empty( $this->form_settings['post_permission'] ) && 'guest_post' === $this->form_settings['post_permission'] ) {
                 wpuf()->ajax->send_error( $this->form_settings['message_restrict'] ?? null );

@@ -2,7 +2,7 @@
 
 ## What This Is
 
-WP User Frontend (WPUF) is a WordPress plugin that enables frontend content management: post submission, user registration/login, dashboards, subscriptions, guest posting, content restriction, and AI form building. Requires PHP 7.4+ and WordPress 6.6+ (`wpuf.php` header).
+WP User Frontend (WPUF) is a WordPress plugin that enables frontend content management: post submission, user registration/login, dashboards, subscriptions, guest posting, content restriction, and AI form building. Requires PHP 8.0+ and WordPress 6.6+ (`wpuf.php` header).
 
 ## Skill Routing (invoke these, don't re-explain them)
 
@@ -32,13 +32,15 @@ Per-directory `CLAUDE.md` files auto-load when Claude works in that path:
 ## Non-Negotiables
 
 - **Preserve existing behavior.** Hooks, filters, public methods, REST routes, template paths, and shortcodes are contracts — don't change signatures or drop parameters silently.
-- **Legacy code stays.** The site frontend, field types and payments coexist with the React admin platform intentionally. Don't rewrite legacy code without explicit permission; renamed classes keep a `class_alias` stub at the old name.
+- **Legacy code stays.** The site frontend, field types and payments coexist with the React admin platform intentionally. (Not the same as `includes/Legacy/`: that folder is the frozen develop copy of the classic UI, see below.) Don't rewrite legacy code without explicit permission; renamed classes keep a `class_alias` stub at the old name.
 - **Free/Pro split matters.** Never assume Pro features exist. Detect with `class_exists('WP_User_Frontend_Pro')`.
 - **Scope discipline.** No drive-by refactors. Note unrelated issues separately instead of fixing them inline.
 
 ## Admin platform revamp (branch `feature/react-admin-revamp`)
 
 Every admin screen runs on a FlyHR-style platform (`includes/Platform/`, `includes/Admin/Screens/`, `src/admin/`, `@wedevs/plugin-ui` with the old Vue look, Dokan-style hooks) as one React app on `admin.php?page=wp-user-frontend`; old admin URLs redirect to their route. Read [`docs/architecture.md`](docs/architecture.md) first (boot flow and the "where is X" map). Rules: stored data frozen (untouched save changes nothing), WPUF keeps firing every hook it owns, Pro modules and User Directory are not edited, every in-scope button is the shared `Button` wrapper, pnpm on that branch, tracked docs are committed with the work. Plan and evidence: `openspec/changes/revamp-admin-react-flyhr/` in the dev site.
+
+**Classic UI (ADR 0010).** A site can run develop's classic UI instead, admin and frontend together: `wpuf_general[admin_ui]` = new|classic, `Admin\Ui_Switch`. The classic code is a frozen copy of develop under `includes/Legacy/` (free and Pro) and `assets/legacy/`; it loads only when `Ui_Switch::is_classic_site()` (Pro `Pro\Legacy\Bootstrap::classic()`), never on a new-UI site, and new code never calls into it. Do not edit the copies except for marked "Added to develop's copy" fixes; re-sync them from each 4.x release with `bin/build.sh --legacy=<tag>` (Pro `tools/build.sh`). A fix to a field, a frontend part or a builder may need porting to both the new code and the copy.
 
 ## Quick Reference
 
@@ -49,7 +51,7 @@ Every admin screen runs on a FlyHR-style platform (`includes/Platform/`, `includ
 1. `wpuf.php` loads Composer autoloader (`vendor/autoload.php`)
 2. Defines constants (`WPUF_VERSION`, `WPUF_FILE`, `WPUF_ROOT`, etc.)
 3. Creates `WP_User_Frontend` singleton via `wpuf()` helper
-4. Manually includes `wpuf-functions.php`, `Frontend_Render_Form`, reCaptcha libs, AI manager, and gateway helpers
+4. Includes `wpuf-functions.php` (the `includes/functions/<domain>.php` helpers) and the reCaptcha libs; classes load through Composer
 5. On `plugins_loaded`: loads insights tracker, free/pro loader, upgrades, then `instantiate()` builds every core service from the platform container (`Platform\Providers\PluginServiceProvider`, eager, in the old order) into `$this->container[]` and boots the platform (`wpuf_platform_loaded`)
 6. Services available via magic getter: `wpuf()->service_name`
 
@@ -59,7 +61,7 @@ Every admin screen runs on a FlyHR-style platform (`includes/Platform/`, `includ
 wp-user-frontend/
 ├── wpuf.php                # Main plugin file & bootstrap class
 ├── wpuf-functions.php      # Loads the includes/functions/<domain>.php helpers
-├── includes/               # PHP backend (280 files)
+├── includes/               # PHP backend (286 files outside includes/Legacy/; Legacy/ = classic UI copy, ADR 0010)
 │   ├── Admin/              # Admin settings, menus, subscription management
 │   ├── Ajax/               # AJAX handlers (forms, uploads, addresses)
 │   ├── AI/                 # AI form builder (config, prompts, REST)

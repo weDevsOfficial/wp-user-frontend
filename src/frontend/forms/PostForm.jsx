@@ -34,6 +34,20 @@ export default function PostForm( { schema: boot, root } ) {
     // Enter cannot post the entry again while the next page loads.
     const leaving = useRef( false );
     const initial = useRef( null );
+
+    // Back to this page after a submit redirected (bfcache): the form works again.
+    useEffect( () => {
+        const reset = ( event ) => {
+            if ( event.persisted ) {
+                leaving.current = false;
+                setBusy( false );
+            }
+        };
+
+        window.addEventListener( 'pageshow', reset );
+
+        return () => window.removeEventListener( 'pageshow', reset );
+    }, [] );
     const touched = useRef( false );
 
     // A key or pointer press, or a browser input / change event (autofill), in

@@ -42,9 +42,9 @@ export function alertDialog( { html, root } ) {
         return shared().alert( { html, root, tone: 'warning', okText: __( 'OK', 'wp-user-frontend' ) } );
     }
 
-    const text = document.createElement( 'div' );
-    text.innerHTML = html; // eslint-disable-line no-unsanitized/property -- detached node, used only for its text.
-    window.alert( text.textContent ); // eslint-disable-line no-alert
+    // An inert document: markup in the message never loads or runs (a created div would fetch <img onerror>).
+    const text = new window.DOMParser().parseFromString( String( html || '' ), 'text/html' ).body.textContent;
+    window.alert( text ); // eslint-disable-line no-alert
 
     return Promise.resolve();
 }

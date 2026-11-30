@@ -58,7 +58,16 @@ class Login_Widget extends WP_Widget {
         );
 
         if ( is_wp_error( $user ) ) {
-            return new WP_Error( 'wpuf_login_failed', $user->get_error_message(), [ 'status' => 403 ] );
+            $message = $user->get_error_message();
+
+            // Same answer for an unknown account and a wrong password, as the login form: the
+            // core messages name the account and would tell which ones exist.
+            if ( in_array( $user->get_error_code(), [ 'invalid_username', 'invalid_email', 'incorrect_password' ], true ) ) {
+                /** This filter is documented in includes/Free/Simple_Login.php */
+                $message = apply_filters( 'wpuf_login_wrong_credentials_message', __( 'The username/email or password is incorrect. Please try again.', 'wp-user-frontend' ) );
+            }
+
+            return new WP_Error( 'wpuf_login_failed', $message, [ 'status' => 403 ] );
         }
 
         return [ 'message' => __( 'Login successful!', 'wp-user-frontend' ) ];

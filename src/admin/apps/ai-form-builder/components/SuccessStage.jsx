@@ -128,7 +128,7 @@ export default function SuccessStage( { title, initialFields, initialMessages, s
     const large = useLargeScreen();
     const container = useRef( null );
     const scroller = useRef( null );
-    const locked = chat.updating || chat.hasPendingButtons;
+    const locked = chat.updating || chat.waiting || chat.hasPendingButtons;
 
     useEffect( () => {
         if ( scroller.current ) {

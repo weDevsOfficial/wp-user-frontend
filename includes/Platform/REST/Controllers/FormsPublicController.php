@@ -229,6 +229,13 @@ class FormsPublicController extends RestController {
             return $read;
         }
 
+        // A draft or trashed form takes no entries (its schema is refused too); its editors may still test it.
+        $form_id = (int) $request['id'];
+
+        if ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( 'edit_post', $form_id ) ) {
+            return $this->error( 'not_found', __( 'Your selected form is no longer available.', 'wp-user-frontend' ), 404 );
+        }
+
         return true;
     }
 

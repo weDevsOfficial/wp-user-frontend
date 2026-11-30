@@ -82,7 +82,9 @@ trait QueriesPosts {
 
         // Only these ids (export of picked forms).
         if ( ! empty( $args['include'] ) ) {
-            $query_args['post__in'] = array_values( array_filter( array_map( 'absint', (array) $args['include'] ) ) );
+            $ids = array_values( array_filter( array_map( 'absint', (array) $args['include'] ) ) );
+            // Only invalid ids picked: match nothing (an empty post__in would match every post).
+            $query_args['post__in'] = $ids ? $ids : [ 0 ];
         }
 
         return $query_args;

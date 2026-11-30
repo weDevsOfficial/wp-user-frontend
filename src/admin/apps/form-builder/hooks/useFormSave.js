@@ -14,6 +14,10 @@ import { isOn, validateFieldMetaKeys, validatePaymentSettings, validateRequiredF
 import { invalidRequiredSettings, invalidSettingsMessage } from '../utils/requiredSettings';
 import { isFieldShown } from '../components/Settings/useFieldDependencies';
 
+// One save at a time for the whole builder: the header Save and the Settings tab's
+// Save Form are separate hook instances, each with its own `isSaving`.
+let saveInFlight = false;
+
 /**
  * Hook for handling form save over REST (`wpuf/v1/admin/forms/{id}`).
  *
@@ -40,7 +44,7 @@ export default function useFormSave() {
     const { markClean, setFormFields, setFormSettings, setCurrentPanel } = useDispatch( STORE_NAME );
 
     const saveForm = useCallback( () => {
-        if ( isSaving ) {
+        if ( isSaving || saveInFlight ) {
             return;
         }
 
@@ -79,11 +83,13 @@ export default function useFormSave() {
         }
 
         fireBeforeSave();
+        saveInFlight = true;
         setIsSaving( true );
 
         const formElement = document.getElementById( 'wpuf-form-builder' );
 
         if ( ! formElement ) {
+            saveInFlight = false;
             setIsSaving( false );
             return;
         }
@@ -143,6 +149,7 @@ export default function useFormSave() {
                     sent.settings = store.getSettings();
                 }
 
+                saveInFlight = false;
                 setIsSaving( false );
                 setCurrentPanel( 'form-fields-v4-1' );
 
@@ -159,6 +166,7 @@ export default function useFormSave() {
                 fireAfterSave();
             } )
             .catch( ( error ) => {
+                saveInFlight = false;
                 setIsSaving( false );
 
                 if ( error && 'string' === typeof error.message && error.status ) {

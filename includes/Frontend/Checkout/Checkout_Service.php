@@ -247,6 +247,11 @@ class Checkout_Service {
             return [ 'status' => 'skip' ];
         }
 
+        // Another user's post is not paid (or shown) here: its title may be a draft's or a private post's.
+        if ( 'post' === $request['type'] && $request['post_id'] > 0 && (int) get_post_field( 'post_author', $request['post_id'] ) !== get_current_user_id() && ! current_user_can( 'edit_post', $request['post_id'] ) ) {
+            return [ 'status' => 'skip' ];
+        }
+
         if ( $pack && $is_free ) {
             return [
                 'status'  => 'free',

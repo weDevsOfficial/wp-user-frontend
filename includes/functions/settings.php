@@ -185,8 +185,7 @@ function wpuf_descriptive_text( $args ) {
  * @return mixed
  */
 function wpuf_update_option( $option, $section, $value ) {
-    // Forwards to the settings store (task 2.4d); same write, then
-    // wpuf_settings_saved.
+    // Forwards to the settings store (task 2.4d); same write as develop.
     \WeDevs\Wpuf\Platform\Stores\Stores::settings()->set_value( $section, $option, $value );
 }
 
@@ -234,4 +233,18 @@ function wpuf_form_style_class( $value ) {
     }
 
     return 'wpuf-style';
+}
+
+/**
+ * Sanitize a price separator: tags removed, spaces kept (a space is a common
+ * thousand separator; develop stored the value as entered).
+ *
+ * @since WPUF_SINCE
+ *
+ * @param mixed $value Posted value
+ *
+ * @return string
+ */
+function wpuf_sanitize_price_separator( $value ) {
+    return is_scalar( $value ) ? str_replace( [ '<', '>' ], '', (string) $value ) : '';
 }

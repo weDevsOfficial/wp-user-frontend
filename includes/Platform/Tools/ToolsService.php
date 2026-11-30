@@ -117,8 +117,15 @@ class ToolsService {
      * @return void
      */
     public function reset_settings() {
+        // The site's classic / new UI choice (ADR 0010) is not a setting to reset.
+        $ui = Stores::settings()->get( 'wpuf_general', 'admin_ui', '' );
+
         foreach ( self::SETTINGS_SECTIONS as $section ) {
             $this->settings->delete_section( $section );
+        }
+
+        if ( '' !== $ui ) {
+            update_option( 'wpuf_general', [ 'admin_ui' => $ui ] );
         }
     }
 
@@ -327,7 +334,7 @@ class ToolsService {
         $content = file_get_contents( $file['tmp_name'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
         $forms   = false === $content ? null : json_decode( $content, true );
 
-        if ( ! is_array( $forms ) || preg_match( '/<\?php|<\?=|<script[^>]*>.*?<\/script>/is', (string) $content ) ) {
+        if ( ! is_array( $forms ) || preg_match( '/<\?php|<\?=/i', (string) $content ) ) {
             return $invalid;
         }
 

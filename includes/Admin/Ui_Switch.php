@@ -178,7 +178,8 @@ class Ui_Switch {
     public function screen( $slug ) {
         $screens = $this->screens();
 
-        if ( empty( $screens[ $slug ]['key'] ) || empty( $screens[ $slug ]['classic'] ) || ! class_exists( $screens[ $slug ]['classic'] ) ) {
+        // On a new-UI site the classic class is not loaded (no class_exists() autoload): only its name is needed for the switch link.
+        if ( empty( $screens[ $slug ]['key'] ) || empty( $screens[ $slug ]['classic'] ) || ( self::is_classic_site() && ! class_exists( $screens[ $slug ]['classic'] ) ) ) {
             return null;
         }
 
@@ -238,16 +239,19 @@ class Ui_Switch {
 
         $engine = self::site_ui();
 
-        /**
-         * Filters the UI of one admin screen.
-         *
-         * @since WPUF_SINCE
-         *
-         * @param string $engine new|classic
-         * @param string $key    Screen key (settings, post_forms, ...)
-         * @param int    $user   User id
-         */
-        $engine = apply_filters( 'wpuf_admin_ui_engine', $engine, $screen['key'], get_current_user_id() );
+        // Only a classic site may send one screen back to the new UI; a new site never opens develop's code.
+        if ( self::CLASSIC_UI === $engine ) {
+            /**
+             * Filters the UI of one admin screen (classic sites only).
+             *
+             * @since WPUF_SINCE
+             *
+             * @param string $engine new|classic
+             * @param string $key    Screen key (settings, post_forms, ...)
+             * @param int    $user   User id
+             */
+            $engine = apply_filters( 'wpuf_admin_ui_engine', $engine, $screen['key'], get_current_user_id() );
+        }
 
         return self::CLASSIC_UI === $engine ? self::CLASSIC_UI : self::NEW_UI;
     }

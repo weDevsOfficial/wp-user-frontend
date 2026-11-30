@@ -12,8 +12,8 @@ use WeDevs\Wpuf\Platform\Contracts\Rate_Limiter;
 
 /**
  * Counts hits per key (a guest's IP, a user id) inside a sliding window.
- * The guest submit and upload routes refuse once the window is full, so a
- * scraped form nonce cannot be replayed without limit.
+ * Used by the login, password and registration routes. The guest submit and
+ * upload routes are not limited yet (deferred, AR-41).
  *
  * @since WPUF_SINCE
  */

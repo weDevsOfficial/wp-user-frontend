@@ -370,8 +370,9 @@ trait FieldableTrait {
 
         // The login form posts its nonce; a post form has none (it is checked by
         // check_ajax_referer() before this), so the captcha is checked there too.
+        // A wrong login nonce is refused, never a way around the captcha.
         if ( '' !== $nonce && ! wp_verify_nonce( $nonce, 'wpuf_login_action' ) ) {
-            return;
+            wpuf()->ajax->send_error( __( 'Really Simple Captcha validation failed', 'wp-user-frontend' ) );
         }
 
         $rs_captcha_input = isset( $_POST['rs_captcha'] ) ? sanitize_text_field( wp_unslash( $_POST['rs_captcha'] ) ) : '';

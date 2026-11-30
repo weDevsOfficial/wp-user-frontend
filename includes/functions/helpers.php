@@ -61,11 +61,9 @@ function wpuf_safe_unserialize( $value ) {
  *
  * @return string
  *
- * @deprecated WPUF_SINCE Not used by WP User Frontend any more; kept as public API.
+ * Used by the classic UI's copies (includes/Legacy, ADR 0010); deprecate when they are removed.
  */
 function wpuf_dropdown_helper( $options, $selected = '' ) {
-    _deprecated_function( __FUNCTION__, 'WPUF_SINCE' );
-
     $string = '';
 
     foreach ( $options as $key => $label ) {
@@ -622,11 +620,9 @@ function wpuf_upload_attachment( $post_id ) {
  *
  * @return string
  *
- * @deprecated WPUF_SINCE Not used by WP User Frontend any more; kept as public API.
+ * Used by the classic UI's copies (includes/Legacy, ADR 0010); deprecate when they are removed.
  */
 function wpuf_text( $args = [] ) {
-    _deprecated_function( __FUNCTION__, 'WPUF_SINCE' );
-
     $defaults = [
         'id'           => '',
         'name'         => isset( $name ) ? $name : 'text',

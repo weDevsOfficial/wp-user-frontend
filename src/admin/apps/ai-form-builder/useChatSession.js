@@ -144,7 +144,7 @@ export default function useChatSession( { title, initialFields, initialMessages,
     const send = async ( text ) => {
         const userMessage = text.trim();
 
-        if ( ! userMessage || updating ) {
+        if ( ! userMessage || updating || waiting ) {
             return;
         }
 

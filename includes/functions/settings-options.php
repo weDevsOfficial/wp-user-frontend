@@ -181,8 +181,10 @@ function wpuf_settings_fields() {
                     'label' => __( 'reCAPTCHA Site Key', 'wp-user-frontend' ),
                 ],
                 [
-                    'name'  => 'recaptcha_private',
-                    'label' => __( 'reCAPTCHA Secret Key', 'wp-user-frontend' ),
+                    'name'     => 'recaptcha_private',
+                    'label'    => __( 'reCAPTCHA Secret Key', 'wp-user-frontend' ),
+                    // A secret: the settings screen gets it masked and a masked value sent back keeps the stored one.
+                    'callback' => 'wpuf_settings_password_preview',
                     'desc'  => __(
                         '<a target="_blank" href="https://www.google.com/recaptcha/">Register here</a> to get reCaptcha Site and Secret keys.',
                         'wp-user-frontend'
@@ -203,6 +205,7 @@ function wpuf_settings_fields() {
                     'name'       => 'turnstile_secret_key',
                     'label'      => __( 'Turnstile Secret Key', 'wp-user-frontend' ),
                     'depends_on' => 'enable_turnstile',
+                    'callback'   => 'wpuf_settings_password_preview',
                     'desc'       => sprintf(
                         // translators: %s is a link
                         __(
@@ -868,20 +871,22 @@ function wpuf_settings_fields() {
                     ],
                 ],
                 [
-                    'name'     => 'wpuf_price_thousand_sep',
-                    'label'    => __( 'Thousand Separator', 'wp-user-frontend' ),
-                    'desc'     => __( 'This sets the thousand separator of displayed prices.', 'wp-user-frontend' ),
-                    'css'      => 'width:50px;',
-                    'default'  => ',',
-                    'type'     => 'text',
-                    'desc_tip' => true,
+                    'name'              => 'wpuf_price_thousand_sep',
+                    'label'             => __( 'Thousand Separator', 'wp-user-frontend' ),
+                    'desc'              => __( 'This sets the thousand separator of displayed prices.', 'wp-user-frontend' ),
+                    'css'               => 'width:50px;',
+                    'default'           => ',',
+                    'type'              => 'text',
+                    'desc_tip'          => true,
+                    'sanitize_callback' => 'wpuf_sanitize_price_separator',
                 ],
                 [
-                    'name'    => 'wpuf_price_decimal_sep',
-                    'label'   => __( 'Decimal Separator', 'wp-user-frontend' ),
-                    'desc'    => __( 'This sets the decimal separator of displayed prices.', 'wp-user-frontend' ),
-                    'default' => '.',
-                    'type'    => 'text',
+                    'name'              => 'wpuf_price_decimal_sep',
+                    'label'             => __( 'Decimal Separator', 'wp-user-frontend' ),
+                    'desc'              => __( 'This sets the decimal separator of displayed prices.', 'wp-user-frontend' ),
+                    'default'           => '.',
+                    'type'              => 'text',
+                    'sanitize_callback' => 'wpuf_sanitize_price_separator',
                 ],
                 [
                     'name'              => 'wpuf_price_num_decimals',

@@ -51,6 +51,10 @@ class Ui_Switch {
                 'key'     => 'transactions',
                 'classic' => \WeDevs\Wpuf\Legacy\Screens\Transactions::class,
             ],
+            'wpuf_subscription' => [
+                'key'     => 'subscriptions',
+                'classic' => \WeDevs\Wpuf\Legacy\Screens\Subscriptions::class,
+            ],
             'wpuf_subscribers' => [
                 'key'     => 'subscribers',
                 'classic' => \WeDevs\Wpuf\Legacy\Screens\Subscribers::class,

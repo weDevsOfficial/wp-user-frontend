@@ -144,7 +144,7 @@ const SubscriptionsApp = () => {
     return (
         <PageShell>
             <PageHeader
-                classic={ 'subscribers' === action && subscriptionId ? 'wpuf_subscribers' : undefined }
+                classic={ 'subscribers' === action && subscriptionId ? 'wpuf_subscribers' : 'wpuf_subscription' }
                 classicArgs={ 'subscribers' === action && subscriptionId ? { post_ID: subscriptionId } : undefined }
                 utm="wpuf-subscription"
                 helpUrl="https://wedevs.com/docs/wp-user-frontend-pro/subscription-payment/?utm_source=wpuf-footer-help&utm_medium=text-link&utm_campaign=learn-more-subscription"

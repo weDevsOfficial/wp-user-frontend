@@ -48,7 +48,7 @@ class UiSwitchTest extends WP_UnitTestCase {
     public function test_tools_transactions_and_subscribers_have_classic_screens() {
         $switch = $this->switcher();
 
-        foreach ( [ 'wpuf_tools', 'wpuf_transaction', 'wpuf_subscribers' ] as $slug ) {
+        foreach ( [ 'wpuf_tools', 'wpuf_transaction', 'wpuf_subscribers', 'wpuf_subscription' ] as $slug ) {
             $this->assertNotNull( $switch->screen( $slug ), $slug );
         }
 

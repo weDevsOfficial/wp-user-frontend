@@ -14,7 +14,8 @@ const TONES = {
         warning: 'border-amber-200 bg-amber-50 text-amber-700',
         danger: 'border-red-200 bg-red-50 text-red-700',
         info: 'border-blue-200 bg-blue-50 text-blue-700',
-        primary: 'border-primary/30 bg-primary/5 text-primary',
+        // Same green as success: one positive pill look everywhere (Saved = Published).
+        primary: 'border-emerald-200 bg-emerald-50 text-emerald-700',
         neutral: 'border-gray-200 bg-gray-50 text-gray-600',
     },
     pill: {
@@ -22,7 +23,7 @@ const TONES = {
         warning: 'bg-amber-100 text-amber-800',
         danger: 'bg-red-50 text-red-700',
         info: 'bg-blue-50 text-blue-700',
-        primary: 'bg-primary/10 text-primary',
+        primary: 'bg-emerald-50 text-emerald-700',
         neutral: 'bg-gray-100 text-gray-600',
     },
 };

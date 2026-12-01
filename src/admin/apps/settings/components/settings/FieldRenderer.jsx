@@ -242,6 +242,15 @@ export default function FieldRenderer( { sectionId, field, value, onChange, forc
         }
         : normalized;
 
+    // Row layout (FlyHR settings): short controls beside the label, the rest under it.
+    const readOnlyText = TextField === Component && ( !! field.readonly || 'disabled' === field.attr || /(^|\s)disabled(\s|$)/.test( field.class || '' ) );
+    let row = 'stacked';
+    if ( ToggleField === Component ) {
+        row = 'toggle';
+    } else if ( ! isProInactive && ! readOnlyText && [ TextField, NumberField, SelectDropdown ].includes( Component ) ) {
+        row = 'inline';
+    }
+
     const control = (
         <Component
             field={ fieldForComponent }
@@ -254,7 +263,7 @@ export default function FieldRenderer( { sectionId, field, value, onChange, forc
     );
 
     return (
-        <div className="mt-5 wpuf-input-container" data-setting={ field.name }>
+        <div className="wpuf-input-container wpuf-setting-row" data-row={ row } data-setting={ field.name }>
             { isProInactive ? <ProPreviewWrapper>{ control }</ProPreviewWrapper> : control }
             { ! isProInactive && QUICK_LINKS[ field.name ] && <QuickLinks kind={ QUICK_LINKS[ field.name ] } value={ value } /> }
             { ! isProInactive && 'page' === QUICK_LINKS[ field.name ] && <PagePrerequisite name={ field.name } value={ value } /> }

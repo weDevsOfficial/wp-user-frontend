@@ -189,8 +189,16 @@ function SettingsFieldControl( { fieldKey, field, name, value, onChange, setting
     // Vue wraps every field in <div class="mt-6 wpuf-input-container"> and
     // prints `long_help` under any field. `note` and `long_help` are filtered
     // with wp_kses_post before they leave PHP.
+    // Row layout (FlyHR settings): short controls beside the label, the rest under it.
+    let row = 'stacked';
+    if ( ToggleField === FieldComponent ) {
+        row = 'toggle';
+    } else if ( [ TextField, NumberField, SelectField, DateField, TrailingTextField ].includes( FieldComponent ) ) {
+        row = 'inline';
+    }
+
     return (
-        <div className="mt-5 wpuf-input-container">
+        <div className="mt-5 wpuf-input-container wpuf-setting-row" data-row={ row }>
             <FieldComponent
                 field={ marked ? { ...field, required: true } : field }
                 name={ name }

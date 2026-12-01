@@ -32,7 +32,7 @@ export default function Skeleton( { lines = 1, className } ) {
 export function Loading( { label, height = 'h-svh', className } ) {
     return (
         <div data-wpuf-ui="" className={ cn( 'flex items-center justify-center', height, className ) } role="status">
-            <Spinner className="size-12 text-green-500" />
+            <Spinner className="size-12 text-primary" />
             <span className="sr-only">{ label || __( 'Loading…', 'wp-user-frontend' ) }</span>
         </div>
     );

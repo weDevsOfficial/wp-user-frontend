@@ -1,13 +1,13 @@
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { request } from '@wpuf/api';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { STORE_NAME } from '../../../../stores/settings/constants';
 import { stripTags } from '../../utils';
-import { Button } from '@wpuf/components';
+import { Button, Select, TextInput } from '@wpuf/components';
+import { RefreshCw } from 'lucide-react';
+import { CONTROL_SIZE, SELECT_SIZE } from '../controlSize';
 import RadioCardsField from './RadioCardsField';
-import SelectDropdown from './SelectDropdown';
-import TextField from './TextField';
 import { ApiKeyLink } from './QuickLinks';
 import NumberField from './NumberField';
 import HtmlField from './HtmlField';
@@ -128,59 +128,99 @@ export default function AISettings( { fields, renderField } ) {
     // Any extra AI fields (e.g. descriptive text) we don't special-case.
     const passthrough = fields.filter( ( f ) => f.name && handled.indexOf( f.name ) === -1 && f.type === 'html' );
 
+    // A provider's card says whether its key is stored (FlyHR's AI settings).
+    const statusOf = ( key ) => ( ( keys[ key ] || '' ).trim()
+        ? { label: __( 'Key saved', 'wp-user-frontend' ), tone: 'success' }
+        : { label: __( 'Not set up', 'wp-user-frontend' ), tone: key === provider ? 'warning' : 'neutral' } );
+    const providerLabel = ( ( providerField && providerField.options && providerField.options[ provider ] ) || provider );
+    const modelOptions = Object.entries( models ).map( ( [ id, label ] ) => ( { value: id, label } ) );
+    const ROW = 'wpuf-setting-row';
+    const SPLIT = 'flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-6';
+    const LABEL = 'm-0 text-sm font-medium leading-5 text-gray-700';
+    const HELP = 'm-0 mt-0.5 text-xs leading-5 text-gray-500';
+
     return (
         <div>
             { passthrough.map( ( f ) => <HtmlField key={ f.name } field={ { ...f, html: f.desc || f.default } } /> ) }
 
             { providerField && (
-                <div className="mt-6">
-                    <RadioCardsField field={ providerField } name="ai_provider" value={ provider } single onChange={ ( n, v ) => setProvider( v ) } />
+                <div className="mt-3">
+                    <RadioCardsField field={ providerField } name="ai_provider" value={ provider } single statusOf={ statusOf } onChange={ ( n, v ) => setProvider( v ) } />
                 </div>
             ) }
 
-            <div className="mt-6">
-                <TextField
-                    field={ { label: __( 'API Key', 'wp-user-frontend' ), help_text: stripTags( ( byName( 'api_key_current' ) || {} ).desc ) } }
-                    name="api_key_current"
-                    value={ keys[ provider ] || '' }
-                    onChange={ ( n, v ) => setKey( v ) }
-                />
-                <ApiKeyLink provider={ provider } />
-            </div>
-
-            { modelField && (
-                <div className="mt-6">
-                    <div className="flex items-center justify-between">
-                        <label className="text-sm font-medium leading-5 text-gray-700 my-1.5">{ __( 'AI Model', 'wp-user-frontend' ) }</label>
-                        <Button variant="link" size="sm" className="text-xs font-medium" onClick={ fetchModels } disabled={ fetching }>
-                            { fetching ? __( 'Fetching…', 'wp-user-frontend' ) : __( '↻ Fetch latest models', 'wp-user-frontend' ) }
+            { /* API key and its test, on one row. */ }
+            <div className={ ROW } data-row="custom" data-setting="api_key_current">
+                <div className={ SPLIT }>
+                    <div className="min-w-0">
+                        <label htmlFor="api_key_current" className={ LABEL }>
+                            { /* translators: %s: AI provider name */ }
+                            { sprintf( __( '%s API Key', 'wp-user-frontend' ), typeof providerLabel === 'string' ? stripTags( providerLabel ) : provider ) }
+                        </label>
+                        <p className={ HELP }>{ stripTags( ( byName( 'api_key_current' ) || {} ).desc ) || __( 'Stored on this site.', 'wp-user-frontend' ) }</p>
+                        <ApiKeyLink provider={ provider } />
+                    </div>
+                    <div className="flex w-full items-center gap-2 md:w-[420px] md:shrink-0">
+                        <TextInput
+                            id="api_key_current"
+                            className={ CONTROL_SIZE }
+                            value={ keys[ provider ] || '' }
+                            onChange={ ( v ) => setKey( v ) }
+                            placeholder={ __( 'Enter API key', 'wp-user-frontend' ) }
+                        />
+                        <Button variant="secondary" className="shrink-0 font-medium" onClick={ testConnection } disabled={ testing || ! ( keys[ provider ] || '' ).trim() }>
+                            { testing ? __( 'Testing…', 'wp-user-frontend' ) : __( 'Test', 'wp-user-frontend' ) }
                         </Button>
                     </div>
-                    <SelectDropdown
-                        field={ { options: models } }
-                        name="ai_model"
-                        value={ values.ai_model || '' }
-                        onChange={ ( n, v ) => setValue( 'wpuf_ai', 'ai_model', v ) }
-                    />
+                </div>
+                { testResult && (
+                    <p className={ `m-0 mt-2 text-sm font-medium ${ testResult.ok ? 'text-emerald-600' : 'text-red-600' }` } role="status">
+                        { testResult.ok ? '✓ ' : '✕ ' }{ testResult.message }
+                    </p>
+                ) }
+            </div>
+
+            { /* Model with a refresh of the list the key can use. */ }
+            { modelField && (
+                <div className={ ROW } data-row="custom" data-setting="ai_model">
+                    <div className={ SPLIT }>
+                        <div className="min-w-0">
+                            <label htmlFor="ai_model" className={ LABEL }>{ __( 'AI Model', 'wp-user-frontend' ) }</label>
+                            <p className={ HELP }>{ __( 'Refresh to list the models your key can use.', 'wp-user-frontend' ) }</p>
+                        </div>
+                        <div className="flex w-full items-center gap-2 md:w-[420px] md:shrink-0">
+                            <div className="min-w-0 flex-1">
+                                <Select
+                                    id="ai_model"
+                                    className={ SELECT_SIZE }
+                                    options={ modelOptions }
+                                    value={ values.ai_model || '' }
+                                    searchable={ modelOptions.length >= 8 }
+                                    placeholder={ __( 'Select…', 'wp-user-frontend' ) }
+                                    onChange={ ( v ) => setValue( 'wpuf_ai', 'ai_model', v ) }
+                                />
+                            </div>
+                            <Button
+                                variant="secondary"
+                                size="icon"
+                                className="size-9 shrink-0"
+                                onClick={ fetchModels }
+                                disabled={ fetching }
+                                aria-label={ __( 'Fetch latest models', 'wp-user-frontend' ) }
+                                title={ __( 'Fetch latest models', 'wp-user-frontend' ) }
+                            >
+                                <RefreshCw size={ 16 } className={ fetching ? 'animate-spin' : '' } aria-hidden="true" />
+                            </Button>
+                        </div>
+                    </div>
                     { fetchMsg && (
-                        <p className={ `mt-2 mb-0 text-sm ${ fetchMsg.ok ? 'text-emerald-600' : 'text-amber-600' }` } role="status">{ fetchMsg.message }</p>
+                        <p className={ `m-0 mt-2 text-sm ${ fetchMsg.ok ? 'text-emerald-600' : 'text-amber-600' }` } role="status">{ fetchMsg.message }</p>
                     ) }
                 </div>
             ) }
 
-            <div className="mt-6 flex items-center gap-3">
-                <Button variant="secondary" className="font-medium" onClick={ testConnection } disabled={ testing || ! ( keys[ provider ] || '' ).trim() }>
-                    { testing ? __( 'Testing…', 'wp-user-frontend' ) : __( 'Test Connection', 'wp-user-frontend' ) }
-                </Button>
-                { testResult && (
-                    <span className={ `text-sm font-medium ${ testResult.ok ? 'text-emerald-600' : 'text-red-600' }` }>
-                        { testResult.ok ? '✓ ' : '✕ ' }{ testResult.message }
-                    </span>
-                ) }
-            </div>
-
             { tempField && (
-                <div className="mt-6">
+                <div className={ ROW } data-row="inline" data-setting="temperature">
                     <NumberField
                         field={ {
                             label: stripTags( tempField.label ) || __( 'Temperature', 'wp-user-frontend' ),

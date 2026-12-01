@@ -7,7 +7,7 @@ import NavIcon from './nav-icons';
 
 export default function SettingsNav( { ia, activeTab, onSelect, search, onSearch } ) {
     return (
-        <div className="w-full shrink-0 rounded-[10px] md:sticky md:top-10 md:w-60 border border-gray-200 bg-white p-2 shadow-sm">
+        <div className="w-full shrink-0 border-0 border-b border-solid border-gray-200 p-2 md:w-60 md:border-b-0 md:border-e">
             <SearchInput
                 value={ search }
                 onChange={ onSearch }

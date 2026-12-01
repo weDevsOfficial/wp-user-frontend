@@ -1,5 +1,6 @@
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Badge } from '@wpuf/components';
 import ProBadge from './ProBadge';
 import { settingsData } from '../../../boot';
 
@@ -103,7 +104,7 @@ export default function ProviderTabs( { providers: allProviders, fields, renderF
         <div>
             { standalone.map( renderField ) }
 
-            <div className="mb-6 mt-4 flex flex-wrap gap-3">
+            <div className="mt-3 flex flex-wrap gap-3">
                 { providers.map( ( p ) => {
                     // Pro-only sections: every provider card is an upsell (matches the
                     // Pro-preview gateway cards — dashed, dimmed, Pro badge, non-selectable).
@@ -126,32 +127,29 @@ export default function ProviderTabs( { providers: allProviders, fields, renderF
 
                     const isViewed = activeKey === p.key;
                     const configured = isConfigured( p );
+
+                    // The AI provider card's look: logo, name and status on the left, a radio for the open one.
                     return (
                         <button
                             type="button"
                             key={ p.key }
                             data-settings-card={ p.key }
+                            aria-pressed={ isViewed }
                             onClick={ () => setActive( p.key ) }
-                            className={ `focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 relative flex h-[104px] w-[160px] flex-col items-center justify-center gap-2 rounded-lg border px-5 py-4 text-xs font-medium transition ${
+                            className={ `focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 relative flex min-w-[180px] flex-1 flex-col items-start gap-2 rounded-lg border px-5 py-4 text-left text-sm font-medium transition ${
                                 isViewed
                                     ? 'border-primary ring-1 ring-primary text-gray-900'
                                     : 'border-gray-200 text-gray-600 hover:border-gray-300'
                             }` }
                         >
-                            <span
-                                title={ configured ? __( 'Configured', 'wp-user-frontend' ) : __( 'Add credentials to enable', 'wp-user-frontend' ) }
-                                className={ `absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-sm border ${
-                                    configured ? 'border-primary bg-primary text-white' : 'border-gray-300 bg-white'
-                                }` }
-                            >
-                                { configured && (
-                                    <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fillRule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4l3.3 3.3 7.3-7.3a1 1 0 011.4 0z" clipRule="evenodd" />
-                                    </svg>
-                                ) }
+                            <span className={ `absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full border bg-white ${ isViewed ? 'border-primary' : 'border-gray-300' }` } aria-hidden="true">
+                                { isViewed && <span className="block size-2 rounded-full bg-primary" /> }
                             </span>
                             <ProviderIcon provider={ p } />
-                            <span className="text-gray-600">{ p.label }</span>
+                            <span>{ p.label }</span>
+                            { configured
+                                ? <Badge tone="success">{ __( 'Configured', 'wp-user-frontend' ) }</Badge>
+                                : <Badge tone={ isViewed ? 'warning' : 'neutral' }>{ __( 'Not set up', 'wp-user-frontend' ) }</Badge> }
                         </button>
                     );
                 } ) }

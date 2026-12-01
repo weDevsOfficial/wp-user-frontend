@@ -1,5 +1,5 @@
 import { useCallback } from '@wordpress/element';
-import { HelpTextIcon } from '@wpuf/components';
+import { Badge, HelpTextIcon } from '@wpuf/components';
 import ProBadge from '../ProBadge';
 import { settingsData } from '../../../../boot';
 
@@ -40,7 +40,12 @@ const iconOf = ( opt, key ) => {
     return GATEWAY_SVG[ key ] || '';
 };
 
-export default function RadioCardsField( { field, name, value, onChange, single = false } ) {
+/**
+ * @param {Object}   props
+ * @param {boolean}  [props.single]   One choice (AI provider): FlyHR provider cards, a radio, left aligned.
+ * @param {Function} [props.statusOf] key => { label, tone } badge under a card's name.
+ */
+export default function RadioCardsField( { field, name, value, onChange, single = false, statusOf } ) {
     const options = field.options || {};
 
     // Single-select stores a string; multi-select stores the legacy associative
@@ -120,18 +125,19 @@ export default function RadioCardsField( { field, name, value, onChange, single 
                             data-value={ key }
                             aria-pressed={ isOn }
                             onClick={ () => toggle( key ) }
-                            className={ `focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 relative flex min-w-[150px] flex-col items-center justify-center gap-2 rounded-lg border px-5 py-4 text-sm font-medium transition ${
+                            className={ `focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 relative flex min-w-[150px] flex-col gap-2 rounded-lg border px-5 py-4 text-sm font-medium transition ${ single ? 'min-w-[180px] flex-1 items-start text-left' : 'items-center justify-center' } ${
                                 isOn
                                     ? 'border-primary ring-1 ring-primary text-gray-900'
                                     : 'border-gray-200 text-gray-600 hover:border-gray-300'
                             }` }
                         >
                             <span
-                                className={ `absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-sm border ${
-                                    isOn ? 'border-primary bg-primary text-white' : 'border-gray-300 bg-white'
+                                className={ `absolute right-2 top-2 flex h-4 w-4 items-center justify-center border ${ single ? 'rounded-full' : 'rounded-sm' } ${
+                                    isOn ? ( single ? 'border-primary bg-white' : 'border-primary bg-primary text-white' ) : 'border-gray-300 bg-white'
                                 }` }
                             >
-                                { isOn && (
+                                { isOn && single && <span className="block size-2 rounded-full bg-primary" /> }
+                                { isOn && ! single && (
                                     <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
                                         <path fillRule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4l3.3 3.3 7.3-7.3a1 1 0 011.4 0z" clipRule="evenodd" />
                                     </svg>
@@ -149,6 +155,9 @@ export default function RadioCardsField( { field, name, value, onChange, single 
                                 )
                             ) : null }
                             <span>{ labelOf( opt, key ) }</span>
+                            { statusOf && statusOf( key ) && (
+                                <Badge tone={ statusOf( key ).tone }>{ statusOf( key ).label }</Badge>
+                            ) }
                         </button>
                     );
                 } ) }

@@ -1,5 +1,4 @@
 import { __ } from '@wordpress/i18n';
-import { HelpTextIcon } from '@wpuf/components';
 
 /**
  * Label row of a settings field (develop wpuf_render_settings_field): label,
@@ -12,6 +11,7 @@ import { HelpTextIcon } from '@wpuf/components';
  */
 export default function SettingLabel( { field, htmlFor, children } ) {
     return (
+        <div className="wpuf-setting-label min-w-0">
         <div className="flex items-center">
             { field.label && (
                 <label htmlFor={ htmlFor } className="text-sm font-medium leading-5 text-gray-700 my-1.5">
@@ -19,7 +19,6 @@ export default function SettingLabel( { field, htmlFor, children } ) {
                     { field.required && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span> }
                 </label>
             ) }
-            { field.help_text && <HelpTextIcon text={ field.help_text } /> }
             { field.link && (
                 <a href={ field.link } target="_blank" rel="noopener noreferrer" title={ __( 'Learn More', 'wp-user-frontend' ) } className="focus:shadow-none">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" className="size-5 ml-1 stroke-gray-50 hover:stroke-gray-200">
@@ -29,6 +28,9 @@ export default function SettingLabel( { field, htmlFor, children } ) {
                 </a>
             ) }
             { children }
+        </div>
+        { /* Help under the label, as FlyHR's settings rows. */ }
+        { field.help_text && <p className="m-0 mt-0.5 text-xs leading-5 text-gray-500">{ field.help_text }</p> }
         </div>
     );
 }

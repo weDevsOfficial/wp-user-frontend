@@ -14,7 +14,7 @@ import { __ } from '@wordpress/i18n';
 
 /** Icon + accent per toast type (literals: a toast reads the same over anything). */
 const TYPES = {
-    success: { Icon: CircleCheck, color: '#16a34a' },
+    success: { Icon: CircleCheck, color: '#059669' },
     error: { Icon: CircleX, color: '#dc2626' },
     warning: { Icon: AlertTriangle, color: '#d97706' },
     info: { Icon: Info, color: '#2563eb' },

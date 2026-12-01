@@ -103,7 +103,7 @@ export default function ChatMessage( { message, statusVisible, applying, onAccep
                             </Button>
                         </div>
                     ) }
-                    { message.acceptedStatus && <div className="wpuf-accepted-status mt-2 text-xs text-green-600">{ message.acceptedStatus }</div> }
+                    { message.acceptedStatus && <div className="wpuf-accepted-status mt-2 text-xs text-primary">{ message.acceptedStatus }</div> }
                     { message.hasCheckpoint && message.checkpointSaved && (
                         <div className="wpuf-checkpoint-actions mt-2 flex items-center gap-2">
                             <Button

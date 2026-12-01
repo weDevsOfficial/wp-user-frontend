@@ -66,7 +66,7 @@ class Settings {
                 $name = isset( $field['name'] ) ? $field['name'] : '';
                 $type = isset( $field['type'] ) ? $field['type'] : 'text';
 
-                if ( '' === $name || isset( $seen[ $name ] ) ) {
+                if ( '' === $name ) {
                     continue;
                 }
 
@@ -87,7 +87,14 @@ class Settings {
                     }
                 }
 
-                $seen[ $name ] = true;
+                // A field registered again under the same name (Pro's login layout over free's
+                // preview) replaces the first in its place, as develop's add_settings_field() did.
+                if ( isset( $seen[ $name ] ) ) {
+                    $keep[ $seen[ $name ] ] = $field;
+                    continue;
+                }
+
+                $seen[ $name ] = count( $keep );
                 $keep[]        = $field;
             }
 

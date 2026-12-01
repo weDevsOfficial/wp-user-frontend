@@ -195,6 +195,51 @@ body.wpuf-admin-screen [data-slot="smart-multi-select-trigger"] > div > div:firs
     min-width: 0;
 }
 
+/* Form Settings rows (builder Settings tab, FlyHR settings as the plugin
+   Settings screen): from 1024px a short control (text, number, select, date)
+   sits in a 320px column right of its label and help; a toggle spans the row
+   with the switch on the right; notes, help and links a row adds run the full width. */
+.wpuf-settings-container .wpuf-setting-row[data-row="toggle"] > div:first-child {
+    width: 100%;
+    justify-content: space-between;
+}
+
+@media (min-width: 1024px) {
+    .wpuf-settings-container .wpuf-setting-row[data-row="inline"] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+        column-gap: 24px;
+        align-items: center;
+    }
+
+    .wpuf-settings-container .wpuf-setting-row[data-row="inline"] > :nth-child(2) {
+        margin-top: 0;
+    }
+
+    .wpuf-settings-container .wpuf-setting-row[data-row="inline"] > :nth-child(n+3) {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Keyboard focus is emerald on every new screen: elements without a focus
+   style of their own got the browser's blue ring, links the admin colour
+   scheme's blue outline (owner 2026-12-01). Controls that hide the outline and
+   draw a ring instead (outline-none / outline-hidden) keep their ring. */
+body.wpuf-admin-screen #wpbody-content :focus-visible:not([class*="outline-none"]):not([class*="outline-hidden"]),
+body.wpuf-admin-screen .pui-root :focus-visible:not([class*="outline-none"]):not([class*="outline-hidden"]) {
+    /* !important: the sheet is layered, WordPress's a:focus is not. */
+    outline: 2px solid #059669 !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}
+
+/* The outline starts emerald, so a `transition` element does not fade in from
+   the link's blue text colour when it gets focus. */
+body.wpuf-admin-screen #wpbody-content *,
+body.wpuf-admin-screen .pui-root * {
+    outline-color: #059669;
+}
+
 /* Headway "What's New" in the page header (WP Project Manager's top bar): the
    unseen count shows as a small dot on the megaphone, laid over the icon so it
    does not push the header, and the popup opens fixed under the top right. */

@@ -56,8 +56,9 @@ export default function PicRadio( { id, label, options = {}, value, onChange } )
                     const selected = key === current;
 
                     return (
+                        // The card plus, on hover or keyboard focus, a zoomed preview of its picture above it.
+                        <div key={ key } className="group/pic relative">
                         <button
-                            key={ key }
                             type="button"
                             role="radio"
                             aria-checked={ selected }
@@ -83,6 +84,16 @@ export default function PicRadio( { id, label, options = {}, value, onChange } )
                                 </span>
                             ) }
                         </button>
+                        { option.image ? (
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none invisible absolute top-full left-1/2 z-50 mt-2 w-80 -translate-x-1/2 rounded-lg border border-solid border-gray-200 bg-white p-2 opacity-0 shadow-lg transition-opacity duration-150 group-hover/pic:visible group-hover/pic:opacity-100 group-focus-within/pic:visible group-focus-within/pic:opacity-100"
+                            >
+                                <img src={ option.image } alt="" className="block w-full rounded object-contain" />
+                                <span className="mt-1.5 block text-center text-xs font-medium text-gray-700">{ option.label || key }</span>
+                            </span>
+                        ) : null }
+                        </div>
                     );
                 } ) }
             </div>

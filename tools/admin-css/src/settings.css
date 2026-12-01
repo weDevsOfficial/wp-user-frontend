@@ -172,3 +172,46 @@
 .wpuf-tooltip[data-tip]:hover::after {
     opacity: 1;
 }
+
+/* Links inside server-printed help (PayPal setup guide) take the app's emerald,
+   not the admin colour scheme's blue. */
+#wpuf-settings-root .wpuf-paypal-webhook-container a {
+    color: #059669;
+    text-decoration: none;
+}
+
+#wpuf-settings-root .wpuf-paypal-webhook-container a:hover,
+#wpuf-settings-root .wpuf-paypal-webhook-container a:focus {
+    color: #047857;
+    text-decoration: underline;
+}
+
+/* Setting rows (FlyHR settings, owner 2026-12-01): fields 20px apart inside
+   the section card, no box of their own (owner: only the outer card). From 782px a short control (text, number, select)
+   sits in a 288px column right of its label and help; a toggle spans the row
+   with the switch on the right; everything else stays under its label. Notes,
+   links and long help a row adds below run the full width. */
+#wpuf-settings-root .wpuf-setting-row {
+    margin-top: 20px;
+}
+
+#wpuf-settings-root .wpuf-setting-row[data-row="toggle"] > div:first-child {
+    width: 100%;
+}
+
+@media (min-width: 782px) {
+    #wpuf-settings-root .wpuf-setting-row[data-row="inline"] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 288px);
+        column-gap: 24px;
+        align-items: center;
+    }
+
+    #wpuf-settings-root .wpuf-setting-row[data-row="inline"] > :nth-child(2) {
+        margin-top: 0;
+    }
+
+    #wpuf-settings-root .wpuf-setting-row[data-row="inline"] > :nth-child(n+3) {
+        grid-column: 1 / -1;
+    }
+}

@@ -311,15 +311,24 @@ const SettingsApp = () => {
             { /* Title row over both columns (FlyHR settings: a fixed page title; the
                section name is the card title). */ }
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-                <h2 className="mt-0 mb-0 text-2xl! font-bold leading-8 text-gray-900">
-                    { searching
-                        ? __( 'Search results', 'wp-user-frontend' )
-                        : __( 'Settings', 'wp-user-frontend' ) }
-                </h2>
+                <div className="min-w-0">
+                    <h2 className="mt-0 mb-0 text-2xl! font-bold leading-8 text-gray-900">
+                        { searching
+                            ? __( 'Search results', 'wp-user-frontend' )
+                            : __( 'Settings', 'wp-user-frontend' ) }
+                    </h2>
+                    { /* Description line as on the other screens (Transactions). */ }
+                    <p className="m-0 mt-1 text-sm text-gray-500">
+                        { searching
+                            ? __( 'Settings that match your search, from every tab.', 'wp-user-frontend' )
+                            : __( 'Choose how User Frontend works on your site: posting, accounts, payments, email and integrations.', 'wp-user-frontend' ) }
+                    </p>
+                </div>
             </div>
 
             { /* Nav beside the content; stacked above it on phones. */ }
-            <div className="flex flex-col gap-6 md:flex-row md:items-start">
+            { /* One card holds the menu rail and the pane, a divider between them (FlyHR settings). */ }
+            <div className="flex flex-col rounded-[10px] border border-solid border-gray-200 bg-white shadow-sm md:flex-row md:items-stretch">
                 <SettingsNav
                     ia={ ia }
                     // Search results span every tab: no tab is current while searching.
@@ -329,7 +338,7 @@ const SettingsApp = () => {
                     onSearch={ setSearch }
                 />
 
-                <div className="min-w-0 flex-1 max-w-full">
+                <div className="min-w-0 max-w-full flex-1 p-4 sm:p-6">
 
                     { ! searching && currentTab && currentTab.notice ? (
                         <Notice tone="warning" className="mb-8">

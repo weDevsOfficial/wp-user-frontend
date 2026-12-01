@@ -127,7 +127,7 @@ export default function InputStage( { description, promptId, integration, genera
                     </div>
 
                     { /* The prompt box: the description with its counter and Generate inside (one field to fill). */ }
-                    <div className="mx-auto max-w-[720px] rounded-lg border border-solid border-gray-300 bg-white transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/10">
+                    <div className="mx-auto max-w-[840px] rounded-lg border border-solid border-gray-300 bg-white transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/10">
                         <Textarea
                             value={ description }
                             onChange={ editDescription }

@@ -20,7 +20,7 @@ export const wpufTokens = Object.freeze( {
     accentForeground: '#111827',
     destructive: '#dc2626',
     destructiveForeground: '#ffffff',
-    success: '#15803d',
+    success: '#047857',
     successForeground: '#ffffff',
     warning: '#854d0e',
     warningForeground: '#ffffff',

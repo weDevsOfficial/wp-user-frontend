@@ -212,7 +212,7 @@ export default function SettingsSection( { sectionKey, sectionData } ) {
             <div className="wpuf-settings-section">
                 { sectionEntries.map( ( [ subKey, subSection ] ) => {
                     // One card per sub-section: header strip + body (FlyHR settings).
-                    const classList = 'wpuf-settings-body mb-6 rounded-[10px] border border-gray-200 bg-white shadow-sm';
+                    const classList = 'wpuf-settings-body mb-6 rounded-[10px] border border-solid border-gray-200 bg-white last:mb-0';
 
                     return (
                         <div
@@ -221,20 +221,20 @@ export default function SettingsSection( { sectionKey, sectionData } ) {
                             data-settings-body={ sectionKey }
                         >
                             { ( subSection.label || subSection.desc ) && (
-                                <div className="border-0 border-b border-solid border-gray-200 px-6 py-4">
+                                <div className="rounded-t-[10px] border-0 border-b border-solid border-gray-200 bg-gray-50 px-4 py-3">
                                     { subSection.label && (
-                                        <p className="text-base font-semibold text-gray-900 m-0 leading-6">
+                                        <p className="text-sm font-semibold text-gray-900 m-0 leading-5">
                                             { subSection.label }
                                         </p>
                                     ) }
                                     { subSection.desc && (
-                                        <p className="text-gray-500 text-sm leading-5 mb-0! mt-1!">
+                                        <p className="text-gray-500 text-xs leading-5 mb-0! mt-0.5!">
                                             { subSection.desc }
                                         </p>
                                     ) }
                                 </div>
                             ) }
-                            <div className="px-6 pb-6 [&>.wpuf-input-container:first-child]:mt-6">
+                            <div className="px-4 pb-4">
                                 { subSection.fields && Object.entries( subSection.fields ).map( ( [ fieldName, fieldDef ] ) => {
                                     const inputName = settingName( fieldName, fieldDef );
                                     const settingValue = resolveSettingValue( settings, fieldName, fieldDef );
@@ -289,16 +289,16 @@ export default function SettingsSection( { sectionKey, sectionData } ) {
     return (
         <div className="wpuf-settings-section">
             <div
-                className="wpuf-settings-body mb-6 rounded-[10px] border border-gray-200 bg-white shadow-sm"
+                className="wpuf-settings-body mb-6 rounded-[10px] border border-solid border-gray-200 bg-white"
                 data-settings-body={ sectionKey }
             >
                 { headerTitle && (
-                    <div className="border-0 border-b border-solid border-gray-200 px-6 py-4">
-                        <p className="text-base font-semibold text-gray-900 m-0 leading-6">{ headerTitle }</p>
-                        { headerDesc && <p className="text-gray-500 text-sm leading-5 mb-0! mt-1!">{ headerDesc }</p> }
+                    <div className="rounded-t-[10px] border-0 border-b border-solid border-gray-200 bg-gray-50 px-4 py-3">
+                        <p className="text-sm font-semibold text-gray-900 m-0 leading-5">{ headerTitle }</p>
+                        { headerDesc && <p className="text-gray-500 text-xs leading-5 mb-0! mt-0.5!">{ headerDesc }</p> }
                     </div>
                 ) }
-                <div className="px-6 pb-6">
+                <div className="px-4 pb-4">
                     { Object.entries( filteredData ).map( ( [ fieldName, fieldDef ] ) => {
                         if ( fieldName === 'pro_preview' ) {
                             return null;

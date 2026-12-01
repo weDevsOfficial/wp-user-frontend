@@ -286,9 +286,9 @@ export default function SuccessStage( { title, initialFields, initialMessages, s
                                 className={ cn( 'wpuf-resize-handle relative z-20 flex w-2 shrink-0 cursor-col-resize items-center justify-center self-stretch border-0 bg-[#eaffea] p-0 transition-all hover:w-3 hover:bg-[#069668]', resizing && 'w-3 bg-emerald-400' ) }
                             >
                                 <span className="pointer-events-none flex flex-col gap-1">
-                                    <span className="block size-1 rounded-full bg-green-800" />
-                                    <span className="block size-1 rounded-full bg-green-800" />
-                                    <span className="block size-1 rounded-full bg-green-800" />
+                                    <span className="block size-1 rounded-full bg-emerald-800" />
+                                    <span className="block size-1 rounded-full bg-emerald-800" />
+                                    <span className="block size-1 rounded-full bg-emerald-800" />
                                 </span>
                             </button>
                         ) }

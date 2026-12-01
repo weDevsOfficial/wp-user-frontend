@@ -21,8 +21,8 @@ import { UPGRADE_URL } from './ProBadge';
 export const SUPPORT_URL = 'https://wedevs.com/contact/?utm_source=wpuf-subscription';
 export const IDEAS_URL = 'https://feedback.wedevs.com/b/user-frontend';
 
-// Tailwind 3 values of develop's classes (ring-green-600/20, shadow-xs).
-const BADGE = 'ml-2 inline-flex items-center rounded-full bg-green-100 px-2 py-1 text-xs text-green-700 ring-1 ring-inset ring-[rgba(22,163,74,0.2)]';
+// Plan / version pills on the app's emerald scale (were Tailwind green, develop's look).
+const BADGE = 'ml-2 inline-flex items-center rounded-full bg-emerald-50 px-2 py-1 text-xs text-emerald-700 ring-1 ring-inset ring-emerald-600/20';
 const SHADOW = 'shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]';
 // develop's Ideas link: WordPress body text color (#3c434a), not the link color (measured on develop, 4.1a).
 const OUTLINE = 'border border-solid border-gray-100 mr-3 text-center rounded-md px-3 py-1.5 text-[13px] font-semibold text-[#3c434a] no-underline hover:bg-slate-100 hover:text-[#3c434a] focus:bg-slate-100 focus:text-[#3c434a] focus:shadow-none';

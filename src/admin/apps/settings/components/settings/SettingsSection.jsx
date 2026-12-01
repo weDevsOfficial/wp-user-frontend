@@ -207,10 +207,10 @@ export default function SettingsSection( { sectionId, searchTab } ) {
     const showTitle = !! title;
 
     return (
-        <section className="mb-6 rounded-[10px] border border-gray-200 bg-white p-6 shadow-sm" data-settings-section={ sectionId }>
+        <section className="mb-6 rounded-[10px] border border-solid border-gray-200 bg-white p-4 last:mb-0" data-settings-section={ sectionId }>
             { searchTab ? (
                 // A search result: where it lives, and a way to open it there.
-                <div className="-mx-6 -mt-6 mb-6 flex flex-wrap items-center justify-between gap-3 border-0 border-b border-solid border-gray-200 px-6 py-3">
+                <div className="-mx-4 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-t-[10px] border-0 border-b border-solid border-gray-200 bg-gray-50 px-4 py-3">
                     <h3 className="m-0 text-base! font-semibold leading-6 text-gray-900">
                         <span className="font-normal text-gray-500">{ searchTab } › </span>{ title }
                     </h3>
@@ -220,7 +220,7 @@ export default function SettingsSection( { sectionId, searchTab } ) {
                 </div>
             ) : showTitle ? (
                 <>
-                    <h3 className="-mx-6 -mt-6 mb-6 flex items-center gap-2 border-0 border-b border-solid border-gray-200 px-6 py-4 text-base! font-semibold leading-6 text-gray-900">
+                    <h3 className="-mx-4 -mt-4 mb-4 flex items-center gap-2 rounded-t-[10px] border-0 border-b border-solid border-gray-200 bg-gray-50 px-4 py-3 text-sm! font-semibold leading-5 text-gray-900">
                         { title }
                         { /* develop's crown on a Pro section's tab, with its tooltip. */ }
                         { forcePro && <ProBadge /> }

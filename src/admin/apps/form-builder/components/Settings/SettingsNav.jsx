@@ -2,7 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { applyFilters } from '@wordpress/hooks';
-import { ProBadge } from '@wpuf/components';
+import { ProBadge, SearchInput } from '@wpuf/components';
 import { STORE_NAME } from '../../store';
 import { builderData } from '../../utils/boot';
 import { Blocks } from 'lucide-react';
@@ -28,7 +28,7 @@ const keyboardProps = ( open, current ) => ( {
     },
 } );
 
-export default function SettingsNav( { activeTab, onTabChange } ) {
+export default function SettingsNav( { activeTab, onTabChange, search = '', onSearch } ) {
     const data = builderData();
     const isProActive = useSelect( ( select ) => select( STORE_NAME ).getIsProActive(), [] );
 
@@ -38,7 +38,17 @@ export default function SettingsNav( { activeTab, onTabChange } ) {
     }, [] ); // eslint-disable-line react-hooks/exhaustive-deps
 
     return (
-        <div className="sticky top-10 w-60 shrink-0 rounded-[10px] border border-gray-200 bg-white p-2 shadow-sm">
+        <div className="w-60 shrink-0 border-0 border-e border-solid border-gray-200 p-2">
+            { /* Search across every section (as the plugin Settings screen). */ }
+            { onSearch && (
+                <SearchInput
+                    value={ search }
+                    onChange={ onSearch }
+                    placeholder={ __( 'Search settings…', 'wp-user-frontend' ) }
+                    aria-label={ __( 'Search form settings', 'wp-user-frontend' ) }
+                    className="mb-2 w-full"
+                />
+            ) }
             { Object.entries( settingsTitles ).map( ( [ topKey, topItem ] ) => {
                 const subItems = topItem.sub_items || {};
                 const hasSubItems = Object.keys( subItems ).length > 0;

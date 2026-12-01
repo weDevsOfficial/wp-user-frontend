@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
-import { Save } from 'lucide-react';
+import { Save, SearchX } from 'lucide-react';
 import { STORE_NAME } from '../../store';
 import SettingsNav from './SettingsNav';
 import SettingsSection from './SettingsSection';
@@ -12,7 +12,7 @@ import SettingsRecommendations from './SettingsRecommendations';
 import useFormSave, { REVEAL_EVENT } from '../../hooks/useFormSave';
 import { BuilderSlot, settingsSlotName } from '../../slots';
 import { getRouteQuery, inApp, setRouteQuery } from '../../../../app/client';
-import { Button, Notice } from '@wpuf/components';
+import { Button, EmptyState, Notice } from '@wpuf/components';
 import { adminUrl, builderData } from '../../utils/boot';
 
 /**
@@ -65,6 +65,46 @@ export default function FormSettings() {
         return () => window.removeEventListener( REVEAL_EVENT, onReveal );
     }, [] );
 
+    // Search: a term shows every section whose title, description, field labels
+    // or help texts match, stacked, each under its menu label.
+    const [ search, setSearch ] = useState( '' );
+    const searchTerm = search.trim().toLowerCase();
+    const searchResults = useMemo( () => {
+        if ( ! searchTerm ) {
+            return [];
+        }
+
+        const textOf = ( fields ) => Object.values( fields || {} ).map( ( def ) => (
+            def ? `${ def.label || '' } ${ def.help_text || '' } ${ def.desc || '' } ${ textOf( def.fields ) }` : ''
+        ) ).join( ' ' );
+        const results = [];
+
+        Object.entries( settingsTitles ).forEach( ( [ topKey, top ] ) => {
+            Object.entries( ( top && top.sub_items ) || {} ).forEach( ( [ key, item ] ) => {
+                const data = settingsItems[ topKey ] && settingsItems[ topKey ][ key ];
+
+                if ( ! data ) {
+                    return;
+                }
+
+                const subs = data.section ? Object.values( data.section ) : [ data ];
+                const text = [ item.label, ...subs.map( ( sub ) => `${ sub.label || '' } ${ sub.desc || '' } ${ textOf( sub.fields ) }` ) ].join( ' ' ).toLowerCase();
+
+                if ( text.includes( searchTerm ) ) {
+                    results.push( { key, label: item.label, data } );
+                }
+            } );
+        } );
+
+        return results;
+    }, [ searchTerm, settingsTitles, settingsItems ] );
+
+    // A menu click leaves the search for that section.
+    const openSection = ( section ) => {
+        setSearch( '' );
+        setActiveTab( section );
+    };
+
     // Find the section data for the active tab
     const activeSectionData = useMemo( () => {
         for ( const topKey in settingsItems ) {
@@ -111,13 +151,16 @@ export default function FormSettings() {
             { /* Settings that depend on each other, with a quick action each. */ }
             <SettingsRecommendations onSection={ setActiveTab } />
 
-            <div className="flex items-start gap-6">
+            { /* One card holds the menu rail and the pane, a divider between them (FlyHR settings). */ }
+            <div className="flex items-stretch rounded-[10px] border border-solid border-gray-200 bg-white shadow-sm">
                 <SettingsNav
-                    activeTab={ activeTab }
-                    onTabChange={ setActiveTab }
+                    activeTab={ searchTerm ? null : activeTab }
+                    onTabChange={ openSection }
+                    search={ search }
+                    onSearch={ setSearch }
                 />
 
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 p-6">
 
                     { getLegacySlots().unsupported && (
                         <Notice tone="warning" className="mb-6">
@@ -125,8 +168,34 @@ export default function FormSettings() {
                         </Notice>
                     ) }
 
+                    { searchTerm && ( searchResults.length ? (
+                        <div className="space-y-6" data-form-settings-search="">
+                            { searchResults.map( ( result ) => (
+                                <div key={ result.key }>
+                                    <p className="m-0 mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{ result.label }</p>
+                                    <SettingsSection sectionKey={ result.key } sectionData={ result.data } />
+                                </div>
+                            ) ) }
+                        </div>
+                    ) : (
+                        <div className="rounded-[10px] border border-gray-200 bg-white shadow-sm">
+                            <EmptyState
+                                size="card"
+                                icon={ SearchX }
+                                showPlus={ false }
+                                title={ __( 'No settings found', 'wp-user-frontend' ) }
+                                description={ __( 'Try a different keyword.', 'wp-user-frontend' ) }
+                                actions={
+                                    <Button size="sm" variant="secondary" onClick={ () => setSearch( '' ) }>
+                                        { __( 'Clear search', 'wp-user-frontend' ) }
+                                    </Button>
+                                }
+                            />
+                        </div>
+                    ) ) }
+
                     { /* Section body */ }
-                    <div>
+                    <div hidden={ !! searchTerm }>
                         <SettingsSection
                             sectionKey={ activeTab }
                             sectionData={ activeSectionData }
@@ -148,8 +217,10 @@ export default function FormSettings() {
 
                     { /* Settings other plugins printed on the settings tab hooks
                         (wpuf_form_builder_settings_tabs_{type}, wpuf_{post,profile}_form_tab). */ }
-                    <LegacySlot id="tab-settings" html={ getLegacySlots().tabs.settings } className="mt-6" />
-                    <LegacySlot id="tab-form-tab" html={ getLegacySlots().tabs.form_tab } className="mt-6" />
+                    <div hidden={ !! searchTerm }>
+                        <LegacySlot id="tab-settings" html={ getLegacySlots().tabs.settings } className="mt-6" />
+                        <LegacySlot id="tab-form-tab" html={ getLegacySlots().tabs.form_tab } className="mt-6" />
+                    </div>
                 </div>
             </div>
         </div>

@@ -47,9 +47,11 @@ class MemberContentStore {
                 'paged'                  => max( 1, (int) $page ),
                 'ignore_sticky_posts'    => true,
                 'update_post_term_cache' => false,
-                'update_post_meta_cache' => false,
             ]
         );
+
+        // The featured images of the page in one query.
+        update_post_thumbnail_cache( $query );
 
         return [
             'posts' => $query->posts,

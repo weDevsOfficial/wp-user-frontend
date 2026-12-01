@@ -615,11 +615,16 @@ class MemberService {
             $result = $this->content->posts( $user->ID, $page, self::TAB_PER_PAGE );
             $items  = array_map(
                 function ( $post ) {
+                    // The account page's posts table rows (kit PostsTable), read only.
                     return [
-                        'id'    => (int) $post->ID,
-                        'title' => get_the_title( $post ),
-                        'date'  => get_the_date( '', $post ),
-                        'url'   => get_permalink( $post ),
+                        'id'           => (int) $post->ID,
+                        'title'        => get_the_title( $post ),
+                        'permalink'    => get_permalink( $post ),
+                        'thumbnail'    => (string) get_the_post_thumbnail_url( $post, 'thumbnail' ),
+                        'status'       => 'publish',
+                        'status_label' => __( 'Published', 'wp-user-frontend' ),
+                        'date'         => get_the_date( 'Y-m-d', $post ),
+                        'featured'     => is_sticky( $post->ID ),
                     ];
                 },
                 $result['posts']

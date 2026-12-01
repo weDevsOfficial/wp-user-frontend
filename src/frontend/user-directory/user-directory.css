@@ -1012,46 +1012,6 @@
     font-weight: 600;
 }
 
-/* Posts */
-
-.wpuf-frontend .wpuf-ud-posts {
-    width: 100%;
-    margin: 0;
-    border-collapse: collapse;
-    font-size: 14px;
-}
-
-.wpuf-frontend .wpuf-ud-posts th {
-    padding: 12px 16px;
-    border: 0;
-    border-bottom: 1px solid var(--wpuf-ud-line);
-    background: none;
-    color: var(--wpuf-ud-primary);
-    font-weight: 600;
-    text-align: left;
-}
-
-.wpuf-frontend .wpuf-ud-posts td {
-    height: 58px;
-    padding: 8px 16px;
-    border: 0;
-    border-bottom: 1px solid var(--wpuf-ud-line);
-    color: #374151;
-}
-
-.wpuf-frontend .wpuf-ud-posts tbody tr:hover {
-    background: var(--wpuf-ud-primary-wash);
-}
-
-.wpuf-frontend .wpuf-ud-posts a {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--wpuf-ud-primary);
-    font-weight: 500;
-    text-decoration: none;
-}
-
 /* Comments */
 
 .wpuf-frontend .wpuf-ud-comments {
@@ -1238,11 +1198,6 @@
 
     .wpuf-frontend .wpuf-ud-tabs__nav {
         justify-content: flex-start;
-    }
-
-    .wpuf-frontend .wpuf-ud-posts th:nth-child(2),
-    .wpuf-frontend .wpuf-ud-posts td:nth-child(2) {
-        display: none;
     }
 }
 

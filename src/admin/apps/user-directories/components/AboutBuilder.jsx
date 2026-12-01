@@ -1,7 +1,8 @@
 /**
  * About tab content (Pro): meta fields, sections, a post type's posts,
  * comments and images / files, each with who may see it. Items reorder by
- * drag (or Ctrl/Cmd + arrow keys on the handle). Free sees the same panel as
+ * drag (the builder's @dnd-kit list: mouse, touch, Space + arrows) or
+ * Ctrl/Cmd + arrow keys on the handle. Free sees the same panel as
  * a Pro preview. Saved as develop's `about_tabs_content`.
  *
  * @since WPUF_SINCE
@@ -10,6 +11,8 @@ import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Button, Checkbox, MultiSelect, NumberInput, Select, TextInput, Textarea } from '@wpuf/components';
 import { ChevronDown, FileText, GripVertical, Heading, Image, MessageSquare, Plus, Tag, Trash2 } from 'lucide-react';
+
+import { SortableList, SortableRow } from './Sortable';
 
 export const TYPES = [
     { value: 'meta_field', label: __( 'Meta Field', 'wp-user-frontend' ), icon: Tag },
@@ -71,7 +74,6 @@ const exclusive = ( next, previous, only ) => {
 export default function AboutBuilder( { items = [], data = {}, roles = [], onChange, IconPicker, errors = {} } ) {
     const [ adding, setAdding ] = useState( false );
     const [ open, setOpen ] = useState( () => new Set() );
-    const [ dragging, setDragging ] = useState( null );
     const list = Array.isArray( items ) ? items : [];
     const flatMeta = [ ...PROFILE_FIELDS, ...( data.meta_keys || [] ).map( ( key ) => ( { value: key, label: key } ) ) ];
     const profileRoles = [ { value: 'all', label: __( 'All', 'wp-user-frontend' ) }, ...roles ];
@@ -140,6 +142,7 @@ export default function AboutBuilder( { items = [], data = {}, roles = [], onCha
     return (
         <div>
             { list.length > 0 && (
+                <SortableList ids={ list.map( ( item ) => item.id ) } onMove={ move }>
                 <ul className="m-0 mb-3 flex list-none flex-col gap-2 p-0">
                     { list.map( ( item, index ) => {
                         const type = TYPES.find( ( entry ) => entry.value === item.type ) || TYPES[ 0 ];
@@ -150,28 +153,24 @@ export default function AboutBuilder( { items = [], data = {}, roles = [], onCha
                         const restricted = 'meta_field' === item.type && ( ! ( item.viewer_roles || [] ).includes( 'all' ) || ! ( item.viewer_subscription_packs || [] ).includes( 'all' ) );
 
                         return (
-                            <li
+                            <SortableRow
                                 key={ item.id }
-                                onDragOver={ ( event ) => event.preventDefault() }
-                                onDrop={ () => {
-                                    move( dragging, index );
-                                    setDragging( null );
+                                id={ item.id }
+                                onKeyDown={ ( event ) => {
+                                    if ( ( event.ctrlKey || event.metaKey ) && [ 'ArrowUp', 'ArrowDown' ].includes( event.key ) ) {
+                                        event.preventDefault();
+                                        move( index, index + ( 'ArrowUp' === event.key ? -1 : 1 ) );
+                                    }
                                 } }
-                                className={ `rounded-md border border-solid bg-white ${ dragging === index ? 'border-primary opacity-60' : 'border-gray-200' }` }
+                                className={ ( dragging ) => `rounded-md border border-solid bg-white ${ dragging ? 'border-primary shadow-lg' : 'border-gray-200' }` }
                             >
+                                { ( handle ) => (
+                                <>
                                 <div className="flex items-center gap-3 px-3 py-2.5">
                                     <button
                                         type="button"
-                                        draggable
-                                        onDragStart={ () => setDragging( index ) }
-                                        onDragEnd={ () => setDragging( null ) }
-                                        onKeyDown={ ( event ) => {
-                                            if ( ( event.ctrlKey || event.metaKey ) && [ 'ArrowUp', 'ArrowDown' ].includes( event.key ) ) {
-                                                event.preventDefault();
-                                                move( index, index + ( 'ArrowUp' === event.key ? -1 : 1 ) );
-                                            }
-                                        } }
-                                        className="cursor-grab border-0 bg-transparent p-0 text-gray-400 hover:text-gray-700"
+                                        { ...handle }
+                                        className="cursor-grab touch-none border-0 bg-transparent p-0 text-gray-400 hover:text-gray-700 active:cursor-grabbing"
                                         /* translators: %s: item name */
                                         aria-label={ sprintf( __( 'Reorder %s', 'wp-user-frontend' ), item.label || type.label ) }
                                     >
@@ -246,10 +245,13 @@ export default function AboutBuilder( { items = [], data = {}, roles = [], onCha
                                         ) }
                                     </div>
                                 ) }
-                            </li>
+                                </>
+                                ) }
+                            </SortableRow>
                         );
                     } ) }
                 </ul>
+                </SortableList>
             ) }
 
             <Button variant="secondary" onClick={ () => setAdding( ! adding ) } aria-expanded={ adding }>

@@ -460,9 +460,10 @@ const SettingsApp = () => {
  *
  * @param {Object}   props
  * @param {string}   props.sectionId Section id (`wpuf_sms`).
+ * @param {string[]} [props.only]    Only these fields of the section.
  * @param {Function} [props.onDone]  Called after a save and on Cancel.
  */
-const SectionEditor = ( { sectionId, onDone } ) => {
+const SectionEditor = ( { sectionId, only, onDone } ) => {
     const { sections, isLoading, isSaving, isDirty } = useSelect( ( select ) => {
         const store = select( STORE_NAME );
 
@@ -493,7 +494,7 @@ const SectionEditor = ( { sectionId, onDone } ) => {
     return (
         <div className="wpuf-settings-dialog">
             <ErrorBoundary>
-                <SettingsSection sectionId={ sectionId } bare />
+                <SettingsSection sectionId={ sectionId } bare only={ only } />
             </ErrorBoundary>
             <div className="sticky bottom-0 mt-4 flex items-center justify-end gap-3 border-0 border-t border-solid border-gray-200 bg-white pt-4">
                 { isDirty && <span className="me-auto text-xs text-gray-400">{ __( 'Unsaved changes', 'wp-user-frontend' ) }</span> }
@@ -518,15 +519,15 @@ const SectionEditor = ( { sectionId, onDone } ) => {
 };
 
 // Other screens mount one section in their own dialog (Pro's Modules screen):
-// window.wpuf.settingsSection.mount( element, 'wpuf_sms', { onDone } ).
+// window.wpuf.settingsSection.mount( element, 'wpuf_sms', { onDone, only } ).
 window.wpuf = window.wpuf || {};
 window.wpuf.settingsSection = {
-    mount: ( element, sectionId, { onDone } = {} ) => {
+    mount: ( element, sectionId, { onDone, only } = {} ) => {
         const root = createRoot( element );
 
         root.render(
             <WpufProviders host>
-                <SectionEditor sectionId={ sectionId } onDone={ onDone } />
+                <SectionEditor sectionId={ sectionId } only={ only } onDone={ onDone } />
             </WpufProviders>
         );
 

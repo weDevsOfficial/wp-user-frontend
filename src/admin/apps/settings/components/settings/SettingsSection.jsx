@@ -132,8 +132,9 @@ const groupFields = ( fields ) => {
  * @param {string} [props.tabTitle]  Title of the tab showing it (accepted from callers; the section title always shows).
  * @param {string} [props.searchTab] While searching: the tab that holds the section.
  * @param {boolean} [props.bare]     No card and no title (inside a dialog that names it).
+ * @param {string[]} [props.only]    Show only these fields (a dialog for one module's keys).
  */
-export default function SettingsSection( { sectionId, searchTab, bare = false } ) {
+export default function SettingsSection( { sectionId, searchTab, bare = false, only = null } ) {
     const { section, fields, values, sectionHtml, search, forcePro } = useSelect(
         ( select ) => {
             const store = select( STORE_NAME );
@@ -160,7 +161,7 @@ export default function SettingsSection( { sectionId, searchTab, bare = false } 
     const sectionTitleText = stripTags( section && section.title ).toLowerCase();
 
     // Dependency gating always applies (a field hidden by depends_on never shows).
-    const depFields = fields.filter( ( f ) => f.name && dependencyMet( f, values ) );
+    const depFields = fields.filter( ( f ) => f.name && ( ! only || only.includes( f.name ) ) && dependencyMet( f, values ) );
 
     // A provider-section search can match on the provider (label/key) so its
     // otherwise-generic credential fields ("App Id", "App Secret") surface too.

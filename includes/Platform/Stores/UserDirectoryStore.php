@@ -289,6 +289,64 @@ class UserDirectoryStore implements DataStore {
     }
 
     /**
+     * The posts and pages that show each directory, from one read of the
+     * posts carrying the shortcodes: `[wpuf_user_listing id="N"]`,
+     * `[wpuf_user_listing_id N]` (or `="N"`), and the id-less
+     * `[wpuf_user_listing]` for the directory it shows ($first_id, free).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int[] $ids      Directory ids
+     * @param int   $first_id Directory the id-less shortcode shows (0: none)
+     *
+     * @return array Directory id => post ids
+     */
+    public function embedding_posts( array $ids, $first_id = 0 ) {
+        global $wpdb;
+
+        $ids   = array_values( array_filter( array_map( 'absint', $ids ) ) );
+        $found = array_fill_keys( $ids, [] );
+
+        if ( ! $ids ) {
+            return $found;
+        }
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one read for the directories list.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT ID, post_content FROM {$wpdb->posts}
+                WHERE post_status NOT IN ( 'trash', 'auto-draft', 'inherit' )
+                AND post_type NOT IN ( 'revision', 'attachment', %s )
+                AND post_content LIKE %s",
+                self::POST_TYPE,
+                '%' . $wpdb->esc_like( '[wpuf_user_listing' ) . '%'
+            )
+        );
+
+        foreach ( (array) $rows as $row ) {
+            if ( ! preg_match_all( '/\[wpuf_user_listing(_id)?\b([^\]]*)\]/', (string) $row->post_content, $matches, PREG_SET_ORDER ) ) {
+                continue;
+            }
+
+            foreach ( $matches as $match ) {
+                if ( $match[1] ) {
+                    $id = preg_match( '/(\d+)/', $match[2], $number ) ? (int) $number[1] : 0;
+                } elseif ( preg_match( '/\bid\s*=\s*["\']?(\d+)/', $match[2], $number ) ) {
+                    $id = (int) $number[1];
+                } else {
+                    $id = (int) $first_id;
+                }
+
+                if ( isset( $found[ $id ] ) && ! in_array( (int) $row->ID, $found[ $id ], true ) ) {
+                    $found[ $id ][] = (int) $row->ID;
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * Settings as stored: JSON, slashed for wp_insert_post(), `<` `>` `&`
      * escaped so a content filter (kses for users without unfiltered_html)
      * finds no markup in it.

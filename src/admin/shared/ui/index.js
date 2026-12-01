@@ -27,6 +27,7 @@ export { default as Skeleton, Loading, SkeletonBar, TableSkeleton } from './Skel
 export { default as ErrorState } from './ErrorState';
 export { default as notify } from './notify';
 export { default as UnsavedGuard } from './UnsavedGuard';
+export { default as UsedOn, newPageUrl } from './UsedOn';
 export { default as DataTable } from './DataTable';
 export { default as PageHeader } from './PageHeader';
 export { default as PageFooter, PageShell, usePageFillHeight } from './PageFooter';

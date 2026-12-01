@@ -437,6 +437,7 @@ class DirectoryService {
         }
 
         $members = $this->users->count_by_role_sets( $sets );
+        $pages   = $this->pages_of( array_keys( $sets ) );
         $items   = [];
 
         foreach ( $models as $model ) {
@@ -446,6 +447,7 @@ class DirectoryService {
                 'status'    => $model->get_status(),
                 'members'   => isset( $members[ $model->get_id() ] ) ? $members[ $model->get_id() ] : 0,
                 'shortcode' => '[wpuf_user_listing id="' . $model->get_id() . '"]',
+                'pages'     => $pages[ $model->get_id() ] ?? [],
             ];
         }
 
@@ -454,6 +456,59 @@ class DirectoryService {
             'total'  => $this->directories->count( $args ),
             'counts' => $this->directories->status_counts(),
         ];
+    }
+
+    /**
+     * The posts and pages showing each directory that the user may see (a
+     * published post, or one they can edit), with view and edit links.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int[] $ids Directory ids
+     *
+     * @return array Directory id => [ { id, title, status, type, view, edit } ]
+     */
+    public function pages_of( array $ids ) {
+        // Free's id-less shortcode shows the oldest published directory.
+        $first = $this->is_pro() ? [] : $this->directories->query(
+            [
+                'status'   => 'publish',
+                'per_page' => 1,
+                'order'    => 'ASC',
+            ]
+        );
+        $found = $this->directories->embedding_posts( $ids, $first ? (int) reset( $first ) : 0 );
+        $all   = array_unique( array_merge( [], ...array_values( $found ) ) );
+        $out   = [];
+
+        if ( $all ) {
+            _prime_post_caches( $all, false, false );
+        }
+
+        foreach ( $found as $id => $post_ids ) {
+            $out[ $id ] = [];
+
+            foreach ( $post_ids as $post_id ) {
+                $post = get_post( $post_id );
+
+                if ( ! $post || ( 'publish' !== $post->post_status && ! current_user_can( 'edit_post', $post_id ) ) ) {
+                    continue;
+                }
+
+                $type = get_post_type_object( $post->post_type );
+
+                $out[ $id ][] = [
+                    'id'     => (int) $post_id,
+                    'title'  => '' !== $post->post_title ? wp_strip_all_tags( $post->post_title ) : __( '(no title)', 'wp-user-frontend' ),
+                    'status' => $post->post_status,
+                    'type'   => $type ? $type->labels->singular_name : $post->post_type,
+                    'view'   => 'publish' === $post->post_status ? get_permalink( $post ) : '',
+                    'edit'   => current_user_can( 'edit_post', $post_id ) ? (string) get_edit_post_link( $post_id, 'raw' ) : '',
+                ];
+            }
+        }
+
+        return $out;
     }
 
     /**
@@ -675,20 +730,34 @@ class DirectoryService {
     }
 
     /**
-     * Excluded user ids (Pro's `excluded_users` objects, else free's CSV).
+     * Excluded user ids (Pro's `excluded_users` objects, else free's CSV),
+     * read from the settings alone (no user lookups).
+     *
+     * @since WPUF_SINCE
      *
      * @param array $settings Settings
      *
      * @return int[]
      */
-    private function excluded_ids( array $settings ) {
+    public function excluded_ids( array $settings ) {
+        $ids = [];
+
         if ( ! empty( $settings['excluded_users'] ) && is_array( $settings['excluded_users'] ) ) {
-            return wp_list_pluck( $this->sanitize_excluded( $settings['excluded_users'] ), 'id' );
+            foreach ( $settings['excluded_users'] as $user ) {
+                if ( is_array( $user ) ) {
+                    $ids[] = absint( $user['id'] ?? 0 );
+                } elseif ( is_object( $user ) ) {
+                    $ids[] = absint( $user->id ?? 0 );
+                } else {
+                    $ids[] = absint( $user );
+                }
+            }
+        } elseif ( ! empty( $settings['exclude_users'] ) ) {
+            $csv = $settings['exclude_users'];
+            $ids = array_map( 'absint', is_array( $csv ) ? $csv : explode( ',', (string) $csv ) );
         }
 
-        $csv = isset( $settings['exclude_users'] ) ? $settings['exclude_users'] : '';
-
-        return array_filter( array_map( 'absint', is_array( $csv ) ? $csv : explode( ',', (string) $csv ) ) );
+        return array_values( array_unique( array_filter( $ids ) ) );
     }
 
     /**

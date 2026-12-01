@@ -480,21 +480,11 @@ class MemberService {
     private function audience( array $settings ) {
         $args    = [];
         $roles   = $this->directories->roles_of( $settings );
-        $exclude = [];
-
-        if ( ! empty( $settings['excluded_users'] ) && is_array( $settings['excluded_users'] ) ) {
-            foreach ( $settings['excluded_users'] as $user ) {
-                $exclude[] = absint( is_array( $user ) ? ( $user['id'] ?? 0 ) : ( is_object( $user ) ? ( $user->id ?? 0 ) : $user ) );
-            }
-        } elseif ( ! empty( $settings['exclude_users'] ) ) {
-            $exclude = array_map( 'absint', is_array( $settings['exclude_users'] ) ? $settings['exclude_users'] : explode( ',', (string) $settings['exclude_users'] ) );
-        }
+        $exclude = $this->directories->excluded_ids( $settings );
 
         if ( $roles ) {
             $args['role__in'] = array_values( $roles );
         }
-
-        $exclude = array_values( array_unique( array_filter( $exclude ) ) );
 
         if ( $exclude ) {
             $args['exclude'] = $exclude;

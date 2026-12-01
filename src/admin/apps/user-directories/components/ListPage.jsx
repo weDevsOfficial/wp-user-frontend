@@ -10,8 +10,8 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { ActionMenu, Button, EmptyState, ErrorState, PageFooter, PageHeader, PageShell, Pagination, ProBadge, SearchInput, Tabs, TableSkeleton, dialogs, notify } from '@wpuf/components';
-import { Copy, Pencil, Plus, RotateCcw, SearchX, Trash2, Users } from 'lucide-react';
+import { ActionMenu, Button, EmptyState, ErrorState, PageFooter, PageHeader, PageShell, Pagination, ProBadge, SearchInput, Tabs, TableSkeleton, UsedOn, dialogs, newPageUrl, notify } from '@wpuf/components';
+import { Copy, FilePlus2, Pencil, Plus, RotateCcw, SearchX, Trash2, Users } from 'lucide-react';
 
 import ShortcodeCopy from '../../forms-list/components/ShortcodeCopy';
 import { copyText } from '../../tools/api';
@@ -164,6 +164,7 @@ export default function ListPage( { context } ) {
 
         return [
             { key: 'edit', icon: <Pencil size={ 16 } aria-hidden="true" />, label: __( 'Edit', 'wp-user-frontend' ), onClick: () => edit( row ) },
+            { key: 'new-page', icon: <FilePlus2 size={ 16 } aria-hidden="true" />, label: __( 'Add to a new page', 'wp-user-frontend' ), onClick: () => window.open( newPageUrl( row.title, row.shortcode ), '_blank', 'noopener' ) },
             options.pro
                 ? { key: 'duplicate', icon: <Copy size={ 16 } aria-hidden="true" />, label: __( 'Duplicate', 'wp-user-frontend' ), onClick: () => act( row, 'duplicate' ) }
                 : { key: 'duplicate', icon: <Copy size={ 16 } aria-hidden="true" />, label: <span className="inline-flex items-center gap-2">{ __( 'Duplicate', 'wp-user-frontend' ) }<ProBadge utm="wpuf-user-directory-duplicate" size="sm" link={ false } /></span>, disabled: true },
@@ -233,6 +234,7 @@ export default function ListPage( { context } ) {
                                 <th scope="col" className={ TH }>{ __( 'ID', 'wp-user-frontend' ) }</th>
                                 <th scope="col" className={ TH }>{ __( 'Members', 'wp-user-frontend' ) }</th>
                                 <th scope="col" className={ TH }>{ __( 'Shortcode', 'wp-user-frontend' ) }</th>
+                                <th scope="col" className={ TH }>{ __( 'Used on', 'wp-user-frontend' ) }</th>
                                 <th scope="col" className="w-16 px-2"><span className="sr-only">{ __( 'Actions', 'wp-user-frontend' ) }</span></th>
                             </tr>
                         </thead>
@@ -252,6 +254,9 @@ export default function ListPage( { context } ) {
                                     <td className={ TD + ' whitespace-nowrap text-gray-500' }>{ row.members }</td>
                                     <td className={ TD + ' whitespace-nowrap font-medium text-gray-500' }>
                                         <ShortcodeCopy shortcode={ row.shortcode } copiedKey={ `ud-${ row.id }` } currentCopiedKey={ copied } onCopy={ onCopy } />
+                                    </td>
+                                    <td className={ TD }>
+                                        <UsedOn pages={ row.pages || [] } title={ row.title } shortcode={ row.shortcode } note={ ( row.pages || [] ).length && 'publish' !== row.status ? <span className="mt-1 block text-xs text-amber-700">{ __( 'Draft: not shown to visitors', 'wp-user-frontend' ) }</span> : null } />
                                     </td>
                                     <td className="w-16 px-2 text-right align-middle">
                                         {/* translators: %s: directory name */}

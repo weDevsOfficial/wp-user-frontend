@@ -104,3 +104,6 @@ assets/css/ai-form-builder-screen-rtl.css
 /assets/css/frontend/account-page.css
 /assets/css/frontend/account-page-rtl.css
 /assets/css/frontend/account-sections.css
+
+# Release zips (bin/zip.mjs)
+/dist/

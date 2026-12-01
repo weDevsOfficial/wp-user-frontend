@@ -153,6 +153,137 @@ class UserStore implements DataStore {
     }
 
     /**
+     * One page of a user directory's members and how many match. The users
+     * come with their meta in one query (WP_User_Query primes the meta cache
+     * of `all` results) and their profile photos' attachments in one more,
+     * so building the rows reads no further rows per member.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $args WP_User_Query arguments (paging, roles, search, order)
+     *
+     * @return array { users: \WP_User[], total: int }
+     */
+    public function members( array $args ) {
+        $query = new \WP_User_Query(
+            array_merge(
+                $args,
+                [
+                    'fields'      => 'all',
+                    'count_total' => true,
+                ]
+            )
+        );
+        $users = (array) $query->get_results();
+
+        $this->prime_photos( $users );
+
+        return [
+            'users' => $users,
+            'total' => (int) $query->get_total(),
+        ];
+    }
+
+    /**
+     * Develop's cached Gravatar checks (`wpuf_gravatar_check_<md5 email>`:
+     * yes / no / pending) of these users, read in one query (or from the
+     * object cache, where transients live when there is one).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_User[] $users Users
+     *
+     * @return array User id => 'yes' | 'no' | 'pending' | '' (never checked)
+     */
+    public function gravatar_states( array $users ) {
+        global $wpdb;
+
+        $states = [];
+        $names  = [];
+
+        foreach ( $users as $user ) {
+            $name                = 'wpuf_gravatar_check_' . md5( $user->user_email );
+            $states[ $user->ID ] = '';
+            $names[ $name ][]    = $user->ID;
+        }
+
+        if ( ! $names ) {
+            return $states;
+        }
+
+        if ( wp_using_ext_object_cache() ) {
+            foreach ( $names as $name => $ids ) {
+                foreach ( $ids as $id ) {
+                    $states[ $id ] = (string) get_transient( $name );
+                }
+            }
+
+            return $states;
+        }
+
+        $keys = [];
+
+        foreach ( array_keys( $names ) as $name ) {
+            $keys[] = '_transient_' . $name;
+            $keys[] = '_transient_timeout_' . $name;
+        }
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.NotPrepared -- one read for a page of members instead of a get_transient() each; the IN list holds only placeholders.
+        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name IN (" . implode( ',', array_fill( 0, count( $keys ), '%s' ) ) . ')', $keys ), OBJECT_K );
+        // phpcs:enable
+
+        foreach ( $names as $name => $ids ) {
+            $value   = isset( $rows[ '_transient_' . $name ] ) ? (string) $rows[ '_transient_' . $name ]->option_value : '';
+            $timeout = isset( $rows[ '_transient_timeout_' . $name ] ) ? (int) $rows[ '_transient_timeout_' . $name ]->option_value : 0;
+
+            foreach ( $ids as $id ) {
+                $states[ $id ] = $timeout && $timeout < time() ? '' : $value;
+            }
+        }
+
+        return $states;
+    }
+
+    /**
+     * Save a Gravatar check (develop's transient).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_User $user  User
+     * @param string   $state yes | no | pending
+     * @param int      $ttl   Seconds
+     *
+     * @return void
+     */
+    public function set_gravatar_state( $user, $state, $ttl ) {
+        set_transient( 'wpuf_gravatar_check_' . md5( $user->user_email ), $state, $ttl );
+    }
+
+    /**
+     * Load the profile photo and cover attachments of these users at once.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_User[] $users Users (meta already cached)
+     *
+     * @return void
+     */
+    public function prime_photos( array $users ) {
+        $ids = [];
+
+        foreach ( $users as $user ) {
+            $ids[] = (int) get_user_meta( $user->ID, self::PROFILE_PHOTO, true );
+            $ids[] = (int) get_user_meta( $user->ID, self::COVER_PHOTO, true );
+        }
+
+        $ids = array_values( array_unique( array_filter( $ids ) ) );
+
+        if ( $ids ) {
+            _prime_post_caches( $ids, false, true );
+        }
+    }
+
+    /**
      * One user meta value as stored (get_user_meta() single).
      *
      * @since WPUF_SINCE

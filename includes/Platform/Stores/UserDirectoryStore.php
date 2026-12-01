@@ -283,7 +283,8 @@ class UserDirectoryStore implements DataStore {
             'per_page'       => isset( $args['per_page'] ) ? (int) $args['per_page'] : -1,
             'page'           => isset( $args['page'] ) ? (int) $args['page'] : 1,
             'orderby'        => 'ID',
-            'order'          => 'DESC',
+            // Oldest first for the shortcode with no id (develop's first directory).
+            'order'          => isset( $args['order'] ) && 'ASC' === $args['order'] ? 'ASC' : 'DESC',
         ];
     }
 

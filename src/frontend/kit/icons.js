@@ -62,6 +62,13 @@ import {
     Upload,
     UserRound,
     X,
+    // User Directory: phone, members, file types.
+    File,
+    FileArchive,
+    FileAudio,
+    FileVideoCamera,
+    Phone,
+    Users,
 } from 'lucide-react';
 
 export {
@@ -117,6 +124,12 @@ export {
     Upload,
     UserRound,
     X,
+    File,
+    FileArchive,
+    FileAudio,
+    FileVideoCamera,
+    Phone,
+    Users,
 };
 
 /** The kebab-case names the server sends (Account_Service::ICONS) and their icons. */

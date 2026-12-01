@@ -656,11 +656,13 @@ class DirectoryService {
     /**
      * Roles a directory lists ([] = every role).
      *
+     * @since WPUF_SINCE
+     *
      * @param array $settings Settings
      *
      * @return string[]
      */
-    private function roles_of( array $settings ) {
+    public function roles_of( array $settings ) {
         $roles = isset( $settings['roles'] ) ? $settings['roles'] : [];
 
         if ( is_string( $roles ) ) {

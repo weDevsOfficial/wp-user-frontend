@@ -1,0 +1,138 @@
+/**
+ * One `[wpuf_user_listing]` on the page: the list or a member's profile,
+ * switched in place (no reloads). The URL follows every step so a reload
+ * or a shared link opens the same view: list pages and profiles are
+ * history entries (Back / Forward work), typing a search and switching a
+ * profile tab only replace the current entry.
+ *
+ * @since WPUF_SINCE
+ */
+import { useDispatch, useSelect } from '@wordpress/data';
+import { useCallback, useEffect, useRef } from '@wordpress/element';
+
+import { store } from '../store';
+import { listUrl, profileUrl } from '../urls';
+import MemberList from './MemberList';
+import Profile from './Profile';
+
+const NO_QUERY = { search: '', orderby: '', order: '', page: 1 };
+
+/**
+ * @param {Object} props
+ * @param {string} props.mountKey Store slice key (the root's id).
+ * @param {Object} props.boot     Boot data (Frontend_User_Directory::boot()).
+ */
+export default function DirectoryApp( { mountKey, boot } ) {
+    const slice = useSelect( ( select ) => select( store ).getSlice( mountKey ), [ mountKey ] );
+    const { loadMembers, openProfile, closeProfile, setTab, loadTab } = useDispatch( store );
+    const root = useRef( null );
+    const query = { ...NO_QUERY, ...slice.query };
+    const { links, browse } = boot;
+
+    const remember = ( view, url, replace = false, extra = {} ) => {
+        const state = { wpufUd: mountKey, view, query, ...extra };
+
+        window.history[ replace ? 'replaceState' : 'pushState' ]( state, '', url );
+    };
+
+    const toTop = () => {
+        const top = root.current?.getBoundingClientRect().top;
+
+        if ( top < 0 ) {
+            root.current.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+        }
+    };
+
+    // The first entry knows its view, so Back from a later step lands right.
+    useEffect( () => {
+        const state = slice.profile
+            ? { wpufUd: mountKey, view: 'profile', query, member: slice.profile, tab: slice.tab }
+            : { wpufUd: mountKey, view: 'list', query };
+
+        window.history.replaceState( state, '', window.location.href );
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [] );
+
+    // Back / Forward between this directory's steps.
+    useEffect( () => {
+        const onPop = ( event ) => {
+            const state = event.state;
+
+            if ( ! state || state.wpufUd !== mountKey ) {
+                return;
+            }
+
+            if ( 'profile' === state.view ) {
+                openProfile( mountKey, state.member, state.tab || '' );
+                return;
+            }
+
+            closeProfile( mountKey );
+            loadMembers( mountKey, state.query || NO_QUERY );
+        };
+
+        window.addEventListener( 'popstate', onPop );
+
+        return () => window.removeEventListener( 'popstate', onPop );
+    }, [ mountKey, openProfile, closeProfile, loadMembers ] );
+
+    const onQuery = ( patch, { typing = false } = {} ) => {
+        const next = { ...query, ...patch };
+
+        loadMembers( mountKey, next );
+        window.history[ typing ? 'replaceState' : 'pushState' ]( { wpufUd: mountKey, view: 'list', query: next }, '', listUrl( links, next, browse ) );
+
+        if ( patch.page ) {
+            toTop();
+        }
+    };
+
+    const onOpen = ( member ) => {
+        openProfile( mountKey, member );
+        remember( 'profile', profileUrl( links, member, query, browse ), false, { member, fromList: true } );
+        toTop();
+    };
+
+    const onBack = () => {
+        // Came from the list: step back so the history stays one entry deep.
+        if ( window.history.state?.fromList ) {
+            window.history.back();
+            return;
+        }
+
+        closeProfile( mountKey );
+        remember( 'list', listUrl( links, query, browse ) );
+
+        if ( ! slice.members ) {
+            loadMembers( mountKey, query );
+        }
+
+        toTop();
+    };
+
+    const onTab = ( tab ) => {
+        setTab( mountKey, tab );
+        remember( 'profile', profileUrl( links, slice.profile, query, browse, tab === slice.profile.tabs?.[ 0 ]?.key ? '' : tab ), true, { member: slice.profile, tab, fromList: !! window.history.state?.fromList } );
+    };
+
+    const onPage = useCallback( ( tab, page ) => loadTab( mountKey, tab, page ), [ mountKey, loadTab ] );
+
+    return (
+        <div ref={ root } className={ `wpuf-ud wpuf-ud--${ boot.layout } wpuf-ud--profile-${ boot.profileLayout }` }>
+            { slice.profile ? (
+                <Profile slice={ slice } backHref={ listUrl( links, query, browse ) } onBack={ onBack } onTab={ onTab } onPage={ onPage } />
+            ) : (
+                <MemberList
+                    boot={ boot }
+                    slice={ { ...slice, query } }
+                    hrefOf={ ( member ) => profileUrl( links, member, query, browse ) }
+                    pageHref={ ( page ) => listUrl( links, { ...query, page }, browse ) }
+                    onQuery={ onQuery }
+                    onReset={ () => onQuery( { search: '', orderby: browse.orderby, order: browse.order, page: 1 } ) }
+                    onOpen={ onOpen }
+                    onRetry={ () => loadMembers( mountKey, query ) }
+                />
+            ) }
+        </div>
+    );
+}

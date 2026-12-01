@@ -20,6 +20,7 @@ const apps = {
     plans: './src/frontend/plans/index.jsx',
     checkout: './src/frontend/checkout/index.jsx',
     dashboard: './src/frontend/dashboard/index.jsx',
+    'user-directory': './src/frontend/user-directory/index.jsx',
 };
 
 // The kit: bundles @wpuf/frontend-kit sources and lucide-react, no frontend externals.

@@ -54,6 +54,7 @@ class FrontendServiceProvider extends ServiceProvider {
         'shortcode'          => \WeDevs\Wpuf\Frontend\Shortcode::class,
         'payment'            => \WeDevs\Wpuf\Frontend\Payment::class,
         'form_preview'       => \WeDevs\Wpuf\Frontend\Form_Preview::class,
+        'user_directory'     => \WeDevs\Wpuf\Frontend\Frontend_User_Directory::class,
     ];
 
     /**

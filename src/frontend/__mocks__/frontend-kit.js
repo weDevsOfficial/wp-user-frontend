@@ -6,5 +6,8 @@ module.exports = {
         deleteAccountPost: jest.fn(),
         getDashboardPosts: jest.fn(),
         deleteDashboardPost: jest.fn(),
+        getDirectoryMembers: jest.fn(),
+        getDirectoryMember: jest.fn(),
+        getDirectoryTab: jest.fn(),
     },
 };

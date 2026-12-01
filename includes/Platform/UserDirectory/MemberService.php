@@ -1,0 +1,692 @@
+<?php
+/**
+ * Directory members (frontend)
+ *
+ * @package WP_User_Frontend
+ * @since WPUF_SINCE
+ */
+
+namespace WeDevs\Wpuf\Platform\UserDirectory;
+
+use WeDevs\Wpuf\Platform\Stores\MemberContentStore;
+use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
+use WeDevs\Wpuf\Platform\Stores\UserStore;
+use WP_User;
+
+/**
+ * What a published directory shows visitors: its members (search, sort,
+ * paging), one member's profile and the profile tabs. Only users the
+ * directory lists (roles, exclusions) can be viewed; email and phone follow
+ * develop's `wpuf_ud_show_contact_info`; visitors never search or sort by
+ * email or username unless the directory itself is set to that order.
+ * Pro adds its layouts' fields through the `wpuf_ud_member_row` and
+ * `wpuf_ud_member_profile` filters.
+ *
+ * @since WPUF_SINCE
+ */
+class MemberService {
+
+    /**
+     * Posts and comments per profile tab page (develop).
+     *
+     * @since WPUF_SINCE
+     */
+    const TAB_PER_PAGE = 10;
+
+    /**
+     * Order values a visitor may pick => WP_User_Query `orderby`.
+     *
+     * @since WPUF_SINCE
+     */
+    const ORDERBY = [
+        'id'           => 'ID',
+        'display_name' => 'display_name',
+        'registered'   => 'registered',
+        'user_login'   => 'login',
+        'user_email'   => 'email',
+    ];
+
+    /**
+     * @var DirectoryService
+     */
+    private $directories;
+
+    /**
+     * @var UserDirectoryStore
+     */
+    private $store;
+
+    /**
+     * @var UserStore
+     */
+    private $users;
+
+    /**
+     * @var MemberContentStore
+     */
+    private $content;
+
+    /**
+     * Gravatar checks of the members being built (UserStore::gravatar_states()).
+     *
+     * @var array
+     */
+    private $gravatars = [];
+
+    /**
+     * Settings per directory id, for this request.
+     *
+     * @var array
+     */
+    private $settings = [];
+
+    /**
+     * Constructor
+     *
+     * @since WPUF_SINCE
+     *
+     * @param DirectoryService   $directories Directory schema and defaults
+     * @param UserDirectoryStore $store       Directories
+     * @param UserStore          $users       Users
+     * @param MemberContentStore $content     Posts, comments, files
+     */
+    public function __construct( DirectoryService $directories, UserDirectoryStore $store, UserStore $users, MemberContentStore $content ) {
+        $this->directories = $directories;
+        $this->store       = $store;
+        $this->users       = $users;
+        $this->content     = $content;
+    }
+
+    /**
+     * Settings of a published directory (defaults filled), null otherwise.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $id Directory id
+     *
+     * @return array|null
+     */
+    public function settings( $id ) {
+        $id = (int) $id;
+
+        if ( ! array_key_exists( $id, $this->settings ) ) {
+            $directory             = $id ? $this->directories->get( $id ) : null;
+            $this->settings[ $id ] = $directory && 'publish' === $directory['status'] ? $directory['settings'] : null;
+        }
+
+        return $this->settings[ $id ];
+    }
+
+    /**
+     * The first published directory (free's `[wpuf_user_listing]` with no id).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return int
+     */
+    public function first_id() {
+        $first = $this->store->query(
+            [
+                'status'   => 'publish',
+                'per_page' => 1,
+                'order'    => 'ASC',
+            ]
+        );
+
+        return $first ? (int) reset( $first ) : 0;
+    }
+
+    /**
+     * How a visitor may browse the directory: search, the order choices,
+     * the stored order, paging.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings Settings
+     *
+     * @return array
+     */
+    public function browse( array $settings ) {
+        $stored  = $this->stored_orderby( $settings );
+        $options = $this->directories->options();
+        $choices = [];
+
+        foreach ( $options['sort'] as $option ) {
+            $allowed = isset( self::ORDERBY[ $option['value'] ] ) && ! in_array( $option['value'], [ 'user_login', 'user_email' ], true );
+
+            if ( ( $allowed && empty( $option['pro'] ) ) || $option['value'] === $stored ) {
+                $choices[] = [
+                    'value' => $option['value'],
+                    'label' => $option['label'],
+                ];
+            }
+        }
+
+        return [
+            'search'      => ! isset( $settings['enable_search'] ) || in_array( $settings['enable_search'], [ true, 1, '1', 'yes', 'on', 'true' ], true ),
+            'placeholder' => ! empty( $settings['search_placeholder'] ) ? (string) $settings['search_placeholder'] : __( 'Search users...', 'wp-user-frontend' ),
+            'sort'        => $choices,
+            'orderby'     => $stored,
+            'order'       => 'ASC' === strtoupper( (string) ( $settings['order'] ?? 'DESC' ) ) ? 'asc' : 'desc',
+            'perPage'     => $this->per_page( $settings ),
+        ];
+    }
+
+    /**
+     * One page of members.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int   $id       Directory id
+     * @param array $settings Settings
+     * @param array $query    `search`, `orderby`, `order`, `page`
+     *
+     * @return array { items, total, pages, page }
+     */
+    public function members( $id, array $settings, array $query ) {
+        $per_page = $this->per_page( $settings );
+        $max      = (int) ( $settings['max_item'] ?? 0 );
+        $page     = max( 1, (int) ( $query['page'] ?? 1 ) );
+        $orderby  = $this->orderby( $settings, (string) ( $query['orderby'] ?? '' ) );
+        $search   = trim( (string) ( $query['search'] ?? '' ) );
+        $args     = [
+            'number'  => $per_page,
+            'offset'  => ( $page - 1 ) * $per_page,
+            'orderby' => self::ORDERBY[ $orderby ],
+            'order'   => 'asc' === strtolower( (string) ( $query['order'] ?? '' ) ) ? 'ASC' : 'DESC',
+        ];
+
+        $args += $this->audience( $settings );
+
+        if ( '' !== $search ) {
+            $args['search']         = '*' . $search . '*';
+            $args['search_columns'] = [ 'user_login', 'user_nicename', 'display_name' ];
+        }
+
+        // A capped directory never shows rows past the cap.
+        if ( $max > 0 && $args['offset'] + $per_page > $max ) {
+            $args['number'] = max( 0, $max - $args['offset'] );
+        }
+
+        /** This filter is documented in modules/user-directory/Shortcode.php */
+        $args = apply_filters( 'wpuf_ud_free_user_query_args', $args, $settings, $id );
+
+        $result = $args['number'] > 0 ? $this->users->members( $args ) : [
+            'users' => [],
+            'total' => 0,
+        ];
+        $total  = $max > 0 ? min( $max, $result['total'] ) : $result['total'];
+        $rows   = [];
+
+        $this->gravatars = $this->users->gravatar_states( $result['users'] );
+
+        foreach ( $result['users'] as $user ) {
+            $rows[] = $this->row( $user, $settings, $id );
+        }
+
+        return [
+            'items' => $rows,
+            'total' => $total,
+            'pages' => (int) ceil( $total / $per_page ),
+            'page'  => $page,
+        ];
+    }
+
+    /**
+     * A member the directory lists, by id, login (username base) or id.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array  $settings Settings
+     * @param string $key      Login or id from the URL
+     *
+     * @return WP_User|null
+     */
+    public function member( array $settings, $key ) {
+        $key = rawurldecode( (string) $key );
+
+        if ( '' === $key ) {
+            return null;
+        }
+
+        $user = 'user_id' === ( $settings['profile_base'] ?? 'username' ) || ctype_digit( $key ) ? get_user_by( 'id', absint( $key ) ) : false;
+
+        if ( ! $user ) {
+            $user = get_user_by( 'login', sanitize_user( $key ) );
+        }
+
+        return $user && $this->lists( $settings, $user ) ? $user : null;
+    }
+
+    /**
+     * Whether the directory lists this user (its roles, its exclusions).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array   $settings Settings
+     * @param WP_User $user     User
+     *
+     * @return bool
+     */
+    public function lists( array $settings, WP_User $user ) {
+        $audience = $this->audience( $settings );
+
+        if ( ! empty( $audience['exclude'] ) && in_array( (int) $user->ID, $audience['exclude'], true ) ) {
+            return false;
+        }
+
+        return empty( $audience['role__in'] ) || (bool) array_intersect( $audience['role__in'], (array) $user->roles );
+    }
+
+    /**
+     * A member's card in the list.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_User $user     Member
+     * @param array   $settings Settings
+     * @param int     $id       Directory id
+     *
+     * @return array
+     */
+    public function row( WP_User $user, array $settings, $id ) {
+        /** This filter is documented in modules/user-directory/Helpers.php */
+        $contact = (bool) apply_filters( 'wpuf_ud_show_contact_info', is_user_logged_in(), $user );
+        $first   = trim( (string) $user->first_name );
+        $last    = trim( (string) $user->last_name );
+        $name    = trim( $first . ' ' . $last );
+        $row     = [
+            'id'       => (int) $user->ID,
+            'slug'     => 'user_id' === ( $settings['profile_base'] ?? 'username' ) ? (string) $user->ID : $user->user_login,
+            'name'     => '' !== $name ? $name : $user->display_name,
+            'display'  => $user->display_name,
+            'initials' => $this->initials( $user, $first, $last ),
+            'avatar'   => $this->avatar( $user, $this->avatar_size( $settings ) ),
+            'email'    => $contact ? $user->user_email : '',
+            'website'  => esc_url_raw( $user->user_url ),
+            'phone'    => $contact ? (string) get_user_meta( $user->ID, 'wpuf_profile_phone', true ) : '',
+            'socials'  => $this->socials( $user, $settings ),
+        ];
+
+        /**
+         * Filters a member's card data in a directory (Pro: its layouts' fields).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param array   $row      Card data
+         * @param WP_User $user     Member
+         * @param array   $settings Directory settings
+         * @param int     $id       Directory id
+         */
+        return (array) apply_filters( 'wpuf_ud_member_row', $row, $user, $settings, $id );
+    }
+
+    /**
+     * A member's profile header and tabs.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_User $user     Member
+     * @param array   $settings Settings
+     * @param int     $id       Directory id
+     *
+     * @return array
+     */
+    public function profile( WP_User $user, array $settings, $id ) {
+        $this->users->prime_photos( [ $user ] );
+        $this->gravatars = $this->users->gravatar_states( [ $user ] );
+
+        $viewer  = get_current_user_id();
+        $own     = $viewer && (int) $user->ID === $viewer;
+        $account = wpuf_get_option( 'account_page', 'wpuf_my_account' );
+        $account = $account ? get_permalink( $account ) : '';
+        $cover   = (int) get_user_meta( $user->ID, UserStore::COVER_PHOTO, true );
+        $profile = $this->row( $user, $settings, $id ) + [
+            'cover'      => $cover ? (string) wp_get_attachment_image_url( $cover, 'full' ) : '',
+            'bio'        => (string) $user->description,
+            'own'        => $own,
+            'editUrl'    => $own && $account ? add_query_arg( 'section', 'edit-profile', $account ) : '',
+            'messageUrl' => defined( 'WPUF_PM_DIR' ) && $viewer && ! $own && $account ? add_query_arg( 'section', 'message', $account ) . '#/user/' . (int) $user->ID : '',
+            'tabs'       => $this->tabs( $settings ),
+        ];
+
+        $profile['avatar'] = $this->avatar( $user, 128 );
+
+        /**
+         * Filters a member's profile data (Pro: its layouts, About tab, uploads).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param array   $profile  Profile data
+         * @param WP_User $user     Member
+         * @param array   $settings Directory settings
+         * @param int     $id       Directory id
+         */
+        return (array) apply_filters( 'wpuf_ud_member_profile', $profile, $user, $settings, $id );
+    }
+
+    /**
+     * The profile tabs in their saved order, with their labels.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings Settings
+     *
+     * @return array[] { key, label }
+     */
+    public function tabs( array $settings ) {
+        $labels  = wp_list_pluck( $this->directories->options()['tabs'], 'label', 'value' );
+        $custom  = isset( $settings['profile_tabs_labels'] ) && is_array( $settings['profile_tabs_labels'] ) ? $settings['profile_tabs_labels'] : [];
+        $order   = ! empty( $settings['profile_tabs_order'] ) ? (array) $settings['profile_tabs_order'] : array_keys( $labels );
+        $enabled = isset( $settings['profile_tabs'] ) ? (array) $settings['profile_tabs'] : $order;
+        $tabs    = [];
+
+        foreach ( $order as $key ) {
+            if ( isset( $labels[ $key ] ) && in_array( $key, $enabled, true ) && ( 'activity' !== $key || class_exists( 'WPUF_User_Activity' ) ) ) {
+                $tabs[] = [
+                    'key'   => $key,
+                    'label' => ! empty( $custom[ $key ] ) ? (string) $custom[ $key ] : $labels[ $key ],
+                ];
+            }
+        }
+
+        return $tabs;
+    }
+
+    /**
+     * A page of one profile tab: posts, comments or files.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_User $user     Member
+     * @param array   $settings Settings
+     * @param string  $tab      posts | comments | file
+     * @param int     $page     Page (from 1)
+     *
+     * @return array { items, total, pages, page }
+     */
+    public function tab( WP_User $user, array $settings, $tab, $page ) {
+        $page = max( 1, (int) $page );
+
+        if ( 'posts' === $tab ) {
+            $result = $this->content->posts( $user->ID, $page, self::TAB_PER_PAGE );
+            $items  = array_map(
+                function ( $post ) {
+                    return [
+                        'id'    => (int) $post->ID,
+                        'title' => get_the_title( $post ),
+                        'date'  => get_the_date( '', $post ),
+                        'url'   => get_permalink( $post ),
+                    ];
+                },
+                $result['posts']
+            );
+
+            return $this->page_of( $items, $result['total'], $page );
+        }
+
+        if ( 'comments' === $tab ) {
+            $result = $this->content->comments( $user->ID, $page, self::TAB_PER_PAGE );
+            $items  = array_map(
+                function ( $comment ) {
+                    return [
+                        'id'    => (int) $comment->comment_ID,
+                        'post'  => get_the_title( (int) $comment->comment_post_ID ),
+                        'date'  => get_comment_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $comment ),
+                        'url'   => get_comment_link( $comment ),
+                        'text'  => wp_trim_words( wp_strip_all_tags( $comment->comment_content ), 30 ),
+                    ];
+                },
+                $result['comments']
+            );
+
+            return $this->page_of( $items, $result['total'], $page );
+        }
+
+        /** This filter is documented in modules/user-directory/views/profile/template-parts/file-2.php */
+        $size  = apply_filters( 'wpuf_profile_gallery_image_size', ! empty( $settings['profile_size'] ) ? $settings['profile_size'] : 'thumbnail' );
+        $files = array_map(
+            function ( $file ) use ( $size ) {
+                $path = get_attached_file( $file->ID );
+
+                return [
+                    'id'    => (int) $file->ID,
+                    'name'  => get_the_title( $file ),
+                    'url'   => (string) wp_get_attachment_url( $file->ID ),
+                    'thumb' => wp_attachment_is_image( $file ) ? (string) wp_get_attachment_image_url( $file->ID, $size ) : '',
+                    'mime'  => (string) $file->post_mime_type,
+                    'ext'   => strtolower( (string) pathinfo( (string) $path, PATHINFO_EXTENSION ) ),
+                    'size'  => $path && file_exists( $path ) ? size_format( filesize( $path ) ) : '',
+                ];
+            },
+            $this->content->files( $user->ID )
+        );
+
+        return [
+            'items' => $files,
+            'total' => count( $files ),
+            'pages' => 1,
+            'page'  => 1,
+        ];
+    }
+
+    /**
+     * WP_User_Query role and exclusion arguments of a directory.
+     *
+     * @param array $settings Settings
+     *
+     * @return array
+     */
+    private function audience( array $settings ) {
+        $args    = [];
+        $roles   = $this->directories->roles_of( $settings );
+        $exclude = [];
+
+        if ( ! empty( $settings['excluded_users'] ) && is_array( $settings['excluded_users'] ) ) {
+            foreach ( $settings['excluded_users'] as $user ) {
+                $exclude[] = absint( is_array( $user ) ? ( $user['id'] ?? 0 ) : ( is_object( $user ) ? ( $user->id ?? 0 ) : $user ) );
+            }
+        } elseif ( ! empty( $settings['exclude_users'] ) ) {
+            $exclude = array_map( 'absint', is_array( $settings['exclude_users'] ) ? $settings['exclude_users'] : explode( ',', (string) $settings['exclude_users'] ) );
+        }
+
+        if ( $roles ) {
+            $args['role__in'] = array_values( $roles );
+        }
+
+        $exclude = array_values( array_unique( array_filter( $exclude ) ) );
+
+        if ( $exclude ) {
+            $args['exclude'] = $exclude;
+        }
+
+        return $args;
+    }
+
+    /**
+     * The directory's own order, as one of ORDERBY's keys.
+     *
+     * @param array $settings Settings
+     *
+     * @return string
+     */
+    private function stored_orderby( array $settings ) {
+        $stored = strtolower( (string) ( $settings['orderby'] ?? 'id' ) );
+        $map    = [
+            'user_registered' => 'registered',
+            'username'        => 'user_login',
+            'login'           => 'user_login',
+            'email'           => 'user_email',
+        ];
+        $stored = $map[ $stored ] ?? $stored;
+
+        return isset( self::ORDERBY[ $stored ] ) ? $stored : 'id';
+    }
+
+    /**
+     * A visitor's order choice, kept to the choices browse() offers.
+     *
+     * @param array  $settings Settings
+     * @param string $asked    Requested value
+     *
+     * @return string
+     */
+    private function orderby( array $settings, $asked ) {
+        $choices = wp_list_pluck( $this->browse( $settings )['sort'], 'value' );
+
+        return in_array( $asked, $choices, true ) ? $asked : $this->stored_orderby( $settings );
+    }
+
+    /**
+     * Members per page (1-100).
+     *
+     * @param array $settings Settings
+     *
+     * @return int
+     */
+    private function per_page( array $settings ) {
+        $per_page = (int) ( $settings['users_per_page'] ?? $settings['per_page'] ?? 12 );
+
+        return min( 100, max( 1, $per_page ) );
+    }
+
+    /**
+     * Avatar size of the cards (px).
+     *
+     * @param array $settings Settings
+     *
+     * @return int
+     */
+    private function avatar_size( array $settings ) {
+        $size = absint( $settings['avatar_size'] ?? 0 );
+
+        return $size ? $size : 128;
+    }
+
+    /**
+     * Profile photo, else the Gravatar when develop's background check found
+     * one (the card shows initials otherwise). An unchecked member gets the
+     * check queued, as develop does.
+     *
+     * @param WP_User $user User
+     * @param int     $size Pixels
+     *
+     * @return string
+     */
+    private function avatar( WP_User $user, $size ) {
+        $photo = (int) get_user_meta( $user->ID, UserStore::PROFILE_PHOTO, true );
+        $url   = $photo ? wp_get_attachment_image_url( $photo, $size > 150 ? 'medium' : 'thumbnail' ) : '';
+
+        if ( $url ) {
+            return (string) $url;
+        }
+
+        $state = $this->gravatars[ $user->ID ] ?? '';
+
+        if ( '' === $state ) {
+            $this->users->set_gravatar_state( $user, 'pending', HOUR_IN_SECONDS );
+            $this->gravatars[ $user->ID ] = 'pending';
+
+            if ( ! wp_next_scheduled( 'wpuf_ud_check_gravatar', [ $user->ID, $size ] ) ) {
+                wp_schedule_single_event( time(), 'wpuf_ud_check_gravatar', [ $user->ID, $size ] );
+            }
+        }
+
+        return 'yes' === $state ? (string) get_avatar_url( $user->ID, [ 'size' => $size * 2 ] ) : '';
+    }
+
+    /**
+     * Develop's background Gravatar check (cron `wpuf_ud_check_gravatar`).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $user_id User id
+     * @param int $size    Pixels
+     *
+     * @return void
+     */
+    public function check_gravatar( $user_id, $size = 128 ) {
+        $user = get_user_by( 'id', (int) $user_id );
+
+        if ( ! $user ) {
+            return;
+        }
+
+        $response = wp_remote_head( 'https://www.gravatar.com/avatar/' . md5( strtolower( trim( $user->user_email ) ) ) . '?d=404&s=' . absint( $size ), [ 'timeout' => 5 ] );
+        $found    = ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response );
+
+        $this->users->set_gravatar_state( $user, $found ? 'yes' : 'no', DAY_IN_SECONDS );
+    }
+
+    /**
+     * Initials as develop: first + last, else two words of the name, else two letters.
+     *
+     * @param WP_User $user  User
+     * @param string  $first First name
+     * @param string  $last  Last name
+     *
+     * @return string
+     */
+    private function initials( WP_User $user, $first, $last ) {
+        if ( '' !== $first && '' !== $last ) {
+            return strtoupper( mb_substr( $first, 0, 1 ) . mb_substr( $last, 0, 1 ) );
+        }
+
+        $words = preg_split( '/\s+/', trim( $user->display_name ? $user->display_name : $user->user_login ) );
+
+        if ( count( $words ) > 1 ) {
+            return strtoupper( mb_substr( $words[0], 0, 1 ) . mb_substr( $words[1], 0, 1 ) );
+        }
+
+        return strtoupper( mb_substr( (string) $words[0], 0, 2 ) );
+    }
+
+    /**
+     * Social profile links the directory shows (meta holds the username).
+     *
+     * @param WP_User $user     User
+     * @param array   $settings Settings
+     *
+     * @return array[] { key, url }
+     */
+    private function socials( WP_User $user, array $settings ) {
+        $bases = [
+            'facebook'  => 'https://facebook.com/',
+            'twitter'   => 'https://x.com/',
+            'linkedin'  => 'https://linkedin.com/in/',
+            'instagram' => 'https://instagram.com/',
+        ];
+        $out   = [];
+
+        foreach ( (array) ( $settings['social_fields'] ?? [] ) as $key ) {
+            $handle = isset( $bases[ $key ] ) ? trim( (string) get_user_meta( $user->ID, 'wpuf_social_' . $key, true ) ) : '';
+
+            if ( '' !== $handle ) {
+                $out[] = [
+                    'key' => $key,
+                    'url' => esc_url_raw( $bases[ $key ] . ltrim( $handle, '@/' ) ),
+                ];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * A tab page.
+     *
+     * @param array $items Items
+     * @param int   $total Total
+     * @param int   $page  Page
+     *
+     * @return array
+     */
+    private function page_of( array $items, $total, $page ) {
+        return [
+            'items' => $items,
+            'total' => (int) $total,
+            'pages' => (int) ceil( $total / self::TAB_PER_PAGE ),
+            'page'  => (int) $page,
+        ];
+    }
+}

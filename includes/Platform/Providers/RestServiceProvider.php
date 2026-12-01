@@ -22,7 +22,9 @@ use WeDevs\Wpuf\Platform\REST\Controllers\SubscribersController;
 use WeDevs\Wpuf\Platform\REST\Controllers\SubscriptionController;
 use WeDevs\Wpuf\Platform\REST\Controllers\ToolsController;
 use WeDevs\Wpuf\Platform\REST\Controllers\TransactionsController;
+use WeDevs\Wpuf\Platform\REST\Rate_Limit;
 use WeDevs\Wpuf\Platform\REST\Controllers\UserDirectoriesController;
+use WeDevs\Wpuf\Platform\REST\Controllers\UserDirectoryMembersController;
 use WeDevs\Wpuf\Platform\REST\Manager;
 use WeDevs\Wpuf\Platform\ServiceProvider;
 use WeDevs\Wpuf\Platform\Onboarding\Pages;
@@ -32,6 +34,7 @@ use WeDevs\Wpuf\Platform\Tools\ToolsService;
 use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
 use WeDevs\Wpuf\Platform\Transactions\TransactionService;
 use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
+use WeDevs\Wpuf\Platform\UserDirectory\MemberService;
 
 /**
  * Registers the REST manager and every REST controller the free plugin owns.
@@ -145,6 +148,14 @@ class RestServiceProvider extends ServiceProvider {
             UserDirectoriesController::class,
             function ( $container ) {
                 return new UserDirectoriesController( $container->get( DirectoryService::class ), $container->get( UserDirectoryStore::class ) );
+            }
+        );
+
+        // wpuf/v1/user-directories/{id}/members (the directory and profile pages, public).
+        $this->share_tagged(
+            UserDirectoryMembersController::class,
+            function ( $container ) {
+                return new UserDirectoryMembersController( $container->get( MemberService::class ), $container->get( Rate_Limit::class ) );
             }
         );
 

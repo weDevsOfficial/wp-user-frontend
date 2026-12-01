@@ -20,12 +20,14 @@ use WeDevs\Wpuf\Platform\Stores\SubmissionStore;
 use WeDevs\Wpuf\Platform\Stores\SubscriberStore;
 use WeDevs\Wpuf\Platform\Stores\SubscriptionStore;
 use WeDevs\Wpuf\Platform\Stores\TransactionStore;
+use WeDevs\Wpuf\Platform\Stores\MemberContentStore;
 use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
 use WeDevs\Wpuf\Platform\Stores\UserPackStore;
 use WeDevs\Wpuf\Platform\Stores\UserStore;
 use WeDevs\Wpuf\Platform\Tools\ToolsService;
 use WeDevs\Wpuf\Platform\Transactions\TransactionService;
 use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
+use WeDevs\Wpuf\Platform\UserDirectory\MemberService;
 
 /**
  * Registers the stores every form, subscription and settings writer goes through.
@@ -75,7 +77,7 @@ class StoreServiceProvider extends ServiceProvider {
         );
 
         // Subscribers table, user packs, submission meta and user meta.
-        foreach ( [ SubscriberStore::class, UserPackStore::class, SubmissionStore::class, UserStore::class, UserDirectoryStore::class ] as $store ) {
+        foreach ( [ SubscriberStore::class, UserPackStore::class, SubmissionStore::class, UserStore::class, UserDirectoryStore::class, MemberContentStore::class ] as $store ) {
             $this->share_tagged(
                 $store,
                 function () use ( $store ) {
@@ -89,6 +91,14 @@ class StoreServiceProvider extends ServiceProvider {
             DirectoryService::class,
             function ( $container ) {
                 return new DirectoryService( $container->get( UserDirectoryStore::class ), $container->get( UserStore::class ) );
+            }
+        );
+
+        // User Directories (frontend): members, profiles and profile tabs of published directories.
+        $this->share_tagged(
+            MemberService::class,
+            function ( $container ) {
+                return new MemberService( $container->get( DirectoryService::class ), $container->get( UserDirectoryStore::class ), $container->get( UserStore::class ), $container->get( MemberContentStore::class ) );
             }
         );
 

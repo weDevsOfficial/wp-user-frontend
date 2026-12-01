@@ -86,6 +86,10 @@ export const getSubscription = () => get( '/account/subscription' );
 // rendered them, with their signature (DashboardController).
 export const getDashboardPosts = ( { atts, sig }, page = 1, { status = '', search = '', type = '', overview = '' } = {} ) => get( '/dashboard/posts', { atts, sig, page, status, search, type, overview } );
 export const deleteDashboardPost = ( { atts, sig }, postId ) => send( `/dashboard/posts/${ postId }` + query( { atts, sig } ), 'DELETE' );
+// User Directory (public): members, a member's profile, a profile tab.
+export const getDirectoryMembers = ( id, { search = '', orderby = '', order = '', page = 1 } = {}, signal ) => apiFetch( { path: `${ BASE }/user-directories/${ id }/members` + query( { search, orderby, order, page } ), signal } ).catch( fail );
+export const getDirectoryMember = ( id, userId ) => get( `/user-directories/${ id }/members/${ userId }` );
+export const getDirectoryTab = ( id, userId, tab, page = 1 ) => get( `/user-directories/${ id }/members/${ userId }/${ tab }`, { page } );
 export const getSection = ( slug, pagenum = 1 ) => get( `/account/sections/${ encodeURIComponent( slug ) }`, { pagenum } );
 export const updateProfile = ( data ) => send( '/account/profile', 'PUT', data );
 export const updatePassword = ( data ) => send( '/account/password', 'PUT', data );

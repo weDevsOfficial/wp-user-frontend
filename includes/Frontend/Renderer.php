@@ -45,6 +45,8 @@ class Renderer implements App_Renderer {
         'plan_info'      => [ 'plans', [ 'dashboard/subscription.php' ] ],
         // `[wpuf_dashboard]`: the list a theme can override in dashboard.php / dashboard/list.php.
         'dashboard'      => [ 'dashboard', [ 'dashboard.php', 'dashboard/list.php' ] ],
+        // `[wpuf_user_listing]`: Pro's directory and profile templates a theme can override.
+        'user_directory' => [ 'user-directory', [ 'layout-1.php', 'layout-2.php', 'layout-3.php', 'layout-4.php', 'layout-5.php', 'layout-6.php', 'layout-7.php', 'layout-8.php', 'layout-9.php', 'layout-10.php', 'user-profile.php' ] ],
         'account'        => [ 'account', [ 'account.php', 'unauthorized.php', 'submit-post.php', 'dashboard/dashboard.php', 'dashboard/posts.php', 'dashboard/edit-profile.php', 'dashboard/change-password.php', 'dashboard/billing-address.php', 'dashboard/subscription.php' ] ],
     ];
 

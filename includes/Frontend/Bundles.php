@@ -62,6 +62,7 @@ class Bundles {
         $frontend_plans   = $this->asset( 'plans', array_merge( $frontend_deps, [ 'wpuf-frontend-runtime' ] ) );
         $frontend_pay     = $this->asset( 'checkout', array_merge( $frontend_deps, [ 'wpuf-frontend-runtime' ] ) );
         $frontend_dash    = $this->asset( 'dashboard', array_merge( $frontend_deps, [ 'wpuf-frontend-runtime' ] ) );
+        $frontend_ud      = $this->asset( 'user-directory', array_merge( $frontend_deps, [ 'wpuf-frontend-runtime' ] ) );
 
         return [
             'frontend-runtime'          => [
@@ -110,6 +111,13 @@ class Bundles {
                 'src'       => WPUF_ASSET_URI . '/js/frontend/dashboard.js',
                 'deps'      => array_values( array_unique( array_merge( [ 'wpuf-frontend-runtime' ], $frontend_dash['dependencies'] ) ) ),
                 'version'   => $frontend_dash['version'],
+                'in_footer' => true,
+            ],
+            // The `[wpuf_user_listing]` directory and its member profiles.
+            'frontend-user-directory'   => [
+                'src'       => WPUF_ASSET_URI . '/js/frontend/user-directory.js',
+                'deps'      => array_values( array_unique( array_merge( [ 'wpuf-frontend-runtime' ], $frontend_ud['dependencies'] ) ) ),
+                'version'   => $frontend_ud['version'],
                 'in_footer' => true,
             ],
         ];
@@ -187,6 +195,11 @@ class Bundles {
             'frontend-dashboard-style' => [
                 'src'     => WPUF_ASSET_URI . '/css/frontend/dashboard.css',
                 'version' => $this->css_version( 'css/frontend/dashboard.css' ),
+                'rtl'     => true,
+            ],
+            'frontend-user-directory-style' => [
+                'src'     => WPUF_ASSET_URI . '/css/frontend/user-directory.css',
+                'version' => $this->css_version( 'css/frontend/user-directory.css' ),
                 'rtl'     => true,
             ],
             // The classic account sheet scoped to the PHP sections of the React account (tools/frontend-css/account-sections.mjs).

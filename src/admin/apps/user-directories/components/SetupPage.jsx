@@ -86,6 +86,8 @@ export default function SetupPage( { id: routeId, context } ) {
     const pendingLeave = useRef( null );
     // A double click lands before `saving` re-renders the button disabled: one save at a time.
     const inFlight = useRef( false );
+    // What is on screen now (a save compares it with what it sent).
+    const onScreen = useRef( '' );
 
     const load = () => {
         setLoadError( null );
@@ -137,7 +139,9 @@ export default function SetupPage( { id: routeId, context } ) {
         };
     }, [ rolesKey ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const dirty = null !== draft && JSON.stringify( [ title, draft ] ) !== initial;
+    onScreen.current = JSON.stringify( [ title, draft ] );
+
+    const dirty = null !== draft && onScreen.current !== initial;
 
     // In-app navigation away with unsaved changes asks first.
     useEffect( () => addRouteGuard( () => {
@@ -158,6 +162,11 @@ export default function SetupPage( { id: routeId, context } ) {
             const next = { ...current };
 
             Object.keys( patch ).forEach( ( key ) => delete next[ key ] );
+
+            // About items keep their errors under `about`: an edit there clears them.
+            if ( 'about_tabs_content' in patch ) {
+                delete next.about;
+            }
 
             return next;
         } );
@@ -211,6 +220,8 @@ export default function SetupPage( { id: routeId, context } ) {
         inFlight.current = true;
         setSaving( true );
 
+        const sent = onScreen.current;
+
         try {
             const saved = await saveDirectory( id, title.trim(), {
                 ...draft,
@@ -219,10 +230,14 @@ export default function SetupPage( { id: routeId, context } ) {
             } );
             const next = draftOf( saved.settings || {} );
 
-            setTitle( saved.title );
-            setDraft( next );
             setPages( saved.pages || [] );
             setInitial( JSON.stringify( [ saved.title, next ] ) );
+
+            // Edits typed while it saved stay (and stay unsaved); otherwise show the server copy.
+            if ( onScreen.current === sent ) {
+                setTitle( saved.title );
+                setDraft( next );
+            }
 
             if ( id ) {
                 notify( __( 'Directory saved.', 'wp-user-frontend' ) );

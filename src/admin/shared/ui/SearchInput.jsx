@@ -28,6 +28,7 @@ export default function SearchInput( { value, onChange, placeholder, className, 
         <div data-wpuf-ui="" className={ cn( 'relative w-60', className ) }>
             <Search size={ 16 } aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <TextInput
+                { ...rest }
                 type="search"
                 value={ value }
                 onChange={ ( next ) => onChange( next ) }

@@ -97,6 +97,13 @@ export default function ListPage( { context } ) {
 
     const counts = list?.counts || {};
     const rows = list?.items || [];
+
+    // The last row of a page went (trash, delete, a search): step back to the last page with rows.
+    useEffect( () => {
+        if ( list && ! loading && ! ( list.items || [] ).length && query.page > 1 && list.total > 0 ) {
+            setQuery( { page: Math.max( 1, list.total_pages ) } );
+        }
+    }, [ list, loading, query.page, setQuery ] );
     const canCreate = list ? list.can_create : boot().canCreate;
 
     const tabs = [

@@ -20,16 +20,20 @@ const { Search, X } = icons;
 export default function Toolbar( { browse, query, onChange, onReset } ) {
     const [ text, setText ] = useState( query.search || '' );
     const timer = useRef( 0 );
+    // The debounced search calls the newest handler (a sort picked meanwhile is kept).
+    const latest = useRef( onChange );
 
-    // Back / forward and Reset change the query from outside.
-    useEffect( () => setText( query.search || '' ), [ query.search ] );
+    latest.current = onChange;
+
+    // Back / forward and Reset change the query from outside; the box keeps what is being typed.
+    useEffect( () => setText( ( current ) => ( current.trim() === ( query.search || '' ) ? current : query.search || '' ) ), [ query.search ] );
 
     useEffect( () => () => window.clearTimeout( timer.current ), [] );
 
     const type = ( value ) => {
         setText( value );
         window.clearTimeout( timer.current );
-        timer.current = window.setTimeout( () => onChange( { search: value.trim(), page: 1 }, { typing: true } ), 300 );
+        timer.current = window.setTimeout( () => latest.current( { search: value.trim(), page: 1 }, { typing: true } ), 300 );
     };
 
     const orderby = query.orderby || browse.orderby;

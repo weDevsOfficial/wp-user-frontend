@@ -59,6 +59,53 @@ describe( 'wpuf/user-directory store', () => {
         api.getDirectoryMember.mockRejectedValue( new Error( 'This profile is not available.' ) );
         await registry.dispatch( store ).openProfile( 'a', { id: 5 } );
 
-        expect( registry.select( store ).getSlice( 'a' ) ).toMatchObject( { profile: null, error: 'This profile is not available.' } );
+        // The profile view stays with the error (its URL is the profile; Back is beside it).
+        expect( registry.select( store ).getSlice( 'a' ) ).toMatchObject( { profile: { id: 5, partial: true }, profileLoading: false, error: 'This profile is not available.' } );
+    } );
+
+    it( 'drops a profile answer that arrives after Back', async () => {
+        const registry = setup();
+        let resolve;
+
+        api.getDirectoryMember.mockImplementationOnce( () => new Promise( ( done ) => ( resolve = done ) ) );
+
+        const opening = registry.dispatch( store ).openProfile( 'a', { id: 5 } );
+        registry.dispatch( store ).closeProfile( 'a' );
+        resolve( { id: 5, name: 'Jo' } );
+        await opening;
+
+        expect( registry.select( store ).getSlice( 'a' ).profile ).toBeNull();
+    } );
+
+    it( 'keeps profile B when profile A answers last', async () => {
+        const registry = setup();
+        let resolveA;
+
+        api.getDirectoryMember
+            .mockImplementationOnce( () => new Promise( ( done ) => ( resolveA = done ) ) )
+            .mockResolvedValueOnce( { id: 6, name: 'B' } );
+
+        const a = registry.dispatch( store ).openProfile( 'a', { id: 5 } );
+        await registry.dispatch( store ).openProfile( 'a', { id: 6 } );
+        resolveA( { id: 5, name: 'A' } );
+        await a;
+
+        expect( registry.select( store ).getSlice( 'a' ).profile ).toMatchObject( { id: 6, name: 'B' } );
+    } );
+
+    it( "never writes profile A's tab page into profile B", async () => {
+        const registry = setup();
+        let resolveTab;
+
+        api.getDirectoryMember.mockResolvedValueOnce( { id: 5, name: 'A' } ).mockResolvedValueOnce( { id: 6, name: 'B' } );
+        api.getDirectoryTab.mockImplementationOnce( () => new Promise( ( done ) => ( resolveTab = done ) ) );
+
+        await registry.dispatch( store ).openProfile( 'a', { id: 5 } );
+        const tab = registry.dispatch( store ).loadTab( 'a', 'posts', 1 );
+        await registry.dispatch( store ).openProfile( 'a', { id: 6 } );
+        resolveTab( { items: [ { id: 99 } ], total: 1, pages: 1, page: 1 } );
+        await tab;
+
+        expect( registry.select( store ).getSlice( 'a' ).tabs.posts ).toBeUndefined();
     } );
 } );

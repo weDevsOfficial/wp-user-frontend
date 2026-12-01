@@ -27,6 +27,19 @@ export default function DirectoryApp( { mountKey, boot } ) {
     const slice = useSelect( ( select ) => select( store ).getSlice( mountKey ), [ mountKey ] );
     const { loadMembers, openProfile, closeProfile, setTab, loadTab } = useDispatch( store );
     const root = useRef( null );
+    // The card a profile was opened from: back on the list, the keyboard returns to it.
+    const opened = useRef( '' );
+
+    useEffect( () => {
+        if ( slice.profile || ! slice.members || ! opened.current || ! root.current ) {
+            return;
+        }
+
+        const link = [ ...root.current.querySelectorAll( 'a[href]' ) ].find( ( a ) => a.getAttribute( 'href' ) === opened.current );
+
+        opened.current = '';
+        link?.focus( { preventScroll: true } );
+    }, [ slice.profile, slice.members ] );
     const query = { ...NO_QUERY, ...slice.query };
     const { links, browse } = boot;
     const layout = layoutOf( boot.layout, boot.pro );
@@ -90,6 +103,7 @@ export default function DirectoryApp( { mountKey, boot } ) {
     };
 
     const onOpen = ( member ) => {
+        opened.current = profileUrl( links, member, query, browse );
         openProfile( mountKey, member );
         remember( 'profile', profileUrl( links, member, query, browse ), false, { member, fromList: true } );
         toTop();

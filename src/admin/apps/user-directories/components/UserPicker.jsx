@@ -65,28 +65,40 @@ export default function UserPicker( { id, value = [], onChange } ) {
         }
 
         setTerm( '' );
+        focusSearch();
     };
+
+    // The chosen row or chip unmounts: keep the keyboard in the search box.
+    const focusSearch = () => window.requestAnimationFrame( () => document.getElementById( id )?.focus() );
 
     const open = 'idle' !== state && term.trim().length >= 2;
 
     return (
-        <div ref={ box } className="relative">
+        <div
+            ref={ box }
+            className="relative"
+            onKeyDown={ ( event ) => {
+                if ( 'Escape' === event.key && open ) {
+                    event.stopPropagation();
+                    setState( 'idle' );
+                }
+            } }
+        >
             <SearchInput
                 id={ id }
                 value={ term }
                 onChange={ setTerm }
                 placeholder={ __( 'Search users by name, username or email…', 'wp-user-frontend' ) }
-                role="combobox"
                 aria-expanded={ open }
                 aria-controls={ listId }
                 className="w-full"
             />
             { open && (
-                <ul id={ listId } role="listbox" className="absolute z-30 m-0 mt-1 max-h-64 w-full list-none overflow-auto rounded-md border border-solid border-gray-200 bg-white p-1 shadow-lg">
+                <ul id={ listId } aria-label={ __( 'Matching users', 'wp-user-frontend' ) } className="absolute z-30 m-0 mt-1 max-h-64 w-full list-none overflow-auto rounded-md border border-solid border-gray-200 bg-white p-1 shadow-lg">
                     { 'loading' === state && <li className="px-3 py-2 text-sm text-gray-500">{ __( 'Searching…', 'wp-user-frontend' ) }</li> }
                     { 'done' === state && ! results.length && <li className="px-3 py-2 text-sm text-gray-500">{ __( 'No users found', 'wp-user-frontend' ) }</li> }
                     { 'done' === state && results.map( ( user ) => (
-                        <li key={ user.id } role="option" aria-selected="false">
+                        <li key={ user.id }>
                             <button type="button" onClick={ () => add( user ) } className="flex w-full cursor-pointer items-center gap-3 rounded border-0 bg-transparent px-2 py-1.5 text-left hover:bg-gray-50 focus-visible:bg-gray-50">
                                 { user.avatar_urls?.[ 48 ] && <img src={ user.avatar_urls[ 48 ] } alt="" className="size-7 rounded-full" /> }
                                 <span className="min-w-0">
@@ -106,7 +118,10 @@ export default function UserPicker( { id, value = [], onChange } ) {
                             { user.name || `#${ user.id }` }
                             <button
                                 type="button"
-                                onClick={ () => onChange( picked.filter( ( item ) => item.id !== user.id ) ) }
+                                onClick={ () => {
+                                    onChange( picked.filter( ( item ) => item.id !== user.id ) );
+                                    focusSearch();
+                                } }
                                 className="inline-flex cursor-pointer items-center rounded-full border-0 bg-transparent p-0.5 text-gray-500 hover:bg-gray-200 hover:text-gray-900"
                                 /* translators: %s: user name */
                                 aria-label={ sprintf( __( 'Remove %s', 'wp-user-frontend' ), user.name || user.id ) }

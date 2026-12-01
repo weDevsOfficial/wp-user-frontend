@@ -13,11 +13,13 @@ import { api } from '@wpuf/frontend-kit';
 
 export const STORE_NAME = 'wpuf/user-directory';
 
-const EMPTY = { id: 0, query: {}, members: null, profile: null, tab: '', tabs: {}, loading: false, error: '', profileLoading: false, requestId: 0 };
+const EMPTY = { id: 0, query: {}, members: null, profile: null, tab: '', tabs: {}, loading: false, error: '', profileLoading: false, requestId: 0, profileRequest: 0 };
 
 const sliceOf = ( state, key ) => state[ key ] || EMPTY;
 
 const patch = ( state, key, change ) => ( { ...state, [ key ]: { ...sliceOf( state, key ), ...change } } );
+
+const isCurrentTab = ( slice, action ) => slice.profile?.id === action.userId && slice.tabs[ action.tab ]?.requestId === action.requestId;
 
 export function reducer( state = {}, action ) {
     const slice = sliceOf( state, action.key );
@@ -36,31 +38,34 @@ export function reducer( state = {}, action ) {
             return action.requestId === slice.requestId ? patch( state, action.key, { loading: false, error: action.error } ) : state;
 
         case 'PROFILE_START':
-            return patch( state, action.key, { profileLoading: true, error: '', profile: action.profile || null, tabs: {}, tab: action.tab || '' } );
+            return patch( state, action.key, { profileLoading: true, error: '', profile: action.profile || null, tabs: {}, tab: action.tab || '', profileRequest: action.requestId } );
 
+        // A late answer for a profile closed or replaced since is dropped.
         case 'PROFILE_DONE':
-            return patch( state, action.key, { profileLoading: false, profile: action.profile } );
+            return action.requestId === slice.profileRequest && slice.profile ? patch( state, action.key, { profileLoading: false, profile: action.profile } ) : state;
 
+        // The profile view stays (its URL is the profile) and shows the error beside Back.
         case 'PROFILE_FAIL':
-            return patch( state, action.key, { profileLoading: false, profile: null, error: action.error } );
+            return action.requestId === slice.profileRequest && slice.profile ? patch( state, action.key, { profileLoading: false, error: action.error } ) : state;
 
         case 'PATCH_PROFILE':
             return slice.profile ? patch( state, action.key, { profile: { ...slice.profile, ...action.patch } } ) : state;
 
         case 'CLOSE_PROFILE':
-            return patch( state, action.key, { profile: null, tabs: {}, tab: '' } );
+            return patch( state, action.key, { profile: null, tabs: {}, tab: '', profileLoading: false, profileRequest: 0, error: '' } );
 
         case 'SET_TAB':
             return patch( state, action.key, { tab: action.tab } );
 
         case 'TAB_START':
-            return patch( state, action.key, { tabs: { ...slice.tabs, [ action.tab ]: { ...( slice.tabs[ action.tab ] || {} ), loading: true, error: '', page: action.page } } } );
+            return patch( state, action.key, { tabs: { ...slice.tabs, [ action.tab ]: { ...( slice.tabs[ action.tab ] || {} ), loading: true, error: '', page: action.page, requestId: action.requestId } } } );
 
+        // Only the newest page of this tab, for the profile still open.
         case 'TAB_DONE':
-            return patch( state, action.key, { tabs: { ...slice.tabs, [ action.tab ]: { loading: false, error: '', page: action.page, data: action.data } } } );
+            return isCurrentTab( slice, action ) ? patch( state, action.key, { tabs: { ...slice.tabs, [ action.tab ]: { loading: false, error: '', page: action.page, data: action.data, requestId: action.requestId } } } ) : state;
 
         case 'TAB_FAIL':
-            return patch( state, action.key, { tabs: { ...slice.tabs, [ action.tab ]: { ...( slice.tabs[ action.tab ] || {} ), loading: false, error: action.error } } } );
+            return isCurrentTab( slice, action ) ? patch( state, action.key, { tabs: { ...slice.tabs, [ action.tab ]: { ...( slice.tabs[ action.tab ] || {} ), loading: false, error: action.error } } } ) : state;
 
         default:
             return state;
@@ -103,12 +108,14 @@ export const actions = {
      */
     openProfile( key, row, tab = '' ) {
         return async ( { dispatch, select } ) => {
-            dispatch( { type: 'PROFILE_START', key, profile: { ...row, partial: true }, tab } );
+            const requestId = ++lastRequest;
+
+            dispatch( { type: 'PROFILE_START', key, profile: { ...row, partial: true }, tab, requestId } );
 
             try {
-                dispatch( { type: 'PROFILE_DONE', key, profile: await api.getDirectoryMember( select.getSlice( key ).id, row.id ) } );
+                dispatch( { type: 'PROFILE_DONE', key, requestId, profile: await api.getDirectoryMember( select.getSlice( key ).id, row.id ) } );
             } catch ( e ) {
-                dispatch( { type: 'PROFILE_FAIL', key, error: e.message } );
+                dispatch( { type: 'PROFILE_FAIL', key, requestId, error: e.message } );
             }
         };
     },
@@ -141,13 +148,15 @@ export const actions = {
     loadTab( key, tab, page = 1 ) {
         return async ( { dispatch, select } ) => {
             const slice = select.getSlice( key );
+            const userId = slice.profile.id;
+            const requestId = ++lastRequest;
 
-            dispatch( { type: 'TAB_START', key, tab, page } );
+            dispatch( { type: 'TAB_START', key, tab, page, requestId } );
 
             try {
-                dispatch( { type: 'TAB_DONE', key, tab, page, data: await api.getDirectoryTab( slice.id, slice.profile.id, tab, page ) } );
+                dispatch( { type: 'TAB_DONE', key, tab, page, userId, requestId, data: await api.getDirectoryTab( slice.id, userId, tab, page ) } );
             } catch ( e ) {
-                dispatch( { type: 'TAB_FAIL', key, tab, error: e.message } );
+                dispatch( { type: 'TAB_FAIL', key, tab, userId, requestId, error: e.message } );
             }
         };
     },

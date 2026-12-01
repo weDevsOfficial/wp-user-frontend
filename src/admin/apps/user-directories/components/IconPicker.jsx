@@ -63,6 +63,9 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
     // The grid draws the first 240 matches; the count tells the real total.
     const shown = found.slice( 0, 240 );
 
+    // Focus returns to the trigger once the picker closes or the chosen icon goes.
+    const backToTrigger = () => window.requestAnimationFrame( () => document.getElementById( id )?.focus() );
+
     const upload = () => {
         const frame = window.wp?.media?.( {
             title: __( 'Select Icon Image', 'wp-user-frontend' ),
@@ -76,12 +79,23 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
 
             onChange( image.sizes?.thumbnail?.url || image.url );
             setOpen( false );
+            backToTrigger();
         } );
         frame?.open();
     };
 
     return (
-        <div ref={ box } className="relative">
+        <div
+            ref={ box }
+            className="relative"
+            onKeyDown={ ( event ) => {
+                if ( 'Escape' === event.key && open ) {
+                    event.stopPropagation();
+                    setOpen( false );
+                    backToTrigger();
+                }
+            } }
+        >
             <div className="flex items-center gap-2">
                 <button
                     id={ id }
@@ -96,7 +110,10 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
                     </span>
                 </button>
                 { value && (
-                    <button type="button" onClick={ () => onChange( '' ) } className="cursor-pointer border-0 bg-transparent p-1 text-gray-400 hover:text-gray-700" aria-label={ __( 'Remove icon', 'wp-user-frontend' ) }>
+                    <button type="button" onClick={ () => {
+                        onChange( '' );
+                        backToTrigger();
+                    } } className="cursor-pointer border-0 bg-transparent p-1 text-gray-400 hover:text-gray-700" aria-label={ __( 'Remove icon', 'wp-user-frontend' ) }>
                         <X size={ 16 } aria-hidden="true" />
                     </button>
                 ) }
@@ -127,6 +144,7 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
                                         onClick={ () => {
                                             onChange( icon.class );
                                             setOpen( false );
+                                            backToTrigger();
                                         } }
                                         className={ `flex aspect-square cursor-pointer items-center justify-center rounded border border-solid text-gray-700 hover:border-primary hover:text-primary ${ value === icon.class ? 'border-primary bg-primary/5 text-primary' : 'border-gray-100 bg-white' }` }
                                     >

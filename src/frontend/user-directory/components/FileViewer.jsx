@@ -23,8 +23,10 @@ function Preview( { file, kind } ) {
         case 'image':
             return <img className="wpuf-ud-viewer__image" src={ file.url } alt={ file.name } />;
         case 'pdf':
-        case 'text':
             return <iframe className="wpuf-ud-viewer__frame" src={ file.url } title={ file.name } />;
+        case 'text':
+            // Sandboxed: an uploaded .html / .xml must not run script on the site's origin.
+            return <iframe className="wpuf-ud-viewer__frame" src={ file.url } title={ file.name } sandbox="" />;
         case 'video':
             // eslint-disable-next-line jsx-a11y/media-has-caption -- members' uploads carry no captions.
             return <video className="wpuf-ud-viewer__media" src={ file.url } controls />;
@@ -102,6 +104,11 @@ export default function FileViewer( { files, index, onIndex, onClose } ) {
             } }
             onClick={ ( event ) => event.target === dialog.current && close() }
             onKeyDown={ ( event ) => {
+                // Arrow keys seek inside a player or move a caret: leave them there.
+                if ( event.target.closest?.( 'video, audio, input, textarea, select' ) ) {
+                    return;
+                }
+
                 if ( 'ArrowRight' === event.key ) {
                     step( 1 );
                 } else if ( 'ArrowLeft' === event.key ) {

@@ -6,11 +6,44 @@
  *
  * @since WPUF_SINCE
  */
+import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
 import { EmptyState, ServerHtml, icons } from '@wpuf/frontend-kit';
 
+import FileViewer from '../FileViewer';
+
 const { FileText, UserRound } = icons;
+
+function FilesBlock( { item, title } ) {
+    const [ viewing, setViewing ] = useState( -1 );
+
+    return (
+        <div className="wpuf-ud-about__block">
+            { title }
+            <ul className="wpuf-ud-files wpuf-ud-files--compact">
+                { item.files.map( ( file, index ) => (
+                    <li key={ file.id }>
+                        <a href={ file.url } target="_blank" rel="noopener noreferrer" onClick={ ( event ) => {
+                            if ( event.metaKey || event.ctrlKey || event.shiftKey ) {
+                                return;
+                            }
+
+                            event.preventDefault();
+                            setViewing( index );
+                        } }>
+                            { file.thumb ? <img src={ file.thumb } alt={ file.name } loading="lazy" /> : (
+                                <span className="wpuf-ud-files__tile"><FileText size={ 24 } aria-hidden="true" /><span>{ file.ext.toUpperCase() }</span></span>
+                            ) }
+                            <span className="wpuf-ud-files__name">{ file.name }</span>
+                        </a>
+                    </li>
+                ) ) }
+            </ul>
+            <FileViewer files={ item.files } index={ viewing } onIndex={ setViewing } onClose={ () => setViewing( -1 ) } />
+        </div>
+    );
+}
 
 function ItemIcon( { icon } ) {
     if ( ! icon ) {
@@ -71,23 +104,7 @@ function Item( { item } ) {
             );
 
         case 'files':
-            return (
-                <div className="wpuf-ud-about__block">
-                    { title }
-                    <ul className="wpuf-ud-files wpuf-ud-files--compact">
-                        { item.files.map( ( file ) => (
-                            <li key={ file.id }>
-                                <a href={ file.url } target="_blank" rel="noopener noreferrer">
-                                    { file.thumb ? <img src={ file.thumb } alt={ file.name } loading="lazy" /> : (
-                                        <span className="wpuf-ud-files__tile"><FileText size={ 24 } aria-hidden="true" /><span>{ file.ext.toUpperCase() }</span></span>
-                                    ) }
-                                    <span className="wpuf-ud-files__name">{ file.name }</span>
-                                </a>
-                            </li>
-                        ) ) }
-                    </ul>
-                </div>
-            );
+            return <FilesBlock item={ item } title={ title } />;
 
         default:
             return null;

@@ -9,6 +9,7 @@ import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { icons } from '@wpuf/frontend-kit';
 
+import FileViewer from '../FileViewer';
 import TabBody from './TabBody';
 
 const { File, FileArchive, FileAudio, FileText, FileVideoCamera, Files, Image } = icons;
@@ -36,6 +37,7 @@ function Grid( { items } ) {
     } );
 
     const [ open, setOpen ] = useState( groups[ 0 ]?.key );
+    const [ viewing, setViewing ] = useState( -1 );
     const current = groups.find( ( group ) => group.key === open ) || groups[ 0 ];
 
     return (
@@ -50,12 +52,20 @@ function Grid( { items } ) {
                 </div>
             ) }
             <ul className="wpuf-ud-files">
-                { current.items.map( ( file ) => {
+                { current.items.map( ( file, index ) => {
                     const Icon = current.icon;
 
                     return (
                         <li key={ file.id }>
-                            <a href={ file.url } target="_blank" rel="noopener noreferrer">
+                            <a href={ file.url } target="_blank" rel="noopener noreferrer" onClick={ ( event ) => {
+                                // New tab / window: let the browser follow the link.
+                                if ( event.metaKey || event.ctrlKey || event.shiftKey ) {
+                                    return;
+                                }
+
+                                event.preventDefault();
+                                setViewing( index );
+                            } }>
                                 { file.thumb ? <img src={ file.thumb } alt={ file.name } loading="lazy" /> : (
                                     <span className="wpuf-ud-files__tile"><Icon size={ 28 } aria-hidden="true" /><span>{ file.ext.toUpperCase() }</span></span>
                                 ) }
@@ -66,6 +76,7 @@ function Grid( { items } ) {
                     );
                 } ) }
             </ul>
+            <FileViewer files={ current.items } index={ viewing } onIndex={ setViewing } onClose={ () => setViewing( -1 ) } />
         </>
     );
 }

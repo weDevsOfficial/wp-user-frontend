@@ -10,26 +10,31 @@ import { icons } from '@wpuf/frontend-kit';
 
 const { ExternalLink } = icons;
 
+// Font Awesome Free brand marks (CC BY 4.0; the plugin ships Font Awesome), each with its own viewBox.
 const BRANDS = {
     facebook: {
         label: 'Facebook',
-        color: '#3B82F6',
-        path: 'M13.5 8.5V7c0-.6.4-1 1-1h1V3.5h-2a3.5 3.5 0 0 0-3.5 3.5v1.5H8V11h2v9.5h3.5V11h2l.5-2.5h-2.5Z',
+        color: '#1877F2',
+        box: '0 0 320 512',
+        path: 'M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z',
     },
     twitter: {
         label: 'X',
         color: '#111827',
-        path: 'M16.6 5h2.3l-5 5.7L19.8 19h-4.6l-3.6-4.7L7.5 19H5.2l5.4-6.1L5 5h4.7l3.2 4.3L16.6 5Zm-.8 12.6h1.3L8.9 6.3H7.5l8.3 11.3Z',
+        box: '0 0 512 512',
+        path: 'M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z',
     },
     linkedin: {
         label: 'LinkedIn',
-        color: '#0284C7',
-        path: 'M7.2 9.5h2.6V18H7.2V9.5Zm1.3-4.2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM11.4 9.5h2.5v1.2c.4-.7 1.2-1.4 2.6-1.4 2.7 0 3.2 1.8 3.2 4.1V18h-2.6v-4c0-1 0-2.2-1.4-2.2s-1.6 1-1.6 2.1V18h-2.6V9.5Z',
+        color: '#0A66C2',
+        box: '0 0 448 512',
+        path: 'M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z',
     },
     instagram: {
         label: 'Instagram',
         color: '#E1306C',
-        path: 'M12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4Zm0 6.1a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8Zm4.7-6.3a.9.9 0 1 1-1.7 0 .9.9 0 0 1 1.7 0ZM19 8.4c0-1.2-.4-2.3-1.2-3.1A4.4 4.4 0 0 0 14.6 4H9.4c-1.2 0-2.3.4-3.1 1.2A4.4 4.4 0 0 0 5 8.4v7.2c0 1.2.4 2.3 1.2 3.1.8.8 1.9 1.2 3.1 1.2h5.2c1.2 0 2.3-.4 3.1-1.2.8-.8 1.2-1.9 1.2-3.1V8.4Zm-1.5 7.4c-.1.8-.7 1.5-1.5 1.7-1 .3-3.4.3-4 .3s-3 0-4-.3c-.8-.2-1.4-.9-1.5-1.7-.3-1-.2-3.4-.2-3.8s-.1-2.8.2-3.8c.1-.8.7-1.5 1.5-1.7 1-.3 3.4-.3 4-.3s3 0 4 .3c.8.2 1.4.9 1.5 1.7.3 1 .2 3.4.2 3.8s.1 2.8-.2 3.8Z',
+        box: '0 0 448 512',
+        path: 'M224.1 141c-63.6 0-114.9 51.3-114.9 114.9s51.3 114.9 114.9 114.9S339 319.5 339 255.9 287.7 141 224.1 141zm0 189.6c-41.1 0-74.7-33.5-74.7-74.7s33.5-74.7 74.7-74.7 74.7 33.5 74.7 74.7-33.6 74.7-74.7 74.7zm146.4-194.3c0 14.9-12 26.8-26.8 26.8-14.9 0-26.8-12-26.8-26.8s12-26.8 26.8-26.8 26.8 12 26.8 26.8zm76.1 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1s-34.4 58-36.2 93.9c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9s58 34.4 93.9 36.2c37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM398.8 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z',
     },
 };
 
@@ -53,7 +58,7 @@ export default function SocialIcons( { socials = [], name } ) {
                 return (
                     /* translators: 1: network name, 2: member name */
                     <a key={ social.key } href={ social.url } target="_blank" rel="noopener noreferrer nofollow" aria-label={ sprintf( __( '%1$s profile of %2$s', 'wp-user-frontend' ), brand.label, name ) } style={ { backgroundColor: brand.color } }>
-                        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#fff" d={ brand.path } /></svg>
+                        <svg viewBox={ brand.box } width="12" height="12" aria-hidden="true"><path fill="#fff" d={ brand.path } /></svg>
                     </a>
                 );
             } ) }
@@ -85,7 +90,7 @@ export function SocialList( { socials = [] } ) {
                         <li key={ social.key }>
                             <a href={ social.url } target="_blank" rel="noopener noreferrer nofollow">
                                 <span className="wpuf-ud-social-list__mark" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" width="12" height="12"><path fill="#fff" d={ brand.path } /></svg>
+                                    <svg viewBox={ brand.box } width="11" height="11"><path fill="#fff" d={ brand.path } /></svg>
                                 </span>
                                 { brand.label }
                                 <ExternalLink size={ 14 } aria-hidden="true" />

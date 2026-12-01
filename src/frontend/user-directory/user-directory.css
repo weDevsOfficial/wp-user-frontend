@@ -1367,3 +1367,181 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* File viewer (after FlyHR's document viewer): a native dialog, up to 1024px wide and 90vh tall */
+
+.wpuf-frontend .wpuf-ud-viewer {
+    width: min(1024px, calc(100vw - 32px));
+    max-width: none;
+    height: min(90vh, 900px);
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    color: var(--wpuf-ud-text);
+}
+
+.wpuf-frontend .wpuf-ud-viewer::backdrop {
+    background: rgba(17, 24, 39, 0.6);
+}
+
+.wpuf-frontend .wpuf-ud-viewer__panel {
+    outline: none;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 14px 20px;
+    border-bottom: 1px solid var(--wpuf-ud-line);
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-viewer__title {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--wpuf-ud-text);
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__size,
+.wpuf-frontend .wpuf-ud-viewer__count {
+    flex: none;
+    color: var(--wpuf-ud-faint);
+    font-size: 12px;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__close {
+    display: inline-flex;
+    margin-left: auto;
+    padding: 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--wpuf-ud-faint);
+    cursor: pointer;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__close:hover {
+    background: #f3f4f6;
+    color: var(--wpuf-ud-text);
+}
+
+.wpuf-frontend .wpuf-ud-viewer__body {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 16px;
+    background: #f9fafb;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__image,
+.wpuf-frontend .wpuf-ud-viewer__media {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__frame {
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    color: var(--wpuf-ud-faint);
+    text-align: center;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__card p {
+    margin: 0;
+    font-size: 14px;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__nav {
+    position: absolute;
+    top: 50%;
+    display: inline-flex;
+    padding: 10px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    color: var(--wpuf-ud-text);
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.wpuf-frontend .wpuf-ud-viewer__nav:hover {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-viewer__nav--prev {
+    left: 16px;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__nav--next {
+    right: 16px;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__foot {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--wpuf-ud-line);
+}
+
+.wpuf-frontend .wpuf-ud-viewer__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 8px 16px;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: 6px;
+    color: var(--wpuf-ud-text);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-ud-viewer__action:hover {
+    background: #f9fafb;
+    color: var(--wpuf-ud-text);
+}
+
+.wpuf-frontend .wpuf-ud-viewer__close:focus-visible,
+.wpuf-frontend .wpuf-ud-viewer__nav:focus-visible,
+.wpuf-frontend .wpuf-ud-viewer__action:focus-visible {
+    outline: 2px solid var(--wpuf-ud-primary);
+    outline-offset: 2px;
+}
+
+.wpuf-frontend .wpuf-ud-files a {
+    cursor: zoom-in;
+}

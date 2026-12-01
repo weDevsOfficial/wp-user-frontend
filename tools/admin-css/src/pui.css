@@ -168,6 +168,81 @@ body.wpuf-admin-screen #wpfooter {
     display: none;
 }
 
+/* Phones (responsive pass 2026-12-01):
+   - a grid without a base column count got one auto column, sized by its widest
+     nowrap text, and ran off the screen; zero specificity, so every grid-cols-*
+     utility still wins;
+   - a status tab row wider than the screen scrolls on its own instead of the page;
+   - multi-select chips wrap inside the field. */
+:where(body.wpuf-admin-screen .grid) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+body.wpuf-admin-screen [data-slot="tabs"] {
+    min-width: 0;
+    max-width: 100%;
+}
+
+body.wpuf-admin-screen [data-slot="tabs-list"][data-variant="line"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+body.wpuf-admin-screen [data-slot="smart-multi-select-trigger"] > div > div:first-child {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+/* Headway "What's New" in the page header (WP Project Manager's top bar): the
+   unseen count shows as a small dot on the megaphone, laid over the icon so it
+   does not push the header, and the popup opens fixed under the top right. */
+.wpuf-headway-trigger .HW_badge_cont {
+    position: absolute !important;
+    top: 4px !important;
+    right: 4px !important;
+    left: auto !important;
+    width: 8px !important;
+    height: 8px !important;
+    margin: 0 !important;
+    pointer-events: none;
+}
+
+.wpuf-headway-trigger .HW_badge {
+    position: static !important;
+    width: 8px !important;
+    height: 8px !important;
+    font-size: 0 !important;
+    border-radius: 50% !important;
+}
+
+body.wpuf-admin-screen #HW_frame_cont.HW_visible {
+    position: fixed !important;
+    z-index: 2147483647 !important;
+    top: 50px !important;
+    right: 20px !important;
+    left: auto !important;
+}
+
+/* The page follows its content (PageShell fills the window only), so when the
+   WordPress admin menu is taller than the page, #wpcontent runs on below the
+   footer. The white footer continues down to the page end instead of leaving
+   a gray strip; #wpcontent clips it, so it adds no scroll. */
+body.wpuf-admin-screen #wpcontent {
+    overflow-y: clip;
+}
+
+body.wpuf-admin-screen .wpuf-page-footer::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    background-color: #fff;
+}
+
 /* The builders keep their own full-screen layout but get the same gray page:
    the white header strip (Header) and the white editor / settings cards sit on
    it (owner 2026-10-04). The legacy form wrapper is white (!important class). */

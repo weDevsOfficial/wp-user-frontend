@@ -14,7 +14,8 @@ import FormBar from './FormBar';
 import NoSubmissions from './NoSubmissions';
 import { STATUS_TONES } from '../utils/constants';
 
-const CARD = 'rounded-lg bg-white ring-1 ring-gray-200';
+// The app's card (Transactions, Dashboard): 10px corners, gray-200 border, small shadow.
+const CARD = 'rounded-[10px] border border-solid border-gray-200 bg-white shadow-sm';
 // One x label every n days, so labels never crowd at 782px.
 const LABEL_EVERY = { 7: 1, 30: 5, 90: 15 };
 
@@ -40,7 +41,7 @@ const niceMax = ( value ) => {
  * @param {?number} [props.change] Percent change against the period before (null: nothing to compare).
  */
 const StatTile = ( { label, value, caption, change } ) => (
-    <div className={ CARD + ' p-4' }>
+    <div className={ CARD + ' p-5' }>
         <p className="m-0 text-sm text-gray-500">{ label }</p>
         <p className="m-0 mt-2 text-3xl font-semibold leading-9 text-gray-900 tabular-nums">{ value.toLocaleString() }</p>
         <p className="m-0 mt-1 flex min-h-5 items-center gap-2 text-xs text-gray-500">
@@ -168,16 +169,16 @@ const OverviewPage = ( { formId } ) => {
     } else if ( ! data ) {
         content = (
             <>
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     { [ 0, 1, 2, 3 ].map( ( key ) => (
-                        <div key={ key } className={ CARD + ' p-4' }>
+                        <div key={ key } className={ CARD + ' p-5' }>
                             <SkeletonBar className="h-4 w-24" />
                             <SkeletonBar className="mt-3 h-8 w-16" />
                             <SkeletonBar className="mt-2 h-3 w-28" />
                         </div>
                     ) ) }
                 </div>
-                <div className={ CARD + ' mt-3 p-4' }>
+                <div className={ CARD + ' mt-6 p-5' }>
                     <SkeletonBar className="h-4 w-32" />
                     <SkeletonBar className="mt-4 h-48 w-full" />
                 </div>
@@ -192,7 +193,7 @@ const OverviewPage = ( { formId } ) => {
     } else {
         content = (
             <div className={ loading ? 'opacity-60' : '' }>
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <StatTile
                         label={ __( 'Submissions', 'wp-user-frontend' ) }
                         value={ tiles.submissions }
@@ -207,8 +208,8 @@ const OverviewPage = ( { formId } ) => {
                     <StatTile label={ __( 'Drafts', 'wp-user-frontend' ) } value={ tiles.draft } caption={ allTime } />
                 </div>
 
-                <div className="mt-3 grid gap-3 lg:grid-cols-3">
-                    <div className={ CARD + ' min-w-0 p-4 lg:col-span-2' }>
+                <div className="mt-6 grid gap-6 lg:grid-cols-3">
+                    <div className={ CARD + ' min-w-0 p-5 lg:col-span-2' }>
                         <div className="mb-4 flex items-baseline justify-between gap-2">
                             <h3 className="m-0 text-sm font-semibold text-gray-900">{ __( 'Submissions', 'wp-user-frontend' ) }</h3>
                             <span className="text-xs text-gray-500">{ lastDays }</span>
@@ -217,7 +218,7 @@ const OverviewPage = ( { formId } ) => {
                     </div>
 
                     <div className={ CARD + ' min-w-0' }>
-                        <div className="flex items-center justify-between gap-2 border-0 border-b border-solid border-gray-200 px-4 py-3">
+                        <div className="flex items-center justify-between gap-2 border-0 border-b border-solid border-gray-200 px-5 py-4">
                             <h3 className="m-0 text-sm font-semibold text-gray-900">{ __( 'Latest submissions', 'wp-user-frontend' ) }</h3>
                             <a href={ `#/post-forms/${ formId }/submissions` } className="text-sm font-medium text-primary no-underline hover:underline focus:text-primary">
                                 { __( 'View all', 'wp-user-frontend' ) }
@@ -225,7 +226,7 @@ const OverviewPage = ( { formId } ) => {
                         </div>
                         <ul className="m-0 list-none p-0">
                             { data.latest.map( ( item ) => (
-                                <li key={ item.id } className="m-0 flex items-center justify-between gap-3 border-0 border-b border-solid border-gray-100 px-4 py-3 last:border-b-0">
+                                <li key={ item.id } className="m-0 flex items-center justify-between gap-3 border-0 border-b border-solid border-gray-100 px-5 py-3 last:border-b-0">
                                     <div className="min-w-0">
                                         { item.edit_url
                                             ? <a href={ item.edit_url } className="block truncate text-sm font-medium text-gray-900 no-underline hover:text-primary hover:underline focus:text-primary">{ item.title || __( '(no title)', 'wp-user-frontend' ) }</a>
@@ -248,11 +249,11 @@ const OverviewPage = ( { formId } ) => {
 
             { /* The page content keeps the app's 1400px width; only the bar above runs full width like the editor's. */ }
             <div style={ { maxWidth: '1432px', margin: '0 auto' } }>
-            <div className="mx-4 mt-3 mb-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="mx-4 mt-6 pb-10">
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
-                        <h2 className="m-0 text-base font-semibold text-gray-900">{ __( 'Overview', 'wp-user-frontend' ) }</h2>
-                        <p className="m-0 mt-0.5 text-sm text-gray-500">
+                        <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">{ __( 'Overview', 'wp-user-frontend' ) }</h1>
+                        <p className="m-0 mt-1 text-sm text-gray-500">
                             { tiles
                                 ? sprintf(
                                     /* translators: 1: all submissions of the form, 2: submissions in the range, 3: number of days */

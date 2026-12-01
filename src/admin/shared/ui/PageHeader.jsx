@@ -13,6 +13,7 @@ import { __ } from '@wordpress/i18n';
 import { useEffect } from '@wordpress/element';
 import { addQueryArgs } from '@wordpress/url';
 import { cn } from '@wedevs/plugin-ui';
+import { Megaphone } from 'lucide-react';
 
 import { useBoot } from '../hooks';
 import { UPGRADE_URL } from './ProBadge';
@@ -53,14 +54,23 @@ export function planLabel( plan ) {
  */
 export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', supportUrl = SUPPORT_URL, extra, helpUrl, helpLabel, className } ) {
     // The Headway changelog widget: its script ran before this header printed the
-    // selector, so start it now (once; it fills the span).
+    // selector, so start it now (once; it adds its badge to the span).
     useEffect( () => {
         const icon = document.getElementById( 'wpuf-headway-icon' );
 
-        if ( icon && ! icon.childElementCount && window.Headway && window.HW_config && 'function' === typeof window.Headway.init ) {
+        if ( icon && ! icon.querySelector( '.HW_badge_cont' ) && window.Headway && window.HW_config && 'function' === typeof window.Headway.init ) {
             window.Headway.init( window.HW_config );
         }
     }, [] );
+
+    // "What's New" opens the Headway popup (WP Project Manager's top bar).
+    const toggleHeadway = ( event ) => {
+        event.stopPropagation();
+
+        if ( window.Headway && 'function' === typeof window.Headway.toggle ) {
+            window.Headway.toggle( event.nativeEvent );
+        }
+    };
 
     const boot = useBoot();
     const isPro = true === boot.isPro;
@@ -77,11 +87,12 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                 className
             ) }
         >
-            <div className="flex justify-start items-center">
+            <div className="flex min-w-0 justify-start items-center">
                 { boot.assetUrl && <img src={ boot.assetUrl + '/images/wpuf-icon-circle.svg' } alt={ __( 'WPUF Icon', 'wp-user-frontend' ) } className="w-9 h-auto mr-3" /> }
                 <h2 className="m-0 text-lg leading-6 font-semibold text-[#1d2327]">{ isPro ? __( 'WP User Frontend Pro', 'wp-user-frontend' ) : __( 'WP User Frontend', 'wp-user-frontend' ) }</h2>
-                { plan && <span className={ cn( BADGE, 'font-semibold' ) }>{ plan }</span> }
-                { version && <span className={ cn( BADGE, 'font-medium' ) }>{ 'v' + version }</span> }
+                { /* Badges and button texts give way on phones (the header stays one row). */ }
+                { plan && <span className={ cn( BADGE, 'hidden sm:inline-flex font-semibold' ) }>{ plan }</span> }
+                { version && <span className={ cn( BADGE, 'hidden sm:inline-flex font-medium' ) }>{ 'v' + version }</span> }
                 { ! isPro && (
                     <a
                         href={ addQueryArgs( UPGRADE_URL, { utm_source: utm, utm_medium: 'wpuf-header' } ) }
@@ -93,7 +104,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                     </a>
                 ) }
             </div>
-            <div className="flex justify-end items-center w-2/4">
+            <div className="flex shrink-0 justify-end items-center">
                 { extra }
                 { helpUrl && (
                     <a
@@ -110,9 +121,21 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                         </svg>
                     </a>
                 ) }
-                <span id="wpuf-headway-icon" className={ cn( 'border border-solid border-gray-100 mr-4 rounded-full p-1 hover:bg-slate-100 empty:hidden', SHADOW ) }></span>
-                <a className={ cn( OUTLINE, SHADOW, 'wpuf-feedback-link' ) } target="_blank" rel="noreferrer" href={ IDEAS_URL }>
-                    { '💡 ' + __( 'Submit Ideas', 'wp-user-frontend' ) }
+                { /* What's New: Headway puts its badge in here; styled as a dot (pui.css, as WP Project Manager). */ }
+                <span
+                    id="wpuf-headway-icon"
+                    role="button"
+                    tabIndex={ 0 }
+                    title={ __( "What's New", 'wp-user-frontend' ) }
+                    aria-label={ __( "What's New", 'wp-user-frontend' ) }
+                    onClick={ toggleHeadway }
+                    onKeyDown={ ( event ) => ( 'Enter' === event.key || ' ' === event.key ) && ( event.preventDefault(), toggleHeadway( event ) ) }
+                    className={ cn( 'wpuf-headway-trigger relative mr-3 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-gray-100 bg-white text-gray-500 hover:bg-slate-100 hover:text-gray-700', SHADOW ) }
+                >
+                    <Megaphone className="pointer-events-none size-4" aria-hidden="true" />
+                </span>
+                <a className={ cn( OUTLINE, SHADOW, 'wpuf-feedback-link' ) } target="_blank" rel="noreferrer" href={ IDEAS_URL } title={ __( 'Submit Ideas', 'wp-user-frontend' ) }>
+                    { '💡' }<span className="hidden sm:inline">{ ' ' + __( 'Submit Ideas', 'wp-user-frontend' ) }</span>
                 </a>
                 { supportUrl && (
                     <a
@@ -121,8 +144,8 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                         rel="noreferrer"
                         className={ cn( 'rounded-md text-center bg-primary px-3 py-1.5 text-[13px] font-semibold text-white no-underline hover:bg-[#10b981] hover:text-white focus:bg-[#10b981] focus:text-white', SHADOW ) }
                     >
-                        { /* develop: "Support ", two no-break spaces, then a space before the icon */ }
-                        { __( 'Support', 'wp-user-frontend' ) + ' \u00a0\u00a0 ' }
+                        { /* develop: "Support ", two no-break spaces, then a space before the icon; icon only on phones */ }
+                        <span className="hidden sm:inline">{ __( 'Support', 'wp-user-frontend' ) + ' \u00a0\u00a0 ' }</span>
                         <span className="dashicons dashicons-businessperson" aria-hidden="true"></span>
                     </a>
                 ) }

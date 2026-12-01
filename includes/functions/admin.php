@@ -164,6 +164,13 @@ function wpuf_load_headway_badge( $selector = '#wpuf-headway-icon' ) {
                     if ( badge && widget.getUnseenCount() === 0 ) {
                         badge.style = 'opacity: 0';
                     }
+
+                    // New UI header: no dot when nothing is unseen (WP Project Manager).
+                    const dot = document.querySelector( selector + ' .HW_badge' );
+
+                    if ( dot && widget.getUnseenCount() === 0 ) {
+                        dot.style.display = 'none';
+                    }
                 },
                 onHideWidget: function(){
                     const badge = document.querySelector(badgeCount);

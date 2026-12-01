@@ -33,7 +33,7 @@ export default function PageFooter( { children, className, classic, classicArgs 
             <footer
                 data-wpuf-ui=""
                 data-wpuf-bleed=""
-                className="relative -ml-5 w-[calc(100%+40px)] flex flex-col flex-wrap items-center justify-center gap-2 bg-white px-5 py-6"
+                className="wpuf-page-footer relative -ml-5 w-[calc(100%+40px)] flex flex-col flex-wrap items-center justify-center gap-2 bg-white px-5 py-6"
             >
                 { boot.assetUrl && (
                     <img
@@ -90,10 +90,11 @@ function routePage( boot ) {
 }
 
 /**
- * Minimum height that makes an element reach the end of the page: the page is
- * as tall as the window or, when that is longer, the WordPress admin menu (a
- * long menu made the page run past `100vh` and left a gray gap below the
- * footer). Notices above the element take their part. Follows menu fold /
+ * Minimum height that makes an element reach the bottom of the window, so a
+ * short screen still has its footer at the bottom. Only the window counts:
+ * the page then follows its content, and a long WordPress admin menu (other
+ * plugins' items) no longer stretches every screen with empty space above the
+ * footer. Notices above the element take their part. Follows menu fold /
  * responsive changes (body class) and window resizes.
  *
  * @param {Object} ref Ref of the element.
@@ -109,9 +110,7 @@ export function usePageFillHeight( ref ) {
                 return;
             }
 
-            const menu = document.getElementById( 'adminmenuwrap' );
-            const bar = document.getElementById( 'wpadminbar' );
-            const pageHeight = Math.max( window.innerHeight, ( menu ? menu.offsetHeight : 0 ) + ( bar ? bar.offsetHeight : 0 ) );
+            const pageHeight = window.innerHeight;
             const top = ref.current.getBoundingClientRect().top + window.scrollY;
 
             setMinHeight( Math.max( 0, Math.floor( pageHeight - top ) ) );

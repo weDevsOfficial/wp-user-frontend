@@ -68,7 +68,7 @@ export default function ImportTab() {
     };
 
     return (
-        <div className="max-w-2xl">
+        <div>
             <h2 className="m-0 text-base font-semibold text-gray-900">{ __( 'Import forms', 'wp-user-frontend' ) }</h2>
             <p className="m-0 mt-1 text-sm text-gray-500">{ __( 'Upload a JSON file exported from User Frontend (Tools > Export) to add its forms to this site.', 'wp-user-frontend' ) }</p>
 

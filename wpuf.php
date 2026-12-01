@@ -582,7 +582,7 @@ final class WP_User_Frontend {
     }
     public function license_expired() {
         echo '<div class="error">';
-        echo '<p>Your <strong>WP User Frontend Pro</strong> License has been expired. Please <a href="https://wedevs.com/account/" target="_blank">renew your license</a>.</p>';
+        echo '<p>Your <strong>WP User Frontend Pro</strong> License has been expired. Please <a href="https://my.wedevs.com/licenses" target="_blank">renew your license</a>.</p>';
         echo '</div>';
     }
 

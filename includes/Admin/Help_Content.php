@@ -383,7 +383,7 @@ class Help_Content {
                 'title'  => __( 'Need Any Assistance?', 'wp-user-frontend' ),
                 'text'   => __( 'Our EXPERT Support Team is always ready to Help you out.', 'wp-user-frontend' ),
                 'button' => __( 'Contact Support', 'wp-user-frontend' ),
-                'url'    => 'https://wedevs.com/account/tickets/?utm_source=wpuf-help-page&utm_medium=help-block&utm_campaign=need-assistance',
+                'url'    => 'https://my.wedevs.com/support?utm_source=wpuf-help-page&utm_medium=help-block&utm_campaign=need-assistance',
             ],
         ];
     }

@@ -61,9 +61,17 @@ const change = ( current, previous, days ) => {
 
 function Hero( { data } ) {
     return (
-        <section className="relative overflow-hidden rounded-lg bg-[#00231a] px-6 py-8 shadow-sm sm:px-10">
+        <section className="relative overflow-hidden rounded-[10px] bg-[#00231a] px-6 py-8 shadow-sm sm:px-10">
             <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-primary/25 blur-3xl" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 right-40 size-56 rounded-full bg-emerald-400/10 blur-2xl" />
+            { /* Faint WPUF mark on the right over a dot grid (FlyForms dashboard hero). */ }
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 lg:block" style={ { backgroundImage: 'radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)', backgroundSize: '14px 14px', maskImage: 'linear-gradient(to left, #000 40%, transparent)', WebkitMaskImage: 'linear-gradient(to left, #000 40%, transparent)' } } />
+            <svg aria-hidden="true" viewBox="10 13 16.6 13" fill="#fff" className="pointer-events-none absolute hidden lg:block" style={ { right: '40px', top: '28px', height: '200px', width: 'auto', opacity: 0.07, filter: 'blur(1px)' } }>
+                <path d="M20.0146 19.6328V21.6357C20.0146 22.7883 19.0887 23.7142 17.9361 23.7142C16.7835 23.7142 15.8576 22.7883 15.8576 21.6357V19.6328H13.5713V21.6357C13.5713 24.0543 15.5364 26.0005 17.9361 26.0005C20.3547 26.0005 22.3009 24.0354 22.3009 21.6357V19.6328H20.0146Z" />
+                <path d="M15.8575 13H10L10.6991 15.2863H15.8575V13Z" />
+                <path d="M23.6992 13H20.0146V15.2863H23.6992C24.0204 15.2863 24.2661 15.5509 24.2661 15.8532C24.2661 16.1744 24.0016 16.42 23.6992 16.42H20.0146V18.7064H23.6992C25.2675 18.7064 26.5524 17.4215 26.5524 15.8532C26.5524 14.2849 25.2864 13 23.6992 13Z" />
+                <path d="M15.8573 16.4395H11.1523L11.8326 18.7258H15.8573V16.4395Z" />
+            </svg>
             <div className="relative max-w-2xl">
                 <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-white sm:text-3xl">
                     { /* translators: %s: user's first name */ }

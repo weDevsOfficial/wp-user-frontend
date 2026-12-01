@@ -102,7 +102,7 @@ export default function TransactionsTable( { rows, selected, onSelect, sort, onS
                                 </td>
                             ) }
                             <td className={ TD + ' whitespace-nowrap' }>
-                                <button type="button" onClick={ () => onView( row ) } className="cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-gray-900 hover:text-primary hover:underline">
+                                <button type="button" onClick={ () => onView( row ) } className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-gray-900 hover:text-primary hover:underline">
                                     #{ row.id }
                                 </button>
                                 { row.transaction_id && <span className="block text-xs text-gray-400">{ row.transaction_id }</span> }

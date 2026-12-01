@@ -318,7 +318,8 @@ const SettingsApp = () => {
                 </h2>
             </div>
 
-            <div className="flex items-start gap-6">
+            { /* Nav beside the content; stacked above it on phones. */ }
+            <div className="flex flex-col gap-6 md:flex-row md:items-start">
                 <SettingsNav
                     ia={ ia }
                     // Search results span every tab: no tab is current while searching.

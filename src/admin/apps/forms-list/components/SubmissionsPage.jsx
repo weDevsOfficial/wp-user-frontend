@@ -17,8 +17,8 @@ import { STATUS_TONES } from '../utils/constants';
 import FormBar from './FormBar';
 import NoSubmissions from './NoSubmissions';
 
-const TH = 'px-4 font-normal';
-const TD = 'px-4 py-2.5 align-middle text-[13px]';
+const TH = 'px-2 font-normal';
+const TD = 'px-2 py-2.5 align-middle text-[13px]';
 const LINK = 'font-medium text-primary no-underline hover:underline focus:text-primary';
 
 const STATUS_TABS = () => [
@@ -141,7 +141,7 @@ const SubmissionsPage = ( { formId } ) => {
         content = (
             <>
                 <div className="overflow-x-auto" style={ { position: 'relative' } /* keeps the absolute sr-only header inside: no page scroll at 782px */ }>
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-left border-collapse [&_tr>*:first-child]:pl-4 [&_tr>*:last-child]:pr-4">
                         <thead className="border-0 border-b border-solid border-gray-200 bg-white">
                             <tr className="h-10 text-xs font-normal uppercase leading-[1.4] text-[#828282]">
                                 <SortHeader className={ TH } column="title" label={ __( 'Title', 'wp-user-frontend' ) } sort={ sort } onSort={ onSort } />
@@ -247,7 +247,10 @@ const SubmissionsPage = ( { formId } ) => {
 
             { /* The page content keeps the app's 1400px width; only the bar above runs full width like the editor's. */ }
             <div style={ { maxWidth: '1432px', margin: '0 auto' } }>
-            <div className="mx-4 mt-3 mb-4 rounded-lg bg-white ring-1 ring-gray-200">
+            <div className="mx-4 mt-6 pb-10">
+            <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">{ __( 'Submissions', 'wp-user-frontend' ) }</h1>
+            <p className="m-0 mt-1 text-sm text-gray-500">{ __( 'Posts submitted through this form. Open one to edit, view or approve it.', 'wp-user-frontend' ) }</p>
+            <div className="mt-6 rounded-[10px] border border-solid border-gray-200 bg-white shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-0 border-b border-solid border-gray-200 px-4 pt-3 pb-2">
                     <Tabs
                         variant="toolbar"
@@ -267,6 +270,7 @@ const SubmissionsPage = ( { formId } ) => {
                 </div>
 
                 { content }
+            </div>
             </div>
             </div>
         </div>

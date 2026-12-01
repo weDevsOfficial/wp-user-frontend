@@ -1,4 +1,6 @@
 import { useState, useEffect } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
+import { Monitor } from 'lucide-react';
 import { dispatch, select, useSelect } from '@wordpress/data';
 import { STORE_NAME } from '../store';
 import Header from './Header/Header';
@@ -8,10 +10,59 @@ import BuilderCanvas from './Canvas/BuilderCanvas';
 import BuilderDnd from './Dnd/BuilderDnd';
 import FormSettings from './Settings/FormSettings';
 import useDirtyState from '../hooks/useDirtyState';
-import { PageFooter, PageShell } from '@wpuf/components';
+import { Button, PageFooter, PageShell } from '@wpuf/components';
 import LegacySlot, { getLegacySlots } from '../common/LegacySlot';
 import { foldMenu, unfoldMenu } from '../skeleton';
-import { getRouteQuery, setRouteQuery } from '../../../app/client';
+import { getRouteQuery, inApp, setRouteQuery } from '../../../app/client';
+import { adminUrl, builderData } from '../utils/boot';
+
+// The three builder columns need about this much room; below it the builder
+// asks for a larger screen instead of squeezing (owner 2026-12-01).
+const SMALL_SCREEN = '(max-width: 1023px)';
+
+/**
+ * Whether the window is narrower than the builder needs (follows resizes).
+ *
+ * @return {boolean} Small screen.
+ */
+function useSmallScreen() {
+    const [ small, setSmall ] = useState( () => window.matchMedia( SMALL_SCREEN ).matches );
+
+    useEffect( () => {
+        const query = window.matchMedia( SMALL_SCREEN );
+        const onChange = () => setSmall( query.matches );
+
+        query.addEventListener( 'change', onChange );
+
+        return () => query.removeEventListener( 'change', onChange );
+    }, [] );
+
+    return small;
+}
+
+/**
+ * The builder on a small screen: a card asking for a larger one, with the way
+ * back to the forms list.
+ */
+function SmallScreenNotice() {
+    const isProfileForm = builderData().post?.post_type === 'wpuf_profile';
+    const formsUrl = inApp()
+        ? `#${ isProfileForm ? '/registration-forms' : '/post-forms' }`
+        : adminUrl() + ( isProfileForm ? 'admin.php?page=wpuf-profile-forms' : 'admin.php?page=wpuf-post-forms' );
+
+    return (
+        <div className="mx-4 mt-6 mb-6 flex flex-col items-center rounded-[10px] border border-solid border-gray-200 bg-white px-6 py-12 text-center shadow-sm" role="status" data-wpuf-builder-small-screen="">
+            <span className="flex size-14 items-center justify-center rounded-full bg-emerald-50 text-primary" aria-hidden="true">
+                <Monitor size={ 28 } strokeWidth={ 1.75 } />
+            </span>
+            <h2 className="m-0 mt-5 text-lg font-semibold leading-7 text-gray-900">{ __( 'The form builder needs a larger screen', 'wp-user-frontend' ) }</h2>
+            <p className="m-0 mt-2 max-w-md text-sm leading-6 text-gray-500">
+                { __( 'Open this form on a computer or widen the window to at least 1024 pixels to add fields and edit the form.', 'wp-user-frontend' ) }
+            </p>
+            <Button className="mt-6" href={ formsUrl }>{ __( 'Back to forms', 'wp-user-frontend' ) }</Button>
+        </div>
+    );
+}
 import { REVEAL_EVENT } from '../hooks/useFormSave';
 
 export default function FormBuilder() {
@@ -71,6 +122,17 @@ export default function FormBuilder() {
 
         return unfoldMenu;
     }, [] );
+
+    const smallScreen = useSmallScreen();
+
+    if ( smallScreen ) {
+        return (
+            <PageShell className={ `wpuf-form-builder wpuf-form-builder-${ formType }` }>
+                <SmallScreenNotice />
+                <PageFooter className="px-5" />
+            </PageShell>
+        );
+    }
 
     return (
         <PageShell className={ `wpuf-form-builder wpuf-form-builder-${ formType }` }>

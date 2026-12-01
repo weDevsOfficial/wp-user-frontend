@@ -1026,7 +1026,7 @@ class Subscription {
      * @param string $current_pack_id
      * @param bool   $coupon_status
      */
-    public function pack_details( $pack, $details_meta, $current_pack_id = '', $coupon_status = false ) {
+    public function pack_details( $pack, $details_meta, $current_pack_id = '', $coupon_status = false, $block_config = [] ) {
         // $price_with_tax = $this->wpuf_prices_include_tax();
 
         $user_id = get_current_user_id();
@@ -1106,6 +1106,7 @@ class Subscription {
                     'button_name'           => $button_name,
                     'query_args'            => $query_args,
                     'query_url'             => $query_url,
+                    'block_config'          => $block_config,
                 ]
             )
         );
@@ -1125,9 +1126,12 @@ class Subscription {
 
         // $price_with_tax = $this->wpuf_prices_include_tax();
 
+        // No charge notice at all when the form does not take payments.
         if (
-            ( self::has_user_error( $form_settings ) && ! ( $force_pack && $form->is_enabled_fallback_cost() ) )
-            || ( $payment_enabled && $pay_per_post && ! $force_pack )
+            $payment_enabled && (
+                ( self::has_user_error( $form_settings ) && ! ( $force_pack && $form->is_enabled_fallback_cost() ) )
+                || ( $pay_per_post && ! $force_pack )
+            )
         ) {
             ?>
             <div class="wpuf-info">

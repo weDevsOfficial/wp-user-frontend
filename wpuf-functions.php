@@ -182,9 +182,12 @@ add_filter( 'media_upload_tabs', 'wpuf_unset_media_tab' );
  *
  * Inserting a zero-width space between the braces breaks the delimiter match
  * while keeping the visible text identical. This is display-only and never
- * touches the stored term/post data.
+ * touches the stored term/post data. Braces written as HTML entities are
+ * caught too, because the browser turns them into real braces before Vue
+ * reads the template.
  *
  * @since 4.3.14
+ * @since WPUF_SINCE Handles braces written as HTML entities.
  *
  * @param string $value
  *
@@ -194,6 +197,20 @@ function wpuf_neutralize_template_delimiters( $value ) {
     if ( ! is_string( $value ) || '' === $value ) {
         return $value;
     }
+
+    // Entities the browser decodes into a brace (&#123; &#x7b; &lbrace; ..., numeric
+    // ones even without the trailing ";") become literal braces first, so they are
+    // caught below. Nothing else is decoded: callers escape the result, and some
+    // print it through v-html, where decoding other entities would be unsafe.
+    $value = preg_replace_callback(
+        '/&(?:#0*(123|125)(?![0-9]);?|#x0*(7b|7d)(?![0-9a-f]);?|(lbrace|lcub|rbrace|rcub);)/i',
+        function ( $match ) {
+            $code = strtolower( $match[1] . ( isset( $match[2] ) ? $match[2] : '' ) . ( isset( $match[3] ) ? $match[3] : '' ) );
+
+            return in_array( $code, [ '123', '7b', 'lbrace', 'lcub' ], true ) ? '{' : '}';
+        },
+        $value
+    );
 
     // Zero-width space (U+200B) after every brace that is followed by the same
     // brace, so no "{{" or "}}" survives, also in runs of three or more.
@@ -1135,6 +1152,72 @@ function wpuf_safe_unserialize( $value ) {
 }
 
 /**
+ * Get all the registered 2FA methods
+ *
+ * Each method is shaped like a gateway-selector card so the shared card
+ * renderer can render them. Email OTP and SMS OTP ship as pro previews
+ * for now — only TOTP is functional in the free MVP.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return array
+ */
+function wpuf_get_2fa_methods() {
+    $methods = [];
+
+    // Note: avoid `isset( wpuf()->two_factor )` here — `ContainerTrait`
+    // implements `__get` but not `__isset`, so `isset()` returns false
+    // even when the container key exists. Read the value once and
+    // null-check it instead.
+    $manager  = function_exists( 'wpuf' ) ? wpuf()->two_factor : null;
+    $registry = $manager ? $manager->registry : null;
+
+    if ( $registry instanceof \WeDevs\Wpuf\TwoFactor\Method_Registry ) {
+        foreach ( $registry->all() as $id => $method ) {
+            $methods[ $id ] = [
+                'admin_label'    => $method->get_label(),
+                'icon'           => '',
+                'is_pro_preview' => false,
+            ];
+        }
+    }
+
+    /**
+     * Filter the settings-page list of available 2FA methods.
+     *
+     * Note: this filter is for the **admin settings UI** and operates on
+     * the settings-shaped array. To register new methods, hook
+     * `wpuf_2fa_register_methods` instead — that's the registry the
+     * framework actually consults at runtime.
+     */
+    return apply_filters( 'wpuf_2fa_settings_methods', $methods );
+}
+
+/**
+ * Whether a user must pass the WPUF second factor before getting a session
+ *
+ * Sign-in paths that set the auth cookie themselves (such as social
+ * login) call this first and send enrolled users through the WPUF login
+ * form instead. Returns false when the 2FA module is off.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int $user_id User ID.
+ *
+ * @return bool
+ */
+function wpuf_2fa_user_requires_challenge( $user_id ) {
+    $manager = function_exists( 'wpuf' ) ? wpuf()->two_factor : null;
+    $login   = $manager ? $manager->login : null;
+
+    if ( ! $login instanceof \WeDevs\Wpuf\TwoFactor\Login_Controller ) {
+        return false;
+    }
+
+    return $login->user_requires_challenge( absint( $user_id ) );
+}
+
+/**
  * Show custom fields in post content area
  *
  * @since 3.3.0 Introducing `render_field_data` to render field value
@@ -1858,7 +1941,71 @@ function wpuf_has_shortcode( $shortcode = '', $post_id = false ) {
         $found = true;
     }
 
+    // page builders that keep the layout outside post_content, e.g. Oxygen
+    if ( ! $found && wpuf_builder_layout_has_shortcode( $shortcode, $post_to_check->ID ) ) {
+        $found = true;
+    }
+
     return $found;
+}
+
+/**
+ * Check whether a page builder layout contains a shortcode
+ *
+ * Builders like Oxygen keep the layout in their own post meta and leave
+ * post_content empty, so wpuf_has_shortcode() cannot see a shortcode placed in
+ * a builder element. Without this the frontend assets never get enqueued on
+ * such pages and every script driven WPUF form stops working.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $shortcode shortcode tag, without brackets
+ * @param int    $post_id   post to inspect
+ *
+ * @return bool
+ */
+function wpuf_builder_layout_has_shortcode( $shortcode, $post_id ) {
+    if ( empty( $shortcode ) || empty( $post_id ) ) {
+        return false;
+    }
+
+    $needle = '[' . $shortcode;
+
+    $meta_keys = apply_filters(
+        'wpuf_builder_layout_meta_keys', [
+            '_ct_builder_shortcodes', // Oxygen
+            '_ct_builder_json',       // Oxygen
+            '_elementor_data',        // Elementor
+        ]
+    );
+
+    foreach ( $meta_keys as $meta_key ) {
+        $layout = get_post_meta( $post_id, $meta_key, true );
+
+        if ( is_string( $layout ) && stripos( $layout, $needle ) !== false ) {
+            return true;
+        }
+    }
+
+    // Oxygen can also serve the shortcode from the template applied to this request
+    if (
+        defined( 'CT_VERSION' )
+        && absint( $post_id ) === absint( get_the_ID() )
+        && function_exists( 'ct_template_output' )
+    ) {
+        static $oxygen_template = null;
+
+        if ( null === $oxygen_template ) {
+            $template        = ct_template_output( true );
+            $oxygen_template = is_string( $template ) ? $template : '';
+        }
+
+        if ( '' !== $oxygen_template && stripos( $oxygen_template, $needle ) !== false ) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /**
@@ -2099,8 +2246,11 @@ function wpuf_get_form_fields( $form_id ) {
             'post_status' => 'publish',
             'post_type'   => 'wpuf_input',
             'numberposts' => '-1',
-            'orderby'     => 'menu_order',
-            'order'       => 'ASC',
+            // ID breaks ties, so fields that share a menu_order (older duplicates) keep their insert order.
+            'orderby'     => [
+                'menu_order' => 'ASC',
+                'ID'         => 'ASC',
+            ],
         ]
     );
 
@@ -2638,7 +2788,8 @@ function wpuf_get_pending_transactions( $args = [] ) {
             'subtotal'         => $subtotal,
             'discount'         => ! empty( $info['discount'] ) ? $info['discount'] : 0,
             'coupon_id'        => ! empty( $info['post_data']['coupon_id'] ) ? absint( $info['post_data']['coupon_id'] ) : 0,
-            'cost'             => ! empty( $info['cost'] ) ? floatval( $info['cost'] ) : ( ! empty( $info['price'] ) ? floatval( $info['price'] ) + floatval( $tax ) : $subtotal ),
+            // Before tax, as accepted Bank orders store it; 'price' is the price after the coupon.
+            'cost'             => ! empty( $info['price'] ) ? floatval( $info['price'] ) : ( ! empty( $info['cost'] ) ? floatval( $info['cost'] ) - floatval( $tax ) : $subtotal ),
             'tax'              => $tax,
             'post_id'          => ( $info['type'] === 'post' ) ? $info['item_number'] : 0,
             'pack_id'          => ( $info['type'] === 'pack' ) ? $info['item_number'] : 0,
@@ -2737,7 +2888,7 @@ function wpuf_get_all_transactions( $args = [] ) {
         $transaction->subtotal         = $subtotal;
         $transaction->discount         = ! empty( $info['discount'] ) ? $info['discount'] : 0;
         $transaction->coupon_id        = ! empty( $info['post_data']['coupon_id'] ) ? absint( $info['post_data']['coupon_id'] ) : 0;
-        $transaction->cost             = ! empty( $info['cost'] ) ? floatval( $info['cost'] ) : ( ! empty( $info['price'] ) ? floatval( $info['price'] ) + floatval( $tax ) : $subtotal );
+        $transaction->cost             = ! empty( $info['price'] ) ? floatval( $info['price'] ) : ( ! empty( $info['cost'] ) ? floatval( $info['cost'] ) - floatval( $tax ) : $subtotal );
         $transaction->tax              = $tax;
         $transaction->post_id          = ( 'post' === $type ) ? $item_number : 0;
         $transaction->pack_id          = ( 'pack' === $type ) ? $item_number : 0;
@@ -3731,8 +3882,8 @@ function wpuf_duplicate_form( $post_id ) {
 
     $form_id = wp_insert_post( $new_form );
 
-    foreach ( $contents as $content ) {
-        wpuf_insert_form_field( $form_id, $content );
+    foreach ( $contents as $order => $content ) {
+        wpuf_insert_form_field( $form_id, $content, null, $order );
     }
 
     // update the post title to remove confusion
@@ -4127,7 +4278,7 @@ function wpuf_encryption( $id, $nonce = null ) {
         try {
             return base64_encode( sodium_crypto_secretbox( $id, $secret_iv, $secret_key ) );
         } catch ( Exception $e ) {
-            delete_option( 'wpuf_auth_keys' );
+            // Never reset the site keys here: that voids every outstanding link and stored value.
             return false;
         }
     }
@@ -4166,7 +4317,8 @@ function wpuf_decryption( $id, $nonce = null ) {
         try {
             return sodium_crypto_secretbox_open( base64_decode( $id ), $secret_iv, $secret_key );
         } catch ( Exception $e ) {
-            delete_option( 'wpuf_auth_keys' );
+            // A bad incoming value must not reset the site keys: that would void every
+            // outstanding link and stored value, and anyone can send one.
             return false;
         }
     }
@@ -4196,11 +4348,15 @@ function wpuf_decryption( $id, $nonce = null ) {
  *
  * @since 2.5.8
  *
+ * @since WPUF_SINCE params $token and $to added
+ *
  * @param string $post_id_encoded, $form_id_encoded, $charging_enabled, $flag
+ * @param string $token random verification token for the link
+ * @param string $to    recipient; defaults to the guest e-mail of the current submission
  *
  * @return void
  */
-function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_enabled, $flag ) {
+function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_enabled, $flag, $token = '', $to = '' ) {
     if ( 'on' !== wpuf_get_option( 'enable_guest_email_notification', 'wpuf_mails', 'on' ) ) {
         return;
     }
@@ -4218,6 +4374,7 @@ function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_
                 'f_id'     => urlencode( $form_id_encoded ),
                 'post_msg' => 'verified',
                 'f'        => 2,
+                't'        => $token,
             ], get_home_url()
         );
     } else {
@@ -4227,12 +4384,17 @@ function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_
                 'f_id'     => urlencode( $form_id_encoded ),
                 'post_msg' => 'verified',
                 'f'        => 1,
+                't'        => $token,
             ], get_home_url()
         );
     }
 
     $default_body     = 'Hey There, <br> <br> We just received your guest post and now we want you to confirm your email so that we can verify the content and move on to the publishing process. <br> <br> Please click the link below to verify: <br> <br> <a href="' . esc_url( $encoded_guest_url ) . '">Publish Post</a> <br> <br> Regards, <br> <br>' . bloginfo( 'name' );
-    $to               = isset( $_POST['guest_email'] ) ? sanitize_email( wp_unslash( $_POST['guest_email'] ) ) : '';
+
+    if ( '' === $to ) {
+        $to = isset( $_POST['guest_email'] ) ? sanitize_email( wp_unslash( $_POST['guest_email'] ) ) : '';
+    }
+
     $guest_email_sub  = wpuf_get_option( 'guest_email_subject', 'wpuf_mails', 'Please Confirm Your Email to Get the Post Published!' );
     $subject          = $guest_email_sub;
     $guest_email_body = wpuf_get_option( 'guest_email_body', 'wpuf_mails', $default_body );
@@ -4451,6 +4613,128 @@ function get_formatted_mail_body( $message, $subject ) {
     }
 
     return $message;
+}
+
+/**
+ * Replace the post notification placeholders that both notification senders share
+ *
+ * Runs after the fixed placeholders ({post_title}, {author}...) are replaced.
+ * Handles `{dashboard_link}`, `{taxonomy_<slug>}`, `{author_meta_<key>}` and the
+ * placeholders added through the `wpuf_notification_placeholders` filter.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $content Notification to, subject or body.
+ * @param int    $user_id Post author ID.
+ * @param int    $post_id Post ID.
+ *
+ * @return string
+ */
+function wpuf_replace_notification_placeholders( $content, $user_id, $post_id ) {
+    $post = get_post( $post_id );
+
+    if ( ! is_string( $content ) || false === strpos( $content, '{' ) || ! $post ) {
+        return $content;
+    }
+
+    // {dashboard_link}: the account page set in Settings > My Account, where the submitter can edit their posts.
+    if ( false !== strpos( $content, '{dashboard_link}' ) ) {
+        $account_page = wpuf_get_option( 'account_page', 'wpuf_my_account', '' );
+        $account_url  = $account_page ? get_permalink( $account_page ) : '';
+        $account_link = $account_url ? sprintf( '<a href="%1$s">%2$s</a>', esc_url( $account_url ), esc_html( $account_url ) ) : '';
+        $content      = str_replace( '{dashboard_link}', $account_link, $content );
+    }
+
+    // {taxonomy_<slug>}: names of the post's terms, for any taxonomy registered for the post type.
+    $content = preg_replace_callback(
+        '/{taxonomy_([\w-]+)}/',
+        static function ( $matches ) use ( $post ) {
+            if ( ! is_object_in_taxonomy( $post->post_type, $matches[1] ) ) {
+                return '';
+            }
+
+            $names = wp_get_post_terms( $post->ID, $matches[1], [ 'fields' => 'names' ] );
+
+            return is_wp_error( $names ) ? '' : implode( ', ', array_map( 'esc_html', $names ) );
+        },
+        $content
+    );
+
+    // {author_meta_<key>}: a user meta value of the post author (the submitter).
+    $content = preg_replace_callback(
+        '/{author_meta_([\w-]+)}/',
+        static function ( $matches ) use ( $post ) {
+            if ( empty( $post->post_author ) || ! wpuf_author_meta_placeholder_allowed( $matches[1] ) ) {
+                return '';
+            }
+
+            $value = get_user_meta( (int) $post->post_author, $matches[1], true );
+
+            if ( is_array( $value ) ) {
+                $value = implode( ', ', array_filter( $value, 'is_scalar' ) );
+            }
+
+            return is_scalar( $value ) ? esc_html( $value ) : '';
+        },
+        $content
+    );
+
+    /**
+     * Filter extra post notification placeholders
+     *
+     * Return an array of `'{placeholder}' => 'value'` pairs. Values are put
+     * into the e-mail as they are, so escape them (esc_html, esc_url).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array  $placeholders Placeholder => value pairs.
+     * @param int    $post_id      Post ID.
+     * @param int    $user_id      Post author ID.
+     * @param string $content      Notification text being prepared.
+     */
+    $placeholders = apply_filters( 'wpuf_notification_placeholders', [], $post_id, $user_id, $content );
+
+    if ( ! empty( $placeholders ) && is_array( $placeholders ) ) {
+        $content = str_replace( array_keys( $placeholders ), array_values( $placeholders ), $content );
+    }
+
+    return $content;
+}
+
+/**
+ * Whether a user meta key may be printed by the `{author_meta_<key>}` notification placeholder
+ *
+ * Keys that can hold private data are refused: keys starting with `_`, keys
+ * containing capabilities, user_level, pass, token, secret or key, the blog
+ * prefixed WordPress keys (`wp_capabilities`, `wp_user-settings`...) and a few
+ * other WordPress and WPUF keys that store login or location data.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $key User meta key.
+ *
+ * @return bool
+ */
+function wpuf_author_meta_placeholder_allowed( $key ) {
+    global $wpdb;
+
+    $private_keys = [ 'session_tokens', 'community-events-location', 'primary_blog', 'source_domain', 'user_analytics_info_during_register' ];
+
+    $allowed = '' !== $key
+        && 0 !== strpos( $key, '_' )
+        && ! preg_match( '/capabilities|user_level|pass|token|secret|key/i', $key )
+        && ! ( '' !== $wpdb->base_prefix && 0 === stripos( $key, $wpdb->base_prefix ) )
+        && ! in_array( strtolower( $key ), $private_keys, true );
+
+    /**
+     * Filter whether a user meta key may be used in the `{author_meta_<key>}` notification placeholder
+     *
+     * @since WPUF_SINCE
+     *
+     * @param bool   $allowed Whether the key may be printed.
+     * @param string $key     User meta key.
+     */
+    return (bool) apply_filters( 'wpuf_author_meta_placeholder_allowed', $allowed, $key );
 }
 
 /**
@@ -5375,7 +5659,14 @@ function wpuf_pagination( $total_items, $per_page, $pagination_args = [] ) {
  * @return array
  */
 function wpuf_unset_conditional( $settings ) {
-    $remove_cond_field = [ 'action_hook', 'step_start' ];
+    /**
+     * Filters the field templates that get no conditional logic option in the form builder
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $remove_cond_field Field templates.
+     */
+    $remove_cond_field = apply_filters( 'wpuf_conditional_logic_excluded_fields', [ 'action_hook', 'step_start' ] );
 
     $field_settings = array_map(
         function ( $field ) use ( $remove_cond_field ) {
@@ -5479,6 +5770,60 @@ function wpuf_get_image_sizes_array( $size = '' ) {
 }
 
 /**
+ * Helper function for logging in wp-content/uploads/wpuf-logs/ directory
+ *
+ * Description of levels:
+ * 'emergency': System is unusable.
+ * 'alert': Action must be taken immediately.
+ * 'critical': Critical conditions.
+ * 'error': Error conditions.
+ * 'warning': Warning conditions.
+ * 'notice': Normal but significant condition.
+ * 'info': Informational messages.
+ * 'debug': Debug-level messages.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string          $message  The message to log.
+ * @param string          $level    The log level. Default 'info'.
+ * @param string|resource $log_file Optional. Log file path or resource. Default null.
+ *
+ * @return bool
+ */
+function wpuf_log( $message, $level = 'info', $log_file = null ) {
+    // return if function called early
+    if ( ! function_exists( 'wp_hash' ) ) {
+        _doing_it_wrong( __FUNCTION__, __( 'This method should not be called before plugins_loaded.', 'wp-user-frontend' ), '3.5.29' );
+        return false;
+    }
+
+    // allow site owners to control logging independently of WP_DEBUG
+    $enabled = apply_filters( 'wpuf_log_enabled', defined( 'WP_DEBUG' ) && WP_DEBUG );
+
+    if ( ! $enabled ) {
+        return false;
+    }
+
+    $logger = WPUF_File_Logger::instance();
+
+    return $logger->log( $message, $level, $log_file );
+}
+
+/**
+ * Trigger logging cleanup using the logging class.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return void
+ */
+function wpuf_cleanup_logs() {
+    $logger = WPUF_File_Logger::instance();
+
+    $logger->clear_expired_logs();
+}
+add_action( 'wpuf_cleanup_logs', 'wpuf_cleanup_logs' );
+
+/**
  * The HTML preview part when hovering over a pro settings field
  *
  * @since 3.6.0
@@ -5558,6 +5903,59 @@ function wpuf_get_post_forms() {
 }
 
 /**
+ * Clear the My Account "Submission Form" value saved before it took effect
+ *
+ * Before 4.3.16 the Submit Post tab ignored this setting, and saving the My Account
+ * tab stored the first form in the list, so a saved value is not a real choice.
+ * Clearing it once keeps each site on its Default Post Form after the update.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return void
+ */
+function wpuf_clear_legacy_submission_form() {
+    if ( get_option( 'wpuf_submission_form_cleared' ) ) {
+        return;
+    }
+
+    $settings = get_option( 'wpuf_my_account' );
+
+    if ( is_array( $settings ) && ! empty( $settings['post_submission_form'] ) ) {
+        $settings['post_submission_form'] = '';
+        update_option( 'wpuf_my_account', $settings );
+    }
+
+    update_option( 'wpuf_submission_form_cleared', 1 );
+}
+
+add_action( 'init', 'wpuf_clear_legacy_submission_form' );
+
+/**
+ * Give the My Account "Submission Form" select an empty first choice
+ *
+ * Without it, saving the My Account tab stores the first form in the list. Added
+ * through the existing filter so the legacy settings file stays untouched.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $options My Account settings fields.
+ *
+ * @return array
+ */
+function wpuf_submission_form_empty_choice( $options ) {
+    foreach ( $options as $key => $option ) {
+        if ( isset( $option['name'] ) && 'post_submission_form' === $option['name'] ) {
+            $options[ $key ]['default'] = '';
+            $options[ $key ]['options'] = [ '' => __( 'Use the Default Post Form', 'wp-user-frontend' ) ] + (array) $option['options'];
+        }
+    }
+
+    return $options;
+}
+
+add_filter( 'wpuf_options_wpuf_my_account', 'wpuf_submission_form_empty_choice' );
+
+/**
  * require_once a file upon checking the existence of the file
  *
  * @since 4.0.0
@@ -5590,25 +5988,32 @@ function wpuf_include_once( $file_location ) {
 /**
  * Guess a suitable username for registration based on email address
  *
+ * Uses strict sanitizing, as validate_username() and wp_insert_user() do, so an
+ * address like peggy+test@example.com gives the valid username "peggytest".
+ *
+ * @since WPUF_SINCE Strict sanitizing, a fallback base and a unique result.
+ *
  * @param string $email email address
  *
  * @return string username
  */
 function wpuf_guess_username( $email ) {
-    // username from email address
-    $username = sanitize_user( substr( $email, 0, strpos( $email, '@' ) ) );
+    $at   = strpos( $email, '@' );
+    $base = sanitize_user( false === $at ? $email : substr( $email, 0, $at ), true );
+    // wp_insert_user() rejects logins over 60 characters; leave room for the number suffix.
+    $base = trim( substr( $base, 0, 50 ) );
 
-    if ( ! username_exists( $username ) ) {
-        return $username;
+    if ( '' === $base ) {
+        $base = 'user';
     }
 
-    // try to add some random number in username
-    // and may be we got our username
-    $username .= rand( 1, 199 );
+    $username = $base;
 
-    if ( ! username_exists( $username ) ) {
-        return $username;
+    while ( username_exists( $username ) ) {
+        $username = $base . wp_rand( 1, 99999 );
     }
+
+    return $username;
 }
 
 /**
@@ -5673,6 +6078,63 @@ function wpuf_get_protected_shortcodes() {
     ];
 }
 
+if ( ! defined( 'WPUF_STRIP_SHORTCODE_PASSES' ) ) {
+    // Enough for any real nesting; deeper input is escaped instead of stripped.
+    define( 'WPUF_STRIP_SHORTCODE_PASSES', 5 );
+}
+
+/**
+ * Remove every registered shortcode from user input, until none is left
+ *
+ * strip_shortcodes() makes a single pass, so a shortcode split by another one
+ * ("[gall[caption]ery]") comes back whole once the inner one is removed. The
+ * passes are capped so crafted nesting can not burn CPU; whatever still
+ * changes after the cap gets its brackets escaped instead. Brackets inside HTML
+ * tags are escaped too, because strip_shortcodes() skips attributes while
+ * do_shortcode() still runs shortcodes found there. HTML comments are left as
+ * they are: block markup keeps its JSON and do_shortcode() never runs inside them.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $content
+ *
+ * @return string
+ */
+function wpuf_strip_shortcodes_fully( $content ) {
+    if ( ! is_string( $content ) || '' === $content ) {
+        return $content;
+    }
+
+    $passes = 0;
+
+    do {
+        $previous = $content;
+        $content  = strip_shortcodes( $content );
+        ++$passes;
+    } while ( $content !== $previous && $passes < WPUF_STRIP_SHORTCODE_PASSES );
+
+    if ( $content !== $previous ) {
+        $content = str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $content );
+    }
+
+    if ( false !== strpos( $content, '<' ) ) {
+        $content = preg_replace_callback(
+            '/<!--.*?-->|<[^<>]*>/s',
+            function ( $tag ) {
+                // Keep HTML comments (block markup JSON); WordPress escapes shortcodes in comments at render.
+                if ( 0 === strpos( $tag[0], '<!--' ) ) {
+                    return $tag[0];
+                }
+
+                return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $tag[0] );
+            },
+            $content
+        );
+    }
+
+    return $content;
+}
+
 /**
  * Find the first protected shortcode present in the given values
  *
@@ -5694,11 +6156,33 @@ function wpuf_find_protected_shortcode( $values ) {
             continue;
         }
 
-        $value = wpuf_normalize_for_shortcode_check( $value );
+        // wp_insert_post() and update_post_meta() unslash once more before saving,
+        // so check the value both as submitted and as it would be stored.
+        $candidates = [
+            wpuf_normalize_for_shortcode_check( $value ),
+            wpuf_normalize_for_shortcode_check( wp_unslash( $value ) ),
+        ];
 
-        foreach ( $protected_shortcodes as $shortcode ) {
-            if ( false !== stripos( $value, '[' . $shortcode ) ) {
-                return $shortcode;
+        foreach ( $candidates as $text ) {
+            // strip_shortcodes() can join a tag that was split by another shortcode,
+            // so check the text after every pass too: the last pass would remove the
+            // joined tag itself. Nesting deeper than the cap is refused outright.
+            $passes = 0;
+
+            do {
+                foreach ( $protected_shortcodes as $shortcode ) {
+                    if ( false !== stripos( $text, '[' . $shortcode ) ) {
+                        return $shortcode;
+                    }
+                }
+
+                $previous = $text;
+                $text     = strip_shortcodes( $text );
+                ++$passes;
+            } while ( $text !== $previous && $passes <= WPUF_STRIP_SHORTCODE_PASSES );
+
+            if ( $text !== $previous && ! empty( $protected_shortcodes ) ) {
+                return reset( $protected_shortcodes );
             }
         }
     }
@@ -5721,7 +6205,7 @@ function wpuf_find_protected_shortcode( $values ) {
  * @return string the protected shortcode that was found, or an empty string
  */
 function wpuf_find_protected_shortcode_in_submission( $form_fields ) {
-    $names = [ 'post_title', 'post_content', 'post_excerpt' ];
+    $names = [ 'post_title', 'post_content', 'post_excerpt', 'wpuf_files_data' ];
 
     foreach ( (array) $form_fields as $field ) {
         $names[] = isset( $field['name'] ) ? $field['name'] : '';
@@ -5823,7 +6307,13 @@ function wpuf_modify_shortcodes( $content ) {
         // lack unfiltered_html on multisite.
         $author = get_userdata( (int) $post->post_author );
 
-        if ( ! $author || in_array( 'administrator', (array) $author->roles, true ) || user_can( $author, 'unfiltered_html' ) ) {
+        // A guest submission is stored under the default post owner, usually an
+        // administrator, so its author says nothing about who wrote it.
+        $form_id       = (int) get_post_meta( $post->ID, '_wpuf_form_id', true );
+        $form_settings = $form_id ? wpuf_get_form_settings( $form_id ) : [];
+        $is_guest_form = isset( $form_settings['post_permission'] ) && 'guest_post' === $form_settings['post_permission'];
+
+        if ( ! $is_guest_form && ( ! $author || in_array( 'administrator', (array) $author->roles, true ) || user_can( $author, 'unfiltered_html' ) ) ) {
             return $content;
         }
     }
@@ -6424,8 +6914,13 @@ function wpuf_get_post_form_builder_setting_menu_contents() {
                                          <span data-clipboard-text="{siteurl}" class="wpuf-pill-green hover:wpuf-cursor-pointer wpuf-template-text">{siteurl}</span>
                                          <span data-clipboard-text="{permalink}" class="wpuf-pill-green hover:wpuf-cursor-pointer wpuf-template-text">{permalink}</span>
                                          <span data-clipboard-text="{editlink}" class="wpuf-pill-green hover:wpuf-cursor-pointer wpuf-template-text">{editlink}</span>
-                                         <span class="wpuf-pill-green">{custom_{NAME_OF_CUSTOM_FIELD}}</span>
-                                         e.g: <span class="wpuf-pill-green">{custom_website_url}</span> for <i>website_url</i> meta field</p>',
+                                         <span data-clipboard-text="{dashboard_link}" class="wpuf-pill-green hover:wpuf-cursor-pointer wpuf-template-text">{dashboard_link}</span>
+                                         <span class="wpuf-pill-green">{custom_meta_key}</span>
+                                         e.g: <span class="wpuf-pill-green">{custom_website_url}</span> for <i>website_url</i> meta field
+                                         <br><span class="wpuf-pill-green">{taxonomy_slug}</span>
+                                         e.g: <span class="wpuf-pill-green">{taxonomy_post_tag}</span> for the terms of the <i>post_tag</i> taxonomy
+                                         <br><span class="wpuf-pill-green">{author_meta_meta_key}</span>
+                                         e.g: <span class="wpuf-pill-green">{author_meta_billing_phone}</span> for the author\'s <i>billing_phone</i> user meta</p>',
                         ],
                     ],
                 ],
@@ -6750,6 +7245,13 @@ if ( ! function_exists( 'wpuf_get_free_taxonomies' ) ) {
         // Built-in taxonomies that are always available
         $free_taxonomies = [ 'category', 'post_tag' ];
 
+        // WP Job Manager taxonomies — allowed in free so users can build
+        // functional job submission forms without a Pro license.
+        if ( class_exists( 'WP_Job_Manager' ) ) {
+            $free_taxonomies[] = 'job_listing_category';
+            $free_taxonomies[] = 'job_listing_type';
+        }
+
         // Allow filtering to add more free taxonomies
         //$free_taxonomies = apply_filters( 'wpuf_free_taxonomies', $free_taxonomies );
 
@@ -6816,7 +7318,21 @@ function wpuf_get_login_layout_options() {
         ];
     }
 
-    return $options;
+    /**
+     * Filter the available login form layout options.
+     *
+     * Single source of truth for the layout list — both free settings
+     * (preview / disabled radio) and Pro settings (live radio) read from
+     * here. Add a new layout via this filter and it appears in both UIs
+     * automatically.
+     *
+     * Each entry must be `[ 'label' => string, 'image' => url ]`.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $options Layout options keyed by layout id (`layout1`…`layout7`).
+     */
+    return apply_filters( 'wpuf_login_layouts', $options );
 }
 
 /**

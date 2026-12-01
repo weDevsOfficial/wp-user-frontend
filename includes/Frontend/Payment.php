@@ -324,7 +324,11 @@ class Payment {
                                     // Coupon UI. Rendered here rather than by Pro so the
                                     // field keeps working on any Pro version, since Pro
                                     // only supplies the Ajax handlers.
-                                    if ( $pack_id && class_exists( 'WeDevs\Wpuf\Pro\Coupons' ) ) {
+                                    // A pay-per-post item only gets the box from a Pro that prices post coupons
+                                    // (it has get_payment_object()); older Pro priced every coupon from a pack.
+                                    $coupon_item_id = $pack_id ? $pack_id : ( method_exists( 'WeDevs\Wpuf\Pro\Coupons', 'get_payment_object' ) ? $post_id : 0 );
+
+                                    if ( $coupon_item_id && class_exists( 'WeDevs\Wpuf\Pro\Coupons' ) ) {
                                         ?>
                                         <a href="#" class="wpuf-coupon-show"><?php esc_html_e( 'Have a discount code?', 'wp-user-frontend' ); ?></a>
 
@@ -333,8 +337,8 @@ class Payment {
                                             <input type="text" name="coupon_code" size="20" class="wpuf-coupon-field" placeholder="<?php esc_attr_e( 'Coupon code', 'wp-user-frontend' ); ?>">
                                             <input type="hidden" name="coupon_id" size="20" class="wpuf-coupon-id-field">
                                             <div class="wpuf-coupon-actions">
-                                                <a href="#" data-pack_id="<?php echo esc_attr( $pack_id ); ?>" class="wpuf-apply-coupon"><?php esc_html_e( 'Apply Coupon', 'wp-user-frontend' ); ?></a>
-                                                <a href="#" data-pack_id="<?php echo esc_attr( $pack_id ); ?>" class="wpuf-coupon-cancel"><?php esc_html_e( 'Cancel', 'wp-user-frontend' ); ?></a>
+                                                <a href="#" data-pack_id="<?php echo esc_attr( $coupon_item_id ); ?>" class="wpuf-apply-coupon"><?php esc_html_e( 'Apply Coupon', 'wp-user-frontend' ); ?></a>
+                                                <a href="#" data-pack_id="<?php echo esc_attr( $coupon_item_id ); ?>" class="wpuf-coupon-cancel"><?php esc_html_e( 'Cancel', 'wp-user-frontend' ); ?></a>
                                             </div>
                                         </div>
                                         <?php
@@ -956,12 +960,13 @@ class Payment {
             wp_mkdir_p( $inv_dir );
         }
 
-        // Generate PDF file
-        $pdf_file = $inv_dir . "{$inv_u_id}_{$inv_filename}_{$inv_id}.pdf";
+        // Generate PDF file. The random part keeps the public file name from being guessed.
+        $pdf_name = "{$inv_u_id}_{$inv_filename}_{$inv_id}_" . wp_generate_password( 20, false, false ) . '.pdf';
+        $pdf_file = $inv_dir . $pdf_name;
         $invoice->render( $pdf_file, 'F' );
 
         // Save download link
-        $dl_link = content_url() . '/uploads/wpuf-invoices/' . "{$inv_u_id}_{$inv_filename}_{$inv_id}.pdf";
+        $dl_link = content_url() . '/uploads/wpuf-invoices/' . $pdf_name;
         update_user_meta( $inv_u_id, '_invoice_link' . $inv_id, $dl_link );
 
         // Send invoice via email

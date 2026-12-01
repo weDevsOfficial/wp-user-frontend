@@ -91,7 +91,7 @@ final class WP_User_Frontend {
      *
      * @var string
      */
-    private $min_php = '5.6';
+    private $min_php = '7.4';
 
     /**
      * Holds various class instances
@@ -129,7 +129,7 @@ final class WP_User_Frontend {
     public function is_supported_php( $min_php = null ) {
         $min_php = $min_php ? $min_php : $this->min_php;
 
-        if ( version_compare( PHP_VERSION, $min_php, '<=' ) ) {
+        if ( version_compare( PHP_VERSION, $min_php, '<' ) ) {
             return false;
         }
 
@@ -149,7 +149,7 @@ final class WP_User_Frontend {
         $error = __( 'Your installed PHP Version is: ', 'wp-user-frontend' ) . PHP_VERSION . '. ';
         $error .= __( 'The <strong>WP User Frontend</strong> plugin requires PHP version <strong>', 'wp-user-frontend' ) . $this->min_php . __( '</strong> or greater.', 'wp-user-frontend' ); ?>
         <div class="error">
-            <p><?php printf( esc_html( $error ) ); ?></p>
+            <p><?php echo wp_kses( $error, [ 'strong' => [] ] ); ?></p>
         </div>
         <?php
     }
@@ -169,11 +169,28 @@ final class WP_User_Frontend {
         add_action( 'plugins_loaded', [ $this, 'instantiate' ] );
 
         add_action( 'init', [ $this, 'load_textdomain' ] );
+        add_action( 'init', [ $this, 'schedule_log_cleanup' ] );
 
         // do plugin upgrades
         add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), [ $this, 'plugin_action_links' ] );
 
         add_action( 'widgets_init', [ $this, 'register_widgets' ] );
+    }
+
+    /**
+     * Schedule log cleanup cron event if not already scheduled.
+     *
+     * Ensures existing installs that didn't go through activation
+     * still get the cleanup cron registered.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function schedule_log_cleanup() {
+        if ( ! wp_next_scheduled( 'wpuf_cleanup_logs' ) ) {
+            wp_schedule_event( time() + ( 3 * HOUR_IN_SECONDS ), 'daily', 'wpuf_cleanup_logs' );
+        }
     }
 
     public function init_insights() {
@@ -189,6 +206,8 @@ final class WP_User_Frontend {
     public function includes() {
         require_once __DIR__ . '/wpuf-functions.php';
         require_once __DIR__ . '/includes/class-frontend-render-form.php';
+
+        include_once WPUF_ROOT . '/includes/Log/class-wpuf-file-logger.php';
 
         // add reCaptcha library if not found
         if ( ! function_exists( 'recaptcha_get_html' ) ) {
@@ -224,7 +243,9 @@ final class WP_User_Frontend {
         $this->container['api']          = new WeDevs\Wpuf\API();
         $this->container['integrations'] = new WeDevs\Wpuf\Integrations();
         $this->container['ai_manager']   = new WeDevs\Wpuf\AI_Manager();
+        $this->container['two_factor']   = new WeDevs\Wpuf\TwoFactor\Two_Factor_Manager();
         $this->container['post_form_block'] = new WeDevs\Wpuf\Blocks\PostForm();
+        $this->container['subscription_packs_block'] = new WeDevs\Wpuf\Blocks\SubscriptionPacks();
 
         if ( is_admin() ) {
             $this->container['admin']        = new WeDevs\Wpuf\Admin();
@@ -373,6 +394,7 @@ final class WP_User_Frontend {
      */
     public static function uninstall() {
         wp_clear_scheduled_hook( 'wpuf_remove_expired_post_hook' );
+        wp_clear_scheduled_hook( 'wpuf_cleanup_logs' );
     }
 
     /**

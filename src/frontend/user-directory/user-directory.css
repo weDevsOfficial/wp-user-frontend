@@ -431,6 +431,8 @@
 /* Table (layout-1) */
 
 .wpuf-frontend .wpuf-ud-table-wrap {
+    /* Positioned, so the screen-reader-only spans in the cells stay inside the scroll box on phones. */
+    position: relative;
     overflow-x: auto;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: 8px;

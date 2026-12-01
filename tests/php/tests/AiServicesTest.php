@@ -276,6 +276,41 @@ class AiServicesTest extends WP_UnitTestCase {
     }
 
     /**
+     * Model lists: a changed key fetches them again, chat models only, reasoning
+     * models without temperature; Anthropic falls back to the current models.
+     */
+    public function test_model_lists_follow_the_saved_keys() {
+        $settings = wpuf()->platform()->get( Provider_Settings::class );
+        $mock     = function ( $pre, $args, $url ) {
+            if ( false === strpos( $url, 'api.openai.com/v1/models' ) ) {
+                return [ 'response' => [ 'code' => 401 ], 'body' => '{}' ];
+            }
+
+            return [
+                'response' => [ 'code' => 200 ],
+                'body'     => wp_json_encode( [ 'data' => [ [ 'id' => 'gpt-5-mini' ], [ 'id' => 'o4-mini' ], [ 'id' => 'gpt-4o-mini' ], [ 'id' => 'gpt-image-1' ], [ 'id' => 'gpt-4o-mini-tts' ], [ 'id' => 'text-embedding-3-small' ] ] ] ),
+            ];
+        };
+
+        delete_option( 'wpuf_ai' );
+        delete_transient( 'wpuf_ai_models_cache' );
+        $this->assertFalse( $settings->refresh_models()['success'], 'no key saved' );
+
+        add_filter( 'pre_http_request', $mock, 10, 3 );
+        update_option( 'wpuf_ai', [ 'ai_provider' => 'openai', 'openai_api_key' => 'sk-test-0000000000' ] );
+        remove_filter( 'pre_http_request', $mock, 10 );
+
+        $models = \WeDevs\Wpuf\AI\Config::get_models();
+
+        $this->assertSame( [ 'gpt-5-mini', 'o4-mini', 'gpt-4o-mini' ], array_keys( wp_list_filter( $models, [ 'provider' => 'openai' ] ) ), 'chat models only' );
+        $this->assertSame( 'max_completion_tokens', $models['gpt-5-mini']['token_param'] );
+        $this->assertFalse( $models['o4-mini']['supports_custom_temperature'] );
+        $this->assertTrue( $models['gpt-4o-mini']['supports_custom_temperature'] );
+        $this->assertArrayHasKey( 'claude-sonnet-5-5', $models, 'Anthropic without a key: the current models' );
+        $this->assertFalse( $models['claude-sonnet-5-5']['supports_custom_temperature'] );
+    }
+
+    /**
      * Field options: bounds checked before the provider, options sanitized to label/value pairs.
      */
     public function test_field_options_checks_bounds_and_sanitizes() {

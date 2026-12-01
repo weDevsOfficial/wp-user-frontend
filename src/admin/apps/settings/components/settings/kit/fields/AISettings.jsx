@@ -90,14 +90,12 @@ export default function AISettings( { fields, renderField } ) {
         setFetchMsg( null );
         let warning = null;
         try {
-            if ( provider === 'google' ) {
-                // Google's refresh reads the SAVED key from the DB, so a freshly
-                // typed (unsaved) key won't be used — surface that on failure.
-                const r = await request( `${ AI_BASE }/refresh-google-models`, { method: 'POST' } )
-                    .catch( ( e ) => ( { success: false, message: e && e.message } ) );
-                if ( r && r.success === false ) {
-                    warning = r.message || __( 'Save your Google API key first, then fetch the latest models.', 'wp-user-frontend' );
-                }
+            // Asks every provider with a SAVED key for its models (a typed, unsaved
+            // key is not used: the message says to save it first).
+            const r = await request( `${ AI_BASE }/refresh-models`, { method: 'POST' } )
+                .catch( ( e ) => ( { success: false, message: e && e.message } ) );
+            if ( r && r.success === false ) {
+                warning = r.message || __( 'Save your API key first, then fetch the latest models.', 'wp-user-frontend' );
             }
             const res = await request( `${ AI_BASE }/models`, { method: 'GET' } );
             const rebuilt = {};

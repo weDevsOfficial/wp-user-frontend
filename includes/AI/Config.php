@@ -102,22 +102,30 @@ class Config {
                 'supports_json_mode' => true,
                 'supports_custom_temperature' => true,
             ],
-            // Anthropic defaults
-            'claude-3-5-sonnet-20241022' => [
-                'name' => 'Claude 3.5 Sonnet (Anthropic)',
+            // Anthropic defaults (current models take no custom temperature)
+            'claude-opus-5-5' => [
+                'name' => 'Claude Opus 5.5 (Anthropic)',
                 'provider' => 'anthropic',
                 'token_param' => 'max_tokens',
                 'token_location' => 'body',
                 'supports_json_mode' => true,
-                'supports_custom_temperature' => true,
+                'supports_custom_temperature' => false,
             ],
-            'claude-3-5-haiku-20241022' => [
-                'name' => 'Claude 3.5 Haiku (Anthropic)',
+            'claude-sonnet-5-5' => [
+                'name' => 'Claude Sonnet 5.5 (Anthropic)',
                 'provider' => 'anthropic',
                 'token_param' => 'max_tokens',
                 'token_location' => 'body',
                 'supports_json_mode' => true,
-                'supports_custom_temperature' => true,
+                'supports_custom_temperature' => false,
+            ],
+            'claude-haiku-5-5' => [
+                'name' => 'Claude Haiku 5.5 (Anthropic)',
+                'provider' => 'anthropic',
+                'token_param' => 'max_tokens',
+                'token_location' => 'body',
+                'supports_json_mode' => true,
+                'supports_custom_temperature' => false,
             ],
             // Google defaults
             'gemini-2.5-flash' => [
@@ -216,7 +224,9 @@ class Config {
         ];
 
         // Try to detect provider from model ID
-        if ( strpos( $model_id, 'gpt-' ) === 0 || strpos( $model_id, 'o1' ) === 0 ) {
+        if ( preg_match( '/^(o\d|gpt-5)/', $model_id ) ) {
+            return array_merge( $provider_defaults['openai'], [ 'token_param' => 'max_completion_tokens', 'supports_custom_temperature' => false ] );
+        } elseif ( strpos( $model_id, 'gpt-' ) === 0 ) {
             return $provider_defaults['openai'];
         } elseif ( strpos( $model_id, 'claude-' ) === 0 ) {
             return $provider_defaults['anthropic'];
@@ -360,8 +370,9 @@ class Config {
         foreach ( $data['data'] as $model ) {
             $model_id = $model['id'] ?? '';
 
-            // Only include GPT models
-            if ( strpos( $model_id, 'gpt-' ) !== 0 && strpos( $model_id, 'o1' ) !== 0 ) {
+            // Chat models only: GPT and the o-series reasoning models, not the
+            // audio, realtime, speech, transcription, image or search variants.
+            if ( ! preg_match( '/^(gpt-|o\d)/', $model_id ) || preg_match( '/(audio|realtime|transcribe|tts|image|search|instruct)/', $model_id ) ) {
                 continue;
             }
 
@@ -369,8 +380,10 @@ class Config {
             $model_name = ucwords( str_replace( [ '-', '_' ], ' ', $model_id ) );
 
             // Determine token parameter based on model type
-            $token_param = ( strpos( $model_id, 'o1' ) === 0 ) ? 'max_completion_tokens' : 'max_tokens';
-            $supports_temp = ( strpos( $model_id, 'o1' ) !== 0 );
+            // Reasoning models (o-series, GPT-5) take max_completion_tokens and no temperature.
+            $reasoning     = (bool) preg_match( '/^(o\d|gpt-5)/', $model_id );
+            $token_param   = $reasoning ? 'max_completion_tokens' : 'max_tokens';
+            $supports_temp = ! $reasoning;
 
             $available_models[ $model_id ] = [
                 'name' => $model_name . ' (OpenAI)',
@@ -386,57 +399,82 @@ class Config {
     }
 
     /**
-     * Fetch available models from Anthropic (static list)
+     * Fetch the models an Anthropic key can use (`GET /v1/models`); the
+     * current models when no key is saved or the call fails.
+     *
+     * @param string $api_key Anthropic API key
      *
      * @return array Array of models
      */
-    public static function fetch_anthropic_models() {
-        // Anthropic doesn't have a models list endpoint, so we return known models
-        // No API key required since these are static models
+    public static function fetch_anthropic_models( $api_key = '' ) {
         $available_models = [
-            'claude-3-5-sonnet-20241022' => [
-                'name' => 'Claude 3.5 Sonnet Latest (Anthropic)',
+            'claude-opus-5-5' => [
+                'name' => 'Claude Opus 5.5 (Anthropic)',
                 'provider' => 'anthropic',
                 'token_param' => 'max_tokens',
                 'token_location' => 'body',
                 'supports_json_mode' => true,
-                'supports_custom_temperature' => true,
+                'supports_custom_temperature' => false,
             ],
-            'claude-3-5-haiku-20241022' => [
-                'name' => 'Claude 3.5 Haiku (Anthropic)',
+            'claude-sonnet-5-5' => [
+                'name' => 'Claude Sonnet 5.5 (Anthropic)',
                 'provider' => 'anthropic',
                 'token_param' => 'max_tokens',
                 'token_location' => 'body',
                 'supports_json_mode' => true,
-                'supports_custom_temperature' => true,
+                'supports_custom_temperature' => false,
             ],
-            'claude-3-opus-20240229' => [
-                'name' => 'Claude 3 Opus (Anthropic)',
+            'claude-haiku-5-5' => [
+                'name' => 'Claude Haiku 5.5 (Anthropic)',
                 'provider' => 'anthropic',
                 'token_param' => 'max_tokens',
                 'token_location' => 'body',
                 'supports_json_mode' => true,
-                'supports_custom_temperature' => true,
-            ],
-            'claude-3-sonnet-20240229' => [
-                'name' => 'Claude 3 Sonnet (Anthropic)',
-                'provider' => 'anthropic',
-                'token_param' => 'max_tokens',
-                'token_location' => 'body',
-                'supports_json_mode' => true,
-                'supports_custom_temperature' => true,
-            ],
-            'claude-3-haiku-20240307' => [
-                'name' => 'Claude 3 Haiku (Anthropic)',
-                'provider' => 'anthropic',
-                'token_param' => 'max_tokens',
-                'token_location' => 'body',
-                'supports_json_mode' => true,
-                'supports_custom_temperature' => true,
+                'supports_custom_temperature' => false,
             ],
         ];
 
-        return $available_models;
+        if ( empty( $api_key ) ) {
+            return $available_models;
+        }
+
+        $response = wp_safe_remote_get(
+            'https://api.anthropic.com/v1/models?limit=1000', [
+                'timeout' => 15,
+                'headers' => [
+                    'x-api-key'         => $api_key,
+                    'anthropic-version' => '2023-06-01',
+                ],
+            ]
+        );
+
+        $data = is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ? null : json_decode( wp_remote_retrieve_body( $response ), true );
+
+        if ( empty( $data['data'] ) || ! is_array( $data['data'] ) ) {
+            return $available_models;
+        }
+
+        $fetched = [];
+
+        foreach ( $data['data'] as $model ) {
+            $model_id = isset( $model['id'] ) ? (string) $model['id'] : '';
+
+            if ( 0 !== strpos( $model_id, 'claude-' ) ) {
+                continue;
+            }
+
+            $fetched[ $model_id ] = [
+                'name' => ( ! empty( $model['display_name'] ) ? $model['display_name'] : $model_id ) . ' (Anthropic)',
+                'provider' => 'anthropic',
+                'token_param' => 'max_tokens',
+                'token_location' => 'body',
+                'supports_json_mode' => true,
+                // Claude 3.x and 4.0-4.6 take a temperature; later models reject one.
+                'supports_custom_temperature' => (bool) preg_match( '/^claude-(3|[a-z]+-4-[0-6](\D|$)|[a-z]+-4-\d{8})/', $model_id ),
+            ];
+        }
+
+        return $fetched ? $fetched : $available_models;
     }
 
     /**
@@ -497,6 +535,11 @@ class Config {
                 continue;
             }
 
+            // Text models only: not the image, speech, audio or live variants.
+            if ( preg_match( '/(image|tts|audio|live|embedding)/', $model_id ) ) {
+                continue;
+            }
+
             $supported_methods = $model['supportedGenerationMethods'] ?? [];
             if ( ! in_array( 'generateContent', $supported_methods, true ) ) {
                 continue;
@@ -546,8 +589,8 @@ class Config {
             }
         }
 
-        // Always include Anthropic models (static, no API validation required)
-        $anthropic_models = self::fetch_anthropic_models();
+        // Anthropic: the key's models, or the current ones without a key
+        $anthropic_models = self::fetch_anthropic_models( $settings['anthropic_api_key'] ?? '' );
         if ( is_array( $anthropic_models ) ) {
             $all_models = array_merge( $all_models, $anthropic_models );
         }

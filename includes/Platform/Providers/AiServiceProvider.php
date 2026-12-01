@@ -68,6 +68,17 @@ class AiServiceProvider extends ServiceProvider {
             }
         );
 
+        // A new or changed provider key: fetch that provider's models again.
+        add_action( 'update_option_wpuf_ai', [ Provider_Settings::class, 'keys_changed' ], 10, 2 );
+        add_action(
+            'add_option_wpuf_ai',
+            function ( $option, $value ) {
+                Provider_Settings::keys_changed( [], $value );
+            },
+            10,
+            2
+        );
+
         $this->share_tagged(
             Field_Options::class,
             function ( $container ) {

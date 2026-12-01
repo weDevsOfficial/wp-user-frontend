@@ -405,6 +405,65 @@ class Provider_Settings {
     }
 
     /**
+     * Fetch the model lists again from every provider with a saved key (the
+     * settings screen's "Fetch latest models", any provider).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array `[ 'success' => bool, 'message' => string, 'models' => [...] ]`
+     */
+    public function refresh_models() {
+        $stored = $this->stored();
+
+        if ( empty( $stored['openai_api_key'] ) && empty( $stored['google_api_key'] ) && empty( $stored['anthropic_api_key'] ) ) {
+            return [
+                'success' => false,
+                'message' => __( 'Save your API key first, then fetch the latest models.', 'wp-user-frontend' ),
+            ];
+        }
+
+        $result = Config::update_all_models();
+
+        if ( is_wp_error( $result ) ) {
+            return [
+                'success' => false,
+                'message' => $result->get_error_message(),
+            ];
+        }
+
+        return [
+            'success' => true,
+            'message' => __( 'Model list updated.', 'wp-user-frontend' ),
+            'models'  => Config::get_models(),
+        ];
+    }
+
+    /**
+     * A saved provider key changed (any settings screen): the cached model
+     * lists belong to the old key, so fetch them again with the new one.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param mixed $old_value Previous `wpuf_ai` value
+     * @param mixed $new_value New `wpuf_ai` value
+     *
+     * @return void
+     */
+    public static function keys_changed( $old_value, $new_value ) {
+        $old_value = is_array( $old_value ) ? $old_value : [];
+        $new_value = is_array( $new_value ) ? $new_value : [];
+
+        foreach ( [ 'openai_api_key', 'google_api_key', 'anthropic_api_key' ] as $key ) {
+            if ( ( isset( $old_value[ $key ] ) ? $old_value[ $key ] : '' ) !== ( isset( $new_value[ $key ] ) ? $new_value[ $key ] : '' ) ) {
+                Config::clear_models_cache();
+                Config::update_all_models();
+
+                return;
+            }
+        }
+    }
+
+    /**
      * The cached model lists.
      *
      * @since WPUF_SINCE

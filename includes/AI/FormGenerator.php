@@ -252,10 +252,8 @@ class FormGenerator {
         // Set temperature based on model capabilities
         if ( $model_config['supports_custom_temperature'] ) {
             $body['temperature'] = floatval( isset( $options['temperature'] ) ? $options['temperature'] : 0.7 );
-        } else {
-            // Use fixed temperature for models that don't support custom temperature
-            $body['temperature'] = isset( $model_config['temperature'] ) ? $model_config['temperature'] : 1.0;
         }
+        // Models without a custom temperature get none: current Claude models reject any value.
 
         // Set response format based on model capabilities
         if ( $model_config['supports_json_mode'] ) {
@@ -448,10 +446,8 @@ class FormGenerator {
         // Set temperature based on model capabilities
         if ( $model_config['supports_custom_temperature'] ) {
             $body['temperature'] = floatval( isset( $options['temperature'] ) ? $options['temperature'] : 0.7 );
-        } else {
-            // Use fixed temperature for models that don't support custom temperature
-            $body['temperature'] = isset( $model_config['temperature'] ) ? $model_config['temperature'] : 1.0;
         }
+        // Models without a custom temperature get none: current Claude models reject any value.
 
         // Set token parameter based on model
         // Use higher token limit for integration forms (they have more fields)
@@ -1076,7 +1072,8 @@ class FormGenerator {
                                 'content' => 'Hi',
                             ],
                         ],
-                        'max_tokens' => 5,
+                        // Reasoning models (o-series, GPT-5) refuse max_tokens.
+                        $this->get_model_config( 'openai', $this->current_model )['token_param'] => 5,
                     ]
                 ),
             ]
@@ -1369,9 +1366,13 @@ class FormGenerator {
                     'content' => $user_prompt,
                 ],
             ],
-            'temperature' => 0.7,
-            'max_tokens'  => Config::MAX_TOKENS_OPTIONS,
+            // Reasoning models (o-series, GPT-5) take max_completion_tokens and no temperature.
+            $model_config['token_param'] => Config::MAX_TOKENS_OPTIONS,
         ];
+
+        if ( $model_config['supports_custom_temperature'] ) {
+            $body['temperature'] = 0.7;
+        }
 
         if ( $model_config['supports_json_mode'] ) {
             $body['response_format'] = [ 'type' => 'json_object' ];
@@ -1435,9 +1436,13 @@ class FormGenerator {
                     'content' => $user_prompt,
                 ],
             ],
-            'temperature' => 0.7,
             'max_tokens'  => Config::MAX_TOKENS_OPTIONS,
         ];
+
+        // Current Claude models reject a temperature.
+        if ( $this->get_model_config( 'anthropic', $this->current_model )['supports_custom_temperature'] ) {
+            $body['temperature'] = 0.7;
+        }
 
         $args = [
             'method'  => 'POST',

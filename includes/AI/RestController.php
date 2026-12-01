@@ -307,6 +307,7 @@ class RestController extends PlatformRestController {
 
         $this->route( $base . '/settings', WP_REST_Server::READABLE, 'get_settings', $site );
         $this->route( $base . '/refresh-google-models', WP_REST_Server::CREATABLE, 'refresh_google_models', $site );
+        $this->route( $base . '/refresh-models', WP_REST_Server::CREATABLE, 'refresh_models', $site );
         $this->route( $base . '/models', WP_REST_Server::READABLE, 'get_models', $use );
 
         $this->route(
@@ -589,6 +590,21 @@ class RestController extends PlatformRestController {
         $result = $this->settings->refresh_google_models();
 
         return new WP_REST_Response( $result, ! empty( $result['success'] ) ? 200 : 400 );
+    }
+
+    /**
+     * POST refresh-models: the model lists of every provider with a saved key.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return WP_REST_Response
+     */
+    public function refresh_models( WP_REST_Request $request ) {
+        $result = $this->settings->refresh_models();
+
+        return new WP_REST_Response( $result, $result['success'] ? 200 : 400 );
     }
 
     /**

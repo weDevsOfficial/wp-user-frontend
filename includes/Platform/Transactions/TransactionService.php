@@ -113,8 +113,8 @@ class TransactionService {
 
         foreach ( $transactions as $transaction ) {
             foreach ( [ 'post_id', 'pack_id', 'coupon_id' ] as $key ) {
-                if ( ! empty( $transaction[ $key ] ) ) {
-                    $linked[] = (int) $transaction[ $key ];
+                if ( ! empty( $transaction->$key ) ) {
+                    $linked[] = (int) $transaction->$key;
                 }
             }
         }

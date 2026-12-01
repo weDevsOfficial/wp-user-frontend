@@ -67,6 +67,13 @@ class MemberService {
     private $content;
 
     /**
+     * Members of the page being built whose Gravatar was never checked.
+     *
+     * @var int[]
+     */
+    private $unchecked = [];
+
+    /**
      * Published post counts of the members being built (table `posts` column).
      *
      * @var array
@@ -233,6 +240,8 @@ class MemberService {
         foreach ( $result['users'] as $user ) {
             $rows[] = $this->row( $user, $settings, $id );
         }
+
+        $this->queue_gravatar_checks();
 
         return [
             'items' => $rows,
@@ -496,7 +505,8 @@ class MemberService {
         $profile['customPhoto']    = (bool) get_user_meta( $user->ID, UserStore::PROFILE_PHOTO, true );
 
         $profile['avatar'] = $this->avatar( $user, 128 );
-        $profile          += $this->sections( $user, $profile['tabs'] );
+        $this->queue_gravatar_checks();
+        $profile += $this->sections( $user, $profile['tabs'] );
 
         /**
          * Filters a member's profile data (Pro: its layouts, About tab, uploads).
@@ -782,15 +792,47 @@ class MemberService {
         $state = $this->gravatars[ $user->ID ] ?? '';
 
         if ( '' === $state ) {
-            $this->users->set_gravatar_state( $user, 'pending', HOUR_IN_SECONDS );
-            $this->gravatars[ $user->ID ] = 'pending';
-
-            if ( ! wp_next_scheduled( 'wpuf_ud_check_gravatar', [ $user->ID, $size ] ) ) {
-                wp_schedule_single_event( time(), 'wpuf_ud_check_gravatar', [ $user->ID, $size ] );
-            }
+            $this->unchecked[] = (int) $user->ID;
         }
 
         return 'yes' === $state ? (string) get_avatar_url( $user->ID, [ 'size' => $size * 2 ] ) : '';
+    }
+
+    /**
+     * One background check for every member of the page whose Gravatar was
+     * never checked (cron `wpuf_ud_check_gravatars`): a single event, not a
+     * write per member; the same page asks again only until it has run.
+     *
+     * @return void
+     */
+    private function queue_gravatar_checks() {
+        $ids             = array_values( array_unique( $this->unchecked ) );
+        $this->unchecked = [];
+
+        if ( ! $ids ) {
+            return;
+        }
+
+        sort( $ids );
+
+        if ( ! wp_next_scheduled( 'wpuf_ud_check_gravatars', [ $ids ] ) ) {
+            wp_schedule_single_event( time(), 'wpuf_ud_check_gravatars', [ $ids ] );
+        }
+    }
+
+    /**
+     * Check the queued members' Gravatars (cron `wpuf_ud_check_gravatars`).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int[] $ids User ids
+     *
+     * @return void
+     */
+    public function check_gravatars( $ids ) {
+        foreach ( array_slice( array_map( 'absint', (array) $ids ), 0, 100 ) as $id ) {
+            $this->check_gravatar( $id );
+        }
     }
 
     /**

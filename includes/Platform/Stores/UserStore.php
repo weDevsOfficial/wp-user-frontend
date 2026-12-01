@@ -27,6 +27,13 @@ class UserStore implements DataStore {
     const COVER_PHOTO   = 'wpuf_cover_photo';
 
     /**
+     * Option bumped when users or roles change (the cached directory member counts).
+     *
+     * @since WPUF_SINCE
+     */
+    const COUNTS_VERSION = 'wpuf_ud_counts_version';
+
+    /**
      * Whether a user exists.
      *
      * @since WPUF_SINCE
@@ -110,6 +117,14 @@ class UserStore implements DataStore {
             return [];
         }
 
+        // One scan of every user's roles: kept until a user is added, deleted or changes role (COUNTS_VERSION).
+        $cache_key = 'wpuf_ud_counts_' . md5( wp_json_encode( $sets ) . '|' . get_option( self::COUNTS_VERSION, '0' ) );
+        $cached    = get_transient( $cache_key );
+
+        if ( is_array( $cached ) ) {
+            return $cached;
+        }
+
         $columns = [];
         $values  = [];
         $keys    = array_keys( $sets );
@@ -148,6 +163,8 @@ class UserStore implements DataStore {
             $max            = (int) ( $sets[ $key ]['max'] ?? 0 );
             $counts[ $key ] = $max > 0 ? min( $count, $max ) : $count;
         }
+
+        set_transient( $cache_key, $counts, HOUR_IN_SECONDS );
 
         return $counts;
     }
@@ -281,6 +298,18 @@ class UserStore implements DataStore {
         if ( $ids ) {
             _prime_post_caches( $ids, false, true );
         }
+    }
+
+    /**
+     * Forget the cached directory member counts (a user added, deleted or
+     * given other roles).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public static function counts_changed() {
+        update_option( self::COUNTS_VERSION, (string) microtime( true ), false );
     }
 
     /**

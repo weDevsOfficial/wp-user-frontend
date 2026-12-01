@@ -49,8 +49,8 @@ export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQ
             ) }
             { members.items.length > 0 && 'table' !== layout.kind && (
                 <ul className={ `wpuf-ud-grid ${ slice.loading ? 'is-loading' : '' }` } aria-busy={ slice.loading }>
-                    { members.items.map( ( member ) => (
-                        <MemberCard key={ member.id } member={ member } layout={ layout } avatarSize={ boot.avatarSize } href={ hrefOf( member ) } onOpen={ onOpen } />
+                    { members.items.map( ( member, index ) => (
+                        <MemberCard key={ member.id } member={ member } layout={ layout } eager={ index < layout.cols } avatarSize={ boot.avatarSize } href={ hrefOf( member ) } onOpen={ onOpen } />
                     ) ) }
                 </ul>
             ) }

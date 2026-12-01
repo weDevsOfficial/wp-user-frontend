@@ -148,7 +148,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
 
     const avatar = (
         <AvatarPhoto person={ person } onChange={ onPhotos }>
-            <MemberAvatar key={ profile.avatar } member={ profile } size={ 128 } className="wpuf-ud-profile__avatar" />
+            <MemberAvatar key={ profile.avatar } member={ profile } size={ 128 } eager className="wpuf-ud-profile__avatar" />
         </AvatarPhoto>
     );
     const tabs = profile.partial ? (
@@ -224,7 +224,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
 
             { layout.cover && (
                 <div className="wpuf-ud-profile__cover">
-                    { profile.cover && <img src={ profile.cover } alt={ `${ profile.name } ${ __( 'cover photo', 'wp-user-frontend' ) }` } /> }
+                    { profile.cover && <img src={ profile.cover } alt={ `${ profile.name } ${ __( 'cover photo', 'wp-user-frontend' ) }` } decoding="async" fetchpriority="high" /> }
                     <CoverPhotoActions person={ person } onChange={ onPhotos } />
                 </div>
             ) }

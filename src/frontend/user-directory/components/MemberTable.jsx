@@ -19,10 +19,10 @@ const DASH = '—';
  * @param {number} avatarSize Pixels.
  * @return {*} Content.
  */
-function cell( member, key, avatarSize ) {
+function cell( member, key, avatarSize, eager ) {
     switch ( key ) {
         case 'avatar':
-            return <MemberAvatar member={ member } size={ avatarSize } />;
+            return <MemberAvatar member={ member } size={ avatarSize } eager={ eager } />;
         case 'name':
             return member.name;
         case 'display_name':
@@ -60,9 +60,9 @@ export default function MemberTable( { members, columns, avatarSize, loading, hr
                     </tr>
                 </thead>
                 <tbody>
-                    { members.map( ( member ) => (
+                    { members.map( ( member, index ) => (
                         <tr key={ member.id }>
-                            { columns.map( ( column ) => <td key={ column.key }>{ cell( member, column.key, avatarSize ) }</td> ) }
+                            { columns.map( ( column ) => <td key={ column.key }>{ cell( member, column.key, avatarSize, index < 6 ) }</td> ) }
                             <td>
                                 <a className="wpuf-ud-button" href={ hrefOf( member ) } onClick={ ( event ) => {
                                     if ( event.metaKey || event.ctrlKey || event.shiftKey ) {

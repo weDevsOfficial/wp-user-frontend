@@ -14,11 +14,12 @@ import SocialIcons from './SocialIcons';
  * @param {Object}   props
  * @param {Object}   props.member     Card data (MemberService::row()).
  * @param {Object}   props.layout     Layout (layouts.js).
+ * @param {boolean}  props.eager      In the first row (load its photo now).
  * @param {number}   props.avatarSize Pixels.
  * @param {string}   props.href       Profile URL.
  * @param {Function} props.onOpen     Open the profile in place.
  */
-export default function MemberCard( { member, layout, avatarSize, href, onOpen } ) {
+export default function MemberCard( { member, layout, eager, avatarSize, href, onOpen } ) {
     const shows = ( line ) => layout.lines.includes( line ) && member[ line ];
 
     const open = ( event ) => {
@@ -40,7 +41,7 @@ export default function MemberCard( { member, layout, avatarSize, href, onOpen }
 
     return (
         <li className="wpuf-ud-card">
-            <MemberAvatar member={ member } size={ avatarSize } />
+            <MemberAvatar member={ member } size={ avatarSize } eager={ eager } />
             <div className="wpuf-ud-card__body">
                 <div className="wpuf-ud-card__info">
                     <h3 className="wpuf-ud-card__name">{ member.name }</h3>

@@ -66,7 +66,7 @@ function Grid( { items } ) {
                                 event.preventDefault();
                                 setViewing( index );
                             } }>
-                                { file.thumb ? <img src={ file.thumb } alt={ file.name } loading="lazy" /> : (
+                                { file.thumb ? <img src={ file.thumb } alt={ file.name } loading="lazy" decoding="async" /> : (
                                     <span className="wpuf-ud-files__tile"><Icon size={ 28 } aria-hidden="true" /><span>{ file.ext.toUpperCase() }</span></span>
                                 ) }
                                 <span className="wpuf-ud-files__name">{ file.name }</span>

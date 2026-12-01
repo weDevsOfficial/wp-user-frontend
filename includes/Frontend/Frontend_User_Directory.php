@@ -40,28 +40,24 @@ class Frontend_User_Directory {
      */
     public function __construct() {
         add_filter( 'pre_do_shortcode_tag', [ $this, 'render' ], 20, 3 );
-        // Develop's Gravatar check, also when the module that ran it (free) is not loaded (Pro).
+        // The directory's background Gravatar checks (free and Pro).
         add_action( 'init', [ $this, 'gravatar_cron' ] );
     }
 
     /**
-     * Run the queued Gravatar checks unless the free module already does.
+     * Run the background Gravatar checks the directory queues for a page of members.
      *
      * @since WPUF_SINCE
      *
      * @return void
      */
     public function gravatar_cron() {
-        if ( ! has_action( 'wpuf_ud_check_gravatar' ) ) {
-            add_action(
-                'wpuf_ud_check_gravatar',
-                function ( $user_id, $size = 128 ) {
-                    wpuf()->platform()->get( MemberService::class )->check_gravatar( $user_id, $size );
-                },
-                10,
-                2
-            );
-        }
+        add_action(
+            'wpuf_ud_check_gravatars',
+            function ( $ids ) {
+                wpuf()->platform()->get( MemberService::class )->check_gravatars( $ids );
+            }
+        );
     }
 
     /**

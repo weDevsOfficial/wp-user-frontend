@@ -86,6 +86,11 @@ class StoreServiceProvider extends ServiceProvider {
             );
         }
 
+        // The directories' cached member counts follow every user and role change.
+        foreach ( [ 'user_register', 'deleted_user', 'set_user_role', 'add_user_role', 'remove_user_role' ] as $hook ) {
+            add_action( $hook, [ UserStore::class, 'counts_changed' ] );
+        }
+
         // User Directories (new UI): schema, defaults and writes over the directory and user stores.
         $this->share_tagged(
             DirectoryService::class,

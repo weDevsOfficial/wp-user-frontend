@@ -74,6 +74,14 @@ const config = ( group, withFrontendExternals ) => ( {
             'postcss-config$': path.resolve( __dirname, 'postcss.config.frontend.js' ),
         },
     },
+    // Bundle budget (webpack's 244 KiB default flags every React screen): a
+    // screen or lazy chunk over 512 KiB warns. admin-ui.js is the shared
+    // plugin-ui runtime every screen loads once (cached), so it is left out.
+    performance: {
+        maxAssetSize: 512 * 1024,
+        maxEntrypointSize: 512 * 1024,
+        assetFilter: ( file ) => file.endsWith( '.js' ) && ! /(^|\/)admin-ui\.js$/.test( file ),
+    },
     watchOptions: {
         ignored: [ '**/assets/js/**', '**/assets/css/**', '**/node_modules/**' ],
     },

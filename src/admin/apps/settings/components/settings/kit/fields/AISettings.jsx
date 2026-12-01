@@ -25,15 +25,16 @@ import HtmlField from './HtmlField';
  */
 
 export default function AISettings( { fields, renderField } ) {
-    const { values, ai } = useSelect( ( select ) => {
+    const { values, ai, dirty } = useSelect( ( select ) => {
         const store = select( STORE_NAME );
         return {
             values: store.getSectionValues( 'wpuf_ai' ),
             ai: store.getExtraValue( 'ai' ) || {},
+            dirty: store.isDirty(),
         };
     }, [] );
 
-    const { setValue, setExtraValue } = useDispatch( STORE_NAME );
+    const { setValue, setExtraValue, setExtraSaved, setIsDirty } = useDispatch( STORE_NAME );
 
     const byName = ( n ) => fields.find( ( f ) => f.name === n );
     const handled = [ 'ai_provider', 'api_key_current', 'ai_model', 'temperature' ];
@@ -87,6 +88,7 @@ export default function AISettings( { fields, renderField } ) {
     const fetchModels = async () => {
         setFetching( true );
         setFetchMsg( null );
+        let warning = null;
         try {
             if ( provider === 'google' ) {
                 // Google's refresh reads the SAVED key from the DB, so a freshly
@@ -94,7 +96,7 @@ export default function AISettings( { fields, renderField } ) {
                 const r = await request( `${ AI_BASE }/refresh-google-models`, { method: 'POST' } )
                     .catch( ( e ) => ( { success: false, message: e && e.message } ) );
                 if ( r && r.success === false ) {
-                    setFetchMsg( r.message || __( 'Save your Google API key first, then fetch the latest models.', 'wp-user-frontend' ) );
+                    warning = r.message || __( 'Save your Google API key first, then fetch the latest models.', 'wp-user-frontend' );
                 }
             }
             const res = await request( `${ AI_BASE }/models`, { method: 'GET' } );
@@ -108,8 +110,17 @@ export default function AISettings( { fields, renderField } ) {
                 }
             } );
             setExtraValue( 'ai', { ...ai, models_by_provider: rebuilt } );
+            // A refreshed model list is not an edit: keep the screen clean when it was.
+            if ( ! dirty ) {
+                setExtraSaved();
+                setIsDirty( false );
+            }
+            setFetchMsg( warning
+                ? { ok: false, message: warning }
+                : { ok: true, message: __( 'Model list updated.', 'wp-user-frontend' ) } );
         } catch ( e ) {
-            // Non-fatal — keep the existing list.
+            // Non-fatal: keep the existing list.
+            setFetchMsg( { ok: false, message: warning || ( e && e.message ) || __( 'Could not fetch the models.', 'wp-user-frontend' ) } );
         }
         setFetching( false );
     };
@@ -152,7 +163,7 @@ export default function AISettings( { fields, renderField } ) {
                         onChange={ ( n, v ) => setValue( 'wpuf_ai', 'ai_model', v ) }
                     />
                     { fetchMsg && (
-                        <p className="mt-2 mb-0 text-sm text-amber-600">{ fetchMsg }</p>
+                        <p className={ `mt-2 mb-0 text-sm ${ fetchMsg.ok ? 'text-emerald-600' : 'text-amber-600' }` } role="status">{ fetchMsg.message }</p>
                     ) }
                 </div>
             ) }

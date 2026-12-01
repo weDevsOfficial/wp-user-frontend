@@ -143,7 +143,7 @@ export default function GeneralSettings( { fields, renderField, values = {}, onF
             { basicFields.length ? (
                 <Group
                     title={ __( 'Basic Setting', 'wp-user-frontend' ) }
-                    desc={ __( 'Configure how user-created posts behave — admin access, post edit links, scripts and custom CSS.', 'wp-user-frontend' ) }
+                    desc={ __( 'Configure how user-created posts behave: admin access, post edit links, scripts and custom CSS.', 'wp-user-frontend' ) }
                     first
                 >
                     { basicFields.map( renderField ) }

@@ -109,7 +109,12 @@ export async function generateForm( { prompt, sessionId, integration } ) {
     const response = await send( url, { method: 'POST', body: JSON.stringify( body ) } );
 
     if ( ! response.ok ) {
-        throw new Error( generationErrorMessage( await errorBody( response ), `HTTP ${ response.status }: ${ response.statusText }` ) );
+        const data = await errorBody( response );
+        const error = new Error( generationErrorMessage( data, `HTTP ${ response.status }: ${ response.statusText }` ) );
+
+        // The REST code (invalid_request, generation_failed) tells a refused request from a provider error.
+        error.code = data && data.code;
+        throw error;
     }
 
     return jsonBody( response );

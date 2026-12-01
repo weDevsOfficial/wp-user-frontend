@@ -46,6 +46,13 @@ export default function ImportTab() {
         setBusy( true );
 
         try {
+            // A broken file is refused here, before the upload (the server says the same, with a 415).
+            try {
+                JSON.parse( await file.text() );
+            } catch ( parseError ) {
+                throw new Error( __( 'Please upload a valid JSON export file.', 'wp-user-frontend' ) );
+            }
+
             const result = await importFile( file );
 
             notify( result.message );

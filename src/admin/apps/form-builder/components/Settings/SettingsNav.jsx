@@ -5,6 +5,7 @@ import { applyFilters } from '@wordpress/hooks';
 import { ProBadge } from '@wpuf/components';
 import { STORE_NAME } from '../../store';
 import { builderData } from '../../utils/boot';
+import { Blocks } from 'lucide-react';
 
 /**
  * Settings sidebar navigation — mirrors the Vue template in post-form-settings.php.
@@ -13,6 +14,19 @@ import { builderData } from '../../utils/boot';
  * No collapse/expand — all sub-items rendered flat, exactly like Vue.
  */
 const BADGE_MENUS = [ 'post_expiration' ];
+
+// Sections open from the keyboard too (Tab, then Enter or Space); the browser draws the focus outline.
+const keyboardProps = ( open, current ) => ( {
+    role: 'button',
+    tabIndex: 0,
+    'aria-current': current ? 'page' : undefined,
+    onKeyDown: ( event ) => {
+        if ( 'Enter' === event.key || ' ' === event.key ) {
+            event.preventDefault();
+            open();
+        }
+    },
+} );
 
 export default function SettingsNav( { activeTab, onTabChange } ) {
     const data = builderData();
@@ -40,6 +54,7 @@ export default function SettingsNav( { activeTab, onTabChange } ) {
                             <h2
                                 id={ isClickableHeader ? `${ topKey }-menu` : undefined }
                                 onClick={ isClickableHeader ? () => onTabChange( topKey ) : undefined }
+                                { ...( isClickableHeader ? keyboardProps( () => onTabChange( topKey ), isHeaderActive ) : {} ) }
                                 className={ `group/sidebar-item m-0 flex items-center w-full rounded-md wpuf-transition-all duration-200 ease-in-out ${ isClickableHeader ? 'py-2.5 px-3 gap-3 text-sm! font-medium hover:bg-gray-100 hover:cursor-pointer' : 'gap-2 px-3 pt-3 pb-1 text-xs! font-semibold uppercase tracking-wide' } ${ isHeaderActive ? 'bg-primary! active_settings_tab text-white! hover:bg-primary!' : 'text-gray-500' }` }
                             >
                                 { topItem.icon && (
@@ -47,6 +62,10 @@ export default function SettingsNav( { activeTab, onTabChange } ) {
                                         className={ `inline-flex [&>svg]:w-4 [&>svg]:h-4 ${ isHeaderActive ? 'icon-white' : '[&_.custom-stroke]:stroke-gray-400' }` }
                                         dangerouslySetInnerHTML={ { __html: topItem.icon } }
                                     />
+                                ) }
+                                { /* A clickable header the server sent without an icon (Modules with Pro off). */ }
+                                { ! topItem.icon && isClickableHeader && (
+                                    <Blocks size={ 16 } strokeWidth={ 1.75 } aria-hidden="true" className={ isHeaderActive ? 'text-white' : 'text-gray-400' } />
                                 ) }
                                 <span>{ topItem.label }</span>
                             </h2>
@@ -63,6 +82,7 @@ export default function SettingsNav( { activeTab, onTabChange } ) {
                                             <li
                                                 key={ subKey }
                                                 onClick={ () => onTabChange( subKey ) }
+                                                { ...keyboardProps( () => onTabChange( subKey ), isActive ) }
                                                 className={ `group/sidebar-item m-0 py-2.5 px-3 hover:cursor-pointer rounded-md wpuf-transition-all duration-200 ease-in-out items-center flex justify-between ${ isActive ? 'bg-primary active_settings_tab' : 'hover:bg-gray-100' }` }
                                                 data-settings={ subKey }
                                             >

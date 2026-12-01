@@ -577,13 +577,15 @@ class Form_Schema implements Form_Schema_Provider {
     private function create_state( Form $form, $form_id ) {
         $settings = $this->form_settings;
 
-        if ( ! is_user_logged_in() && ! empty( $settings['post_permission'] ) && 'guest_post' !== $settings['post_permission'] ) {
+        // Same rule as the REST gate (FormsPublicController::guest_form()): a form without
+        // `post_permission` (older forms) takes no guest posts, so say so before the form is filled.
+        if ( ! is_user_logged_in() && ( empty( $settings['post_permission'] ) || 'guest_post' !== $settings['post_permission'] ) ) {
             $login    = wpuf()->frontend->simple_login->get_login_url();
             $register = wpuf()->frontend->simple_login->get_registration_url();
             $message  = str_replace(
                 [ '{login}', '{register}' ],
                 [ "<a href='" . esc_url( $login ) . "'>Login</a>", "<a href='" . esc_url( $register ) . "'>Register</a>" ],
-                isset( $settings['message_restrict'] ) ? $settings['message_restrict'] : ''
+                ! empty( $settings['message_restrict'] ) ? $settings['message_restrict'] : __( 'This page is restricted. Please {login} / {register} to view this page.', 'wp-user-frontend' )
             );
 
             return [

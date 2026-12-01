@@ -6,6 +6,7 @@
  */
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { writeText } from '../../../forms-list/hooks/useClipboard';
 
 /**
  * @param {Object} props
@@ -16,11 +17,11 @@ export default function ShortcodeBadge( { text, label } ) {
     const [ copied, setCopied ] = useState( false );
 
     const copy = () => {
-        if ( navigator.clipboard ) {
-            navigator.clipboard.writeText( text );
-        }
-        setCopied( true );
-        setTimeout( () => setCopied( false ), 2000 );
+        // writeText falls back to a textarea copy on plain http admins (no Clipboard API there).
+        writeText( text ).then( () => {
+            setCopied( true );
+            setTimeout( () => setCopied( false ), 2000 );
+        } ).catch( () => {} );
     };
 
     return (

@@ -369,6 +369,10 @@ body:not(.wpuf-builder-screen) #wpuf-admin-app:not([data-wpuf-app="form-builder"
     gap: 16px;
     padding: 16px 40px 16px 16px !important;
 }
+/* Its dismiss links hide it with jQuery's inline display: none, which the flex above would beat. */
+.wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice[style*="none"] {
+    display: none !important;
+}
 .wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice {
     position: relative;
     box-sizing: border-box;
@@ -383,6 +387,8 @@ body:not(.wpuf-builder-screen) #wpuf-admin-app:not([data-wpuf-app="form-builder"
 .wpuf-admin-notices .wpuf-own-notice #wpuf-bfcm-notice .wpuf-logo-wrapper,
 .wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice .wpuf-review-thumbnail {
     flex: 0 0 auto;
+    /* Promotion.php gives the review thumbnail a fixed width: hug the 48px logo as the promo does. */
+    width: auto !important;
     margin: 0 !important;
 }
 .wpuf-admin-notices .wpuf-own-notice #wpuf-bfcm-notice .wpuf-logo-wrapper img,

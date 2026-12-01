@@ -73,7 +73,7 @@ function Hero( { data } ) {
                     { __( 'Let your users post content, register and manage their accounts from the frontend, and sell subscriptions, all without opening wp-admin.', 'wp-user-frontend' ) }
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                    <Button size="lg" href={ link( '/post-forms/new' ) }>
+                    <Button size="lg" href={ link( '/post-forms?new=template' ) }>
                         <Plus size={ 16 } strokeWidth={ 2 } aria-hidden="true" />
                         { __( 'Create a Form', 'wp-user-frontend' ) }
                     </Button>
@@ -231,8 +231,8 @@ const PREVIEWS = {
 function StartBuilding( { data } ) {
     const isPro = data ? data.is_pro : true;
     const cards = [
-        { key: 'post', tile: 'bg-emerald-50', title: __( 'Post Form', 'wp-user-frontend' ), desc: __( 'Let users submit posts, products or listings from the frontend.', 'wp-user-frontend' ), href: '/post-forms/new' },
-        { key: 'registration', tile: 'bg-violet-50', title: __( 'Registration Form', 'wp-user-frontend' ), desc: __( 'Sign up members with custom profile fields and roles.', 'wp-user-frontend' ), href: isPro ? '/registration-forms/new' : '/registration-forms', pro: ! isPro },
+        { key: 'post', tile: 'bg-emerald-50', title: __( 'Post Form', 'wp-user-frontend' ), desc: __( 'Let users submit posts, products or listings from the frontend.', 'wp-user-frontend' ), href: '/post-forms?new=template' },
+        { key: 'registration', tile: 'bg-violet-50', title: __( 'Registration Form', 'wp-user-frontend' ), desc: __( 'Sign up members with custom profile fields and roles.', 'wp-user-frontend' ), href: isPro ? '/registration-forms?new=template' : '/registration-forms', pro: ! isPro },
         ( ! data || data.payments ) && { key: 'subscription', tile: 'bg-amber-50', title: __( 'Subscription Plan', 'wp-user-frontend' ), desc: __( 'Charge for posting or membership with one-time or recurring plans.', 'wp-user-frontend' ), href: '/subscriptions?action=new' },
         { key: 'ai', tile: 'bg-sky-50', title: __( 'AI Form Builder', 'wp-user-frontend' ), desc: __( 'Describe the form you need and let AI build the fields.', 'wp-user-frontend' ), href: data && ! data.ai ? '/settings?hash=wpuf_ai' : '/post-forms/ai' },
         { key: 'pages', tile: 'bg-rose-50', title: __( 'Login & Account Pages', 'wp-user-frontend' ), desc: __( 'Create the login, account and frontend dashboard pages in one click.', 'wp-user-frontend' ), href: '/tools' },
@@ -299,17 +299,18 @@ function RecentForms( { data } ) {
                     icon={ FileText }
                     title={ __( 'No forms yet', 'wp-user-frontend' ) }
                     description={ __( 'Your first form takes a minute. Start from a template or a blank form.', 'wp-user-frontend' ) }
-                    actions={ <Button href={ link( '/post-forms/new' ) }>{ __( 'Create Your First Form', 'wp-user-frontend' ) }</Button> }
+                    actions={ <Button href={ link( '/post-forms?new=template' ) }>{ __( 'Create Your First Form', 'wp-user-frontend' ) }</Button> }
                 />
             ) }
             { forms && forms.length > 0 && (
-                <ul className="m-0 list-none divide-y divide-solid divide-gray-100 p-0">
+                <ul className="m-0 list-none p-0">
                     { forms.map( ( form ) => {
                         const registration = 'registration' === form.type;
                         const Icon = registration ? UserPlus : FileText;
 
                         return (
-                            <li key={ form.id } className="m-0">
+                            // Bottom border only: divide-solid also drew 3px side borders on every row but the last.
+                            <li key={ form.id } className="m-0 border-0 border-b border-solid border-gray-100 last:border-b-0">
                                 <a href={ link( `/${ registration ? 'registration-forms' : 'post-forms' }/${ form.id }/edit` ) } className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-gray-50">
                                     <span className={ `flex size-9 shrink-0 items-center justify-center rounded-lg ${ registration ? 'bg-violet-50 text-violet-600' : 'bg-emerald-50 text-primary' }` } aria-hidden="true">
                                         <Icon size={ 16 } strokeWidth={ 1.75 } />
@@ -340,7 +341,7 @@ function GettingStarted( { data } ) {
     const done = data ? data.checklist : {};
     const items = [
         { key: 'pages', title: __( 'Install the WPUF pages', 'wp-user-frontend' ), desc: __( 'Dashboard, account and login pages for your users.', 'wp-user-frontend' ), href: '/tools' },
-        { key: 'form', title: __( 'Create your first post form', 'wp-user-frontend' ), desc: __( 'Start from a template or a blank form.', 'wp-user-frontend' ), href: '/post-forms/new' },
+        { key: 'form', title: __( 'Create your first post form', 'wp-user-frontend' ), desc: __( 'Start from a template or a blank form.', 'wp-user-frontend' ), href: '/post-forms?new=template' },
         { key: 'placed', title: __( 'Add a form to a page', 'wp-user-frontend' ), desc: __( 'Use the shortcode or the Post Form block.', 'wp-user-frontend' ), href: '/post-forms' },
         { key: 'payments', title: __( 'Set up payments', 'wp-user-frontend' ), desc: __( 'Turn on a gateway or create a subscription plan.', 'wp-user-frontend' ), href: data && ! data.payments ? '/settings?hash=wpuf_payment' : '/subscriptions?action=new' },
         { key: 'submission', title: __( 'Receive your first submission', 'wp-user-frontend' ), desc: __( 'Share the page and watch the posts come in.', 'wp-user-frontend' ), href: '/post-forms' },

@@ -8,6 +8,7 @@
 
 namespace WeDevs\Wpuf\Frontend\Account;
 
+use WeDevs\Wpuf\Data\Country_State;
 use WeDevs\Wpuf\Platform\Stores\Stores;
 use WP_Error;
 use WP_Post;
@@ -389,7 +390,7 @@ class Account_Service {
         }
 
         if ( 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) && 'off' !== Stores::settings()->get( 'wpuf_my_account', 'show_billing_address', 'on' ) ) {
-            $address = wpuf_get_user()->get_billing_address( true );
+            $address = $this->readable_address( wpuf_get_user()->get_billing_address( true ) );
 
             $stats[] = [
                 'id'      => 'billing',
@@ -409,6 +410,36 @@ class Account_Service {
          * @param int   $user_id The user
          */
         return array_values( (array) apply_filters( 'wpuf_account_stats', $stats, $user_id ) );
+    }
+
+    /**
+     * The billing address with the country and state names instead of their codes.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param mixed $address Stored `wpuf_address_fields`
+     *
+     * @return mixed
+     */
+    private function readable_address( $address ) {
+        if ( ! is_array( $address ) ) {
+            return $address;
+        }
+
+        $places  = new Country_State();
+        $country = isset( $address['country'] ) ? (string) $address['country'] : '';
+
+        if ( ! empty( $address['state'] ) ) {
+            $states           = $places->getStates( $country );
+            $address['state'] = isset( $states[ $address['state'] ] ) ? $states[ $address['state'] ] : $address['state'];
+        }
+
+        if ( '' !== $country ) {
+            $countries          = $places->countries();
+            $address['country'] = isset( $countries[ $country ] ) ? $countries[ $country ] : $country;
+        }
+
+        return $address;
     }
 
     /**
@@ -444,6 +475,8 @@ class Account_Service {
         $stat['detail'] = [
             'status'  => ! is_wp_error( $current ) && isset( $current['status'] ) ? (string) $current['status'] : '',
             'expire'  => ! is_wp_error( $current ) && isset( $current['expire'] ) ? (string) $current['expire'] : '',
+            // The date as the Subscription section prints it; `expire` stays the stored value.
+            'expire_label' => ! is_wp_error( $current ) && ! empty( $current['expire'] ) ? ( 'unlimited' === $current['expire'] ? __( 'Unlimited', 'wp-user-frontend' ) : wpuf_get_date( wpuf_date2mysql( $current['expire'] ) ) ) : '',
             'posts'   => ! is_wp_error( $current ) && isset( $current['posts'] ) && is_array( $current['posts'] ) ? $current['posts'] : [],
             'pack_id' => (int) $pack_id,
         ];

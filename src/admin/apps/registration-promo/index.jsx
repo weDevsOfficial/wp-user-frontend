@@ -9,6 +9,7 @@ import { createRoot, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Button, PageHeader, PageShell, ProBadge, WpufProviders, notify } from '@wpuf/components';
 import { registerScreen } from '../../app/client';
+import { writeText } from '../forms-list/hooks/useClipboard';
 
 const data = () => window.wpufRegistrationPromo || {};
 
@@ -62,9 +63,7 @@ function RegistrationPromo() {
             setTimeout( () => setCopied( false ), 2000 );
         };
 
-        if ( window.navigator.clipboard && window.navigator.clipboard.writeText ) {
-            window.navigator.clipboard.writeText( promo.shortcode ).then( done, () => notify( __( 'Copy failed. Select the shortcode and copy it.', 'wp-user-frontend' ), 'error' ) );
-        }
+        writeText( promo.shortcode ).then( done, () => notify( __( 'Copy failed. Select the shortcode and copy it.', 'wp-user-frontend' ), 'error' ) );
     };
 
     return (

@@ -10,6 +10,7 @@ import { request, restPath } from '@wpuf/api';
 import { Button, EmptyState } from '@wpuf/components';
 import { Inbox } from 'lucide-react';
 import { newPageUrl } from './FormPages';
+import { writeText } from '../hooks/useClipboard';
 
 /**
  * @param {Object} props
@@ -35,7 +36,7 @@ const NoSubmissions = ( { formId, form } ) => {
     const copyShortcode = () => {
         const text = `[wpuf_form id="${ formId }"]`;
 
-        ( window.navigator.clipboard ? window.navigator.clipboard.writeText( text ) : Promise.reject() )
+        writeText( text )
             .then( () => setCopied( true ) )
             .catch( () => setCopied( false ) );
     };

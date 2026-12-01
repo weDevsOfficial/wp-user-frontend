@@ -24,7 +24,7 @@ import { OPEN_SECTION_EVENT } from './components/settings/navigate';
 // Register the store.
 import './stores/settings';
 import { STORE_NAME } from './stores/settings/constants';
-import { addRouteGuard, getRouteQuery, inApp, registerScreen, setRouteQuery } from '../../app/client';
+import { addRouteGuard, getRouteQuery, inApp, onRouteQuery, registerScreen, setRouteQuery } from '../../app/client';
 
 // REST calls go through `@wpuf/api` (api/settings.js), which wraps core's
 // window.wp.apiFetch: REST root and nonce come from core, no extra middleware.
@@ -157,6 +157,19 @@ const SettingsApp = () => {
             setActiveTab( tabId );
         },
         [ activeTab, isDirty, setActiveTab, setSearch ]
+    );
+
+    // The route's `tab` changed from outside (address bar, a link to another
+    // tab): follow it like a tab click, so unsaved edits still ask first.
+    const selectTabRef = useRef( handleSelectTab );
+    selectTabRef.current = handleSelectTab;
+    useEffect(
+        () => onRouteQuery( ( query ) => {
+            if ( query.tab && ia.find( ( t ) => t.id === query.tab ) ) {
+                selectTabRef.current( query.tab );
+            }
+        } ),
+        [ ia ]
     );
 
     // A note or search result asked for a section: open its tab on it.
@@ -374,8 +387,8 @@ const SettingsApp = () => {
                 Add Employee form (owner 2026-10-06): it follows the window bottom
                 while the section is taller than the window and sits above the
                 logo footer, never over it. */ }
-            { /* Nothing to save on a search without results (unless edits are pending). */ }
-            { ( searchHasResults || isDirty ) && (
+            { /* Nothing to save on a search without results or a module-off tab (unless edits are pending). */ }
+            { ( ( searchHasResults && renderedSections.length > 0 ) || isDirty ) && (
             <div className="wpuf-settings-actions sticky bottom-0 z-10 mt-6 flex items-center justify-end gap-3 rounded-[10px] border border-gray-200 bg-white px-6 py-4 shadow-[0_-1px_3px_rgba(0,0,0,0.06)]">
                 { isDirty ? (
                     <span className="me-auto text-xs text-gray-400">

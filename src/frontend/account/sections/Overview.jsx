@@ -6,8 +6,9 @@
  *
  * @since WPUF_SINCE
  */
+import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Card, DetailList, StatCard, icons } from '@wpuf/frontend-kit';
+import { Card, DetailList, Notice, StatCard, icons } from '@wpuf/frontend-kit';
 
 const { Activity, AtSign, BadgeCheck, BadgeDollarSign, CalendarClock, CalendarDays, Files, Globe, Mail, MapPin, NotebookText, UserRound } = icons;
 
@@ -17,6 +18,8 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
     const subscription = stats.find( ( stat ) => 'subscription' === stat.kind );
     const billing = stats.find( ( stat ) => 'billing' === stat.kind );
     const strip = stats.filter( ( stat ) => 'billing' !== stat.kind );
+    // A bank checkout lands here (`?action=wpuf_bank_success`) when the site has no "Order Received" page: confirm the order.
+    const [ orderNotice, setOrderNotice ] = useState( () => 'wpuf_bank_success' === new URLSearchParams( window.location.search ).get( 'action' ) );
 
     const statIcon = ( stat ) => {
         if ( 'subscription' === stat.kind ) {
@@ -53,7 +56,7 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
 
         if ( 'subscription' === stat.kind && stat.detail?.expire ) {
             /* translators: %s: date */
-            return sprintf( __( 'until %s', 'wp-user-frontend' ), stat.detail.expire );
+            return sprintf( __( 'until %s', 'wp-user-frontend' ), stat.detail.expire_label || stat.detail.expire );
         }
 
         return stat.sub || '';
@@ -65,6 +68,11 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
 
     return (
         <div className="wpuf-overview">
+            { orderNotice && (
+                <Notice kind="success" onClose={ () => setOrderNotice( false ) }>
+                    { __( 'Hi, we have received your order. We will validate the order and will take necessary steps to move forward.', 'wp-user-frontend' ) }
+                </Notice>
+            ) }
             { /* The classic dashboard's greeting. */ }
             <p className="wpuf-overview__greeting">
                 { __( 'Hello', 'wp-user-frontend' ) } <strong>{ profile.display_name }</strong>
@@ -116,7 +124,7 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
                         items={ [
                             { label: __( 'Pack', 'wp-user-frontend' ), value: subscription.value, icon: <BadgeDollarSign size={ 14 } /> },
                             { label: __( 'Status', 'wp-user-frontend' ), value: subscription.detail?.status, icon: <Activity size={ 14 } /> },
-                            { label: __( 'Expires', 'wp-user-frontend' ), value: subscription.detail?.expire, icon: <CalendarClock size={ 14 } /> },
+                            { label: __( 'Expires', 'wp-user-frontend' ), value: subscription.detail?.expire_label || subscription.detail?.expire, icon: <CalendarClock size={ 14 } /> },
                         ] }
                     />
                 </Card>

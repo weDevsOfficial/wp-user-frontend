@@ -157,7 +157,11 @@ export default function AIFormBuilderApp() {
                 ? __( 'Cannot connect to server. Please check if WordPress REST API is accessible.', 'wp-user-frontend' )
                 : error.message || __( 'Network error occurred', 'wp-user-frontend' );
 
-            fail( message );
+            // A 400 answer is a refused request (not about a form), unless the provider or its key failed:
+            // then "Check AI settings" helps, otherwise the "only form creation" hint does.
+            const refused = 'invalid_request' === error.code || ( 'generation_failed' === error.code && ! /api|key|provider|model/i.test( message ) );
+
+            fail( message, refused );
             return;
         }
 

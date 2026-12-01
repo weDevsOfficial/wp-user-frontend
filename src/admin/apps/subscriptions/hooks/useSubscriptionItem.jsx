@@ -119,10 +119,10 @@ export function useSubscriptionItem( subscription, onEdit, onChanged ) {
 
 	// develop's processPromiseResult: toast with the server message, then the
 	// list and counts reload (no page reload); failures keep the popup open.
-	const finish = useCallback( ( result ) => {
+	const finish = useCallback( ( result, done ) => {
 		setBusy( false );
 		if ( result && result.success ) {
-			notify( result.message, 'success' );
+			notify( done || result.message, 'success' );
 			setConfirming( null );
 			setItem( null );
 			onChanged?.();
@@ -130,6 +130,13 @@ export function useSubscriptionItem( subscription, onEdit, onChanged ) {
 		}
 		notify( ( result && result.message ) || __( 'Something went wrong', 'wp-user-frontend' ), 'danger' );
 	}, [ setItem, onChanged ] );
+
+	// The toast names what happened (develop said "updated" for every status change).
+	const statusDone = {
+		publish: __( 'Subscription published.', 'wp-user-frontend' ),
+		draft: isTrashed ? __( 'Subscription restored as a draft.', 'wp-user-frontend' ) : __( 'Subscription moved to drafts.', 'wp-user-frontend' ),
+		trash: __( 'Subscription moved to the trash.', 'wp-user-frontend' ),
+	};
 
 	const changeStatus = useCallback( ( newStatus ) => {
 		setItem( {
@@ -139,8 +146,8 @@ export function useSubscriptionItem( subscription, onEdit, onChanged ) {
 			edit_row_value: newStatus,
 		} );
 		setBusy( true );
-		updateItem().then( finish, () => finish( null ) );
-	}, [ subscription, setItem, updateItem, finish ] );
+		updateItem().then( ( result ) => finish( result, statusDone[ newStatus ] ), () => finish( null ) );
+	}, [ subscription, setItem, updateItem, finish, isTrashed ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const handleToggleStatus = useCallback( () => {
 		changeStatus( subscription.post_status === 'draft' ? 'publish' : 'draft' );
@@ -156,7 +163,7 @@ export function useSubscriptionItem( subscription, onEdit, onChanged ) {
 			return;
 		}
 		setBusy( true );
-		deleteItem( subscription.ID ).then( finish, () => finish( null ) );
+		deleteItem( subscription.ID ).then( ( result ) => finish( result, __( 'Subscription deleted permanently.', 'wp-user-frontend' ) ), () => finish( null ) );
 	}, [ confirming, changeStatus, deleteItem, subscription.ID, finish ] );
 
 	const links = packLinks( subscription );

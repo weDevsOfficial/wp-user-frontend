@@ -71,16 +71,17 @@ export default function Header( { activeTab, onTabChange } ) {
 
     return (
         <div className="bg-white rounded-lg ring-1 ring-gray-200 mx-4 mt-4 px-4 py-2.5">
-            <div className="flex items-center justify-between gap-4">
-                <div className="flex min-w-0 flex-1 items-center">
+            { /* Below lg the name row and the tabs + actions row stack: one row ran out of room at 782px. */ }
+            <div className="flex items-center justify-between gap-4 max-lg:flex-wrap max-lg:gap-y-2">
+                <div className="flex min-w-0 flex-1 items-center max-lg:basis-full">
                     <img
                         src={ `${ data.asset_url || '' }/images/wpuf-icon-circle.svg` }
                         alt={ __( 'WPUF Icon', 'wp-user-frontend' ) }
                         className="mr-1.5 size-7 shrink-0"
                     />
                     { /* The form name (plugin-ui Input, edited in place; saved with the form) and the form switcher. */ }
-                    { /* The name keeps its width; the shortcode badges after it give way (they squeezed it to ~80px). */ }
-                    <div className="flex min-w-0 items-center gap-0.5" style={ { flexShrink: 0, maxWidth: '22rem' } }>
+                    { /* The name keeps at least 8rem; a long name shrinks rather than run under the tabs. */ }
+                    <div className="flex min-w-0 items-center gap-0.5" style={ { flexShrink: 1, minWidth: '8rem', maxWidth: '22rem' } }>
                         <div className="relative flex min-w-0 items-center">
                             <Input
                                 value={ title }

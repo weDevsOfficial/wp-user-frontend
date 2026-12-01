@@ -1278,6 +1278,7 @@ function wpuf_payment_success_page( $data ) {
 
     if ( 'bank' === $payment_method ) {
         $redirect_page_id = wpuf_get_option( 'bank_success', 'wpuf_payment' );
+        $redirect_page_id = $redirect_page_id ? $redirect_page_id : wpuf_get_option( 'payment_success', 'wpuf_payment' );
     } else {
         $redirect_page_id = wpuf_get_option( 'payment_success', 'wpuf_payment' );
     }
@@ -1301,13 +1302,9 @@ function wpuf_payment_success_page( $data ) {
             )
         )
     );
-    //for bank
-    $redirect_page = ! empty( $data['wpuf_payment_method'] ) && 'bank' === $data['wpuf_payment_method'] ? get_permalink(
-        wpuf_get_option(
-            'bank_success',
-            'wpuf_payment'
-        )
-    ) : $redirect_page;
+    //for bank: its own page when one is set; without it the bank checkout ended on a blank page (wp_redirect to '')
+    $bank_page = ! empty( $data['wpuf_payment_method'] ) && 'bank' === $data['wpuf_payment_method'] ? get_permalink( wpuf_get_option( 'bank_success', 'wpuf_payment' ) ) : '';
+    $redirect_page = $bank_page ? $bank_page : $redirect_page;
 
     return $redirect_page;
 }

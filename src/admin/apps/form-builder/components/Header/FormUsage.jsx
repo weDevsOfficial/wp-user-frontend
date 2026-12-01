@@ -66,7 +66,8 @@ export function FormUsage( { post, shortcode } ) {
                 title={ __( 'This form is not on any page yet. Open a new page with its shortcode.', 'wp-user-frontend' ) }
             >
                 <Plus size={ 12 } aria-hidden="true" />
-                { __( 'Add to a page', 'wp-user-frontend' ) }
+                { /* Icon only below 2xl: the label ran under the tabs at 1440px. */ }
+                <span className="max-2xl:sr-only">{ __( 'Add to a page', 'wp-user-frontend' ) }</span>
             </a>
         );
     }
@@ -77,7 +78,7 @@ export function FormUsage( { post, shortcode } ) {
         return (
             <a className={ CHIP } href={ page.view || page.edit } target="_blank" rel="noopener noreferrer" title={ page.title }>
                 <FileText size={ 12 } aria-hidden="true" />
-                <span className="max-w-[140px] truncate">{ page.title }</span>
+                <span className="max-w-[140px] truncate max-2xl:sr-only">{ page.title }</span>
                 <ExternalLink size={ 12 } aria-hidden="true" />
             </a>
         );
@@ -85,10 +86,18 @@ export function FormUsage( { post, shortcode } ) {
 
     return (
         <>
-            <button type="button" className={ CHIP } onClick={ () => setOpen( true ) }>
+            <button
+                type="button"
+                className={ CHIP }
+                onClick={ () => setOpen( true ) }
+                /* translators: %d: number of pages */
+                title={ sprintf( _n( 'On %d page', 'On %d pages', pages.length, 'wp-user-frontend' ), pages.length ) }
+            >
                 <FileText size={ 12 } aria-hidden="true" />
-                { /* translators: %d: number of pages */ }
-                { sprintf( _n( 'On %d page', 'On %d pages', pages.length, 'wp-user-frontend' ), pages.length ) }
+                <span className="max-2xl:sr-only">
+                    { /* translators: %d: number of pages */ }
+                    { sprintf( _n( 'On %d page', 'On %d pages', pages.length, 'wp-user-frontend' ), pages.length ) }
+                </span>
             </button>
             <Modal
                 open={ open }

@@ -1616,6 +1616,17 @@
     flex-basis: 100%;
 }
 
+/* Phones: Previous and Next / submit share the row in equal halves instead of
+   wrapping onto two lines (the submit button dropped below, right-aligned). */
+@media (max-width: 480px) {
+    .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset .multistep-button-area:not(.multistep-button-area--next-only) > .wpuf-multistep-nav-btn,
+    .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset li.wpuf-submit.wpuf-submit--with-prev > .wpuf-multistep-prev-btn,
+    .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset li.wpuf-submit.wpuf-submit--with-prev > input.wpuf-submit-button {
+        flex: 1 1 calc(50% - 6px);
+        min-width: 0;
+    }
+}
+
 /* The classic clearfix ::before / ::after would be flex items: Submit ended 12px short of the right edge. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset li.wpuf-submit.wpuf-submit--with-prev::before,
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset li.wpuf-submit.wpuf-submit--with-prev::after {

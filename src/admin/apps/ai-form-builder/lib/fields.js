@@ -353,7 +353,8 @@ export function previewKind( field ) {
     if ( [ 'checkbox_grid', 'multiple_choice_grid' ].includes( field.type ) ) {
         return 'grid';
     }
-    if ( [ 'google_map', 'address_field', 'embed', 'qr_code' ].includes( field.type ) ) {
+    // The template too: a generated field's `type` can be the AI's own word ("address").
+    if ( [ 'google_map', 'address_field', 'embed', 'qr_code' ].some( ( special ) => special === field.type || special === field.template ) ) {
         return 'special';
     }
     if ( [ 'really_simple_captcha', 'math_captcha' ].includes( field.type ) ) {

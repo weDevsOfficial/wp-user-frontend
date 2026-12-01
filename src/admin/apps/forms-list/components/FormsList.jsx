@@ -21,7 +21,7 @@ import EmptyState from './EmptyState';
 import CreateButtons from './CreateButtons';
 import TemplatePicker from './TemplatePicker';
 import { newPageUrl } from './FormPages';
-import { inApp, openRoute } from '../../../app/client';
+import { getRouteQuery, inApp, openRoute, setRouteQuery } from '../../../app/client';
 import { adminScript, formTemplates } from '../boot';
 
 const FormsList = ( {
@@ -337,6 +337,16 @@ const FormsList = ( {
 
         openRoute( `${ routeBase }/new`, newFormUrl );
     }, [ newFormUrl, routeBase, templateData ] );
+
+    // `?new=template` (the Dashboard's Create a Form links) opens the template picker once.
+    useEffect( () => {
+        if ( 'template' !== getRouteQuery().new ) {
+            return;
+        }
+
+        setRouteQuery( { new: undefined } );
+        openModal();
+    }, [ openModal ] );
 
     // AI Form Builder handler
     const openAIFormBuilder = useCallback( ( event ) => {

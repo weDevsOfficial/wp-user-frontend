@@ -90,6 +90,10 @@ describe( 'chat', () => {
         expect( buildSummary( 'Join', [ { label: 'First', input_type: 'first_name' }, { label: 'Mail', input_type: 'user_email' }, { label: 'Pass', input_type: 'password' } ], '' ).items.map( ( item ) => item.description ) ).toEqual( [ 'Text input field', 'Email address field', 'Password field' ] );
         expect( previewKind( { template: 'numeric_text_field', input_type: 'numeric_text_field' } ) ).toBe( 'text' );
         expect( previewKind( { type: 'select', template: 'taxonomy', input_type: 'taxonomy' } ) ).toBe( 'taxonomy' );
+        // A generated address / map field previews as its card, not "Custom field".
+        const [ address ] = convertFieldsToPreview( [ { id: 'f1', input_type: 'address_field', template: 'address_field', label: 'Address' } ] );
+        expect( previewKind( address ) ).toBe( 'special' );
+        expect( previewKind( { template: 'address_field', input_type: 'address' } ) ).toBe( 'special' );
     } );
 
     test( 'Accept / Reject only for real changes', () => {

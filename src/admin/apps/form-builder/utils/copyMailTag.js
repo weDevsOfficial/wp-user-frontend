@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import { writeText } from '../../forms-list/hooks/useClipboard';
 
 // "Copied!" tooltip over the clicked tag (develop showed a Bootstrap tooltip).
 const COPIED_CLASSES = [
@@ -37,9 +38,7 @@ export default function copyMailTag( event ) {
 
     const text = tag.getAttribute( 'data-clipboard-text' ) || '';
 
-    if ( window.navigator.clipboard ) {
-        window.navigator.clipboard.writeText( text ).catch( () => {} );
-    }
+    writeText( text ).catch( () => {} );
 
     tag.setAttribute( 'data-original-title', __( 'Copied!', 'wp-user-frontend' ) );
     tag.classList.add( ...COPIED_CLASSES );

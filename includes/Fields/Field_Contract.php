@@ -41,7 +41,7 @@ abstract class Field_Contract {
                 'title' => __( 'Content restricted type', 'wp-user-frontend' ),
                 'type' => 'radio',
                 'options' => [
-                    'min' => __( 'Minimun', 'wp-user-frontend' ),
+                    'min' => __( 'Minimum', 'wp-user-frontend' ),
                     'max' => __( 'Maximum', 'wp-user-frontend' ),
                 ],
                 'section' => 'advanced',

@@ -119,7 +119,8 @@ const SubmissionsPage = ( { formId } ) => {
                 size="card"
                 icon={ SearchX }
                 title={ __( 'No submission matches those filters', 'wp-user-frontend' ) }
-                description={ sprintf(
+                // The counts follow the search: "0 in all" was wrong while searching.
+                description={ '' !== query ? __( 'Try a different search term.', 'wp-user-frontend' ) : sprintf(
                     /* translators: %d: number of submissions of the form */
                     _n( 'This form has %d submission in all.', 'This form has %d submissions in all.', counts.any || 0, 'wp-user-frontend' ),
                     counts.any || 0

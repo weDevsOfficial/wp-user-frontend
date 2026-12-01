@@ -76,7 +76,10 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $validator = new Submission_Validator();
         $logo      = $this->field( 'logo', 'file_upload', [ 'input_type' => 'file_upload', 'required' => 'yes' ] );
 
-        $this->assertSame( '', $validator->validate( [ $logo ], [] ), 'a Pro field while Pro is off is not on the form, so it can not be required' );
+        // With Pro loaded the type is registered, so the "Pro off" half only runs on free.
+        if ( ! class_exists( 'WP_User_Frontend_Pro' ) ) {
+            $this->assertSame( '', $validator->validate( [ $logo ], [] ), 'a Pro field while Pro is off is not on the form, so it can not be required' );
+        }
 
         $this->with_field_type(
             'file_upload',

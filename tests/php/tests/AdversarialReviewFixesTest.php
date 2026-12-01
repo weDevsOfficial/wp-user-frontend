@@ -10,11 +10,15 @@ class AdversarialReviewFixesTest extends WP_UnitTestCase {
     public function set_up() {
         parent::set_up();
 
+        // A browser sends its page's origin on these POSTs; sign-in refuses a request without one (same-origin check).
+        $_SERVER['HTTP_ORIGIN'] = home_url();
+
         add_filter( 'wpuf_rate_limit', '__return_zero' );
         do_action( 'rest_api_init' );
     }
 
     public function tear_down() {
+        unset( $_SERVER['HTTP_ORIGIN'] );
         remove_all_filters( 'wpuf_rate_limit' );
         remove_all_filters( 'pre_http_request' );
         delete_option( 'wpuf_general' );

@@ -23,6 +23,9 @@ class RestRoutesPermissionTest extends WP_UnitTestCase {
         '/wpuf/v1'                       => 'WordPress namespace index, lists routes only',
         '/wpuf/v1/user_directory/search' => 'frontend user directory search for visitors (free module, as on develop)',
         '/wpuf/v1/terms/suggest'         => 'tag suggest of the classic forms (public term names of viewable taxonomies, as wpuf_ajax_tag_search on develop)',
+        '/wpuf/v1/user-directories/(?P<id>\\d+)/members' => 'User Directory list of a published directory (as its shortcode page shows it); only members it lists, contact fields per wpuf_ud_show_contact_info, search rate limited (UserDirectoryMembersRestTest)',
+        '/wpuf/v1/user-directories/(?P<id>\\d+)/members/(?P<user>\\d+)' => 'a listed member\'s public profile in a published directory (UserDirectoryMembersRestTest)',
+        '/wpuf/v1/user-directories/(?P<id>\\d+)/members/(?P<user>\\d+)/(?P<tab>posts|comments|file)' => 'a listed member\'s published posts, approved comments on published posts, public files (UserDirectoryMembersRestTest)',
         '/wpuf/v1/user-activity/(?P<user_id>\\d+)' => 'Pro user activity of a public User Directory profile (as the profile page showed it); titles of non-public posts are left out',
     ];
 

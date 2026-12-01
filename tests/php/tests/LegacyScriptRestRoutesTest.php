@@ -14,6 +14,9 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
     public function set_up() {
         parent::set_up();
 
+        // A browser sends its page's origin on these POSTs; sign-in refuses a request without one (same-origin check).
+        $_SERVER['HTTP_ORIGIN'] = home_url();
+
         global $wp_rest_server;
         $wp_rest_server = new WP_REST_Server();
 
@@ -22,6 +25,7 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
     }
 
     public function tear_down() {
+        unset( $_SERVER['HTTP_ORIGIN'] );
         remove_filter( 'wpuf_rate_limit', '__return_zero' );
         parent::tear_down();
     }

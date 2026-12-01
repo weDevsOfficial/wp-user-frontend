@@ -197,7 +197,13 @@ class AccountRestTest extends WP_UnitTestCase {
         $this->assertSame( 422, $response->get_status() );
         $this->assertSame( 'first_name', $response->get_data()['data']['field'] );
 
+        // A new email needs the current password (account takeover guard).
         $response = $this->request( 'PUT', '/wpuf/v1/account/profile', [ 'first_name' => 'Ada', 'last_name' => 'Byron', 'email' => 'ada@example.com' ] );
+
+        $this->assertSame( 422, $response->get_status() );
+        $this->assertSame( 'current_password', $response->get_data()['data']['field'] );
+
+        $response = $this->request( 'PUT', '/wpuf/v1/account/profile', [ 'first_name' => 'Ada', 'last_name' => 'Byron', 'email' => 'ada@example.com', 'current_password' => 'old-pass-123' ] );
 
         $this->assertSame( 200, $response->get_status() );
         $this->assertSame( 'Byron', get_user_by( 'id', $user_id )->last_name );

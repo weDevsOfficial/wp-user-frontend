@@ -14,6 +14,9 @@ class LoginRestTest extends WP_UnitTestCase {
     public function set_up() {
         parent::set_up();
 
+        // A browser sends its page's origin on these POSTs; sign-in refuses a request without one (same-origin check).
+        $_SERVER['HTTP_ORIGIN'] = home_url();
+
         $this->user = self::factory()->user->create_and_get( [ 'user_login' => 'rest_login_user', 'user_email' => 'rest-login@example.com', 'user_pass' => 'Right-Pass-1' ] );
 
         add_filter( 'wpuf_rate_limit', '__return_zero' );
@@ -22,6 +25,7 @@ class LoginRestTest extends WP_UnitTestCase {
     }
 
     public function tear_down() {
+        unset( $_SERVER['HTTP_ORIGIN'] );
         remove_all_filters( 'wpuf_rate_limit' );
         remove_all_filters( 'pre_wp_mail' );
         $_POST    = [];

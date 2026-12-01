@@ -327,7 +327,19 @@ class SettingsStoreTest extends WP_UnitTestCase {
 
         $this->assertSame( $expected, $current->get_data() );
         $this->assertStringNotContainsString( 'stored-secret-value', wp_json_encode( $current->get_data() ), 'the save response never carries a stored secret' );
-        $this->assertSame( $this->editor_defaults( $legacy_options ), $current_options );
+        // The frozen legacy copy writes a posted mask over the stored secret for fields matched by
+        // name (PayPal API password / signature / client secret); the store keeps the stored value.
+        $expected_options = $this->editor_defaults( $legacy_options );
+
+        foreach ( $store->fields() as $section_id => $fields ) {
+            foreach ( (array) $fields as $field ) {
+                if ( ! empty( $field['name'] ) && $store->is_secret_field( $field ) && ( $expected_options[ $section_id ][ $field['name'] ] ?? null ) === wpuf_settings_mask_secret( 'stored-secret-value' ) ) {
+                    $expected_options[ $section_id ][ $field['name'] ] = 'stored-secret-value';
+                }
+            }
+        }
+
+        $this->assertSame( $expected_options, $current_options );
 
         list( $legacy, $current ) = $this->both( 'not an array' );
         $this->assertSame( $legacy->get_data(), $current->get_data() );
@@ -367,6 +379,7 @@ class SettingsStoreTest extends WP_UnitTestCase {
         $legacy  = ( new WPUF_Legacy_Settings_Api() )->get_items( new WP_REST_Request( 'GET', '/wpuf/v1/settings' ) );
         $current = ( new Settings_Api() )->get_items( new WP_REST_Request( 'GET', '/wpuf/v1/settings' ) );
 
-        $this->assertSame( $legacy->get_data(), $current->get_data() );
+        // Same payload, except the store never sends a stored secret back in clear.
+        $this->assertSame( $this->masked( $legacy->get_data() ), $current->get_data() );
     }
 }

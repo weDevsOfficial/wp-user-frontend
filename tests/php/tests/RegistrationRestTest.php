@@ -14,6 +14,9 @@ class RegistrationRestTest extends WP_UnitTestCase {
     public function set_up() {
         parent::set_up();
 
+        // A browser sends its page's origin; auto-login after registration needs it (same-origin check).
+        $_SERVER['HTTP_ORIGIN'] = home_url();
+
         if ( ! class_exists( 'WP_User_Frontend_Pro' ) ) {
             $this->markTestSkipped( 'Pro is not loaded (set WPUF_TESTS_WITH_PRO=1).' );
         }
@@ -29,6 +32,11 @@ class RegistrationRestTest extends WP_UnitTestCase {
         add_filter( 'send_auth_cookies', '__return_false' );
         update_option( 'users_can_register', 1 );
         wp_set_current_user( 0 );
+    }
+
+    public function tear_down() {
+        unset( $_SERVER['HTTP_ORIGIN'] );
+        parent::tear_down();
     }
 
     private function form( array $settings = [] ) {

@@ -306,6 +306,12 @@ class DirectoryService {
             'profile_sizes'     => $this->option_list( $profile_sizes, 'label' ),
             'sort'              => $this->option_list( $sort, 'label' ),
             'tabs'              => $this->option_list( $tabs, 'label' ),
+            // The "directory created" screen (develop's wizard success step).
+            'images'            => [
+                'confetti' => WPUF_ASSET_URI . '/images/user-directory/confetti.png',
+                'icon'     => WPUF_ASSET_URI . '/images/onboarding/icon.svg',
+                'blocks'   => '',
+            ],
             'permalinks'        => [
                 [
                     'value' => 'username',

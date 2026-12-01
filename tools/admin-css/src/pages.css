@@ -18,6 +18,8 @@
 @source "../../../src/admin/apps/user-directories";
 /* The AI button of the Dashboard hero (shared/ui/AiButton.jsx, as forms.css). */
 @source "../../../src/admin/shared/ui/AiButton.jsx";
+/* User Directories reuses the onboarding confetti on its "directory created" screen. */
+@source "../../../src/admin/apps/onboarding/Confetti.jsx";
 /* Route container classes (app_routes containerClass). */
 @source inline("px-[20px]");
 

@@ -14,10 +14,10 @@ import { Accordion, Button, ErrorState, MultiSelect, NumberInput, PageFooter, Pa
 import { ArrowLeft, Columns3, IdCard, LayoutGrid, ListChecks, Settings2 } from 'lucide-react';
 
 import { addRouteGuard } from '../../../app/client';
-import { copyText } from '../../tools/api';
 import { store } from '../store';
 import { boot, goTo } from '../boot';
 import AboutBuilder, { TYPES } from './AboutBuilder';
+import SetupDone from './SetupDone';
 import { aboutErrors } from '../store/validate';
 import IconPicker from './IconPicker';
 import Row from './Row';
@@ -65,8 +65,10 @@ const draftOf = ( settings ) => {
 export default function SetupPage( { id: routeId, context } ) {
     // A new directory becomes this page's directory once created (no remount).
     const [ id, setId ] = useState( routeId );
-    const { options = {} } = boot();
+    const { options = {}, docsUrl } = boot();
     const pro = !! options.pro;
+    // Develop's wizard success step, shown once right after a create.
+    const [ done, setDone ] = useState( false );
     const { fetchDirectory, saveDirectory } = useDispatch( store );
     const [ title, setTitle ] = useState( '' );
     const [ draft, setDraft ] = useState( null );
@@ -194,13 +196,10 @@ export default function SetupPage( { id: routeId, context } ) {
             if ( id ) {
                 notify( __( 'Directory saved.', 'wp-user-frontend' ) );
             } else {
-                const shortcode = `[wpuf_user_listing id="${ saved.id }"]`;
-
-                notify( __( 'Directory created. Put its shortcode on a page to show it.', 'wp-user-frontend' ), 'success', {
-                    action: { label: __( 'Copy shortcode', 'wp-user-frontend' ), onClick: () => copyText( shortcode ).then( () => notify( __( 'Shortcode copied.', 'wp-user-frontend' ) ) ) },
-                } );
-                // The new directory's edit route, without a remount.
+                // The new directory's edit route, without a remount, behind the success screen.
                 setId( saved.id );
+                setDone( true );
+                window.scrollTo( 0, 0 );
                 context?.navigate?.( `/user-directories/${ saved.id }/edit`, { replace: true, adopt: true } );
             }
         } catch ( error ) {
@@ -243,6 +242,16 @@ export default function SetupPage( { id: routeId, context } ) {
             <PageShell>
                 <PageHeader utm="wpuf-user-directories" />
                 <ErrorState title={ __( 'Could not load the directory', 'wp-user-frontend' ) } message={ loadError.message } onRetry={ load } />
+                <PageFooter />
+            </PageShell>
+        );
+    }
+
+    if ( done ) {
+        return (
+            <PageShell>
+                <PageHeader utm="wpuf-user-directories" />
+                <SetupDone id={ id } images={ options.images } docsUrl={ docsUrl } onEdit={ () => setDone( false ) } />
                 <PageFooter />
             </PageShell>
         );

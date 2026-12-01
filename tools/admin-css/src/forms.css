@@ -28,7 +28,6 @@
 @source not inline("contents");
 @source not inline("filter");
 @source not inline("focus-visible:outline");
-@source not inline("focus-visible:outline-2");
 @source not inline("focus-visible:outline-offset-2");
 @source not inline("inline");
 @source not inline("static");

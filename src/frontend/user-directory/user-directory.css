@@ -178,23 +178,23 @@
     gap: 12px;
 }
 
-.wpuf-frontend .wpuf-ud-sort select {
-    height: 42px;
-    min-width: 140px;
-    margin: 0;
-    padding: 0 12px;
-    border: 1px solid var(--wpuf-ud-border);
-    border-radius: 6px;
-    background-color: #fff;
-    color: var(--wpuf-ud-text);
-    font: inherit;
-    font-size: 14px;
+/* The kit Select at the toolbar's height, accented in the layout's colour (not the kit's blue). */
+.wpuf-frontend .wpuf-ud {
+    --wpuf-m-accent: var(--wpuf-ud-primary);
+    --wpuf-m-ring: color-mix(in srgb, var(--wpuf-ud-primary) 20%, transparent);
+    --wpuf-m-radius: 6px;
 }
 
-.wpuf-frontend .wpuf-ud-sort select:focus {
-    border-color: var(--wpuf-ud-primary);
-    outline: none;
-    box-shadow: 0 0 0 1px var(--wpuf-ud-primary);
+.wpuf-frontend .wpuf-ud-sort .wpuf-select {
+    width: auto;
+    min-width: 150px;
+}
+
+.wpuf-frontend .wpuf-ud-sort .wpuf-select .wpuf-select__trigger {
+    min-height: 42px;
+    padding: 9px 12px 9px 14px;
+    font-size: 14px;
+    line-height: 20px;
 }
 
 .wpuf-frontend .wpuf-ud-sort .wpuf-ud-button {
@@ -203,6 +203,13 @@
 }
 
 /* Tones (develop's colour per layout: free layout-3 emerald, Pro's map) */
+
+.wpuf-frontend .wpuf-ud--tone-emerald {
+    --wpuf-ud-primary: #059669;
+    --wpuf-ud-primary-hover: #047857;
+    --wpuf-ud-primary-soft: #d1fae5;
+    --wpuf-ud-primary-wash: #ecfdf5;
+}
 
 .wpuf-frontend .wpuf-ud--tone-purple {
     --wpuf-ud-primary: #9333ea;
@@ -542,7 +549,7 @@
     color: #fff;
 }
 
-/* Profile (layout-2) */
+/* Profile: shared pieces */
 
 .wpuf-frontend .wpuf-ud-profile {
     max-width: 1152px;
@@ -577,20 +584,32 @@
     background: #e5e7eb;
 }
 
+.wpuf-frontend .wpuf-ud-profile__cover {
+    position: relative;
+}
+
+/* The head overlaps the cover: keep it above the (positioned) cover. */
+.wpuf-frontend .wpuf-ud-profile__body {
+    position: relative;
+    z-index: 1;
+}
+
+/* The kit's cover buttons show on hover / focus of the cover. */
+.wpuf-frontend .wpuf-ud-profile__cover:hover .wpuf-profile-cover__actions {
+    opacity: 1;
+}
+
+/* The kit lifts its photo control for the account hero; here the layout places the avatar. */
+.wpuf-frontend .wpuf-ud-profile .wpuf-profile-photo {
+    margin-top: 0;
+    align-self: inherit;
+}
+
 .wpuf-frontend .wpuf-ud-profile__cover img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-}
-
-.wpuf-frontend .wpuf-ud-profile__head {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-top: -80px;
-    padding: 0 16px;
-    text-align: center;
 }
 
 .wpuf-frontend .wpuf-ud-profile__avatar {
@@ -600,52 +619,86 @@
 }
 
 .wpuf-frontend .wpuf-ud-profile__name {
-    margin: 16px 0;
+    margin: 16px 0 8px;
     color: var(--wpuf-ud-text);
     font-size: 24px;
     font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.72px;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
     outline: none;
+    overflow-wrap: anywhere;
 }
 
-.wpuf-frontend .wpuf-ud-profile__contact {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 16px 32px;
-    width: 100%;
-    padding: 16px 0;
-    border-block: 1px solid var(--wpuf-ud-line);
+.wpuf-frontend .wpuf-ud-side-title {
+    margin: 0 0 12px;
+    color: var(--wpuf-ud-faint);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
-.wpuf-frontend .wpuf-ud-profile__contact a {
+/* Contact: circles (layout-2), a list (sidebars), plain links (banner) */
+
+.wpuf-frontend .wpuf-ud-contact {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-contact li {
+    margin: 0;
+}
+
+.wpuf-frontend .wpuf-ud-contact a,
+.wpuf-frontend .wpuf-ud-contact__text {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     min-width: 0;
-    color: var(--wpuf-ud-text);
+    color: #374151;
     font-size: 14px;
-    font-weight: 500;
     text-align: left;
     text-decoration: none;
     overflow-wrap: anywhere;
 }
 
-.wpuf-frontend .wpuf-ud-profile__contact a:hover {
+.wpuf-frontend .wpuf-ud-contact a:hover {
     color: var(--wpuf-ud-primary);
 }
 
-.wpuf-frontend .wpuf-ud-profile__contact small {
+.wpuf-frontend .wpuf-ud-contact__icon {
+    display: inline-flex;
+    flex: none;
+    color: #9ca3af;
+}
+
+.wpuf-frontend .wpuf-ud-contact--circles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px 32px;
+    width: 100%;
+    margin-top: 8px;
+    padding: 16px 0;
+    border-block: 1px solid var(--wpuf-ud-line);
+}
+
+.wpuf-frontend .wpuf-ud-contact--circles a,
+.wpuf-frontend .wpuf-ud-contact--circles .wpuf-ud-contact__text {
+    gap: 12px;
+    color: var(--wpuf-ud-text);
+    font-weight: 500;
+}
+
+.wpuf-frontend .wpuf-ud-contact--circles small {
     display: block;
     color: var(--wpuf-ud-faint);
     font-size: 12px;
     font-weight: 400;
 }
 
-.wpuf-frontend .wpuf-ud-profile__icon {
-    display: inline-flex;
-    flex: none;
+.wpuf-frontend .wpuf-ud-contact--circles .wpuf-ud-contact__icon {
     align-items: center;
     justify-content: center;
     width: 44px;
@@ -655,31 +708,234 @@
     color: var(--wpuf-ud-primary);
 }
 
-.wpuf-frontend .wpuf-ud-profile__actions {
+.wpuf-frontend .wpuf-ud-contact--list {
     display: flex;
-    gap: 12px;
-    margin-top: 24px;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.wpuf-frontend .wpuf-ud-profile__actions .wpuf-ud-button {
+.wpuf-frontend .wpuf-ud--tone-purple .wpuf-ud-contact--list .wpuf-ud-contact__icon {
+    color: #c084fc;
+}
+
+.wpuf-frontend .wpuf-ud-contact--inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+}
+
+.wpuf-frontend .wpuf-ud-contact--inline a {
+    color: var(--wpuf-ud-muted);
+}
+
+/* Message / Edit Profile: a row (centred, banner) or full-width buttons (sidebars) */
+
+.wpuf-frontend .wpuf-ud-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.wpuf-frontend .wpuf-ud-actions .wpuf-ud-button {
     min-height: 44px;
-    padding-inline: 30px;
+    padding-inline: 24px;
 }
 
-.wpuf-frontend .wpuf-ud-profile__actions .wpuf-ud-button--icon {
+.wpuf-frontend .wpuf-ud-actions .wpuf-ud-button--icon {
+    width: 44px;
     padding: 0;
 }
 
-.wpuf-frontend .wpuf-ud-profile__bio {
-    max-width: 720px;
-    margin: 24px 0 0;
+.wpuf-frontend .wpuf-ud-actions--stack {
+    flex-direction: column;
+    width: 100%;
+}
+
+.wpuf-frontend .wpuf-ud-actions--stack .wpuf-ud-button {
+    justify-content: space-between;
+    width: 100%;
+    padding-inline: 16px;
+    border-radius: 8px;
+}
+
+/* Social list (sidebars) */
+
+.wpuf-frontend .wpuf-ud-social-list ul {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: 8px;
+    background: #fff;
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-social-list li + li {
+    border-top: 1px solid var(--wpuf-ud-line);
+}
+
+.wpuf-frontend .wpuf-ud-social-list a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    color: var(--wpuf-ud-text);
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-ud-social-list a > svg {
+    margin-left: auto;
+    color: #9ca3af;
+}
+
+.wpuf-frontend .wpuf-ud-social-list a:hover > svg {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-social-list__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--wpuf-ud-primary);
+}
+
+/* Bio */
+
+.wpuf-frontend .wpuf-ud-bio p {
+    margin: 0;
     color: var(--wpuf-ud-faint);
     font-size: 14px;
     line-height: 1.7;
 }
 
-.wpuf-frontend .wpuf-ud-profile__bio .wpuf-ud-link {
+.wpuf-frontend .wpuf-ud-bio .wpuf-ud-link {
     margin-left: 6px;
+}
+
+/* Centred (layout-2): the head overlaps the cover */
+
+.wpuf-frontend .wpuf-ud-profile--center .wpuf-ud-profile__head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 0 16px;
+    text-align: center;
+}
+
+.wpuf-frontend .wpuf-ud-profile--center.has-cover .wpuf-ud-profile__head {
+    margin-top: -80px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--center .wpuf-ud-profile__name {
+    margin: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile--center .wpuf-ud-bio {
+    max-width: 720px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--center .wpuf-ud-bio p {
+    text-align: center;
+}
+
+/* Banner (layout-3): identity left, actions and social icons right */
+
+.wpuf-frontend .wpuf-ud-profile__banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding: 0 16px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--banner.has-cover .wpuf-ud-profile__avatar {
+    margin-top: -80px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--banner .wpuf-ud-profile__name {
+    font-size: 30px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 16px;
+    padding-top: 16px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--banner .wpuf-ud-bio {
+    margin-top: 16px;
+    padding: 0 16px;
+}
+
+/* Sidebar (layout-1, layout-4): details beside the tabs; layout-4 is one card without a cover */
+
+.wpuf-frontend .wpuf-ud-profile--sidebar.has-cover .wpuf-ud-profile__cover {
+    margin-bottom: 32px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile__side .wpuf-ud-profile__name {
+    margin: 0;
+    font-size: 20px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__main {
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile.is-card .wpuf-ud-profile__body {
+    padding: 40px;
+    border: 1px solid #e8e8e8;
+    border-radius: 12px;
+    background: #fff;
+}
+
+@container (min-width: 900px) {
+    .wpuf-frontend .wpuf-ud-profile__grid {
+        grid-template-columns: minmax(240px, 1fr) 3fr;
+        gap: 40px;
+    }
+
+    .wpuf-frontend .wpuf-ud-profile--sidebar.has-cover .wpuf-ud-profile__side {
+        margin-top: -112px;
+    }
+
+    .wpuf-frontend .wpuf-ud-profile.is-card .wpuf-ud-profile__side {
+        padding-right: 40px;
+        border-right: 1px solid #e8e8e8;
+    }
+}
+
+.wpuf-frontend .wpuf-ud-profile--sidebar .wpuf-ud-tabs {
+    margin-top: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile--sidebar .wpuf-ud-tabs__nav,
+.wpuf-frontend .wpuf-ud-profile--banner .wpuf-ud-tabs__nav {
+    justify-content: flex-start;
+}
+
+.wpuf-frontend .wpuf-ud-profile--sidebar .wpuf-ud-tabs__panel {
+    padding: 24px;
 }
 
 /* Tabs */
@@ -976,7 +1232,7 @@
         width: 100%;
     }
 
-    .wpuf-frontend .wpuf-ud-sort select {
+    .wpuf-frontend .wpuf-ud-sort .wpuf-select {
         flex: 1 1 120px;
     }
 
@@ -987,5 +1243,127 @@
     .wpuf-frontend .wpuf-ud-posts th:nth-child(2),
     .wpuf-frontend .wpuf-ud-posts td:nth-child(2) {
         display: none;
+    }
+}
+
+/* About tab (Pro's items) */
+
+.wpuf-frontend .wpuf-ud-about {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.wpuf-frontend .wpuf-ud-about__section {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--wpuf-ud-line);
+    color: var(--wpuf-ud-text);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.wpuf-frontend .wpuf-ud-about__section:first-child {
+    margin-top: 0;
+}
+
+.wpuf-frontend .wpuf-ud-about__field {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) 1fr;
+    gap: 4px 24px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.wpuf-frontend .wpuf-ud-about__label {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--wpuf-ud-faint);
+    font-weight: 500;
+}
+
+.wpuf-frontend .wpuf-ud-about__value {
+    min-width: 0;
+    color: var(--wpuf-ud-text);
+    overflow-wrap: anywhere;
+}
+
+.wpuf-frontend .wpuf-ud-about__value a {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-about__value--message {
+    color: var(--wpuf-ud-muted);
+    font-style: italic;
+}
+
+.wpuf-frontend .wpuf-ud-about__icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--wpuf-ud-primary);
+    object-fit: contain;
+}
+
+.wpuf-frontend .wpuf-ud-about__heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    color: var(--wpuf-ud-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.wpuf-frontend .wpuf-ud-about__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: 8px;
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-about__list li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 14px;
+}
+
+.wpuf-frontend .wpuf-ud-about__list li + li {
+    border-top: 1px solid var(--wpuf-ud-line);
+}
+
+.wpuf-frontend .wpuf-ud-about__list a {
+    color: var(--wpuf-ud-text);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-ud-about__list a:hover {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-about__list span {
+    color: var(--wpuf-ud-faint);
+    font-size: 13px;
+}
+
+.wpuf-frontend .wpuf-ud-files--compact {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 600px) {
+    .wpuf-frontend .wpuf-ud-about__field {
+        grid-template-columns: 1fr;
     }
 }

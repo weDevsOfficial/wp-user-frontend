@@ -1,51 +1,217 @@
 /**
- * A member's profile (develop's profile layout-2): back to the directory,
- * cover, avatar over the cover, name, email and website, Message / Edit
- * Profile, the bio (long ones fold), then the tabs. The card's data shows
- * while the rest of the profile loads.
+ * A member's profile in the directory's profile layout (profileLayouts.js):
+ * back to the directory, cover, avatar, name, contact details, Message /
+ * Edit Profile, social links, the bio (long ones fold), then the tabs.
+ * The pieces are the same in every layout; the layout decides where they
+ * sit (centred, sidebar beside the tabs, banner) and how contact and
+ * social links show. The card's data shows while the rest loads.
  *
  * @since WPUF_SINCE
  */
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Notice, Skeleton, SkeletonLines, icons } from '@wpuf/frontend-kit';
+import { useDispatch } from '@wordpress/data';
+import { AvatarPhoto, CoverPhotoActions, Notice, Skeleton, SkeletonLines, icons } from '@wpuf/frontend-kit';
 
+import { store } from '../store';
+
+import { profileLayoutOf } from '../profileLayouts';
 import MemberAvatar from './MemberAvatar';
 import ProfileTabs from './ProfileTabs';
-import SocialIcons from './SocialIcons';
+import SocialIcons, { SocialList } from './SocialIcons';
 
-const { ArrowLeft, Globe, Mail, MessageSquare, Pencil } = icons;
+const { ArrowLeft, Globe, Mail, MapPin, MessageSquare, Pencil, Phone } = icons;
 
 const BIO_WORDS = 150;
 
+const hostOf = ( url ) => {
+    try {
+        return new URL( url ).host;
+    } catch ( e ) {
+        return url;
+    }
+};
+
+/**
+ * The member's contact details: email, website, phone, address (as each layout shows them).
+ *
+ * @param {Object} profile Profile data.
+ * @return {Object[]} { key, icon, label, value, href, external }
+ */
+const contactsOf = ( profile ) => [
+    profile.email && { key: 'email', icon: Mail, label: __( 'Email', 'wp-user-frontend' ), value: profile.email, href: `mailto:${ profile.email }` },
+    profile.website && { key: 'website', icon: Globe, label: __( 'Website', 'wp-user-frontend' ), value: hostOf( profile.website ), href: profile.website, external: true },
+    profile.phone && { key: 'phone', icon: Phone, label: __( 'Phone', 'wp-user-frontend' ), value: profile.phone, href: `tel:${ profile.phone }` },
+    profile.address && { key: 'address', icon: MapPin, label: __( 'Address', 'wp-user-frontend' ), value: profile.address },
+].filter( Boolean );
+
+function Contact( { profile, variant } ) {
+    const items = contactsOf( profile ).filter( ( item ) => 'inline' !== variant || [ 'email', 'website' ].includes( item.key ) );
+
+    if ( ! items.length ) {
+        return null;
+    }
+
+    return (
+        <ul className={ `wpuf-ud-contact wpuf-ud-contact--${ variant }` }>
+            { items.map( ( item ) => {
+                const Icon = item.icon;
+                const value = 'circles' === variant ? <span><small>{ item.label }</small>{ item.value }</span> : <span>{ item.value }</span>;
+                const icon = 'inline' === variant ? null : <span className="wpuf-ud-contact__icon" aria-hidden="true"><Icon size={ 'circles' === variant ? 18 : 16 } /></span>;
+
+                return (
+                    <li key={ item.key }>
+                        { item.href ? (
+                            <a href={ item.href } { ...( item.external ? { target: '_blank', rel: 'noopener noreferrer nofollow' } : {} ) }>{ icon }{ value }</a>
+                        ) : (
+                            <span className="wpuf-ud-contact__text">{ icon }{ value }</span>
+                        ) }
+                    </li>
+                );
+            } ) }
+        </ul>
+    );
+}
+
+function Actions( { profile, variant } ) {
+    if ( ! profile.messageUrl && ! profile.editUrl ) {
+        return null;
+    }
+
+    const stack = 'stack' === variant;
+
+    return (
+        <div className={ `wpuf-ud-actions wpuf-ud-actions--${ variant }` }>
+            { profile.editUrl && (
+                <a className="wpuf-ud-button" href={ profile.editUrl }>
+                    { stack ? <>{ __( 'Edit Profile', 'wp-user-frontend' ) }<Pencil size={ 16 } aria-hidden="true" /></> : <><Pencil size={ 16 } aria-hidden="true" />{ __( 'Edit Profile', 'wp-user-frontend' ) }</> }
+                </a>
+            ) }
+            { profile.messageUrl && (
+                <a className={ stack ? 'wpuf-ud-button' : 'wpuf-ud-button wpuf-ud-button--icon' } href={ profile.messageUrl } aria-label={ stack ? undefined : __( 'Send a message', 'wp-user-frontend' ) }>
+                    { stack ? <>{ __( 'Message', 'wp-user-frontend' ) }<MessageSquare size={ 16 } aria-hidden="true" /></> : <MessageSquare size={ 18 } aria-hidden="true" /> }
+                </a>
+            ) }
+        </div>
+    );
+}
+
+function Bio( { bio, titled } ) {
+    const [ full, setFull ] = useState( false );
+    const words = ( bio || '' ).trim().split( /\s+/ ).filter( Boolean );
+
+    if ( ! words.length ) {
+        return null;
+    }
+
+    const long = words.length > BIO_WORDS;
+
+    return (
+        <div className="wpuf-ud-bio">
+            { titled && <h2 className="wpuf-ud-side-title">{ __( 'Bio', 'wp-user-frontend' ) }</h2> }
+            <p>
+                { long && ! full ? words.slice( 0, BIO_WORDS ).join( ' ' ) + '…' : bio }
+                { long && (
+                    <button type="button" className="wpuf-ud-link" aria-expanded={ full } onClick={ () => setFull( ! full ) }>
+                        { full ? __( 'Show Less', 'wp-user-frontend' ) : __( 'Show More', 'wp-user-frontend' ) }
+                    </button>
+                ) }
+            </p>
+        </div>
+    );
+}
+
 /**
  * @param {Object}   props
+ * @param {string}   props.mountKey  Store slice key.
  * @param {Object}   props.slice     Store slice (profile, tabs, tab).
+ * @param {string}   props.layoutKey Profile layout key.
  * @param {string}   props.backHref  The list URL.
  * @param {Function} props.onBack    Back to the list in place.
  * @param {Function} props.onTab     ( tab ) => void
  * @param {Function} props.onPage    ( tab, page ) => void
  */
-export default function Profile( { slice, backHref, onBack, onTab, onPage } ) {
+export default function Profile( { mountKey, slice, layoutKey, backHref, onBack, onTab, onPage } ) {
     const profile = slice.profile;
+    const layout = profileLayoutOf( layoutKey );
     const heading = useRef( null );
-    const [ fullBio, setFullBio ] = useState( false );
-    const words = ( profile.bio || '' ).trim().split( /\s+/ ).filter( Boolean );
-    const longBio = words.length > BIO_WORDS;
 
     // Opened from the list: keyboards and screen readers land on the name.
     useEffect( () => heading.current?.focus( { preventScroll: true } ), [ profile.id ] );
 
-    let website = '';
+    const name = <h1 ref={ heading } tabIndex={ -1 } className="wpuf-ud-profile__name">{ profile.display || profile.name }</h1>;
+    const { patchProfile } = useDispatch( store );
 
-    try {
-        website = profile.website ? new URL( profile.website ).host : '';
-    } catch ( e ) {
-        website = profile.website;
+    // The kit's photo controls (account page) speak the account profile's shape.
+    const person = { photos_editable: !! profile.photosEditable, avatar: { url: profile.avatar, custom: !! profile.customPhoto }, cover: { url: profile.cover } };
+    const onPhotos = ( fresh ) => fresh && patchProfile( mountKey, { avatar: fresh.avatar?.url || '', customPhoto: !! fresh.avatar?.custom, cover: fresh.cover?.url || '' } );
+
+    const avatar = (
+        <AvatarPhoto person={ person } onChange={ onPhotos }>
+            <MemberAvatar key={ profile.avatar } member={ profile } size={ 128 } className="wpuf-ud-profile__avatar" />
+        </AvatarPhoto>
+    );
+    const tabs = profile.partial ? (
+        <div className="wpuf-ud-tabs-skeleton" aria-busy="true">
+            <Skeleton height={ 44 } />
+            <SkeletonLines lines={ 4 } />
+        </div>
+    ) : (
+        <ProfileTabs profile={ profile } slice={ slice } onTab={ onTab } onPage={ onPage } />
+    );
+
+    let body;
+
+    if ( 'sidebar' === layout.shape ) {
+        body = (
+            <div className="wpuf-ud-profile__grid">
+                <aside className="wpuf-ud-profile__side">
+                    { avatar }
+                    { name }
+                    <Contact profile={ profile } variant={ layout.contact } />
+                    <Actions profile={ profile } variant={ layout.actions } />
+                    { 'list' === layout.socials && <SocialList socials={ profile.socials } /> }
+                    <Bio bio={ profile.bio } titled={ layout.bioTitle } />
+                </aside>
+                <div className="wpuf-ud-profile__main">{ tabs }</div>
+            </div>
+        );
+    } else if ( 'banner' === layout.shape ) {
+        body = (
+            <>
+                <div className="wpuf-ud-profile__banner">
+                    <div className="wpuf-ud-profile__identity">
+                        { avatar }
+                        { name }
+                        <Contact profile={ profile } variant={ layout.contact } />
+                    </div>
+                    <div className="wpuf-ud-profile__aside">
+                        <Actions profile={ profile } variant={ layout.actions } />
+                        { 'icons' === layout.socials && <SocialIcons socials={ profile.socials } name={ profile.name } /> }
+                    </div>
+                </div>
+                <Bio bio={ profile.bio } titled={ layout.bioTitle } />
+                { tabs }
+            </>
+        );
+    } else {
+        body = (
+            <>
+                <div className="wpuf-ud-profile__head">
+                    { avatar }
+                    { name }
+                    <Contact profile={ profile } variant={ layout.contact } />
+                    { 'icons' === layout.socials && <SocialIcons socials={ profile.socials } name={ profile.name } /> }
+                    <Actions profile={ profile } variant={ layout.actions } />
+                    <Bio bio={ profile.bio } titled={ layout.bioTitle } />
+                </div>
+                { tabs }
+            </>
+        );
     }
 
     return (
-        <div className="wpuf-ud-profile">
+        <div className={ `wpuf-ud-profile wpuf-ud-profile--${ layout.shape } wpuf-ud--tone-${ layout.tone } ${ layout.cover ? 'has-cover' : 'no-cover' } ${ layout.card ? 'is-card' : '' }` }>
             <a className="wpuf-ud-back" href={ backHref } onClick={ ( event ) => {
                 event.preventDefault();
                 onBack();
@@ -56,69 +222,15 @@ export default function Profile( { slice, backHref, onBack, onTab, onPage } ) {
 
             { slice.error && <Notice kind="error">{ slice.error }</Notice> }
 
-            <div className="wpuf-ud-profile__cover">
-                { profile.cover && <img src={ profile.cover } alt={ `${ profile.name } ${ __( 'cover photo', 'wp-user-frontend' ) }` } /> }
-            </div>
-
-            <div className="wpuf-ud-profile__head">
-                <MemberAvatar member={ profile } size={ 128 } className="wpuf-ud-profile__avatar" />
-                <h1 ref={ heading } tabIndex={ -1 } className="wpuf-ud-profile__name">{ profile.display || profile.name }</h1>
-
-                { ( profile.email || website ) && (
-                    <div className="wpuf-ud-profile__contact">
-                        { profile.email && (
-                            <a href={ `mailto:${ profile.email }` }>
-                                <span className="wpuf-ud-profile__icon" aria-hidden="true"><Mail size={ 18 } /></span>
-                                <span><small>{ __( 'Email', 'wp-user-frontend' ) }</small>{ profile.email }</span>
-                            </a>
-                        ) }
-                        { website && (
-                            <a href={ profile.website } target="_blank" rel="noopener noreferrer nofollow">
-                                <span className="wpuf-ud-profile__icon" aria-hidden="true"><Globe size={ 18 } /></span>
-                                <span><small>{ __( 'Website', 'wp-user-frontend' ) }</small>{ website }</span>
-                            </a>
-                        ) }
-                    </div>
-                ) }
-
-                <SocialIcons socials={ profile.socials } name={ profile.name } />
-
-                { ( profile.messageUrl || profile.editUrl ) && (
-                    <div className="wpuf-ud-profile__actions">
-                        { profile.messageUrl && (
-                            <a className="wpuf-ud-button wpuf-ud-button--icon" href={ profile.messageUrl } aria-label={ __( 'Send a message', 'wp-user-frontend' ) }>
-                                <MessageSquare size={ 18 } aria-hidden="true" />
-                            </a>
-                        ) }
-                        { profile.editUrl && (
-                            <a className="wpuf-ud-button" href={ profile.editUrl }>
-                                <Pencil size={ 16 } aria-hidden="true" />
-                                { __( 'Edit Profile', 'wp-user-frontend' ) }
-                            </a>
-                        ) }
-                    </div>
-                ) }
-
-                { words.length > 0 && (
-                    <p className="wpuf-ud-profile__bio">
-                        { longBio && ! fullBio ? words.slice( 0, BIO_WORDS ).join( ' ' ) + '…' : profile.bio }
-                        { longBio && (
-                            <button type="button" className="wpuf-ud-link" aria-expanded={ fullBio } onClick={ () => setFullBio( ! fullBio ) }>
-                                { fullBio ? __( 'Show Less', 'wp-user-frontend' ) : __( 'Show More', 'wp-user-frontend' ) }
-                            </button>
-                        ) }
-                    </p>
-                ) }
-            </div>
-
-            { profile.partial ? (
-                <div className="wpuf-ud-tabs-skeleton" aria-busy="true">
-                    <Skeleton height={ 44 } />
-                    <SkeletonLines lines={ 4 } />
+            { layout.cover && (
+                <div className="wpuf-ud-profile__cover">
+                    { profile.cover && <img src={ profile.cover } alt={ `${ profile.name } ${ __( 'cover photo', 'wp-user-frontend' ) }` } /> }
+                    <CoverPhotoActions person={ person } onChange={ onPhotos } />
                 </div>
-            ) : (
-                <ProfileTabs profile={ profile } slice={ slice } onTab={ onTab } onPage={ onPage } />
             ) }
+
+            <div className="wpuf-ud-profile__body">{ body }</div>
         </div>
     );
 }
+

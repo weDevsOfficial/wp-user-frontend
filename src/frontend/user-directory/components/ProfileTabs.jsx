@@ -5,8 +5,8 @@
  *
  * @since WPUF_SINCE
  */
-import { useEffect, useRef } from '@wordpress/element';
-import { ServerHtml } from '@wpuf/frontend-kit';
+import { useEffect, useRef, useState } from '@wordpress/element';
+import { ServerHtml, SkeletonLines, loadAssets } from '@wpuf/frontend-kit';
 
 import AboutTab from './tabs/AboutTab';
 import CommentsTab from './tabs/CommentsTab';
@@ -14,6 +14,29 @@ import FilesTab from './tabs/FilesTab';
 import PostsTab from './tabs/PostsTab';
 
 const PANELS = { posts: PostsTab, comments: CommentsTab, file: FilesTab };
+
+/**
+ * A server-built panel (Pro's Activity): its scripts and sheets first, then the markup.
+ *
+ * @param {Object} props
+ * @param {string} props.html   Markup.
+ * @param {Object} props.assets { scripts, styles } (Account_Service::assets_since()).
+ */
+function SectionPanel( { html, assets } ) {
+    const [ ready, setReady ] = useState( false );
+
+    useEffect( () => {
+        let live = true;
+
+        loadAssets( assets || {} ).then( () => live && setReady( true ) );
+
+        return () => {
+            live = false;
+        };
+    }, [ assets ] );
+
+    return ready ? <ServerHtml html={ html } /> : <SkeletonLines lines={ 4 } />;
+}
 
 /**
  * @param {Object}   props
@@ -83,7 +106,7 @@ export default function ProfileTabs( { profile, slice, onTab, onPage } ) {
                 { Panel && <Panel title={ tabs.find( ( tab ) => tab.key === active )?.label } state={ state } onPage={ ( page ) => onPage( active, page ) } /> }
                 { 'about' === active && <AboutTab profile={ profile } /> }
                 { /* Server-built panels (Pro's Activity) arrive as HTML in profile.sections. */ }
-                { ! Panel && 'about' !== active && profile.sections?.[ active ] && <ServerHtml html={ profile.sections[ active ] } /> }
+                { ! Panel && 'about' !== active && profile.sections?.[ active ] && <SectionPanel html={ profile.sections[ active ] } assets={ profile.assets } /> }
             </div>
         </div>
     );

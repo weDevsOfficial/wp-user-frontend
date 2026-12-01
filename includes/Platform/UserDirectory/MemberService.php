@@ -484,13 +484,19 @@ class MemberService {
         $profile = $this->row( $user, $settings, $id ) + [
             'cover'      => $cover ? (string) wp_get_attachment_image_url( $cover, 'full' ) : '',
             'bio'        => (string) $user->description,
+            'address'    => $this->address( $user ),
             'own'        => $own,
             'editUrl'    => $own && $account ? add_query_arg( 'section', 'edit-profile', $account ) : '',
             'messageUrl' => defined( 'WPUF_PM_DIR' ) && $viewer && ! $own && $account ? add_query_arg( 'section', 'message', $account ) . '#/user/' . (int) $user->ID : '',
             'tabs'       => $this->tabs( $settings ),
         ];
 
+        // Own profile: change the photos as on the account page (Pro, Account_Service).
+        $profile['photosEditable'] = $own && wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Account\Account_Service::class )->photos_editable();
+        $profile['customPhoto']    = (bool) get_user_meta( $user->ID, UserStore::PROFILE_PHOTO, true );
+
         $profile['avatar'] = $this->avatar( $user, 128 );
+        $profile          += $this->sections( $user, $profile['tabs'] );
 
         /**
          * Filters a member's profile data (Pro: its layouts, About tab, uploads).
@@ -503,6 +509,63 @@ class MemberService {
          * @param int     $id       Directory id
          */
         return (array) apply_filters( 'wpuf_ud_member_profile', $profile, $user, $settings, $id );
+    }
+
+    /**
+     * The `address` meta as one line (a WPUF address field stores its parts).
+     *
+     * @param WP_User $user Member
+     *
+     * @return string
+     */
+    private function address( WP_User $user ) {
+        $address = get_user_meta( $user->ID, 'address', true );
+
+        if ( is_array( $address ) ) {
+            $address = implode( ', ', array_filter( array_map( 'strval', $address ) ) );
+        }
+
+        return wp_strip_all_tags( (string) $address );
+    }
+
+    /**
+     * Server-built tab panels: develop's `wpuf_ud_profile_sections` action
+     * (Pro's Activity app prints its mount there) when the Activity tab is
+     * on, with the scripts and sheets it queued so the profile can load them
+     * when it opens without a page load.
+     *
+     * @param WP_User $user Member
+     * @param array[] $tabs Profile tabs
+     *
+     * @return array { sections: { activity?: string }, assets: { scripts, styles } }
+     */
+    private function sections( WP_User $user, array $tabs ) {
+        $out = [
+            'sections' => [],
+            'assets'   => [
+                'scripts' => [],
+                'styles'  => [],
+            ],
+        ];
+
+        if ( ! in_array( 'activity', wp_list_pluck( $tabs, 'key' ), true ) ) {
+            return $out;
+        }
+
+        $scripts = wp_scripts()->queue;
+        $styles  = wp_styles()->queue;
+
+        ob_start();
+        /** This action is documented in wpuf-pro/modules/user-directory/templates/shortcodes/profile/template-parts/activity-1.php */
+        do_action( 'wpuf_ud_profile_sections', (int) $user->ID );
+        $html = trim( (string) ob_get_clean() );
+
+        if ( '' !== $html ) {
+            $out['sections']['activity'] = $html;
+            $out['assets']               = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Account\Account_Service::class )->assets_since( $scripts, $styles );
+        }
+
+        return $out;
     }
 
     /**

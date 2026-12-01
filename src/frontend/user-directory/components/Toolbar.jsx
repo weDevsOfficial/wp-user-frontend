@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { icons } from '@wpuf/frontend-kit';
+import { Select, icons } from '@wpuf/frontend-kit';
 
 const { Search, X } = icons;
 
@@ -68,14 +68,14 @@ export default function Toolbar( { browse, query, onChange, onReset } ) {
 
             <div className="wpuf-ud-sort">
                 { browse.sort.length > 0 && (
-                    <select value={ orderby } aria-label={ __( 'Sort By', 'wp-user-frontend' ) } onChange={ ( event ) => onChange( { orderby: event.target.value, page: 1 } ) }>
-                        { browse.sort.map( ( option ) => <option key={ option.value } value={ option.value }>{ option.label }</option> ) }
-                    </select>
+                    <Select value={ orderby } label={ __( 'Sort By', 'wp-user-frontend' ) } options={ browse.sort } onChange={ ( value ) => onChange( { orderby: value, page: 1 } ) } />
                 ) }
-                <select value={ order } aria-label={ __( 'Order', 'wp-user-frontend' ) } onChange={ ( event ) => onChange( { order: event.target.value, page: 1 } ) }>
-                    <option value="asc">{ __( 'ASC', 'wp-user-frontend' ) }</option>
-                    <option value="desc">{ __( 'DESC', 'wp-user-frontend' ) }</option>
-                </select>
+                <Select
+                    value={ order }
+                    label={ __( 'Order', 'wp-user-frontend' ) }
+                    options={ [ { value: 'asc', label: __( 'ASC', 'wp-user-frontend' ) }, { value: 'desc', label: __( 'DESC', 'wp-user-frontend' ) } ] }
+                    onChange={ ( value ) => onChange( { order: value, page: 1 } ) }
+                />
                 <button type="button" className="wpuf-ud-button" onClick={ onReset } disabled={ ! changed }>{ __( 'Reset', 'wp-user-frontend' ) }</button>
             </div>
         </div>

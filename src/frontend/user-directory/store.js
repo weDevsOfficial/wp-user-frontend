@@ -44,6 +44,9 @@ export function reducer( state = {}, action ) {
         case 'PROFILE_FAIL':
             return patch( state, action.key, { profileLoading: false, profile: null, error: action.error } );
 
+        case 'PATCH_PROFILE':
+            return slice.profile ? patch( state, action.key, { profile: { ...slice.profile, ...action.patch } } ) : state;
+
         case 'CLOSE_PROFILE':
             return patch( state, action.key, { profile: null, tabs: {}, tab: '' } );
 
@@ -108,6 +111,16 @@ export const actions = {
                 dispatch( { type: 'PROFILE_FAIL', key, error: e.message } );
             }
         };
+    },
+
+    /**
+     * Change fields of the open profile (a new photo).
+     *
+     * @param {string} key   Mount key.
+     * @param {Object} patch Fields.
+     */
+    patchProfile( key, patch ) {
+        return { type: 'PATCH_PROFILE', key, patch };
     },
 
     closeProfile( key ) {

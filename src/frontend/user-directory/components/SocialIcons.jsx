@@ -1,10 +1,14 @@
 /**
- * A member's social profile links (Pro's `social_fields`), as develop's
- * 24px round brand marks.
+ * A member's social profile links (Pro's `social_fields`): develop's 24px
+ * round brand marks (cards, profile banner) or the profile sidebar's
+ * "Social" list (mark, network name, external-link sign).
  *
  * @since WPUF_SINCE
  */
 import { __, sprintf } from '@wordpress/i18n';
+import { icons } from '@wpuf/frontend-kit';
+
+const { ExternalLink } = icons;
 
 const BRANDS = {
     facebook: {
@@ -53,6 +57,43 @@ export default function SocialIcons( { socials = [], name } ) {
                     </a>
                 );
             } ) }
+        </div>
+    );
+}
+
+/**
+ * The profile sidebar's "Social" list.
+ *
+ * @param {Object}   props
+ * @param {Object[]} props.socials { key, url }
+ */
+export function SocialList( { socials = [] } ) {
+    const links = socials.filter( ( social ) => BRANDS[ social.key ] );
+
+    if ( ! links.length ) {
+        return null;
+    }
+
+    return (
+        <div className="wpuf-ud-social-list">
+            <h2 className="wpuf-ud-side-title">{ __( 'Social', 'wp-user-frontend' ) }</h2>
+            <ul>
+                { links.map( ( social ) => {
+                    const brand = BRANDS[ social.key ];
+
+                    return (
+                        <li key={ social.key }>
+                            <a href={ social.url } target="_blank" rel="noopener noreferrer nofollow">
+                                <span className="wpuf-ud-social-list__mark" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="12" height="12"><path fill="#fff" d={ brand.path } /></svg>
+                                </span>
+                                { brand.label }
+                                <ExternalLink size={ 14 } aria-hidden="true" />
+                            </a>
+                        </li>
+                    );
+                } ) }
+            </ul>
         </div>
     );
 }

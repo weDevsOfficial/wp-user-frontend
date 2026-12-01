@@ -122,7 +122,7 @@ export default function DirectoryApp( { mountKey, boot } ) {
     return (
         <div ref={ root } className={ `wpuf-ud ${ layoutClasses( layout ) } wpuf-ud--profile-${ boot.profileLayout }` }>
             { slice.profile ? (
-                <Profile slice={ slice } backHref={ listUrl( links, query, browse ) } onBack={ onBack } onTab={ onTab } onPage={ onPage } />
+                <Profile mountKey={ mountKey } slice={ slice } layoutKey={ boot.profileLayout } backHref={ listUrl( links, query, browse ) } onBack={ onBack } onTab={ onTab } onPage={ onPage } />
             ) : (
                 <MemberList
                     boot={ boot }

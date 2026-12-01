@@ -99,6 +99,42 @@ class Frontend_User_Directory {
     }
 
     /**
+     * Whether every User Directory on this post renders as the React app
+     * (new UI, the app built, no theme override, each shortcode resolvable
+     * to a directory, no User Directory block). Pro uses it to leave its
+     * classic directory scripts and sheets off the page.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_Post $post Post
+     *
+     * @return bool
+     */
+    public function renders_post( $post ) {
+        $content = $post instanceof \WP_Post ? (string) $post->post_content : '';
+
+        if ( '' === $content || \WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() || false !== strpos( $content, '<!-- wp:wpuf-ud/' ) || ! wpuf()->platform()->get( Renderer::class )->mounts( 'user_directory' ) ) {
+            return false;
+        }
+
+        if ( ! preg_match_all( '/' . get_shortcode_regex( self::TAGS ) . '/', $content, $matches, PREG_SET_ORDER ) ) {
+            return false;
+        }
+
+        $members = wpuf()->platform()->get( MemberService::class );
+
+        foreach ( $matches as $match ) {
+            $id = $this->directory_id( $match[2], (array) shortcode_parse_atts( $match[3] ), $members );
+
+            if ( ! $id || null === $members->settings( $id ) ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * The directory a shortcode shows: its id; free's id-less shortcode
      * shows the first directory, Pro's id-less (legacy) one stays PHP.
      *
@@ -151,6 +187,8 @@ class Frontend_User_Directory {
             'layout'        => sanitize_key( (string) ( $settings['directory_layout'] ?? 'layout-3' ) ),
             'profileLayout' => sanitize_key( (string) ( $settings['profile_layout'] ?? 'layout-2' ) ),
             'browse'        => $browse,
+            'pro'           => wpuf()->platform()->get( DirectoryService::class )->is_pro(),
+            'columns'       => $members->columns( $settings ),
             'avatarSize'    => absint( $settings['avatar_size'] ?? 0 ) ? absint( $settings['avatar_size'] ) : 128,
             'query'         => $query,
             'links'         => [

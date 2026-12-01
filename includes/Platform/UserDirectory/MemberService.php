@@ -67,6 +67,13 @@ class MemberService {
     private $content;
 
     /**
+     * Published post counts of the members being built (table `posts` column).
+     *
+     * @var array
+     */
+    private $posts = [];
+
+    /**
      * Gravatar checks of the members being built (UserStore::gravatar_states()).
      *
      * @var array
@@ -219,6 +226,9 @@ class MemberService {
         $rows   = [];
 
         $this->gravatars = $this->users->gravatar_states( $result['users'] );
+        $this->posts     = in_array( 'posts', wp_list_pluck( $this->columns( $settings ), 'key' ), true ) && $result['users']
+            ? count_many_users_posts( wp_list_pluck( $result['users'], 'ID' ), 'post', true )
+            : [];
 
         foreach ( $result['users'] as $user ) {
             $rows[] = $this->row( $user, $settings, $id );
@@ -308,6 +318,10 @@ class MemberService {
             'socials'  => $this->socials( $user, $settings ),
         ];
 
+        if ( 'layout-1' === ( $settings['directory_layout'] ?? '' ) ) {
+            $row['cells'] = $this->cells( $user, $settings, $contact );
+        }
+
         /**
          * Filters a member's card data in a directory (Pro: its layouts' fields).
          *
@@ -319,6 +333,132 @@ class MemberService {
          * @param int     $id       Directory id
          */
         return (array) apply_filters( 'wpuf_ud_member_row', $row, $user, $settings, $id );
+    }
+
+    /**
+     * The table layout's columns (develop's resolution): the saved
+     * `columns`, else avatar + display name + email; the avatar per
+     * `show_avatar_in_table`; then the About meta fields marked "show in
+     * listing".
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings Settings
+     *
+     * @return array[] { key, label }
+     */
+    public function columns( array $settings ) {
+        if ( 'layout-1' !== ( $settings['directory_layout'] ?? '' ) ) {
+            return [];
+        }
+
+        $labels = [
+            'avatar'       => __( 'Avatar', 'wp-user-frontend' ),
+            'name'         => __( 'Name', 'wp-user-frontend' ),
+            'display_name' => __( 'Display Name', 'wp-user-frontend' ),
+            'user_login'   => __( 'Username', 'wp-user-frontend' ),
+            'email'        => __( 'Email', 'wp-user-frontend' ),
+            'user_email'   => __( 'Email', 'wp-user-frontend' ),
+            'website'      => __( 'Website', 'wp-user-frontend' ),
+            'user_url'     => __( 'Website', 'wp-user-frontend' ),
+            'role'         => __( 'Role', 'wp-user-frontend' ),
+            'posts'        => __( 'Posts', 'wp-user-frontend' ),
+            'joined'       => __( 'Joined', 'wp-user-frontend' ),
+            'bio'          => __( 'Bio', 'wp-user-frontend' ),
+        ];
+        $keys   = $settings['columns'] ?? [];
+        $keys   = array_values( array_filter( array_map( 'sanitize_key', is_array( $keys ) ? $keys : explode( ',', (string) $keys ) ) ) );
+
+        // develop: the old default (username + name) shows the email instead of the username.
+        if ( [ 'user_login', 'display_name' ] === $keys ) {
+            $keys = [ 'user_email', 'display_name' ];
+        }
+
+        if ( ! $keys ) {
+            $keys = [ 'avatar', 'display_name', 'user_email' ];
+        }
+
+        $avatar = ! isset( $settings['show_avatar_in_table'] ) || in_array( $settings['show_avatar_in_table'], [ true, 1, '1', 'yes', 'on', 'true' ], true );
+        $keys   = array_values( array_diff( $keys, [ 'avatar' ] ) );
+
+        if ( $avatar ) {
+            array_unshift( $keys, 'avatar' );
+        }
+
+        $columns = [];
+
+        foreach ( $keys as $key ) {
+            if ( isset( $labels[ $key ] ) ) {
+                $columns[] = [
+                    'key'   => $key,
+                    'label' => $labels[ $key ],
+                ];
+            }
+        }
+
+        foreach ( $this->listed_meta( $settings ) as $key => $label ) {
+            $columns[] = [
+                'key'   => 'meta:' . $key,
+                'label' => $label,
+            ];
+        }
+
+        return $columns;
+    }
+
+    /**
+     * The table cells of a member that are not on the card already.
+     *
+     * @param WP_User $user     Member
+     * @param array   $settings Settings
+     * @param bool    $contact  Email and phone may show
+     *
+     * @return array Column key => text
+     */
+    private function cells( WP_User $user, array $settings, $contact ) {
+        $names = wp_roles()->get_names();
+        $roles = array_map(
+            function ( $role ) use ( $names ) {
+                return isset( $names[ $role ] ) ? translate_user_role( $names[ $role ] ) : $role;
+            },
+            (array) $user->roles
+        );
+        $cells = [
+            'user_login' => $user->user_login,
+            'role'       => implode( ', ', $roles ),
+            'posts'      => (string) (int) ( $this->posts[ $user->ID ] ?? 0 ),
+            'joined'     => mysql2date( get_option( 'date_format' ), $user->user_registered ),
+            'bio'        => wp_trim_words( (string) $user->description, 20 ),
+        ];
+
+        foreach ( array_keys( $this->listed_meta( $settings ) ) as $key ) {
+            // Email-like core fields follow the contact rule, as on the card.
+            $value = 'user_email' === $key && ! $contact ? '' : $user->get( $key );
+
+            $cells[ 'meta:' . $key ] = is_array( $value ) ? implode( ', ', array_map( 'strval', $value ) ) : wp_strip_all_tags( (string) $value );
+        }
+
+        return $cells;
+    }
+
+    /**
+     * About meta fields shown in the table (`show_in_listing`): key => label.
+     *
+     * @param array $settings Settings
+     *
+     * @return array
+     */
+    private function listed_meta( array $settings ) {
+        $listed = [];
+
+        foreach ( (array) ( $settings['about_tabs_content'] ?? [] ) as $item ) {
+            if ( is_array( $item ) && in_array( $item['type'] ?? '', [ 'meta_field', 'meta' ], true ) && ! empty( $item['meta_key'] ) && ! empty( $item['show_in_listing'] ) ) {
+                $key            = sanitize_key( $item['meta_key'] );
+                $listed[ $key ] = ! empty( $item['label'] ) ? (string) $item['label'] : $key;
+            }
+        }
+
+        return $listed;
     }
 
     /**

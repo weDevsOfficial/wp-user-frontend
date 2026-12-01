@@ -9,13 +9,15 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { EmptyState, Notice, Pagination, icons } from '@wpuf/frontend-kit';
 
 import MemberCard from './MemberCard';
+import MemberTable from './MemberTable';
 import Toolbar from './Toolbar';
 
 const { Users } = icons;
 
 /**
  * @param {Object}   props
- * @param {Object}   props.boot       Boot data (browse, avatar size).
+ * @param {Object}   props.boot       Boot data (browse, avatar size, columns).
+ * @param {Object}   props.layout     Layout (layouts.js).
  * @param {Object}   props.slice      Store slice.
  * @param {Function} props.hrefOf     ( member ) => profile URL.
  * @param {Function} props.pageHref   ( page ) => list URL.
@@ -24,7 +26,7 @@ const { Users } = icons;
  * @param {Function} props.onOpen     Open a profile.
  * @param {Function} props.onRetry    Load the list again.
  */
-export default function MemberList( { boot, slice, hrefOf, pageHref, onQuery, onReset, onOpen, onRetry } ) {
+export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQuery, onReset, onOpen, onRetry } ) {
     const members = slice.members || { items: [], total: 0, pages: 0, page: 1 };
     const searched = !! slice.query.search;
 
@@ -42,13 +44,17 @@ export default function MemberList( { boot, slice, hrefOf, pageHref, onQuery, on
                 </Notice>
             ) }
 
-            { members.items.length > 0 ? (
+            { members.items.length > 0 && 'table' === layout.kind && (
+                <MemberTable members={ members.items } columns={ boot.columns || [] } avatarSize={ boot.avatarSize } loading={ slice.loading } hrefOf={ hrefOf } onOpen={ onOpen } />
+            ) }
+            { members.items.length > 0 && 'table' !== layout.kind && (
                 <ul className={ `wpuf-ud-grid ${ slice.loading ? 'is-loading' : '' }` } aria-busy={ slice.loading }>
                     { members.items.map( ( member ) => (
-                        <MemberCard key={ member.id } member={ member } avatarSize={ boot.avatarSize } href={ hrefOf( member ) } onOpen={ onOpen } />
+                        <MemberCard key={ member.id } member={ member } layout={ layout } avatarSize={ boot.avatarSize } href={ hrefOf( member ) } onOpen={ onOpen } />
                     ) ) }
                 </ul>
-            ) : ! slice.loading && ! slice.error && (
+            ) }
+            { ! members.items.length && ! slice.loading && ! slice.error && (
                 <EmptyState
                     icon={ Users }
                     title={ searched ? __( 'No users found matching your search criteria.', 'wp-user-frontend' ) : __( 'No users found.', 'wp-user-frontend' ) }

@@ -10,6 +10,7 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useRef } from '@wordpress/element';
 
+import { layoutClasses, layoutOf } from '../layouts';
 import { store } from '../store';
 import { listUrl, profileUrl } from '../urls';
 import MemberList from './MemberList';
@@ -28,6 +29,7 @@ export default function DirectoryApp( { mountKey, boot } ) {
     const root = useRef( null );
     const query = { ...NO_QUERY, ...slice.query };
     const { links, browse } = boot;
+    const layout = layoutOf( boot.layout, boot.pro );
 
     const remember = ( view, url, replace = false, extra = {} ) => {
         const state = { wpufUd: mountKey, view, query, ...extra };
@@ -118,12 +120,13 @@ export default function DirectoryApp( { mountKey, boot } ) {
     const onPage = useCallback( ( tab, page ) => loadTab( mountKey, tab, page ), [ mountKey, loadTab ] );
 
     return (
-        <div ref={ root } className={ `wpuf-ud wpuf-ud--${ boot.layout } wpuf-ud--profile-${ boot.profileLayout }` }>
+        <div ref={ root } className={ `wpuf-ud ${ layoutClasses( layout ) } wpuf-ud--profile-${ boot.profileLayout }` }>
             { slice.profile ? (
                 <Profile slice={ slice } backHref={ listUrl( links, query, browse ) } onBack={ onBack } onTab={ onTab } onPage={ onPage } />
             ) : (
                 <MemberList
                     boot={ boot }
+                    layout={ layout }
                     slice={ { ...slice, query } }
                     hrefOf={ ( member ) => profileUrl( links, member, query, browse ) }
                     pageHref={ ( page ) => listUrl( links, { ...query, page }, browse ) }

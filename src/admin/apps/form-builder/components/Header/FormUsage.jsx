@@ -1,7 +1,7 @@
 /**
  * Builder header chip: where the form is shown (the forms list's "Used on"
- * data, `wpuf/v1/admin/forms/pages`). One page links to it, several open a
- * dialog in the forms table's look, none offers WordPress's new page screen
+ * data, `wpuf/v1/admin/forms/pages`). One page or several open a dialog in
+ * the forms table's look, none offers WordPress's new page screen
  * with the shortcode in it (core `post-new.php?post_type=page&content=`).
  * Also the notice for a registration form while WordPress registration is off.
  *
@@ -68,18 +68,6 @@ export function FormUsage( { post, shortcode } ) {
                 <Plus size={ 12 } aria-hidden="true" />
                 { /* Icon only below 2xl: the label ran under the tabs at 1440px. */ }
                 <span className="max-2xl:sr-only">{ __( 'Add to a page', 'wp-user-frontend' ) }</span>
-            </a>
-        );
-    }
-
-    if ( 1 === pages.length ) {
-        const page = pages[ 0 ];
-
-        return (
-            <a className={ CHIP } href={ page.view || page.edit } target="_blank" rel="noopener noreferrer" title={ page.title }>
-                <FileText size={ 12 } aria-hidden="true" />
-                <span className="max-w-[140px] truncate max-2xl:sr-only">{ page.title }</span>
-                <ExternalLink size={ 12 } aria-hidden="true" />
             </a>
         );
     }

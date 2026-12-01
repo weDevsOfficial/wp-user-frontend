@@ -453,6 +453,87 @@ const SettingsApp = () => {
     );
 };
 
+/**
+ * One settings section with its own Save / Cancel, for a dialog on another
+ * screen (the Modules screen's quick setup). Same store, fields and save as
+ * the Settings screen; leaving discards unsaved edits.
+ *
+ * @param {Object}   props
+ * @param {string}   props.sectionId Section id (`wpuf_sms`).
+ * @param {Function} [props.onDone]  Called after a save and on Cancel.
+ */
+const SectionEditor = ( { sectionId, onDone } ) => {
+    const { sections, isLoading, isSaving, isDirty } = useSelect( ( select ) => {
+        const store = select( STORE_NAME );
+
+        return { sections: store.getSections(), isLoading: store.isLoading(), isSaving: store.isSaving(), isDirty: store.isDirty() };
+    }, [] );
+    const { loadSettings, save, discard } = useDispatch( STORE_NAME );
+
+    useEffect( () => {
+        loadSettings();
+
+        return () => discard();
+    }, [ loadSettings, discard ] );
+
+    if ( isLoading || ! sections.length ) {
+        return (
+            <div role="status" aria-busy="true" className="flex flex-col gap-3">
+                <SkeletonBar className="h-5 w-48" />
+                <SkeletonBar className="h-9 w-full" />
+                <SkeletonBar className="h-9 w-full" />
+            </div>
+        );
+    }
+
+    if ( ! sections.some( ( section ) => section.id === sectionId ) ) {
+        return <Notice tone="info">{ __( 'This module has nothing to set up here.', 'wp-user-frontend' ) }</Notice>;
+    }
+
+    return (
+        <div className="wpuf-settings-dialog">
+            <ErrorBoundary>
+                <SettingsSection sectionId={ sectionId } bare />
+            </ErrorBoundary>
+            <div className="sticky bottom-0 mt-4 flex items-center justify-end gap-3 border-0 border-t border-solid border-gray-200 bg-white pt-4">
+                { isDirty && <span className="me-auto text-xs text-gray-400">{ __( 'Unsaved changes', 'wp-user-frontend' ) }</span> }
+                <Button variant="secondary" disabled={ isSaving } onClick={ () => {
+                    discard();
+                    onDone?.();
+                } }>
+                    { __( 'Cancel', 'wp-user-frontend' ) }
+                </Button>
+                <Button disabled={ isSaving || ! isDirty } onClick={ async () => {
+                    if ( await save() ) {
+                        notify( __( 'Settings saved.', 'wp-user-frontend' ) );
+                        onDone?.();
+                    }
+                } }>
+                    <Save size={ 16 } strokeWidth={ 2 } aria-hidden="true" />
+                    { isSaving ? __( 'Saving…', 'wp-user-frontend' ) : __( 'Save', 'wp-user-frontend' ) }
+                </Button>
+            </div>
+        </div>
+    );
+};
+
+// Other screens mount one section in their own dialog (Pro's Modules screen):
+// window.wpuf.settingsSection.mount( element, 'wpuf_sms', { onDone } ).
+window.wpuf = window.wpuf || {};
+window.wpuf.settingsSection = {
+    mount: ( element, sectionId, { onDone } = {} ) => {
+        const root = createRoot( element );
+
+        root.render(
+            <WpufProviders host>
+                <SectionEditor sectionId={ sectionId } onDone={ onDone } />
+            </WpufProviders>
+        );
+
+        return () => root.unmount();
+    },
+};
+
 // On its own page it mounts into #wpuf-settings-root; in the admin app the
 // shell mounts it on the settings route (task 5d).
 registerScreen( 'settings', [ 'wpuf-settings-root' ], ( container ) => {

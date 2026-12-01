@@ -131,8 +131,9 @@ const groupFields = ( fields ) => {
  * @param {string} props.sectionId   Section id.
  * @param {string} [props.tabTitle]  Title of the tab showing it (accepted from callers; the section title always shows).
  * @param {string} [props.searchTab] While searching: the tab that holds the section.
+ * @param {boolean} [props.bare]     No card and no title (inside a dialog that names it).
  */
-export default function SettingsSection( { sectionId, searchTab } ) {
+export default function SettingsSection( { sectionId, searchTab, bare = false } ) {
     const { section, fields, values, sectionHtml, search, forcePro } = useSelect(
         ( select ) => {
             const store = select( STORE_NAME );
@@ -204,10 +205,10 @@ export default function SettingsSection( { sectionId, searchTab } ) {
     // Every section card shows its title, also when it repeats the tab name (owner 2026-11-30:
     // a card without its heading looked broken next to the General tab's).
     const title = stripTags( section && section.title );
-    const showTitle = !! title;
+    const showTitle = !! title && ! bare;
 
     return (
-        <section className="mb-6 rounded-[10px] border border-solid border-gray-200 bg-white p-4 last:mb-0" data-settings-section={ sectionId }>
+        <section className={ bare ? '' : 'mb-6 rounded-[10px] border border-solid border-gray-200 bg-white p-4 last:mb-0' } data-settings-section={ sectionId }>
             { searchTab ? (
                 // A search result: where it lives, and a way to open it there.
                 <div className="-mx-4 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-t-[10px] border-0 border-b border-solid border-gray-200 bg-gray-50 px-4 py-3">

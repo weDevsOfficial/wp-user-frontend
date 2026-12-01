@@ -195,6 +195,60 @@ const syncNotices = () => {
 };
 
 /**
+ * Another screen's sheets switched on next to the current route's (the Modules
+ * screen's settings dialog shows a settings section): loads them like a route
+ * change, without switching the current group off.
+ *
+ * @param {string} group Screen group (`wpuf-settings`).
+ *
+ * @return {Promise<Function>} Switches the borrowed sheets off again.
+ */
+const borrowStyles = async ( group ) => {
+    const loads = [];
+    const borrowed = [];
+
+    document.querySelectorAll( 'template[data-wpuf-route-style]' ).forEach( ( placeholder ) => {
+        if ( ! ( placeholder.dataset.screens || '' ).split( ' ' ).includes( group ) || document.getElementById( placeholder.dataset.id ) ) {
+            return;
+        }
+
+        const link = document.createElement( 'link' );
+
+        link.rel = 'stylesheet';
+        link.id = placeholder.dataset.id;
+        link.href = placeholder.dataset.href;
+        link.media = placeholder.dataset.media || 'all';
+        borrowed.push( link );
+        loads.push( new Promise( ( resolve ) => {
+            link.addEventListener( 'load', resolve, { once: true } );
+            link.addEventListener( 'error', resolve, { once: true } );
+        } ) );
+        placeholder.after( link, ...[ ...placeholder.content.childNodes ].map( ( node ) => node.cloneNode( true ) ) );
+    } );
+
+    await Promise.all( loads );
+
+    Object.entries( app.styles || {} ).forEach( ( [ handle, owners ] ) => {
+        if ( ! owners.includes( group ) ) {
+            return;
+        }
+
+        [ `${ handle }-css`, `${ handle }-rtl-css`, `${ handle }-inline-css` ].forEach( ( id ) => {
+            const node = document.getElementById( id );
+
+            if ( node && node.disabled ) {
+                node.disabled = false;
+                borrowed.push( node );
+            }
+        } );
+    } );
+
+    return () => borrowed.forEach( ( node ) => {
+        node.disabled = true;
+    } );
+};
+
+/**
  * Stylesheets of the active load group on, other groups' sheets off (each
  * screen's Tailwind base differs; a screen's list and builder are separate
  * groups). Held sheets arrive as placeholders and become links the first
@@ -621,7 +675,7 @@ function registerScreen( id, api ) {
 }
 
 window.wpuf = window.wpuf || {};
-window.wpuf.app = { registerScreen, navigate, getQuery, setQuery, addGuard, routes: () => routes, current: () => current };
+window.wpuf.app = { registerScreen, navigate, getQuery, setQuery, addGuard, borrowStyles, routes: () => routes, current: () => current };
 
 // Screens that loaded before the shell queued their API.
 ( Array.isArray( window.wpufAdminScreens ) ? window.wpufAdminScreens : [] ).forEach( ( [ id, api ] ) => registerScreen( id, api ) );

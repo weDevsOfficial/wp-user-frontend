@@ -6,47 +6,73 @@
  */
 import { __ } from '@wordpress/i18n';
 import { Button } from '@wpuf/components';
-import { ArrowRight, CreditCard, ExternalLink, FilePlus2, FileText, LayoutDashboard, LayoutGrid, LockKeyhole, Puzzle, Receipt, Settings, Sparkles, UserCog, UserPlus, Users, Wand2 } from 'lucide-react';
+import { ArrowRight, CreditCard, ExternalLink, FilePlus, FilePlus2, FileText, Files, LayoutDashboard, LayoutGrid, LockKeyhole, Percent, Puzzle, Receipt, Settings, Sparkles, Ticket, UserCog, UserPlus, Users, Wand2 } from 'lucide-react';
 
-// Quick actions per topic: the screens the guide talks about, one click away.
-// A tile shows only when its route exists on this site (Pro screens, modules).
+// Quick actions per topic: every screen and setting the guide talks about, one
+// click away. `path` is an app route (shown only when it exists on this site),
+// `href` a WordPress admin screen (Pages, a new page).
+const PAGES = { icon: Files, label: __( 'Pages', 'wp-user-frontend' ), href: 'edit.php?post_type=page' };
+const NEW_PAGE = { icon: FilePlus, label: __( 'Create a page', 'wp-user-frontend' ), href: 'post-new.php?post_type=page' };
+const LOGIN_SETTINGS = { icon: LockKeyhole, label: __( 'Login & Registration settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_profile' };
+const MY_ACCOUNT = { icon: UserCog, label: __( 'My Account settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_my_account' };
+const REG_FORMS = { icon: Users, label: __( 'Registration forms', 'wp-user-frontend' ), path: '/registration-forms' };
+const SUBSCRIPTIONS = { icon: LayoutGrid, label: __( 'Subscriptions', 'wp-user-frontend' ), path: '/subscriptions' };
+const PAYMENT = { icon: CreditCard, label: __( 'Payment settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_payment' };
+const POSTING = { icon: Settings, label: __( 'Posting settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_frontend_posting' };
+const NEW_POST_FORM = { icon: FilePlus2, label: __( 'New post form', 'wp-user-frontend' ), path: '/post-forms/new' };
+
 const QUICK = {
     setup: [
         { icon: Wand2, label: __( 'Run the setup wizard', 'wp-user-frontend' ), path: '/onboarding' },
-        { icon: FilePlus2, label: __( 'New post form', 'wp-user-frontend' ), path: '/post-forms/new' },
-        { icon: Settings, label: __( 'Settings', 'wp-user-frontend' ), path: '/settings' },
+        NEW_POST_FORM,
+        REG_FORMS,
+        LOGIN_SETTINGS,
+        SUBSCRIPTIONS,
+        POSTING,
+        { icon: Settings, label: __( 'All settings', 'wp-user-frontend' ), path: '/settings' },
         { icon: Puzzle, label: __( 'Modules', 'wp-user-frontend' ), path: '/modules' },
     ],
     'frontend-posting': [
-        { icon: FilePlus2, label: __( 'New post form', 'wp-user-frontend' ), path: '/post-forms/new' },
+        NEW_POST_FORM,
         { icon: Sparkles, label: __( 'Build with AI', 'wp-user-frontend' ), path: '/post-forms/ai' },
         { icon: FileText, label: __( 'Post forms', 'wp-user-frontend' ), path: '/post-forms' },
-        { icon: Settings, label: __( 'Posting settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_frontend_posting' },
+        POSTING,
+        NEW_PAGE,
     ],
     'frontend-dashboard': [
         { icon: LayoutDashboard, label: __( 'Dashboard settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_dashboard' },
-        { icon: UserCog, label: __( 'My Account settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_my_account' },
+        MY_ACCOUNT,
+        NEW_PAGE,
+        PAGES,
     ],
     'user-registration': [
         { icon: UserPlus, label: __( 'New registration form', 'wp-user-frontend' ), path: '/registration-forms/new' },
-        { icon: Users, label: __( 'Registration forms', 'wp-user-frontend' ), path: '/registration-forms' },
-        { icon: Settings, label: __( 'Login & Registration', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_profile' },
+        REG_FORMS,
+        LOGIN_SETTINGS,
+        NEW_PAGE,
     ],
     'login-page': [
-        { icon: LockKeyhole, label: __( 'Login settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_profile' },
+        LOGIN_SETTINGS,
+        MY_ACCOUNT,
+        PAGES,
+        NEW_PAGE,
     ],
     'profile-editing': [
-        { icon: Users, label: __( 'Registration forms', 'wp-user-frontend' ), path: '/registration-forms' },
-        { icon: UserCog, label: __( 'My Account settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_my_account' },
+        REG_FORMS,
+        MY_ACCOUNT,
+        NEW_PAGE,
     ],
     'subscription-payment': [
-        { icon: LayoutGrid, label: __( 'Subscriptions', 'wp-user-frontend' ), path: '/subscriptions' },
-        { icon: CreditCard, label: __( 'Payment settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_payment' },
+        SUBSCRIPTIONS,
+        PAYMENT,
+        { icon: Percent, label: __( 'Tax settings', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_payment_tax' },
         { icon: Receipt, label: __( 'Transactions', 'wp-user-frontend' ), path: '/transactions' },
+        { icon: Ticket, label: __( 'Coupons', 'wp-user-frontend' ), path: '/coupons' },
     ],
     'content-restriction': [
+        PAGES,
         { icon: LockKeyhole, label: __( 'Content filtering', 'wp-user-frontend' ), path: '/settings', query: 'tab=wpuf_content_restriction' },
-        { icon: LayoutGrid, label: __( 'Subscriptions', 'wp-user-frontend' ), path: '/subscriptions' },
+        SUBSCRIPTIONS,
     ],
 };
 
@@ -60,7 +86,7 @@ const QUICK = {
 const quickActions = ( id ) => {
     const paths = ( window.wpuf?.app?.routes?.() || [] ).map( ( route ) => route.path );
 
-    return ( QUICK[ id ] || [] ).filter( ( action ) => ! paths.length || paths.includes( action.path ) );
+    return ( QUICK[ id ] || [] ).filter( ( action ) => action.href || ! paths.length || paths.includes( action.path ) );
 };
 
 /**
@@ -76,11 +102,11 @@ export default function HelpTopic( { topic } ) {
                 // Spacing inline: the help sheet only has the classes its sources used before.
                 <div style={ { paddingBottom: '20px' } }>
                 <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4" aria-label={ __( 'Quick actions', 'wp-user-frontend' ) }>
-                    { quickActions( topic.id ).map( ( { icon: Icon, label, path, query } ) => (
+                    { quickActions( topic.id ).map( ( { icon: Icon, label, path, query, href } ) => (
                         <li key={ label } className="m-0">
                             <a
-                                href={ `#${ path }${ query ? `?${ query }` : '' }` }
-                                className="group flex h-full items-center gap-3 rounded-lg border border-solid border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-800 no-underline transition-colors hover:border-primary hover:bg-emerald-50 hover:text-gray-900 focus-visible:border-primary"
+                                href={ href || `#${ path }${ query ? `?${ query }` : '' }` }
+                                className="group box-border flex h-full items-center gap-3 rounded-lg border border-solid border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-800 no-underline transition-colors hover:border-primary hover:bg-emerald-50 hover:text-gray-900 focus-visible:border-primary"
                             >
                                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-emerald-50 text-primary group-hover:bg-white">
                                     <Icon size={ 16 } aria-hidden="true" />

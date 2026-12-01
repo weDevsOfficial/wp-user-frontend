@@ -3,16 +3,18 @@
  * title search over the table (title, ID, members, shortcode, row menu) and
  * the footer pagination. Tab, search and page live in the route query, so
  * back / forward and a shared link open the same view. Trash, restore and
- * duplicate run in place with a toast (trash can be undone from it).
+ * duplicate run in place with a toast (trash can be undone from it). Rows can
+ * be selected for the forms lists' bulk bar (trash; on Trash, restore / delete).
  *
  * @since WPUF_SINCE
  */
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
-import { ActionMenu, Button, EmptyState, ErrorState, PageFooter, PageHeader, PageShell, Pagination, ProBadge, SearchInput, Tabs, TableSkeleton, UsedOn, dialogs, newPageUrl, notify } from '@wpuf/components';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { ActionMenu, Button, Checkbox, EmptyState, ErrorState, PageFooter, PageHeader, PageShell, Pagination, ProBadge, SearchInput, Tabs, TableSkeleton, UsedOn, dialogs, newPageUrl, notify } from '@wpuf/components';
 import { Copy, FilePlus2, Pencil, Plus, RotateCcw, SearchX, Trash2, Users } from 'lucide-react';
 
+import SelectionBar from '../../forms-list/components/SelectionBar';
 import ShortcodeCopy from '../../forms-list/components/ShortcodeCopy';
 import { copyText } from '../../tools/api';
 import { store } from '../store';
@@ -40,6 +42,7 @@ export default function ListPage( { context } ) {
     } );
     const [ search, setSearch ] = useState( query.search );
     const [ copied, setCopied ] = useState( '' );
+    const [ selected, setSelected ] = useState( [] );
     const { list, error, loading } = useSelect( ( select ) => ( {
         list: select( store ).getList(),
         error: select( store ).getError(),
@@ -97,6 +100,68 @@ export default function ListPage( { context } ) {
 
     const counts = list?.counts || {};
     const rows = list?.items || [];
+
+    // A new tab, page or search starts a new selection.
+    useEffect( () => setSelected( [] ), [ query.status, query.page, query.search ] );
+
+    const allSelected = rows.length > 0 && rows.every( ( row ) => selected.includes( row.id ) );
+    const toggle = ( id ) => setSelected( ( current ) => ( current.includes( id ) ? current.filter( ( item ) => item !== id ) : [ ...current, id ] ) );
+
+    const bulk = async ( action ) => {
+        const ids = rows.filter( ( row ) => selected.includes( row.id ) ).map( ( row ) => row.id );
+        const count = ids.length;
+
+        if ( ! count ) {
+            return;
+        }
+
+        const asks = {
+            trash: {
+                title: __( 'Move to Trash', 'wp-user-frontend' ),
+                /* translators: %d: number of directories */
+                message: sprintf( _n( 'Move %d directory to the trash? You can restore it from the Trash tab.', 'Move %d directories to the trash? You can restore them from the Trash tab.', count, 'wp-user-frontend' ), count ),
+                confirmText: __( 'Move to Trash', 'wp-user-frontend' ),
+            },
+            delete: {
+                tone: 'danger',
+                title: __( 'Delete Permanently', 'wp-user-frontend' ),
+                /* translators: %d: number of directories */
+                message: sprintf( _n( 'Delete %d directory permanently? Pages that use its shortcode show nothing. This cannot be undone.', 'Delete %d directories permanently? Pages that use their shortcodes show nothing. This cannot be undone.', count, 'wp-user-frontend' ), count ),
+                confirmText: __( 'Delete Permanently', 'wp-user-frontend' ),
+            },
+        };
+
+        if ( asks[ action ] && ! await dialogs.confirm( asks[ action ] ) ) {
+            return;
+        }
+
+        let done = 0;
+
+        for ( const id of ids ) {
+            try {
+                await runAction( id, action );
+                done++;
+            } catch ( failure ) {
+                notify( failure.message, 'error' );
+            }
+        }
+
+        const messages = {
+            /* translators: %d: number of directories */
+            trash: _n( '%d directory moved to the trash.', '%d directories moved to the trash.', done, 'wp-user-frontend' ),
+            /* translators: %d: number of directories */
+            restore: _n( '%d directory restored.', '%d directories restored.', done, 'wp-user-frontend' ),
+            /* translators: %d: number of directories */
+            delete: _n( '%d directory deleted.', '%d directories deleted.', done, 'wp-user-frontend' ),
+        };
+
+        if ( done ) {
+            notify( sprintf( messages[ action ], done ), 'success' );
+        }
+
+        setSelected( [] );
+        load();
+    };
 
     // The last row of a page went (trash, delete, a search): step back to the last page with rows.
     useEffect( () => {
@@ -196,7 +261,7 @@ export default function ListPage( { context } ) {
     let content;
 
     if ( loading && ! list ) {
-        content = <TableSkeleton rows={ 4 } checkbox={ false } />;
+        content = <TableSkeleton rows={ 4 } />;
     } else if ( error ) {
         content = <ErrorState title={ __( 'Could not load the directories', 'wp-user-frontend' ) } message={ error.message } onRetry={ () => load() } />;
     } else if ( ! rows.length && query.search ) {
@@ -237,6 +302,15 @@ export default function ListPage( { context } ) {
                     <table className="w-full border-collapse text-left [&_tr>*:first-child]:pl-4 [&_tr>*:last-child]:pr-4">
                         <thead className="border-0 border-b border-solid border-gray-200 bg-white">
                             <tr className="h-10 text-xs font-normal uppercase leading-[1.4] text-[#828282]">
+                                <th scope="col" className="w-10 px-4">
+                                    <Checkbox
+                                        value={ allSelected }
+                                        indeterminate={ selected.length > 0 && ! allSelected }
+                                        onChange={ () => setSelected( allSelected ? [] : rows.map( ( row ) => row.id ) ) }
+                                        aria-label={ __( 'Select all', 'wp-user-frontend' ) }
+                                        className="align-middle"
+                                    />
+                                </th>
                                 <th scope="col" className={ TH }>{ __( 'Title', 'wp-user-frontend' ) }</th>
                                 <th scope="col" className={ TH }>{ __( 'ID', 'wp-user-frontend' ) }</th>
                                 <th scope="col" className={ TH }>{ __( 'Members', 'wp-user-frontend' ) }</th>
@@ -248,6 +322,15 @@ export default function ListPage( { context } ) {
                         <tbody>
                             { rows.map( ( row ) => (
                                 <tr key={ row.id } className="h-14 border-0 border-b border-solid border-gray-200 bg-white last:border-b-0 hover:bg-gray-50">
+                                    <td className="w-10 px-4 align-middle">
+                                        <Checkbox
+                                            value={ selected.includes( row.id ) }
+                                            onChange={ () => toggle( row.id ) }
+                                            /* translators: %s: directory name */
+                                            aria-label={ sprintf( __( 'Select %s', 'wp-user-frontend' ), row.title ) }
+                                            className="align-middle"
+                                        />
+                                    </td>
                                     <td className={ TD }>
                                         { 'trash' === row.status ? (
                                             <span className="font-medium text-gray-900">{ row.title }</span>
@@ -310,6 +393,15 @@ export default function ListPage( { context } ) {
                             className="w-64"
                         />
                     </div>
+
+                    { selected.length > 0 && (
+                        <SelectionBar
+                            count={ selected.length }
+                            currentTab={ 'trash' === query.status ? 'trash' : 'all' }
+                            onAction={ bulk }
+                            onClear={ () => setSelected( [] ) }
+                        />
+                    ) }
 
                     { content }
                 </div>

@@ -18,6 +18,7 @@ import { copyText } from '../../tools/api';
 import { store } from '../store';
 import { boot, goTo } from '../boot';
 import AboutBuilder, { TYPES } from './AboutBuilder';
+import { aboutErrors } from '../store/validate';
 import IconPicker from './IconPicker';
 import Row from './Row';
 import TabsEditor from './TabsEditor';
@@ -147,14 +148,25 @@ export default function SetupPage( { id: routeId, context } ) {
             next.max_item = __( 'Enter a number above 0, or leave it empty for all users.', 'wp-user-frontend' );
         }
 
+        if ( options.pro ) {
+            const about = aboutErrors( draft.about_tabs_content );
+
+            if ( Object.keys( about ).length ) {
+                next.about = about;
+            }
+        }
+
         setErrors( next );
 
-        // Open the section of the first problem and focus it.
-        if ( next.title ) {
-            setOpenSections( ( current ) => new Set( [ ...current, 'basics' ] ) );
-            window.requestAnimationFrame( () => document.getElementById( 'wpuf-ud-title' )?.focus() );
-        } else if ( next.users_per_page || next.max_item ) {
-            setOpenSections( ( current ) => new Set( [ ...current, 'advanced' ] ) );
+        // Open the section of the first problem and focus it (About items focus themselves).
+        const first = [ [ 'title', 'basics', 'wpuf-ud-title' ], [ 'about', 'content', '' ], [ 'users_per_page', 'advanced', 'wpuf-ud-per-page' ], [ 'max_item', 'advanced', 'wpuf-ud-max' ] ].find( ( [ key ] ) => next[ key ] );
+
+        if ( first ) {
+            setOpenSections( ( current ) => new Set( [ ...current, first[ 1 ] ] ) );
+
+            if ( first[ 2 ] ) {
+                window.requestAnimationFrame( () => document.getElementById( first[ 2 ] )?.focus() );
+            }
         }
 
         return ! Object.keys( next ).length;
@@ -248,17 +260,9 @@ export default function SetupPage( { id: routeId, context } ) {
                     <ArrowLeft size={ 16 } aria-hidden="true" />
                     { __( 'User Directories', 'wp-user-frontend' ) }
                 </button>
-                <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">{ __( 'Set up your Directory', 'wp-user-frontend' ) }</h1>
-                        <p className="m-0 mt-1 text-sm text-gray-500">{ __( 'Choose who is listed, how the directory and the profiles look, and how visitors browse them.', 'wp-user-frontend' ) }</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <Button variant="secondary" onClick={ () => goTo( '/user-directories' ) } disabled={ saving }>{ __( 'Cancel', 'wp-user-frontend' ) }</Button>
-                        <Button onClick={ save } busy={ saving } disabled={ saving || ! draft || ( id && ! dirty ) }>
-                            { id ? __( 'Save Changes', 'wp-user-frontend' ) : __( 'Create Directory', 'wp-user-frontend' ) }
-                        </Button>
-                    </div>
+                <div className="mt-3">
+                    <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">{ __( 'Set up your Directory', 'wp-user-frontend' ) }</h1>
+                    <p className="m-0 mt-1 text-sm text-gray-500">{ __( 'Choose who is listed, how the directory and the profiles look, and how visitors browse them.', 'wp-user-frontend' ) }</p>
                 </div>
 
                 { ! draft ? (
@@ -364,6 +368,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                         data={ options.about || {} }
                                         roles={ options.roles || [] }
                                         IconPicker={ IconPicker }
+                                        errors={ errors.about }
                                         onChange={ ( about_tabs_content ) => set( { about_tabs_content } ) }
                                     />
                                 ) : (
@@ -451,9 +456,11 @@ export default function SetupPage( { id: routeId, context } ) {
                             </Row>
                         </Accordion>
 
-                        <div className="flex justify-end gap-3">
-                            <Button variant="secondary" onClick={ () => goTo( '/user-directories' ) } disabled={ saving }>{ __( 'Cancel', 'wp-user-frontend' ) }</Button>
-                            <Button onClick={ save } busy={ saving } disabled={ saving || ( id && ! dirty ) }>
+                        { /* Settings' sticky save card: follows the window bottom, sits above the logo footer. */ }
+                        <div className="sticky bottom-0 z-10 mt-6 flex items-center justify-end gap-3 rounded-[10px] border border-solid border-gray-200 bg-white px-6 py-4 shadow-[0_-1px_3px_rgba(0,0,0,0.06)]">
+                            { dirty && <span className="me-auto text-xs text-gray-400">{ __( 'Unsaved changes', 'wp-user-frontend' ) }</span> }
+                            <Button variant="secondary" size="lg" onClick={ () => goTo( '/user-directories' ) } disabled={ saving }>{ __( 'Cancel', 'wp-user-frontend' ) }</Button>
+                            <Button size="lg" onClick={ save } busy={ saving } disabled={ saving || ( id && ! dirty ) }>
                                 { id ? __( 'Save Changes', 'wp-user-frontend' ) : __( 'Create Directory', 'wp-user-frontend' ) }
                             </Button>
                         </div>

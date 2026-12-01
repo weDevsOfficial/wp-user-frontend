@@ -6,7 +6,7 @@
  *
  * @since WPUF_SINCE
  */
-import { useState } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Button, Checkbox, MultiSelect, NumberInput, Select, TextInput, Textarea } from '@wpuf/components';
 import { ChevronDown, FileText, GripVertical, Heading, Image, MessageSquare, Plus, Tag, Trash2 } from 'lucide-react';
@@ -66,8 +66,9 @@ const exclusive = ( next, previous, only ) => {
  * @param {Object[]} props.roles    Roles [{ value, label }].
  * @param {Function} props.onChange ( items ) => void
  * @param {Function} props.IconPicker Icon picker component.
+ * @param {Object}   props.errors   aboutErrors() of the last save attempt.
  */
-export default function AboutBuilder( { items = [], data = {}, roles = [], onChange, IconPicker } ) {
+export default function AboutBuilder( { items = [], data = {}, roles = [], onChange, IconPicker, errors = {} } ) {
     const [ adding, setAdding ] = useState( false );
     const [ open, setOpen ] = useState( () => new Set() );
     const [ dragging, setDragging ] = useState( null );
@@ -76,6 +77,27 @@ export default function AboutBuilder( { items = [], data = {}, roles = [], onCha
     const profileRoles = [ { value: 'all', label: __( 'All', 'wp-user-frontend' ) }, ...roles ];
     const viewerRoles = [ ...profileRoles, { value: 'guest', label: __( 'Guest', 'wp-user-frontend' ) }, { value: 'logged_in', label: __( 'Logged In Users', 'wp-user-frontend' ) } ];
     const packs = [ { value: 'all', label: __( 'No Subscription Required', 'wp-user-frontend' ) }, ...( data.packs || [] ) ];
+
+    // A failed save opens the items with problems and focuses the first one.
+    useEffect( () => {
+        const ids = Object.keys( errors );
+
+        if ( ! ids.length ) {
+            return;
+        }
+
+        setOpen( ( current ) => new Set( [ ...current, ...ids.map( ( id ) => ( Number( id ) || id ) ) ] ) );
+        window.requestAnimationFrame( () => {
+            const first = ids[ 0 ];
+            const fieldKey = Object.keys( errors[ first ] )[ 0 ];
+
+            const fieldId = `wpuf-ud-about-${ first }-${ fieldKey }`;
+            // A searchable Select keeps its id off the focusable trigger: focus the field's first control.
+            const target = document.getElementById( fieldId ) || document.getElementById( `${ fieldId }-error` )?.parentElement?.querySelector( 'button, input' );
+
+            target?.focus();
+        } );
+    }, [ errors ] );
 
     const update = ( index, patch ) => onChange( list.map( ( item, at ) => ( at === index ? { ...item, ...patch } : item ) ) );
 
@@ -106,10 +128,11 @@ export default function AboutBuilder( { items = [], data = {}, roles = [], onCha
         setOpen( next );
     };
 
-    const field = ( fieldId, label, control, help ) => (
+    const field = ( fieldId, label, control, help, error ) => (
         <div className="flex flex-col gap-1.5">
             <label htmlFor={ fieldId } className="text-sm font-medium leading-5 text-gray-700">{ label }</label>
             { control }
+            { error && <p id={ `${ fieldId }-error` } role="alert" className="m-0 text-xs text-red-600">{ error }</p> }
             { help && <p className="m-0 text-xs text-gray-500">{ help }</p> }
         </div>
     );
@@ -123,6 +146,7 @@ export default function AboutBuilder( { items = [], data = {}, roles = [], onCha
                         const Icon = type.icon;
                         const expanded = open.has( item.id );
                         const key = `wpuf-ud-about-${ item.id }`;
+                        const own = errors[ item.id ] || {};
                         const restricted = 'meta_field' === item.type && ( ! ( item.viewer_roles || [] ).includes( 'all' ) || ! ( item.viewer_subscription_packs || [] ).includes( 'all' ) );
 
                         return (
@@ -171,13 +195,14 @@ export default function AboutBuilder( { items = [], data = {}, roles = [], onCha
                                 </div>
                                 { expanded && (
                                     <div id={ key } className="grid gap-4 border-0 border-t border-solid border-gray-100 p-4 md:grid-cols-2">
-                                        { field( `${ key }-label`, __( 'Label', 'wp-user-frontend' ), <TextInput id={ `${ key }-label` } value={ item.label } onChange={ ( label ) => update( index, { label } ) } placeholder={ __( 'Enter label', 'wp-user-frontend' ) } /> ) }
+                                        { field( `${ key }-label`, __( 'Label', 'wp-user-frontend' ), <TextInput id={ `${ key }-label` } value={ item.label } onChange={ ( label ) => update( index, { label } ) } placeholder={ __( 'Enter label', 'wp-user-frontend' ) } aria-invalid={ !! own.label } aria-describedby={ own.label ? `${ key }-label-error` : undefined } />, '', own.label ) }
 
                                         { [ 'meta_field', 'image_file' ].includes( item.type ) && field(
                                             `${ key }-meta`,
                                             __( 'Meta Key', 'wp-user-frontend' ),
-                                            <Select id={ `${ key }-meta` } searchable options={ flatMeta } value={ item.meta_key } placeholder={ __( 'Select', 'wp-user-frontend' ) } onChange={ ( meta_key ) => update( index, { meta_key } ) } />,
-                                            'meta_field' === item.type ? __( 'Choose a meta field to display in the user profile.', 'wp-user-frontend' ) : ''
+                                            <Select id={ `${ key }-meta` } searchable options={ flatMeta } value={ item.meta_key } placeholder={ __( 'Select', 'wp-user-frontend' ) } onChange={ ( meta_key ) => update( index, { meta_key } ) } aria-invalid={ !! own.meta } />,
+                                            'meta_field' === item.type ? __( 'Choose a meta field to display in the user profile.', 'wp-user-frontend' ) : '',
+                                            own.meta
                                         ) }
 
                                         { [ 'meta_field', 'section' ].includes( item.type ) && IconPicker && field(
@@ -189,7 +214,7 @@ export default function AboutBuilder( { items = [], data = {}, roles = [], onCha
 
                                         { [ 'post_type', 'comment' ].includes( item.type ) && (
                                             <>
-                                                { field( `${ key }-pt`, 'comment' === item.type ? __( 'Post Type Comment', 'wp-user-frontend' ) : __( 'Post Type', 'wp-user-frontend' ), <Select id={ `${ key }-pt` } options={ data.post_types || [] } value={ item.post_type } placeholder={ __( 'Select', 'wp-user-frontend' ) } onChange={ ( post_type ) => update( index, { post_type } ) } /> ) }
+                                                { field( `${ key }-pt`, 'comment' === item.type ? __( 'Post Type Comment', 'wp-user-frontend' ) : __( 'Post Type', 'wp-user-frontend' ), <Select id={ `${ key }-pt` } options={ data.post_types || [] } value={ item.post_type } placeholder={ __( 'Select', 'wp-user-frontend' ) } onChange={ ( post_type ) => update( index, { post_type } ) } aria-invalid={ !! own.pt } />, '', own.pt ) }
                                                 { field( `${ key }-count`, 'comment' === item.type ? __( 'Comment Count', 'wp-user-frontend' ) : __( 'Post Count', 'wp-user-frontend' ), <NumberInput id={ `${ key }-count` } value={ String( item.count ?? 5 ) } onChange={ ( count ) => update( index, { count: Math.max( 1, parseInt( count, 10 ) || 1 ) } ) } /> ) }
                                             </>
                                         ) }

@@ -58,7 +58,7 @@ export default function PicRadio( { id, label, options = {}, value, onChange, si
                     { label }
                 </span>
             ) }
-            <div id={ id } role="radiogroup" aria-labelledby={ label ? `${ id }-label` : undefined } className={ large ? 'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4' : 'flex flex-wrap gap-3' }>
+            <div id={ id } role="radiogroup" aria-labelledby={ label ? `${ id }-label` : undefined } className={ large ? 'grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-4' : 'flex flex-wrap gap-3' }>
                 { keys.map( ( key, index ) => {
                     const option = options[ key ] || {};
                     const selected = key === current;
@@ -82,7 +82,7 @@ export default function PicRadio( { id, label, options = {}, value, onChange, si
                             onKeyDown={ ( event ) => move( event, index ) }
                             className={ `group relative flex ${ large ? 'w-full' : 'w-28' } ${ locked ? 'cursor-not-allowed' : 'cursor-pointer' } flex-col items-stretch overflow-hidden rounded-lg border border-solid bg-white p-0 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${ selected ? 'border-primary ring-2 ring-primary/15' : 'border-gray-200 hover:border-gray-300' }` }
                         >
-                            <span className={ `flex ${ large ? 'h-36 p-2' : 'h-20 p-1.5' } items-center justify-center border-0 border-b border-solid border-gray-100 bg-gray-50 ${ locked ? 'opacity-60' : '' }` }>
+                            <span className={ `flex ${ large ? 'h-24 p-2 sm:h-36' : 'h-20 p-1.5' } items-center justify-center border-0 border-b border-solid border-gray-100 bg-gray-50 ${ locked ? 'opacity-60' : '' }` }>
                                 { option.image ? (
                                     <img src={ option.image } alt="" className="block max-h-full max-w-full object-contain" />
                                 ) : null }

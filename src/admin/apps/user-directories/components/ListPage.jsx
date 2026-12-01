@@ -11,7 +11,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { ActionMenu, Button, EmptyState, ErrorState, PageFooter, PageHeader, PageShell, Pagination, ProBadge, SearchInput, Tabs, TableSkeleton, dialogs, notify } from '@wpuf/components';
-import { Copy, Pencil, RotateCcw, SearchX, Trash2, Users } from 'lucide-react';
+import { Copy, Pencil, Plus, RotateCcw, SearchX, Trash2, Users } from 'lucide-react';
 
 import ShortcodeCopy from '../../forms-list/components/ShortcodeCopy';
 import { copyText } from '../../tools/api';
@@ -57,7 +57,8 @@ export default function ListPage( { context } ) {
                     inRoute[ key ] = next[ key ];
                 }
             } );
-            context?.setQuery?.( inRoute );
+            // A new page or tab is a history step (Back returns to it); typing a search is not.
+            context?.setQuery?.( inRoute, { replace: ! ( 'page' in patch && patch.page !== current.page ) && ! ( 'status' in patch && patch.status !== current.status ) } );
 
             return next;
         } );
@@ -176,10 +177,10 @@ export default function ListPage( { context } ) {
     } );
 
     const newButton = canCreate ? (
-        <Button onClick={ () => goTo( '/user-directories/new' ) }>{ __( 'New Directory', 'wp-user-frontend' ) }</Button>
+        <Button size="lg" onClick={ () => goTo( '/user-directories/new' ) }><Plus size={ 16 } aria-hidden="true" />{ __( 'New Directory', 'wp-user-frontend' ) }</Button>
     ) : (
         <span className="inline-flex items-center gap-2">
-            <Button disabled title={ __( 'The free version has one directory. Upgrade to Pro for more.', 'wp-user-frontend' ) }>{ __( 'New Directory', 'wp-user-frontend' ) }</Button>
+            <Button size="lg" disabled title={ __( 'The free version has one directory. Upgrade to Pro for more.', 'wp-user-frontend' ) }><Plus size={ 16 } aria-hidden="true" />{ __( 'New Directory', 'wp-user-frontend' ) }</Button>
             <ProBadge utm="wpuf-user-directory-new-button" />
         </span>
     );
@@ -215,7 +216,7 @@ export default function ListPage( { context } ) {
                 description={ __( 'Create directories to organize users and manage access.', 'wp-user-frontend' ) }
                 actions={ (
                     <>
-                        { canCreate && <Button onClick={ () => goTo( '/user-directories/new' ) }>{ __( 'Add New Directory', 'wp-user-frontend' ) }</Button> }
+                        { canCreate && <Button onClick={ () => goTo( '/user-directories/new' ) }><Plus size={ 16 } aria-hidden="true" />{ __( 'Add New Directory', 'wp-user-frontend' ) }</Button> }
                         <Button variant="secondary" href={ docsUrl } target="_blank" rel="noopener noreferrer">{ __( 'Docs', 'wp-user-frontend' ) }</Button>
                     </>
                 ) }

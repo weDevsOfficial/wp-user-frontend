@@ -117,6 +117,15 @@ class UserDirectories extends Screen {
 
         /** This action is documented in modules/user-directory/Admin_Menu.php */
         do_action( 'wpuf_ud_admin_scripts_enqueued', 'wpuf-user-directories' );
+
+        // Develop's "page rendered" action, once the app shell is out.
+        add_action(
+            'admin_footer',
+            function () {
+                /** This action is documented in modules/user-directory/Admin_Menu.php */
+                do_action( 'wpuf_ud_admin_page_rendered' );
+            }
+        );
     }
 
     /**
@@ -131,13 +140,52 @@ class UserDirectories extends Screen {
             return [];
         }
 
+        $options = $this->service()->options();
+
         return [
             'wpufUserDirectories' => [
-                'options'   => $this->service()->options(),
+                'options'   => $options,
                 'canCreate' => ! $this->service()->reached_limit(),
                 'docsUrl'   => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/user-listing-profile/',
+                'data'      => $this->localized_data( $options ),
             ],
         ];
+    }
+
+    /**
+     * Develop's localized data filters still run: extensions read and extend
+     * the same keys, and what they add reaches the page as
+     * `wpufUserDirectories.data`.
+     *
+     * @param array $options DirectoryService::options().
+     *
+     * @return array
+     */
+    private function localized_data( array $options ) {
+        $data = [
+            'site_url'             => site_url(),
+            'rest_url'             => rest_url(),
+            'asset_url'            => WPUF_ASSET_URI,
+            'is_pro_active'        => $options['pro'],
+            'free_directory_limit' => DirectoryService::FREE_LIMIT,
+            'roles'                => $options['roles'],
+            'directory_layouts'    => $options['directory_layouts'],
+            'profile_layouts'      => $options['profile_layouts'],
+            'avatar_sizes'         => $options['avatar_sizes'],
+            'profile_sizes'        => $options['profile_sizes'],
+            'orderby_options'      => $options['sort'],
+            'profile_tabs'         => $options['tabs'],
+        ];
+
+        /** This filter is documented in modules/user-directory/Admin_Menu.php */
+        $data = apply_filters( 'wpuf_ud_admin_localized_data', $data );
+
+        if ( $options['pro'] ) {
+            /** This filter is documented in wpuf-pro modules/user-directory/includes/Admin/Menu.php */
+            $data = apply_filters( 'wpuf_ud_pro_admin_localized_data', $data );
+        }
+
+        return is_array( $data ) ? $data : [];
     }
 
     /**

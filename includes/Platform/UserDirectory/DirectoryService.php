@@ -584,7 +584,8 @@ class DirectoryService {
             $all   = wp_list_pluck( $options['roles'], 'value' );
             $roles = array_values( array_intersect( array_map( 'sanitize_key', (array) $input['roles'] ), array_merge( [ 'all' ], $all ) ) );
 
-            $out['roles'] = in_array( 'all', $roles, true ) ? [ 'all' ] : $roles;
+            // No role picked lists everyone, as develop reads an empty list.
+            $out['roles'] = ( ! $roles || in_array( 'all', $roles, true ) ) ? [ 'all' ] : $roles;
         }
 
         if ( isset( $input['excluded_users'] ) && is_array( $input['excluded_users'] ) ) {
@@ -640,7 +641,7 @@ class DirectoryService {
         }
 
         if ( isset( $input['about_tabs_content'] ) && is_array( $input['about_tabs_content'] ) ) {
-            $out['about_tabs_content'] = $this->sanitize_about( $input['about_tabs_content'] );
+            $out['about_tabs_content'] = $this->sanitize_about( $input['about_tabs_content'], wp_list_pluck( $options['roles'], 'value' ) );
         }
 
         return $out;
@@ -732,13 +733,14 @@ class DirectoryService {
     /**
      * Pro's About tab items, each key checked by type.
      *
-     * @param array $items Items from the screen
+     * @param array    $items      Items from the screen.
+     * @param string[] $site_roles The site's role keys.
      *
      * @return array[]
      */
-    private function sanitize_about( array $items ) {
-        $roles = function ( $value, array $extra = [] ) {
-            $allowed = array_merge( [ 'all' ], wp_list_pluck( $this->options()['roles'], 'value' ), $extra );
+    private function sanitize_about( array $items, array $site_roles ) {
+        $roles = function ( $value, array $extra = [] ) use ( $site_roles ) {
+            $allowed = array_merge( [ 'all' ], $site_roles, $extra );
             $value   = array_values( array_intersect( array_map( 'sanitize_key', (array) $value ), $allowed ) );
 
             return $value ? $value : [ 'all' ];

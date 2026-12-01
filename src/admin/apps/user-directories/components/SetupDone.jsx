@@ -7,8 +7,8 @@
  */
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Button } from '@wpuf/components';
-import { ArrowRight, ArrowUpRight, Pencil } from 'lucide-react';
+import { Button, newPageUrl } from '@wpuf/components';
+import { ArrowRight, ArrowUpRight, FilePlus2, Pencil } from 'lucide-react';
 
 import Confetti from '../../onboarding/Confetti';
 import ShortcodeCopy from '../../forms-list/components/ShortcodeCopy';
@@ -20,9 +20,10 @@ import { goTo } from '../boot';
  * @param {number}   props.id      The new directory.
  * @param {Object}   props.images  Options images { confetti, icon, blocks }.
  * @param {string}   props.docsUrl Docs link.
+ * @param {string}   props.title   Directory title (the new page's title).
  * @param {Function} props.onEdit  Back to the setup page of this directory.
  */
-export default function SetupDone( { id, images = {}, docsUrl, onEdit } ) {
+export default function SetupDone( { id, title, images = {}, docsUrl, onEdit } ) {
     const heading = useRef( null );
     const [ copied, setCopied ] = useState( '' );
     const onCopy = ( shortcode, key ) => copyText( shortcode ).then( () => {
@@ -44,6 +45,10 @@ export default function SetupDone( { id, images = {}, docsUrl, onEdit } ) {
             <div className="mt-8 flex w-full flex-col items-center gap-2">
                 <p className="m-0 text-sm text-gray-500">{ __( 'Put this shortcode on a page to show the directory.', 'wp-user-frontend' ) }</p>
                 <ShortcodeCopy shortcode={ `[wpuf_user_listing id="${ id }"]` } copiedKey="done" currentCopiedKey={ copied } onCopy={ onCopy } />
+                <Button size="lg" className="mt-2" href={ newPageUrl( title, `[wpuf_user_listing id="${ id }"]` ) } target="_blank" rel="noopener noreferrer">
+                    <FilePlus2 size={ 16 } aria-hidden="true" />
+                    { __( 'Add to a new page', 'wp-user-frontend' ) }
+                </Button>
             </div>
 
             { images.blocks && (

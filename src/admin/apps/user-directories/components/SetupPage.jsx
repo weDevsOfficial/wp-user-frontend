@@ -9,8 +9,8 @@
  */
 import { useDispatch } from '@wordpress/data';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
-import { Accordion, Button, ErrorState, MultiSelect, NumberInput, PageFooter, PageHeader, PageShell, PicRadio, ProBadge, ProPreview, Select, Skeleton, TextInput, Checkbox, UnsavedGuard, notify } from '@wpuf/components';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { Accordion, Button, Notice, ErrorState, MultiSelect, NumberInput, PageFooter, PageHeader, PageShell, PicRadio, ProBadge, ProPreview, Select, Skeleton, TextInput, Checkbox, UnsavedGuard, notify } from '@wpuf/components';
 import { ArrowLeft, Columns3, IdCard, LayoutGrid, ListChecks, Settings2 } from 'lucide-react';
 
 import { addRouteGuard } from '../../../app/client';
@@ -18,6 +18,8 @@ import { store } from '../store';
 import { boot, goTo } from '../boot';
 import AboutBuilder, { TYPES } from './AboutBuilder';
 import SetupDone from './SetupDone';
+import Readiness from './Readiness';
+import { getMemberCount } from '../api';
 import { aboutErrors } from '../store/validate';
 import IconPicker from './IconPicker';
 import Row from './Row';
@@ -73,6 +75,9 @@ export default function SetupPage( { id: routeId, context } ) {
     const [ title, setTitle ] = useState( '' );
     const [ draft, setDraft ] = useState( null );
     const [ initial, setInitial ] = useState( '' );
+    const [ pages, setPages ] = useState( [] );
+    // Users the chosen roles list (null: counting), for the "no members yet" warning.
+    const [ memberCount, setMemberCount ] = useState( null );
     const [ loadError, setLoadError ] = useState( null );
     const [ errors, setErrors ] = useState( {} );
     const [ saving, setSaving ] = useState( false );
@@ -100,6 +105,7 @@ export default function SetupPage( { id: routeId, context } ) {
 
             setTitle( directory.title || '' );
             setDraft( next );
+            setPages( directory.pages || [] );
             setInitial( JSON.stringify( [ directory.title || '', next ] ) );
         } ).catch( ( error ) => ! controller.signal.aborted && setLoadError( error ) );
 
@@ -107,6 +113,27 @@ export default function SetupPage( { id: routeId, context } ) {
     };
 
     useEffect( load, [ routeId ] ); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Count the members the roles / exclusions list, after a pause in editing.
+    const rolesKey = JSON.stringify( [ draft?.roles, ( draft?.excluded_users || [] ).map( ( user ) => user.id ) ] );
+
+    useEffect( () => {
+        if ( ! draft ) {
+            return undefined;
+        }
+
+        const controller = new window.AbortController();
+        const timer = window.setTimeout( () => {
+            getMemberCount( draft.roles, ( draft.excluded_users || [] ).map( ( user ) => user.id ), controller.signal )
+                .then( ( result ) => setMemberCount( result.count ) )
+                .catch( () => ! controller.signal.aborted && setMemberCount( null ) );
+        }, 400 );
+
+        return () => {
+            window.clearTimeout( timer );
+            controller.abort();
+        };
+    }, [ rolesKey ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
     const dirty = null !== draft && JSON.stringify( [ title, draft ] ) !== initial;
 
@@ -191,6 +218,7 @@ export default function SetupPage( { id: routeId, context } ) {
 
             setTitle( saved.title );
             setDraft( next );
+            setPages( saved.pages || [] );
             setInitial( JSON.stringify( [ saved.title, next ] ) );
 
             if ( id ) {
@@ -251,7 +279,7 @@ export default function SetupPage( { id: routeId, context } ) {
         return (
             <PageShell>
                 <PageHeader utm="wpuf-user-directories" />
-                <SetupDone id={ id } images={ options.images } docsUrl={ docsUrl } onEdit={ () => setDone( false ) } />
+                <SetupDone id={ id } title={ title } images={ options.images } docsUrl={ docsUrl } onEdit={ () => setDone( false ) } />
                 <PageFooter />
             </PageShell>
         );
@@ -273,6 +301,8 @@ export default function SetupPage( { id: routeId, context } ) {
                     <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">{ __( 'Set up your Directory', 'wp-user-frontend' ) }</h1>
                     <p className="m-0 mt-1 text-sm text-gray-500">{ __( 'Choose who is listed, how the directory and the profiles look, and how visitors browse them.', 'wp-user-frontend' ) }</p>
                 </div>
+
+                <Readiness id={ id } title={ title } pages={ pages } checks={ boot().checks || [] } />
 
                 { ! draft ? (
                     <div className="mt-6 rounded-[10px] border border-solid border-gray-200 bg-white p-6 shadow-sm" role="status" aria-label={ __( 'Loading…', 'wp-user-frontend' ) }>
@@ -313,6 +343,21 @@ export default function SetupPage( { id: routeId, context } ) {
                                         set( { roles: roles.length ? roles : [ 'all' ] } );
                                     } }
                                 />
+                                { 0 === memberCount && (
+                                    <Notice
+                                        tone="warning"
+                                        className="mt-3 max-w-md"
+                                        action={ <Button size="sm" variant="secondary" className="no-underline" href={ boot().addUsers } target="_blank" rel="noopener noreferrer">{ __( 'Add users', 'wp-user-frontend' ) }</Button> }
+                                    >
+                                        { __( 'No users have these roles yet, so the directory will be empty.', 'wp-user-frontend' ) }
+                                    </Notice>
+                                ) }
+                                { memberCount > 0 && (
+                                    <p className="m-0 mt-2 text-xs text-gray-500">
+                                        { /* translators: %s: number of users */ }
+                                        { sprintf( _n( '%s user is listed.', '%s users are listed.', memberCount, 'wp-user-frontend' ), memberCount.toLocaleString() ) }
+                                    </p>
+                                ) }
                             </Row>
                             <Row id="wpuf-ud-exclude" label={ __( 'Exclude specific users', 'wp-user-frontend' ) } help={ __( 'Leave these users out even when their role is included.', 'wp-user-frontend' ) }>
                                 <div className="max-w-md">

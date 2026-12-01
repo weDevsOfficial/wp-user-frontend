@@ -34,7 +34,8 @@ export default function Toolbar( { browse, query, onChange, onReset } ) {
 
     const orderby = query.orderby || browse.orderby;
     const order = query.order || browse.order;
-    const changed = !! query.search || orderby !== browse.orderby || order !== browse.order;
+    const changed = !! query.search || !! query.search_by || orderby !== browse.orderby || order !== browse.order;
+    const searchBy = browse.searchBy || [];
 
     return (
         <div className="wpuf-ud-toolbar">
@@ -67,6 +68,14 @@ export default function Toolbar( { browse, query, onChange, onReset } ) {
             ) : <span /> }
 
             <div className="wpuf-ud-sort">
+                { browse.search && searchBy.length > 0 && (
+                    <Select
+                        value={ query.search_by || '' }
+                        label={ __( 'Search By', 'wp-user-frontend' ) }
+                        options={ [ { value: '', label: __( 'All fields', 'wp-user-frontend' ) }, ...searchBy ] }
+                        onChange={ ( value ) => onChange( { search_by: value, page: 1 } ) }
+                    />
+                ) }
                 { browse.sort.length > 0 && (
                     <Select value={ orderby } label={ __( 'Sort By', 'wp-user-frontend' ) } options={ browse.sort } onChange={ ( value ) => onChange( { orderby: value, page: 1 } ) } />
                 ) }

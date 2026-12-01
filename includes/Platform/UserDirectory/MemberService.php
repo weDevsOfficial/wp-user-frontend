@@ -126,6 +126,12 @@ class MemberService {
         if ( ! array_key_exists( $id, $this->settings ) ) {
             $directory             = $id ? $this->directories->get( $id ) : null;
             $this->settings[ $id ] = $directory && 'publish' === $directory['status'] ? $directory['settings'] : null;
+
+            // Free has develop's one layout pair: a directory saved with Pro's layouts falls back to it.
+            if ( $this->settings[ $id ] && ! $this->directories->is_pro() ) {
+                $this->settings[ $id ]['directory_layout'] = 'layout-3';
+                $this->settings[ $id ]['profile_layout']   = 'layout-2';
+            }
         }
 
         return $this->settings[ $id ];
@@ -183,7 +189,55 @@ class MemberService {
             'orderby'     => $stored,
             'order'       => 'ASC' === strtoupper( (string) ( $settings['order'] ?? 'DESC' ) ) ? 'asc' : 'desc',
             'perPage'     => $this->per_page( $settings ),
+            'searchBy'    => $this->search_fields( $settings ),
         ];
+    }
+
+    /**
+     * What a visitor may search in (Pro's "Search By"): name, username, first
+     * and last name, and the About meta fields marked "search by". Free: none
+     * (the search covers name and username). Never the email.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings Settings
+     *
+     * @return array[] { value, label }
+     */
+    public function search_fields( array $settings ) {
+        if ( ! $this->directories->is_pro() ) {
+            return [];
+        }
+
+        $fields = [
+            [
+                'value' => 'display_name',
+                'label' => __( 'Name', 'wp-user-frontend' ),
+            ],
+            [
+                'value' => 'user_login',
+                'label' => __( 'Username', 'wp-user-frontend' ),
+            ],
+            [
+                'value' => 'first_name',
+                'label' => __( 'First Name', 'wp-user-frontend' ),
+            ],
+            [
+                'value' => 'last_name',
+                'label' => __( 'Last Name', 'wp-user-frontend' ),
+            ],
+        ];
+
+        foreach ( (array) ( $settings['about_tabs_content'] ?? [] ) as $item ) {
+            if ( is_array( $item ) && in_array( $item['type'] ?? '', [ 'meta_field', 'meta' ], true ) && ! empty( $item['search_by_meta'] ) && ! empty( $item['meta_key'] ) && 'user_email' !== $item['meta_key'] ) {
+                $fields[] = [
+                    'value' => sanitize_key( $item['meta_key'] ),
+                    'label' => ! empty( $item['label'] ) ? (string) $item['label'] : sanitize_key( $item['meta_key'] ),
+                ];
+            }
+        }
+
+        return $fields;
     }
 
     /**
@@ -193,7 +247,7 @@ class MemberService {
      *
      * @param int   $id       Directory id
      * @param array $settings Settings
-     * @param array $query    `search`, `orderby`, `order`, `page`
+     * @param array $query    `search`, `search_by`, `orderby`, `order`, `page`
      *
      * @return array { items, total, pages, page }
      */
@@ -207,14 +261,26 @@ class MemberService {
             'number'  => $per_page,
             'offset'  => ( $page - 1 ) * $per_page,
             'orderby' => self::ORDERBY[ $orderby ],
-            'order'   => 'asc' === strtolower( (string) ( $query['order'] ?? '' ) ) ? 'ASC' : 'DESC',
+            'order'   => 'asc' === $this->order( $settings, (string) ( $query['order'] ?? '' ) ) ? 'ASC' : 'DESC',
         ];
 
         $args += $this->audience( $settings );
 
-        if ( '' !== $search ) {
+        $field = (string) ( $query['search_by'] ?? '' );
+        $field = in_array( $field, wp_list_pluck( $this->search_fields( $settings ), 'value' ), true ) ? $field : '';
+
+        if ( '' !== $search && '' !== $field && ! in_array( $field, [ 'display_name', 'user_login' ], true ) ) {
+            // A meta field (first / last name, About fields "search by").
+            $args['meta_query'] = [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the visitor's chosen field.
+                [
+                    'key'     => $field,
+                    'value'   => $search,
+                    'compare' => 'LIKE',
+                ],
+            ];
+        } elseif ( '' !== $search ) {
             $args['search']         = '*' . $search . '*';
-            $args['search_columns'] = [ 'user_login', 'user_nicename', 'display_name' ];
+            $args['search_columns'] = $field ? [ $field ] : [ 'user_login', 'user_nicename', 'display_name' ];
         }
 
         // A capped directory never shows rows past the cap.
@@ -743,6 +809,20 @@ class MemberService {
         $choices = wp_list_pluck( $this->browse( $settings )['sort'], 'value' );
 
         return in_array( $asked, $choices, true ) ? $asked : $this->stored_orderby( $settings );
+    }
+
+    /**
+     * The visitor's order (asc / desc), else the directory's own.
+     *
+     * @param array  $settings Settings
+     * @param string $asked    Requested order
+     *
+     * @return string asc | desc
+     */
+    private function order( array $settings, $asked ) {
+        $asked = strtolower( $asked );
+
+        return in_array( $asked, [ 'asc', 'desc' ], true ) ? $asked : $this->browse( $settings )['order'];
     }
 
     /**

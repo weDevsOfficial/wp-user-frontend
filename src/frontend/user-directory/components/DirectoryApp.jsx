@@ -16,7 +16,7 @@ import { listUrl, profileUrl } from '../urls';
 import MemberList from './MemberList';
 import Profile from './Profile';
 
-const NO_QUERY = { search: '', orderby: '', order: '', page: 1 };
+const NO_QUERY = { search: '', search_by: '', orderby: '', order: '', page: 1 };
 
 /**
  * @param {Object} props
@@ -131,7 +131,7 @@ export default function DirectoryApp( { mountKey, boot } ) {
                     hrefOf={ ( member ) => profileUrl( links, member, query, browse ) }
                     pageHref={ ( page ) => listUrl( links, { ...query, page }, browse ) }
                     onQuery={ onQuery }
-                    onReset={ () => onQuery( { search: '', orderby: browse.orderby, order: browse.order, page: 1 } ) }
+                    onReset={ () => onQuery( { search: '', search_by: '', orderby: browse.orderby, order: browse.order, page: 1 } ) }
                     onOpen={ onOpen }
                     onRetry={ () => loadMembers( mountKey, query ) }
                 />

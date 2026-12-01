@@ -129,6 +129,31 @@ class UserDirectoriesController extends RestController {
             ]
         );
 
+        // How many users a roles / exclusion choice lists (the setup page's "no members yet" warning).
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/member-count',
+            [
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_member_count' ],
+                    'permission_callback' => $permission,
+                    'args'                => [
+                        'roles'   => [
+                            'type'    => 'array',
+                            'items'   => [ 'type' => 'string' ],
+                            'default' => [],
+                        ],
+                        'exclude' => [
+                            'type'    => 'array',
+                            'items'   => [ 'type' => 'integer' ],
+                            'default' => [],
+                        ],
+                    ],
+                ],
+            ]
+        );
+
         register_rest_route(
             $this->namespace,
             '/' . $this->rest_base . '/(?P<id>\d+)',
@@ -331,5 +356,29 @@ class UserDirectoriesController extends RestController {
      */
     private function not_found() {
         return $this->error( 'not_found', __( 'Directory not found.', 'wp-user-frontend' ), 404 );
+    }
+
+    /**
+     * GET /admin/user-directories/member-count: users the given roles list.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response
+     */
+    public function get_member_count( $request ) {
+        $roles = array_values( array_intersect( array_map( 'sanitize_key', (array) $request['roles'] ), array_merge( [ 'all' ], array_keys( wp_roles()->get_names() ) ) ) );
+
+        return rest_ensure_response(
+            [
+                'count' => $this->service->member_count(
+                    [
+                        'roles'         => $roles,
+                        'exclude_users' => array_map( 'absint', (array) $request['exclude'] ),
+                    ]
+                ),
+            ]
+        );
     }
 }

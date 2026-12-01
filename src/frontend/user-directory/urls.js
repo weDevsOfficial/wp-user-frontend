@@ -9,7 +9,7 @@
  * @since WPUF_SINCE
  */
 
-const LIST_KEYS = [ 'search', 'orderby', 'order', 'dir_page' ];
+const LIST_KEYS = [ 'search', 'search_by', 'orderby', 'order', 'dir_page' ];
 
 /**
  * The list query as URL parameters (defaults left out).
@@ -23,6 +23,10 @@ export function listParams( query = {}, browse = {} ) {
 
     if ( query.search ) {
         params.search = query.search;
+    }
+
+    if ( query.search && query.search_by ) {
+        params.search_by = query.search_by;
     }
 
     if ( query.orderby && query.orderby !== browse.orderby ) {
@@ -98,13 +102,14 @@ export function profileUrl( links, member, query, browse, tab = '' ) {
  * The list query in a URL's parameters.
  *
  * @param {string} search Location search (`?a=b`).
- * @return {Object} { search, orderby, order, page }
+ * @return {Object} { search, search_by, orderby, order, page }
  */
 export function queryFromSearch( search ) {
     const params = new URLSearchParams( search );
 
     return {
         search: params.get( 'search' ) || '',
+        search_by: params.get( 'search_by' ) || '',
         orderby: params.get( 'orderby' ) || '',
         order: params.get( 'order' ) || '',
         page: Math.max( 1, parseInt( params.get( 'dir_page' ), 10 ) || 1 ),

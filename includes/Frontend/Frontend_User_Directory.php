@@ -166,7 +166,8 @@ class Frontend_User_Directory {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- public, read-only view state from the URL.
         $browse = $members->browse( $settings );
         $query  = [
-            'search'  => isset( $_GET['search'] ) ? sanitize_text_field( wp_unslash( $_GET['search'] ) ) : '',
+            'search'    => isset( $_GET['search'] ) ? sanitize_text_field( wp_unslash( $_GET['search'] ) ) : '',
+            'search_by' => isset( $_GET['search_by'] ) ? sanitize_key( wp_unslash( $_GET['search_by'] ) ) : '',
             'orderby' => isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : '',
             'order'   => isset( $_GET['order'] ) && in_array( $_GET['order'], [ 'asc', 'desc' ], true ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : '',
             'page'    => isset( $_GET['dir_page'] ) ? max( 1, absint( $_GET['dir_page'] ) ) : 1,

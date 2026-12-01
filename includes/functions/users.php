@@ -12,19 +12,35 @@
 /**
  * Get lists of users from database
  *
+ * Bounded (the first 500 logins plus the saved default post owner): the
+ * settings screen builds this list on every admin page of the new UI, and
+ * loading every user exhausted memory on large sites.
+ *
  * @return array
  */
 function wpuf_list_users() {
-    global $wpdb;
+    $users = get_users(
+        [
+            'number'  => 500,
+            'orderby' => 'login',
+            'fields'  => [ 'ID', 'user_login' ],
+        ]
+    );
 
-    $users = $wpdb->get_results( "SELECT ID, user_login from $wpdb->users" );
+    $owner = absint( wpuf_get_option( 'default_post_owner', 'wpuf_frontend_posting', 0 ) );
+
+    if ( $owner && ! in_array( $owner, array_map( 'intval', wp_list_pluck( $users, 'ID' ) ), true ) ) {
+        $user = get_userdata( $owner );
+
+        if ( $user ) {
+            $users[] = $user;
+        }
+    }
 
     $list = [];
 
-    if ( $users ) {
-        foreach ( $users as $user ) {
-            $list[ $user->ID ] = $user->user_login;
-        }
+    foreach ( $users as $user ) {
+        $list[ $user->ID ] = $user->user_login;
     }
 
     return $list;

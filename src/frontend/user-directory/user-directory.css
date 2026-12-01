@@ -363,6 +363,30 @@
     overflow-wrap: anywhere;
 }
 
+.wpuf-frontend .wpuf-ud-card__name a,
+.wpuf-frontend .wpuf-ud-table__name {
+    color: inherit;
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-ud-card__name a:hover,
+.wpuf-frontend .wpuf-ud-table__name:hover {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-card__photo {
+    display: inline-flex;
+    max-width: 100%;
+    border-radius: inherit;
+    color: inherit;
+    /* The initials are the link's text: no theme underline on them. */
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-ud-card__photo:hover {
+    text-decoration: none;
+}
+
 .wpuf-frontend .wpuf-ud-card__line {
     max-width: 100%;
     margin: 0;
@@ -476,7 +500,7 @@
     flex: none;
     overflow: hidden;
     border-radius: 999px;
-    background: #9ca3af;
+    background: var(--wpuf-ud-primary-soft);
 }
 
 .wpuf-frontend .wpuf-ud-avatar img {
@@ -500,9 +524,21 @@
     background: #e5e7eb;
 }
 
+/* Initials fill the avatar's inner box (a bordered profile avatar is smaller inside), centred both ways. */
 .wpuf-frontend .wpuf-ud-avatar .wpuf-avatar--initials {
-    background: #9ca3af;
-    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0;
+    line-height: 1;
+}
+
+/* Initials on the layout's soft tint, in its colour (not a flat grey disc). */
+.wpuf-frontend .wpuf-ud-avatar .wpuf-avatar--initials {
+    background: var(--wpuf-ud-primary-soft);
+    color: var(--wpuf-ud-primary);
     font-weight: 600;
 }
 

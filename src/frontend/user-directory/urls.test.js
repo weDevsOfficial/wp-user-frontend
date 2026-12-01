@@ -20,6 +20,8 @@ describe( 'user directory urls', () => {
     } );
 
     it( 'reads the list query back', () => {
-        expect( queryFromSearch( '?search=a&dir_page=0&order=asc' ) ).toEqual( { search: 'a', orderby: '', order: 'asc', page: 1 } );
+        expect( queryFromSearch( '?search=a&dir_page=0&order=asc' ) ).toEqual( { search: 'a', search_by: '', orderby: '', order: 'asc', page: 1 } );
+        expect( listParams( { search: 'eng', search_by: 'wpuf_team' }, browse ) ).toEqual( { search: 'eng', search_by: 'wpuf_team' } );
+        expect( listParams( { search: '', search_by: 'wpuf_team' }, browse ) ).toEqual( {} );
     } );
 } );

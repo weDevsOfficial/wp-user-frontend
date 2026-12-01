@@ -146,6 +146,8 @@ class UserDirectories extends Screen {
             'wpufUserDirectories' => [
                 'options'   => $options,
                 'canCreate' => ! $this->service()->reached_limit(),
+                'checks'    => $this->service()->prerequisites(),
+                'addUsers'  => admin_url( 'user-new.php' ),
                 'docsUrl'   => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/user-listing-profile/',
                 'data'      => $this->localized_data( $options ),
             ],

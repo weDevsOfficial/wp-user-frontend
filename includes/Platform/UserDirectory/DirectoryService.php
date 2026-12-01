@@ -415,6 +415,78 @@ class DirectoryService {
     }
 
     /**
+     * What the site needs for directories to work fully, as notices with a
+     * one-click fix: pretty permalinks (profile links), an account page (Edit
+     * Profile, photo changes). Filterable for add-ons.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array[] { key, tone, title, message, action: { label, url } }
+     */
+    public function prerequisites() {
+        $checks = [];
+
+        if ( ! get_option( 'permalink_structure' ) ) {
+            $checks[] = [
+                'key'     => 'permalinks',
+                'tone'    => 'warning',
+                'title'   => __( 'Profile links use plain permalinks', 'wp-user-frontend' ),
+                'message' => __( 'Profiles open as ?wpuf_user=ID links. Choose any other permalink structure to give each member a clean /directory/username/ address.', 'wp-user-frontend' ),
+                'action'  => [
+                    'label' => __( 'Permalink settings', 'wp-user-frontend' ),
+                    'url'   => admin_url( 'options-permalink.php' ),
+                ],
+            ];
+        }
+
+        if ( ! wpuf_get_option( 'account_page', 'wpuf_my_account', 0 ) ) {
+            $checks[] = [
+                'key'     => 'account_page',
+                'tone'    => 'info',
+                'title'   => __( 'No account page set', 'wp-user-frontend' ),
+                'message' => __( 'Members viewing their own profile get an Edit Profile button once an account page is set.', 'wp-user-frontend' ),
+                'action'  => [
+                    'label' => __( 'Set the account page', 'wp-user-frontend' ),
+                    'url'   => wpuf_admin_app_url( '/settings', [ 'tab' => 'wpuf_my_account' ] ),
+                ],
+            ];
+        }
+
+        /**
+         * Filters the directory prerequisites shown on the User Directories screens.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param array[] $checks { key, tone, title, message, action: { label, url } }
+         */
+        return (array) apply_filters( 'wpuf_ud_prerequisites', $checks );
+    }
+
+    /**
+     * How many users a role / exclusion choice lists (the setup page's live
+     * "no members yet" warning).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings `roles`, `excluded_users` / `exclude_users`, `max_item`
+     *
+     * @return int
+     */
+    public function member_count( array $settings ) {
+        $counts = $this->users->count_by_role_sets(
+            [
+                'one' => [
+                    'roles'   => $this->roles_of( $settings ),
+                    'exclude' => $this->excluded_ids( $settings ),
+                    'max'     => (int) ( $settings['max_item'] ?? 0 ),
+                ],
+            ]
+        );
+
+        return (int) ( $counts['one'] ?? 0 );
+    }
+
+    /**
      * A page of directories for the list: id, title, status, members, shortcode.
      *
      * @since WPUF_SINCE
@@ -532,6 +604,8 @@ class DirectoryService {
             'title'    => $model->get_title(),
             'status'   => $model->get_status(),
             'settings' => array_merge( $this->defaults(), $model->get_settings() ),
+            // The pages that show it (setup page quick actions: View page / Add to a new page).
+            'pages'    => $this->pages_of( [ $model->get_id() ] )[ $model->get_id() ] ?? [],
         ];
     }
 

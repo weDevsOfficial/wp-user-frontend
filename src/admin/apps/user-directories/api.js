@@ -32,3 +32,14 @@ export const saveDirectory = ( id, title, settings ) => request( restPath( 'wpuf
 export const runAction = ( id, action ) => ( 'delete' === action
     ? request( restPath( 'wpuf/v1', `${ BASE }/${ id }` ), { method: 'DELETE' } )
     : request( restPath( 'wpuf/v1', `${ BASE }/${ id }/${ action }` ), { method: 'POST' } ) );
+
+/**
+ * How many users a roles / exclusion choice lists.
+ *
+ * @param {string[]} roles   Roles ('all' for everyone).
+ * @param {number[]} exclude Excluded user ids.
+ * @param {AbortSignal} signal Abort signal.
+ *
+ * @return {Promise<Object>} { count }
+ */
+export const getMemberCount = ( roles, exclude, signal ) => request( restPath( 'wpuf/v1', `${ BASE }/member-count`, { roles, exclude } ), { signal } );

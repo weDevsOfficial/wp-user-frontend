@@ -41,10 +41,13 @@ export default function MemberCard( { member, layout, eager, avatarSize, href, o
 
     return (
         <li className="wpuf-ud-card">
-            <MemberAvatar member={ member } size={ avatarSize } eager={ eager } />
+            { /* The photo opens the profile too; one tab stop per member (the name). */ }
+            <a className="wpuf-ud-card__photo" href={ href } onClick={ open } tabIndex={ -1 } aria-hidden="true">
+                <MemberAvatar member={ member } size={ avatarSize } eager={ eager } />
+            </a>
             <div className="wpuf-ud-card__body">
                 <div className="wpuf-ud-card__info">
-                    <h3 className="wpuf-ud-card__name">{ member.name }</h3>
+                    <h3 className="wpuf-ud-card__name"><a href={ href } onClick={ open }>{ member.name }</a></h3>
                     { shows( 'email' ) && <p className="wpuf-ud-card__line"><a href={ `mailto:${ member.email }` }>{ member.email }</a></p> }
                     { shows( 'website' ) && <p className="wpuf-ud-card__line"><a href={ member.website } target="_blank" rel="noopener noreferrer nofollow">{ member.website }</a></p> }
                     { shows( 'phone' ) && <p className="wpuf-ud-card__line"><a href={ `tel:${ member.phone }` }>{ member.phone }</a></p> }

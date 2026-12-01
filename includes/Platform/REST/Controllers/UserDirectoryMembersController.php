@@ -103,7 +103,13 @@ class UserDirectoryMembersController extends RestController {
                     'maxLength'         => 100,
                     'sanitize_callback' => 'sanitize_text_field',
                 ],
-                'orderby' => [
+                'orderby'   => [
+                    'type'              => 'string',
+                    'default'           => '',
+                    'maxLength'         => 64,
+                    'sanitize_callback' => 'sanitize_key',
+                ],
+                'search_by' => [
                     'type'              => 'string',
                     'default'           => '',
                     'maxLength'         => 64,
@@ -173,10 +179,11 @@ class UserDirectoryMembersController extends RestController {
                 $id,
                 $this->members->settings( $id ),
                 [
-                    'search'  => $search,
-                    'orderby' => (string) $request['orderby'],
-                    'order'   => (string) $request['order'],
-                    'page'    => (int) $request['page'],
+                    'search'    => $search,
+                    'search_by' => (string) $request['search_by'],
+                    'orderby'   => (string) $request['orderby'],
+                    'order'     => (string) $request['order'],
+                    'page'      => (int) $request['page'],
                 ]
             )
         );

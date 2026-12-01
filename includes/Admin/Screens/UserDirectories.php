@@ -53,6 +53,45 @@ class UserDirectories extends Screen {
      */
     public function app_routes() {
         $in_app = $this->service()->available();
+
+        // No directory module runs: a link to the screen explains it instead of
+        // sending the request to the removed page (403).
+        if ( ! $in_app ) {
+            $state = [
+                'app'    => 'state',
+                'in_app' => true,
+                'page'   => 'admin.php?page=wpuf_userlisting',
+                'state'  => [
+                    'title'   => __( 'User Directory is turned off', 'wp-user-frontend' ),
+                    'text'    => __( 'Turn on the User Directory module to list your members on a page.', 'wp-user-frontend' ),
+                    'actions' => [
+                        [
+                            'label'   => __( 'Open Modules', 'wp-user-frontend' ),
+                            'href'    => '#/modules',
+                            'primary' => true,
+                        ],
+                    ],
+                ],
+            ];
+
+            return [
+                $state + [
+                    'id'    => 'user-directories',
+                    'path'  => '/user-directories',
+                    'title' => __( 'User Directories', 'wp-user-frontend' ),
+                ],
+                $state + [
+                    'id'    => 'user-directory-edit',
+                    'path'  => '/user-directories/:id/edit',
+                    'title' => __( 'User Directories', 'wp-user-frontend' ),
+                ],
+                $state + [
+                    'id'    => 'user-directory-new',
+                    'path'  => '/user-directories/new',
+                    'title' => __( 'User Directories', 'wp-user-frontend' ),
+                ],
+            ];
+        }
         $shared = [
             'app'            => 'user-directories',
             'boot'           => 'user_directories',

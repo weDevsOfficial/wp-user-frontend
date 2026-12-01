@@ -887,6 +887,18 @@
     text-align: match-parent;
 }
 
+/* Admin-written labels and member text with no spaces (a long URL, a pasted token) wrap instead of widening the page */
+
+.wpuf-frontend .wpuf-ud-about__section,
+.wpuf-frontend .wpuf-ud-about__heading,
+.wpuf-frontend .wpuf-ud-about__label,
+.wpuf-frontend .wpuf-ud-bio,
+.wpuf-frontend .wpuf-ud-tab__title,
+.wpuf-frontend .wpuf-ud-files__name,
+.wpuf-frontend .wpuf-ud-comments {
+    overflow-wrap: anywhere;
+}
+
 /* Bio */
 
 .wpuf-frontend .wpuf-ud-bio p {

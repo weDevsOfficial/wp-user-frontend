@@ -5,6 +5,7 @@
  */
 import { Select as PuiSelect, SelectContent, SelectItem, SelectTrigger, SelectValue, SmartSelect, cn } from '@wedevs/plugin-ui';
 import { __ } from '@wordpress/i18n';
+import { useEffect, useRef } from '@wordpress/element';
 
 import { normalizeOptions, selectShownValue } from './values';
 
@@ -22,10 +23,36 @@ export default function Select( { value, options, onChange, placeholder, disable
     const items = normalizeOptions( options );
     const shown = selectShownValue( value, items );
     const labelOf = ( val ) => items.find( ( item ) => item.value === val )?.label ?? '';
+    const box = useRef( null );
+
+    // SmartSelect keeps its own id on the trigger, so <label for={ id }> reaches nothing:
+    // name the trigger by that label and let a click on the label focus it.
+    useEffect( () => {
+        const trigger = searchable && id ? box.current?.querySelector( '[data-slot="smart-select-trigger"], [role="combobox"], button' ) : null;
+        const label = trigger ? document.querySelector( `label[for="${ window.CSS?.escape ? window.CSS.escape( id ) : id }"]` ) : null;
+
+        if ( ! label ) {
+            return undefined;
+        }
+
+        label.id = label.id || `${ id }-label`;
+        trigger.setAttribute( 'aria-labelledby', label.id );
+
+        const focus = ( event ) => {
+            event.preventDefault();
+            trigger.focus();
+        };
+
+        label.addEventListener( 'click', focus );
+
+        return () => label.removeEventListener( 'click', focus );
+    }, [ id, searchable ] );
 
     if ( searchable ) {
         return (
+            <div ref={ box } style={ { display: 'contents' } }>
             <SmartSelect
+                invalid={ !! props[ 'aria-invalid' ] }
                 options={ items }
                 value={ shown ?? '' }
                 // SmartSelect clears the value when the selected option is picked
@@ -41,6 +68,7 @@ export default function Select( { value, options, onChange, placeholder, disable
                 emptyMessage={ __( 'No matching options', 'wp-user-frontend' ) }
                 className={ cn( 'w-full h-9 ps-3 pe-3 text-sm font-normal text-gray-900 bg-white border border-gray-300 rounded-md shadow-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30', className ) }
             />
+            </div>
         );
     }
 

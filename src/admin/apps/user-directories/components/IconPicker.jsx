@@ -29,7 +29,14 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
     const box = useRef( null );
 
     useEffect( () => {
-        if ( ! open || iconsCache || ! iconsUrl ) {
+        if ( ! open || ! iconsUrl ) {
+            return;
+        }
+
+        // Another picker loaded the list after this one mounted.
+        if ( iconsCache ) {
+            setIcons( iconsCache );
+
             return;
         }
 
@@ -50,8 +57,11 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
     const found = useMemo( () => {
         const needle = term.trim().toLowerCase();
 
-        return ( needle ? icons.filter( ( icon ) => `${ icon.name } ${ icon.class } ${ ( icon.keywords || [] ).join( ' ' ) }`.toLowerCase().includes( needle ) ) : icons ).slice( 0, 240 );
+        // `keywords` is a string in config/icons-config.json (an array in older copies).
+        return needle ? icons.filter( ( icon ) => `${ icon.name } ${ icon.class } ${ [].concat( icon.keywords || [] ).join( ' ' ) }`.toLowerCase().includes( needle ) ) : icons;
     }, [ icons, term ] );
+    // The grid draws the first 240 matches; the count tells the real total.
+    const shown = found.slice( 0, 240 );
 
     const upload = () => {
         const frame = window.wp?.media?.( {
@@ -108,7 +118,7 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
                                 { sprintf( _n( '%d icon found', '%d icons found', found.length, 'wp-user-frontend' ), found.length ) }
                             </p>
                             <div className="mt-2 grid max-h-56 grid-cols-6 gap-1 overflow-auto">
-                                { found.map( ( icon ) => (
+                                { shown.map( ( icon ) => (
                                     <button
                                         key={ icon.class }
                                         type="button"

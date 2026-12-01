@@ -84,6 +84,8 @@ export default function SetupPage( { id: routeId, context } ) {
     const [ openSections, setOpenSections ] = useState( () => new Set( [ 'basics' ] ) );
     const [ leaving, setLeaving ] = useState( false );
     const pendingLeave = useRef( null );
+    // A double click lands before `saving` re-renders the button disabled: one save at a time.
+    const inFlight = useRef( false );
 
     const load = () => {
         setLoadError( null );
@@ -202,10 +204,11 @@ export default function SetupPage( { id: routeId, context } ) {
     };
 
     const save = async () => {
-        if ( ! validate() ) {
+        if ( inFlight.current || ! validate() ) {
             return;
         }
 
+        inFlight.current = true;
         setSaving( true );
 
         try {
@@ -234,6 +237,7 @@ export default function SetupPage( { id: routeId, context } ) {
             notify( error.message || __( 'The directory could not be saved.', 'wp-user-frontend' ), 'error' );
         }
 
+        inFlight.current = false;
         setSaving( false );
     };
 
@@ -325,6 +329,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                         setErrors( ( current ) => ( { ...current, title: undefined } ) );
                                     } }
                                     placeholder={ __( 'Directory Title', 'wp-user-frontend' ) }
+                                    maxLength={ 200 }
                                     aria-invalid={ !! errors.title }
                                     aria-describedby={ errors.title ? 'wpuf-ud-title-error' : undefined }
                                     className="h-9 w-full max-w-md px-3 text-sm"

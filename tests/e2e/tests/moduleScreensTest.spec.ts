@@ -37,7 +37,7 @@ function readOption(name: string): string {
  *
  * @TestScenario : [Module screens]
  * @Test_MOD0001 : Settings > Integrations lists Email marketing once; the four provider cards; the connection form blocks an empty key, tries a wrong key and shows the inline error; nothing is stored
- * @Test_MOD0002 : The Mailchimp screen is the app route #/integrations/mailchimp: the stored lists with subscribers and the registration forms using them, quick links to Settings; disconnected it shows the empty state with Connect in Settings
+ * @Test_MOD0002 : Mailchimp has no page of its own: its old link opens Settings > Email marketing, where the stored lists show with subscribers under the connection card; disconnected, no lists table
  * @Test_MOD0003 : Reports is the app route #/reports: the skeleton, the four pill tabs, the stat cards and the charts, the authors table on Posts, the period in the route query
  * @Test_MOD0004 : The account page's Message section is the React chat on wpuf/v1/messages: picker, send (Enter), attachment, delete message, delete thread, deep link, no Vue on the page
  */
@@ -121,25 +121,25 @@ test.describe('Module screens', () => {
         await expect(field.locator('[data-settings-card="mailchimp"] svg')).toHaveCount(0);
     });
 
-    test('MOD0002 : The Mailchimp screen lists the stored lists and links to Settings', { tag: ['@Pro', '@Test_MOD0002'] }, async () => {
+    test('MOD0002 : Mailchimp lists live in Settings, the old page link opens them', { tag: ['@Pro', '@Test_MOD0002'] }, async () => {
         seedMailchimp();
         await page.goto(`${Urls.baseUrl}/wp-admin/admin.php?page=wpuf_mailchimp`);
-        await expect(page).toHaveURL(/#\/integrations\/mailchimp$/);
+        await expect(page).toHaveURL(/#\/settings\?tab=integrations&sub=wpuf_mail_integrations/);
 
-        const screen = page.locator('.wpuf-integration');
-        await expect(screen.locator('table tbody tr')).toHaveCount(2, { timeout: 30000 });
-        await expect(screen.locator('thead')).toContainText('Subscribers');
-        await expect(screen.locator('tbody tr').first()).toContainText('Newsletter');
-        await expect(screen.locator('tbody tr').first()).toContainText('12,840');
-        await expect(screen.getByRole('button', { name: 'Manage connection' })).toBeVisible();
-        await expect(screen.getByRole('link', { name: /change the key in Settings/ })).toHaveAttribute('href', /settings\?tab=wpuf_mail_integrations/);
+        const field = page.locator('.wpuf-mail-integrations');
+        await field.locator('[data-settings-card="mailchimp"]').click();
+        const lists = field.locator('.wpuf-integration-lists');
+        await expect(lists.locator('table tbody tr')).toHaveCount(2, { timeout: 30000 });
+        await expect(lists.locator('thead')).toContainText('Subscribers');
+        await expect(lists.locator('tbody tr').first()).toContainText('Newsletter');
+        await expect(lists.locator('tbody tr').first()).toContainText('12,840');
 
-        // Disconnected (as Settings > Disconnect does): the empty state points at Settings.
+        // Disconnected (as Settings > Disconnect does): no lists table.
         aiWp(['option', 'delete', 'wpuf_mailchimp_api_key']);
         aiWp(['option', 'delete', 'wpuf_mc_lists']);
         await page.reload();
-        await expect(screen.getByRole('button', { name: 'Connect in Settings' }).first()).toBeVisible({ timeout: 30000 });
-        await expect(screen.locator('table')).toHaveCount(0);
+        await field.locator('[data-settings-card="mailchimp"]').click({ timeout: 30000 });
+        await expect(field.locator('.wpuf-integration-lists')).toHaveCount(0);
     });
 
     test('MOD0003 : Reports is the app route with tabs, cards, charts and the authors table', { tag: ['@Pro', '@Test_MOD0003'] }, async () => {

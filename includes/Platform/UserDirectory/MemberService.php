@@ -112,7 +112,8 @@ class MemberService {
     }
 
     /**
-     * Settings of a published directory (defaults filled), null otherwise.
+     * Settings of a published directory (defaults filled), null otherwise or
+     * while no User Directory module is on (as develop, whose routes then do not exist).
      *
      * @since WPUF_SINCE
      *
@@ -124,7 +125,7 @@ class MemberService {
         $id = (int) $id;
 
         if ( ! array_key_exists( $id, $this->settings ) ) {
-            $directory             = $id ? $this->directories->get( $id ) : null;
+            $directory             = $id && $this->directories->available() ? $this->directories->get( $id ) : null;
             $this->settings[ $id ] = $directory && 'publish' === $directory['status'] ? $directory['settings'] : null;
 
             // Free has develop's one layout pair: a directory saved with Pro's layouts falls back to it.

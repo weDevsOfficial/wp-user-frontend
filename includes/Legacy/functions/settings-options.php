@@ -109,7 +109,7 @@ function wpuf_legacy_settings_fields() {
                 'label'   => __( 'Interface', 'wp-user-frontend' ),
                 'desc'    => __( 'The design of User Frontend for the whole site: the admin screens and the frontend forms, dashboard, account, login, registration and subscription pages. The switch at the bottom of the admin screens changes the same setting. The classic design will be removed in a future version.', 'wp-user-frontend' ),
                 'type'    => 'select',
-                'default' => 'new',
+                'default' => 'classic',
                 'options' => [
                     'new'     => __( 'New design', 'wp-user-frontend' ),
                     'classic' => __( 'Classic design', 'wp-user-frontend' ),

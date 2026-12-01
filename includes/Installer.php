@@ -28,6 +28,15 @@ class Installer {
             // deactivate/reactivate on a site already in use, leaves this unset so
             // an existing install is never pulled out of what it was doing.
             set_transient( 'wpuf_onboarding_redirect', true, 30 );
+
+            // A first install starts on the new UI; a site updating from an older version
+            // stores nothing here and keeps the classic UI (Ui_Switch::site_ui()).
+            $general = (array) get_option( 'wpuf_general', [] );
+
+            if ( empty( $general['admin_ui'] ) ) {
+                $general['admin_ui'] = 'new';
+                update_option( 'wpuf_general', $general );
+            }
         }
 
         flush_rewrite_rules( false );

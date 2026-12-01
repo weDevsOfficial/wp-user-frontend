@@ -14,10 +14,38 @@ class UiSwitchTest extends WP_UnitTestCase {
     public function set_up() {
         parent::set_up();
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
-        delete_option( 'wpuf_general' );
+        // A site on the new UI (what a fresh install stores); the default tests clear it.
+        update_option( 'wpuf_general', [ 'admin_ui' => 'new' ] );
     }
 
-    public function test_new_ui_is_the_default_and_screens_without_classic_stay_new() {
+    public function test_updated_site_without_a_choice_keeps_the_classic_ui() {
+        // A site that used User Frontend before stores no choice: classic until an admin switches.
+        delete_option( 'wpuf_general' );
+
+        $this->assertSame( Ui_Switch::CLASSIC_UI, Ui_Switch::site_ui() );
+        $this->assertTrue( Ui_Switch::is_classic_site() );
+    }
+
+    public function test_fresh_install_starts_on_the_new_ui_and_an_update_does_not() {
+        delete_option( 'wpuf_installed' );
+        delete_option( 'wpuf_general' );
+        ( new \WeDevs\Wpuf\Installer() )->install();
+
+        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui(), 'first activation' );
+
+        // An existing site (installed before) re-activated or updated: nothing written, choice kept.
+        update_option( 'wpuf_general', [ 'show_admin_bar' => [ 'administrator' ] ] );
+        ( new \WeDevs\Wpuf\Installer() )->install();
+
+        $this->assertSame( Ui_Switch::CLASSIC_UI, Ui_Switch::site_ui(), 'existing install' );
+
+        update_option( 'wpuf_general', [ 'admin_ui' => 'new' ] );
+        ( new \WeDevs\Wpuf\Installer() )->install();
+
+        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui(), 'a saved choice stays' );
+    }
+
+    public function test_new_ui_screens_without_classic_stay_new() {
         $switch = $this->switcher();
 
         $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf-settings' ) );

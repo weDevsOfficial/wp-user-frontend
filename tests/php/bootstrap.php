@@ -33,6 +33,11 @@ require_once $wpuf_tests_dir . '/includes/functions.php';
 tests_add_filter(
     'muplugins_loaded',
     function () {
+        // The suite runs as a fresh install, which starts on the new UI (Installer::install()); an
+        // updated site without a stored choice keeps the classic UI (UiSwitchTest covers both).
+        // Set before the plugin loads: its services read the choice on plugins_loaded.
+        update_option( 'wpuf_general', array_merge( (array) get_option( 'wpuf_general', [] ), [ 'admin_ui' => 'new' ] ) );
+
         require WPUF_TESTS_PLUGIN_DIR . '/wpuf.php';
 
         $pro = dirname( WPUF_TESTS_PLUGIN_DIR ) . '/wpuf-pro/wpuf-pro.php';

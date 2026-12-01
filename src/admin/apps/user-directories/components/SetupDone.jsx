@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Button, newPageUrl } from '@wpuf/components';
-import { ArrowRight, ArrowUpRight, FilePlus2, Pencil } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, FilePlus2, PartyPopper, Pencil } from 'lucide-react';
 
 import Confetti from '../../onboarding/Confetti';
 import ShortcodeCopy from '../../forms-list/components/ShortcodeCopy';
@@ -18,7 +18,7 @@ import { goTo } from '../boot';
 /**
  * @param {Object}   props
  * @param {number}   props.id      The new directory.
- * @param {Object}   props.images  Options images { confetti, icon, blocks }.
+ * @param {Object}   props.images  Options images { icon, blocks }.
  * @param {string}   props.docsUrl Docs link.
  * @param {string}   props.title   Directory title (the new page's title).
  * @param {Function} props.onEdit  Back to the setup page of this directory.
@@ -37,7 +37,10 @@ export default function SetupDone( { id, title, images = {}, docsUrl, onEdit } )
     return (
         <div className="mx-auto flex max-w-[730px] flex-col items-center px-4 py-10 text-center">
             <Confetti icon={ images.icon } />
-            { images.confetti && <img src={ images.confetti } alt="" className="h-auto max-w-full" /> }
+            { /* The AI builder's party popper chip (SVG, plugin green) in place of develop's PNG. */ }
+            <span className="flex size-20 items-center justify-center rounded-full bg-emerald-50 text-primary ring-8 ring-emerald-50/60" role="img" aria-label={ __( 'Celebration', 'wp-user-frontend' ) }>
+                <PartyPopper size={ 40 } strokeWidth={ 1.75 } aria-hidden="true" />
+            </span>
             <h2 ref={ heading } tabIndex={ -1 } className="m-0 mt-9 text-[32px] font-normal leading-[44px] text-gray-900 outline-none">
                 { __( "Congrats! You've successfully setup a new Directory", 'wp-user-frontend' ) }
             </h2>

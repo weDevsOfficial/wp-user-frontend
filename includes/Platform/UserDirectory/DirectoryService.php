@@ -308,9 +308,8 @@ class DirectoryService {
             'tabs'              => $this->option_list( $tabs, 'label' ),
             // The "directory created" screen (develop's wizard success step).
             'images'            => [
-                'confetti' => WPUF_ASSET_URI . '/images/user-directory/confetti.png',
-                'icon'     => WPUF_ASSET_URI . '/images/onboarding/icon.svg',
-                'blocks'   => '',
+                'icon'   => WPUF_ASSET_URI . '/images/onboarding/icon.svg',
+                'blocks' => '',
             ],
             'permalinks'        => [
                 [

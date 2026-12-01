@@ -107,6 +107,17 @@ class Stores {
     }
 
     /**
+     * User directory store
+     *
+     * @since WPUF_SINCE
+     *
+     * @return UserDirectoryStore
+     */
+    public static function user_directories() {
+        return self::get( UserDirectoryStore::class );
+    }
+
+    /**
      * Settings store
      *
      * @since WPUF_SINCE

@@ -23,7 +23,7 @@ trait QueriesPosts {
      * Post ids matching the args.
      *
      * @param string|string[] $post_types Post type(s)
-     * @param array           $args       `status`, `search`, `per_page`, `page`, `orderby`, `order`, `post_type`
+     * @param array           $args       `status`, `search`, `search_columns`, `per_page`, `page`, `orderby`, `order`, `post_type`
      *
      * @return int[]
      */
@@ -78,6 +78,11 @@ trait QueriesPosts {
 
         if ( ! empty( $args['search'] ) ) {
             $query_args['s'] = sanitize_text_field( (string) $args['search'] );
+
+            // Only these columns (WP 6.2+), e.g. titles of posts whose content is JSON.
+            if ( ! empty( $args['search_columns'] ) ) {
+                $query_args['search_columns'] = array_values( array_intersect( (array) $args['search_columns'], [ 'post_title', 'post_excerpt', 'post_content' ] ) );
+            }
         }
 
         // Only these ids (export of picked forms).

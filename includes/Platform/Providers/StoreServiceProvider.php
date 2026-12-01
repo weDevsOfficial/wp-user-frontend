@@ -20,10 +20,12 @@ use WeDevs\Wpuf\Platform\Stores\SubmissionStore;
 use WeDevs\Wpuf\Platform\Stores\SubscriberStore;
 use WeDevs\Wpuf\Platform\Stores\SubscriptionStore;
 use WeDevs\Wpuf\Platform\Stores\TransactionStore;
+use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
 use WeDevs\Wpuf\Platform\Stores\UserPackStore;
 use WeDevs\Wpuf\Platform\Stores\UserStore;
 use WeDevs\Wpuf\Platform\Tools\ToolsService;
 use WeDevs\Wpuf\Platform\Transactions\TransactionService;
+use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
 
 /**
  * Registers the stores every form, subscription and settings writer goes through.
@@ -73,7 +75,7 @@ class StoreServiceProvider extends ServiceProvider {
         );
 
         // Subscribers table, user packs, submission meta and user meta.
-        foreach ( [ SubscriberStore::class, UserPackStore::class, SubmissionStore::class, UserStore::class ] as $store ) {
+        foreach ( [ SubscriberStore::class, UserPackStore::class, SubmissionStore::class, UserStore::class, UserDirectoryStore::class ] as $store ) {
             $this->share_tagged(
                 $store,
                 function () use ( $store ) {
@@ -81,6 +83,14 @@ class StoreServiceProvider extends ServiceProvider {
                 }
             );
         }
+
+        // User Directories (new UI): schema, defaults and writes over the directory and user stores.
+        $this->share_tagged(
+            DirectoryService::class,
+            function ( $container ) {
+                return new DirectoryService( $container->get( UserDirectoryStore::class ), $container->get( UserStore::class ) );
+            }
+        );
 
         // Domain services over the stores and develop's tables (Tools, Transactions, onboarding).
         $this->share_tagged(

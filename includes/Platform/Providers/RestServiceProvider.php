@@ -22,13 +22,16 @@ use WeDevs\Wpuf\Platform\REST\Controllers\SubscribersController;
 use WeDevs\Wpuf\Platform\REST\Controllers\SubscriptionController;
 use WeDevs\Wpuf\Platform\REST\Controllers\ToolsController;
 use WeDevs\Wpuf\Platform\REST\Controllers\TransactionsController;
+use WeDevs\Wpuf\Platform\REST\Controllers\UserDirectoriesController;
 use WeDevs\Wpuf\Platform\REST\Manager;
 use WeDevs\Wpuf\Platform\ServiceProvider;
 use WeDevs\Wpuf\Platform\Onboarding\Pages;
 use WeDevs\Wpuf\Platform\Setup\Prerequisites;
 use WeDevs\Wpuf\Platform\Stores\FormStore;
 use WeDevs\Wpuf\Platform\Tools\ToolsService;
+use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
 use WeDevs\Wpuf\Platform\Transactions\TransactionService;
+use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
 
 /**
  * Registers the REST manager and every REST controller the free plugin owns.
@@ -134,6 +137,14 @@ class RestServiceProvider extends ServiceProvider {
             TransactionsController::class,
             function ( $container ) {
                 return new TransactionsController( $container->get( TransactionService::class ) );
+            }
+        );
+
+        // wpuf/v1/admin/user-directories (User Frontend > User Directories).
+        $this->share_tagged(
+            UserDirectoriesController::class,
+            function ( $container ) {
+                return new UserDirectoriesController( $container->get( DirectoryService::class ), $container->get( UserDirectoryStore::class ) );
             }
         );
 

@@ -43,7 +43,7 @@ class Registry {
      * @since WPUF_SINCE
      */
     public function __construct() {
-        foreach ( [ new Dashboard(), new PostFormsList(), new Subscriptions(), new Settings(), new Transactions(), new Tools(), new Subscribers(), new Premium(), new Help(), new Onboarding(), new Welcome() ] as $screen ) {
+        foreach ( [ new Dashboard(), new PostFormsList(), new Subscriptions(), new Settings(), new Transactions(), new Tools(), new Subscribers(), new UserDirectories(), new Premium(), new Help(), new Onboarding(), new Welcome() ] as $screen ) {
             $this->add( $screen );
         }
     }

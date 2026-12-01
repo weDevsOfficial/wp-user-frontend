@@ -85,6 +85,7 @@ class Bundles implements Hookable {
         $help_asset            = $this->bundle_asset( 'help', [ 'wp-element', 'wp-i18n', 'wpuf-admin-runtime', 'wpuf-admin-ui' ] );
         $tools_asset           = $this->bundle_asset( 'tools', [ 'wp-element', 'wp-i18n', 'wpuf-admin-runtime', 'wpuf-admin-ui' ] );
         $transactions_asset    = $this->bundle_asset( 'transactions', [ 'wp-element', 'wp-i18n', 'wpuf-admin-runtime', 'wpuf-admin-ui' ] );
+        $directories_asset     = $this->bundle_asset( 'user-directories', [ 'wp-data', 'wp-element', 'wp-i18n', 'wpuf-admin-runtime', 'wpuf-admin-ui' ] );
         $coupons_promo_asset   = $this->bundle_asset( 'coupons-promo', [ 'wp-element', 'wp-i18n', 'wpuf-admin-runtime', 'wpuf-admin-ui' ] );
         $modules_preview_asset = $this->bundle_asset( 'modules-preview', [ 'wp-api-fetch', 'wp-element', 'wp-i18n', 'wpuf-admin-runtime', 'wpuf-admin-ui' ] );
         $premium_asset         = $this->bundle_asset( 'premium', [ 'wp-element', 'wp-i18n', 'wpuf-admin-runtime', 'wpuf-admin-ui' ] );
@@ -93,7 +94,7 @@ class Bundles implements Hookable {
         // these as dependencies through the `@wpuf/*` / plugin-ui externals.
         $admin_runtime_asset = $this->bundle_asset( 'admin-runtime', [ 'wp-api-fetch', 'wp-element', 'wp-hooks', 'wp-url' ] );
 
-        $admin_ui_asset      = $this->bundle_asset( 'admin-ui', [ 'react', 'react-dom', 'react-jsx-runtime', 'wp-components', 'wp-element', 'wp-i18n', 'wp-plugins' ] );
+        $admin_ui_asset = $this->bundle_asset( 'admin-ui', [ 'react', 'react-dom', 'react-jsx-runtime', 'wp-components', 'wp-element', 'wp-i18n', 'wp-plugins' ] );
 
         return [
             'forms-list-screen'          => [
@@ -180,6 +181,13 @@ class Bundles implements Hookable {
                 'src'       => WPUF_ASSET_URI . '/js/screens/transactions.js',
                 'deps'      => $transactions_asset['dependencies'],
                 'version'   => $transactions_asset['version'],
+                'in_footer' => true,
+            ],
+            // User Directories (Admin\Screens\UserDirectories).
+            'user-directories'          => [
+                'src'       => WPUF_ASSET_URI . '/js/screens/user-directories.js',
+                'deps'      => $directories_asset['dependencies'],
+                'version'   => $directories_asset['version'],
                 'in_footer' => true,
             ],
             // Coupons without Pro (Admin\Screens\CouponsPromo).

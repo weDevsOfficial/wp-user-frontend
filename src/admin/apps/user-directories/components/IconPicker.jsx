@@ -1,0 +1,138 @@
+/**
+ * About tab field icon (Pro): a Font Awesome icon from the free plugin's
+ * icon list (loaded on first open) or an uploaded image (media library).
+ * Value: the icon class (`fas fa-user`) or the image URL.
+ *
+ * @since WPUF_SINCE
+ */
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { Button, SearchInput, Tabs } from '@wpuf/components';
+import { X } from 'lucide-react';
+
+let iconsCache = null;
+
+const isImage = ( value ) => /^(https?:)?\/\/|^\//.test( value || '' );
+
+/**
+ * @param {Object}   props
+ * @param {string}   props.id       Trigger id.
+ * @param {string}   props.value    Icon class or image URL.
+ * @param {string}   props.iconsUrl Icon list (JSON).
+ * @param {Function} props.onChange ( value ) => void
+ */
+export default function IconPicker( { id, value, iconsUrl, onChange } ) {
+    const [ open, setOpen ] = useState( false );
+    const [ tab, setTab ] = useState( 'icon' );
+    const [ term, setTerm ] = useState( '' );
+    const [ icons, setIcons ] = useState( iconsCache || [] );
+    const box = useRef( null );
+
+    useEffect( () => {
+        if ( ! open || iconsCache || ! iconsUrl ) {
+            return;
+        }
+
+        window.fetch( iconsUrl ).then( ( response ) => response.json() ).then( ( data ) => {
+            iconsCache = data.icons || [];
+            setIcons( iconsCache );
+        } ).catch( () => {} );
+    }, [ open, iconsUrl ] );
+
+    useEffect( () => {
+        const close = ( event ) => box.current && ! box.current.contains( event.target ) && setOpen( false );
+
+        document.addEventListener( 'mousedown', close );
+
+        return () => document.removeEventListener( 'mousedown', close );
+    }, [] );
+
+    const found = useMemo( () => {
+        const needle = term.trim().toLowerCase();
+
+        return ( needle ? icons.filter( ( icon ) => `${ icon.name } ${ icon.class } ${ ( icon.keywords || [] ).join( ' ' ) }`.toLowerCase().includes( needle ) ) : icons ).slice( 0, 240 );
+    }, [ icons, term ] );
+
+    const upload = () => {
+        const frame = window.wp?.media?.( {
+            title: __( 'Select Icon Image', 'wp-user-frontend' ),
+            button: { text: __( 'Use as Icon', 'wp-user-frontend' ) },
+            library: { type: 'image' },
+            multiple: false,
+        } );
+
+        frame?.on( 'select', () => {
+            const image = frame.state().get( 'selection' ).first().toJSON();
+
+            onChange( image.sizes?.thumbnail?.url || image.url );
+            setOpen( false );
+        } );
+        frame?.open();
+    };
+
+    return (
+        <div ref={ box } className="relative">
+            <div className="flex items-center gap-2">
+                <button
+                    id={ id }
+                    type="button"
+                    onClick={ () => setOpen( ! open ) }
+                    aria-expanded={ open }
+                    className="flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border border-solid border-gray-300 bg-white px-3 text-left text-sm text-gray-900 hover:border-gray-400"
+                >
+                    { value && ( isImage( value ) ? <img src={ value } alt="" className="size-4 object-contain" /> : <i className={ value } aria-hidden="true" /> ) }
+                    <span className={ `truncate ${ value ? '' : 'text-gray-400' }` }>
+                        { value ? ( isImage( value ) ? __( 'Custom image', 'wp-user-frontend' ) : value ) : __( 'Select an icon or upload an image', 'wp-user-frontend' ) }
+                    </span>
+                </button>
+                { value && (
+                    <button type="button" onClick={ () => onChange( '' ) } className="cursor-pointer border-0 bg-transparent p-1 text-gray-400 hover:text-gray-700" aria-label={ __( 'Remove icon', 'wp-user-frontend' ) }>
+                        <X size={ 16 } aria-hidden="true" />
+                    </button>
+                ) }
+            </div>
+            { open && (
+                <div className="absolute z-40 mt-1 w-full min-w-72 rounded-md border border-solid border-gray-200 bg-white p-3 shadow-lg">
+                    <Tabs
+                        variant="segmented"
+                        tabs={ [ { id: 'icon', label: __( 'Select Icon', 'wp-user-frontend' ) }, { id: 'image', label: __( 'Upload Image', 'wp-user-frontend' ) } ] }
+                        value={ tab }
+                        onChange={ setTab }
+                        label={ __( 'Icon source', 'wp-user-frontend' ) }
+                    />
+                    { 'icon' === tab ? (
+                        <div className="mt-3">
+                            <SearchInput value={ term } onChange={ setTerm } placeholder={ __( 'Search icons…', 'wp-user-frontend' ) } className="w-full" />
+                            <p className="m-0 mt-2 text-xs text-gray-500" aria-live="polite">
+                                { /* translators: %d: number of icons */ }
+                                { sprintf( _n( '%d icon found', '%d icons found', found.length, 'wp-user-frontend' ), found.length ) }
+                            </p>
+                            <div className="mt-2 grid max-h-56 grid-cols-6 gap-1 overflow-auto">
+                                { found.map( ( icon ) => (
+                                    <button
+                                        key={ icon.class }
+                                        type="button"
+                                        title={ icon.name }
+                                        aria-label={ icon.name }
+                                        onClick={ () => {
+                                            onChange( icon.class );
+                                            setOpen( false );
+                                        } }
+                                        className={ `flex aspect-square cursor-pointer items-center justify-center rounded border border-solid text-gray-700 hover:border-primary hover:text-primary ${ value === icon.class ? 'border-primary bg-primary/5 text-primary' : 'border-gray-100 bg-white' }` }
+                                    >
+                                        <i className={ icon.class } aria-hidden="true" />
+                                    </button>
+                                ) ) }
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="mt-3 flex items-center gap-3">
+                            { isImage( value ) && <img src={ value } alt="" className="size-10 rounded border border-solid border-gray-200 object-contain" /> }
+                            <Button variant="secondary" onClick={ upload }>{ isImage( value ) ? __( 'Replace', 'wp-user-frontend' ) : __( 'Upload Image', 'wp-user-frontend' ) }</Button>
+                        </div>
+                    ) }
+                </div>
+            ) }
+        </div>
+    );
+}

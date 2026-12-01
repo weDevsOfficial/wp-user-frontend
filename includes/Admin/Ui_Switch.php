@@ -148,6 +148,10 @@ class Ui_Switch {
                 'key'     => 'subscriptions',
                 'classic' => \WeDevs\Wpuf\Legacy\Screens\Subscriptions::class,
             ],
+            'wpuf_userlisting' => [
+                'key'     => 'user_directories',
+                'classic' => \WeDevs\Wpuf\Legacy\Screens\User_Directories::class,
+            ],
             'wpuf_subscribers' => [
                 'key'     => 'subscribers',
                 'classic' => \WeDevs\Wpuf\Legacy\Screens\Subscribers::class,

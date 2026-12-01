@@ -92,6 +92,67 @@ class UserStore implements DataStore {
     }
 
     /**
+     * How many users each directory lists, in ONE query for the whole page
+     * of directories. Matches WP_User_Query's role filter (`role__in` is a
+     * LIKE on the site's capabilities meta) and its `exclude`; a directory
+     * with no roles (or `all`) counts every user of the site.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array[] $sets Key => [ 'roles' => string[], 'exclude' => int[], 'max' => int (<= 0: no cap) ]
+     *
+     * @return int[] Key => count
+     */
+    public function count_by_role_sets( array $sets ) {
+        global $wpdb;
+
+        if ( ! $sets ) {
+            return [];
+        }
+
+        $columns = [];
+        $values  = [];
+        $keys    = array_keys( $sets );
+
+        foreach ( array_values( $sets ) as $i => $set ) {
+            $roles   = array_values( array_diff( array_map( 'sanitize_key', (array) ( $set['roles'] ?? [] ) ), [ '', 'all' ] ) );
+            $exclude = array_values( array_filter( array_map( 'absint', (array) ( $set['exclude'] ?? [] ) ) ) );
+            $where   = [];
+
+            if ( $roles ) {
+                $where[] = '(' . implode( ' OR ', array_fill( 0, count( $roles ), 'meta_value LIKE %s' ) ) . ')';
+
+                foreach ( $roles as $role ) {
+                    $values[] = '%' . $wpdb->esc_like( '"' . $role . '"' ) . '%';
+                }
+            }
+
+            if ( $exclude ) {
+                $where[] = 'user_id NOT IN (' . implode( ',', array_fill( 0, count( $exclude ), '%d' ) ) . ')';
+                $values  = array_merge( $values, $exclude );
+            }
+
+            $columns[] = 'SUM(' . ( $where ? implode( ' AND ', $where ) : '1' ) . ') AS c' . $i;
+        }
+
+        $values[] = $wpdb->get_blog_prefix() . 'capabilities';
+
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery -- the columns hold only placeholders; one aggregate per page, not cached (counts change with every sign-up).
+        $row = $wpdb->get_row( $wpdb->prepare( 'SELECT ' . implode( ', ', $columns ) . " FROM {$wpdb->usermeta} WHERE meta_key = %s", $values ), ARRAY_A );
+        // phpcs:enable
+
+        $counts = [];
+
+        foreach ( $keys as $i => $key ) {
+            $count          = isset( $row[ 'c' . $i ] ) ? (int) $row[ 'c' . $i ] : 0;
+            $max            = (int) ( $sets[ $key ]['max'] ?? 0 );
+            $counts[ $key ] = $max > 0 ? min( $count, $max ) : $count;
+        }
+
+        return $counts;
+    }
+
+    /**
      * One user meta value as stored (get_user_meta() single).
      *
      * @since WPUF_SINCE

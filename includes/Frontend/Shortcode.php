@@ -8,7 +8,7 @@ class Shortcode {
     }
 
     /**
-     * initialize the WPUF shortcodes
+     * Initialize the WPUF shortcodes
      *
      * @since 4.0.0
      *

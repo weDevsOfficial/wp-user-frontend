@@ -12,7 +12,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { request, restPath } from '@wpuf/api';
 import { Badge, Button, Modal, Notice } from '@wpuf/components';
-import { ExternalLink, FileText, Plus } from 'lucide-react';
+import { ExternalLink, FileText, Pencil, Plus } from 'lucide-react';
 
 import { builderData } from '../../utils/boot';
 
@@ -122,6 +122,7 @@ export function FormUsage( { post, shortcode } ) {
                                             { page.edit && (
                                                 <Button size="xs" variant="secondary" href={ page.edit } target="_blank" rel="noopener noreferrer">
                                                     { __( 'Edit', 'wp-user-frontend' ) }
+                                                    <Pencil size={ 12 } aria-hidden="true" />
                                                 </Button>
                                             ) }
                                         </div>

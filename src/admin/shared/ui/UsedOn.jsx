@@ -10,7 +10,7 @@
 import { useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
-import { ExternalLink, FileText, Plus } from 'lucide-react';
+import { ExternalLink, FileText, Pencil, Plus } from 'lucide-react';
 
 import Badge from './Badge';
 import Button from './Button';
@@ -119,6 +119,7 @@ export default function UsedOn( { pages, title, shortcode, note = null } ) {
                                             { page.edit && (
                                                 <Button size="xs" variant="secondary" href={ page.edit } target="_blank" rel="noopener noreferrer">
                                                     { __( 'Edit', 'wp-user-frontend' ) }
+                                                    <Pencil size={ 12 } aria-hidden="true" />
                                                 </Button>
                                             ) }
                                         </div>

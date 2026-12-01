@@ -24,7 +24,12 @@ const app = boot.app || { routes: [], globals: {}, pageUrl: window.location.href
 // Built-in screen `state`: a route that only shows a state card (its `state`
 // key: icon, title, text, actions), e.g. a Pro page without a licence.
 const screens = {
-    state: { mount: ( element, { route } ) => renderStateCard( element, route.state || {} ) },
+    // State cards (not found, licence required, module off) keep the footer's way to the classic UI.
+    state: { mount: ( element, { route } ) => renderStateCard( element, {
+        ...( route.state || {} ),
+        switchUrl: boot.siteSwitchUrl && route.page ? `${ boot.siteSwitchUrl }${ boot.siteSwitchUrl.includes( '?' ) ? '&' : '?' }wpuf_ui_back=${ encodeURIComponent( route.page ) }` : '',
+        switchLabel: 'classic' === boot.siteUi ? __( 'Try the new design', 'wp-user-frontend' ) : __( 'Switch to the classic screens', 'wp-user-frontend' ),
+    } ) },
 };
 const guards = new Set();
 const queryListeners = new Set();

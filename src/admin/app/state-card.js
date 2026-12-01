@@ -15,7 +15,10 @@ const CSS = `
 .wpuf-app-state__actions a{display:inline-flex;align-items:center;height:36px;padding:0 16px;border:1px solid #d1d5db;border-radius:6px;background:#fff;color:#374151;font-size:14px;font-weight:500;text-decoration:none;box-shadow:none}
 .wpuf-app-state__actions a:hover,.wpuf-app-state__actions a:focus{background:#f9fafb;color:#374151}
 .wpuf-app-state__actions a.is-primary{border-color:transparent;background:#059669;color:#fff}
-.wpuf-app-state__actions a.is-primary:hover,.wpuf-app-state__actions a.is-primary:focus{background:#10b981;color:#fff}`;
+.wpuf-app-state__actions a.is-primary:hover,.wpuf-app-state__actions a.is-primary:focus{background:#10b981;color:#fff}
+.wpuf-app-state__switch{margin:-24px auto 48px;text-align:center;font-size:12px}
+.wpuf-app-state__switch a{color:#6b7280;text-decoration:none}
+.wpuf-app-state__switch a:hover,.wpuf-app-state__switch a:focus{color:#374151;text-decoration:underline;box-shadow:none}`;
 
 // lucide icons (the kit's set) as markup.
 const ICONS = {
@@ -33,8 +36,10 @@ const ICONS = {
  * @param {string}      [card.text]     Explanation.
  * @param {Array}       [card.actions]  { label, href, primary, back } list (back: history.back()).
  * @param {string}      [card.className] Extra class on the card.
+ * @param {string}      [card.switchUrl]   The footer's classic / new UI switch.
+ * @param {string}      [card.switchLabel] Its label.
  */
-export default function renderStateCard( root, { icon = 'compass', title = '', text = '', actions = [], className = '' } = {} ) {
+export default function renderStateCard( root, { icon = 'compass', title = '', text = '', actions = [], className = '', switchUrl = '', switchLabel = '' } = {} ) {
     if ( ! document.getElementById( 'wpuf-app-state-css' ) ) {
         const style = document.createElement( 'style' );
 
@@ -79,4 +84,15 @@ export default function renderStateCard( root, { icon = 'compass', title = '', t
     } );
 
     root.append( box );
+
+    if ( switchUrl ) {
+        const line = document.createElement( 'p' );
+        const link = document.createElement( 'a' );
+
+        line.className = 'wpuf-app-state__switch wpuf-switch-classic';
+        link.href = switchUrl;
+        link.textContent = switchLabel;
+        line.append( link );
+        root.append( line );
+    }
 }

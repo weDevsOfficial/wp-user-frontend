@@ -126,6 +126,45 @@ class UserDirectoryMembersRestTest extends WP_UnitTestCase {
         $this->assertSame( [ 'role' ], array_keys( $out ) );
     }
 
+    public function test_a_numeric_login_is_that_user_not_the_id() {
+        $members = wpuf()->platform()->get( \WeDevs\Wpuf\Platform\UserDirectory\MemberService::class );
+        $other   = self::factory()->user->create( [ 'role' => 'author' ] );
+        $digits  = self::factory()->user->create( [ 'role' => 'author', 'user_login' => (string) $other ] );
+        $base    = wpuf()->platform()->get( DirectoryService::class )->defaults();
+        $by_name = array_merge( $base, [ 'roles' => [ 'all' ], 'profile_base' => 'username' ] );
+        $by_id   = array_merge( $by_name, [ 'profile_base' => 'user_id' ] );
+
+        $this->assertSame( $digits, $members->member( $by_name, (string) $other )->ID, 'username links: the login wins' );
+        $this->assertSame( $other, $members->member( $by_id, (string) $other )->ID, 'id links: the id wins' );
+    }
+
+    public function test_a_page_past_the_cap_keeps_the_capped_total() {
+        self::factory()->user->create_many( 4, [ 'role' => 'author' ] );
+        $directory = $this->directory( [ 'roles' => [ 'author' ], 'max_item' => 3, 'users_per_page' => 2, 'per_page' => 2 ] );
+
+        $request = new WP_REST_Request( 'GET', "/wpuf/v1/user-directories/{$directory}/members" );
+        $request->set_query_params( [ 'page' => 3 ] );
+        $page = rest_do_request( $request )->get_data();
+
+        $this->assertSame( [], $page['items'] );
+        $this->assertSame( 3, $page['total'] );
+    }
+
+    public function test_comments_on_password_protected_posts_stay_hidden() {
+        $user      = self::factory()->user->create( [ 'role' => 'author' ] );
+        $open      = self::factory()->post->create( [ 'post_status' => 'publish' ] );
+        $locked    = self::factory()->post->create( [ 'post_status' => 'publish', 'post_password' => 'secret' ] );
+        $directory = $this->directory();
+
+        self::factory()->comment->create( [ 'comment_post_ID' => $open, 'user_id' => $user, 'comment_approved' => 1, 'comment_content' => 'visible one' ] );
+        self::factory()->comment->create( [ 'comment_post_ID' => $locked, 'user_id' => $user, 'comment_approved' => 1, 'comment_content' => 'hidden one' ] );
+
+        $text = wp_json_encode( $this->get( "user-directories/{$directory}/members/{$user}/comments" )->get_data() );
+
+        $this->assertStringContainsString( 'visible one', $text );
+        $this->assertStringNotContainsString( 'hidden one', $text );
+    }
+
     public function test_secret_user_fields_are_never_publishable() {
         foreach ( [ 'user_pass', 'user_activation_key', 'session_tokens', 'wp_capabilities', 'wp_user_level', 'community-events-location' ] as $key ) {
             $this->assertTrue( \WeDevs\Wpuf\Platform\UserDirectory\MemberService::is_secret_key( $key ), $key );

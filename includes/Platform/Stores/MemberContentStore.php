@@ -91,6 +91,16 @@ class MemberContentStore {
 
         if ( $comments ) {
             _prime_post_caches( array_unique( wp_list_pluck( $comments, 'comment_post_ID' ) ), false, false );
+
+            // A password-protected post's comments stay hidden (WordPress core hides them too).
+            $comments = array_values(
+                array_filter(
+                    $comments,
+                    function ( $comment ) {
+                        return ! post_password_required( (int) $comment->comment_post_ID );
+                    }
+                )
+            );
         }
 
         return [

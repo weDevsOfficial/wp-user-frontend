@@ -305,10 +305,24 @@ class MemberService {
         /** This filter is documented in modules/user-directory/Shortcode.php */
         $args = apply_filters( 'wpuf_ud_free_user_query_args', $args, $settings, $id );
 
-        $result = $args['number'] > 0 ? $this->users->members( $args ) : [
-            'users' => [],
-            'total' => 0,
-        ];
+        if ( $args['number'] > 0 ) {
+            $result = $this->users->members( $args );
+        } else {
+            // A page past the cap: no rows, but the real (capped) total for the pager.
+            $count  = $this->users->members(
+                array_merge(
+                    $args,
+                    [
+                        'number' => 1,
+                        'offset' => 0,
+                    ]
+                )
+            );
+            $result = [
+                'users' => [],
+                'total' => $count['total'],
+            ];
+        }
         $total  = $max > 0 ? min( $max, $result['total'] ) : $result['total'];
         $rows   = [];
 
@@ -348,7 +362,14 @@ class MemberService {
             return null;
         }
 
-        $user = 'user_id' === ( $settings['profile_base'] ?? 'username' ) || ctype_digit( $key ) ? get_user_by( 'id', absint( $key ) ) : false;
+        $by_id = 'user_id' === ( $settings['profile_base'] ?? 'username' );
+        // Username links: a login made of digits ("42") is that user, not user #42.
+        $user = $by_id ? get_user_by( 'id', absint( $key ) ) : get_user_by( 'login', sanitize_user( $key ) );
+
+        // Develop's ?wpuf_user=ID links, and a login slug on an id-based directory.
+        if ( ! $user && ctype_digit( $key ) ) {
+            $user = get_user_by( 'id', absint( $key ) );
+        }
 
         if ( ! $user ) {
             $user = get_user_by( 'login', sanitize_user( $key ) );
@@ -767,8 +788,16 @@ class MemberService {
             return $this->page_of( $items, $result['total'], $page );
         }
 
+        $size  = ! empty( $settings['profile_size'] ) ? (string) $settings['profile_size'] : 'thumbnail';
+        $width = 'full' === $size ? 1536 : (int) get_option( $size . '_size_w', 150 );
+
         /** This filter is documented in modules/user-directory/views/profile/template-parts/file-2.php */
-        $size  = apply_filters( 'wpuf_profile_gallery_image_size', ! empty( $settings['profile_size'] ) ? $settings['profile_size'] : 'thumbnail' );
+        $width = apply_filters( 'wpuf_profile_gallery_image_size', $width > 0 ? $width : 150 );
+
+        // Develop passes a pixel width; a callback may also answer with a registered size name.
+        if ( is_string( $width ) && ! is_numeric( $width ) && ( 'full' === $width || in_array( $width, get_intermediate_image_sizes(), true ) ) ) {
+            $size = $width;
+        }
         $files = array_map(
             function ( $file ) use ( $size ) {
                 $path = get_attached_file( $file->ID );

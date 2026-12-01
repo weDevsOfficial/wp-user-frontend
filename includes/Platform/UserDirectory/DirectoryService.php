@@ -936,7 +936,8 @@ class DirectoryService {
                 );
 
                 $clean['viewer_subscription_packs'] = $packs && ! in_array( 'all', $packs, true ) ? $packs : [ 'all' ];
-                $clean['viewer_access_logic']       = 'or' === ( $item['viewer_access_logic'] ?? '' ) ? 'or' : 'and';
+                // "Require Either" only joins a pack rule; with every pack allowed it would open the field to all.
+                $clean['viewer_access_logic']       = 'or' === ( $item['viewer_access_logic'] ?? '' ) && [ 'all' ] !== $clean['viewer_subscription_packs'] ? 'or' : 'and';
                 $clean['field_view_type']           = 'show_custom_message' === ( $item['field_view_type'] ?? '' ) ? 'show_custom_message' : 'hide';
                 $clean['custom_message']            = mb_substr( sanitize_textarea_field( (string) ( $item['custom_message'] ?? '' ) ), 0, 500 );
                 $clean['show_in_listing']           = (bool) rest_sanitize_boolean( $item['show_in_listing'] ?? false );

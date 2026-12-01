@@ -125,8 +125,9 @@ class MemberService {
         $id = (int) $id;
 
         if ( ! array_key_exists( $id, $this->settings ) ) {
-            $directory             = $id && $this->directories->available() ? $this->directories->get( $id ) : null;
-            $this->settings[ $id ] = $directory && 'publish' === $directory['status'] ? $directory['settings'] : null;
+            // The model alone: DirectoryService::get() also scans posts for the admin's "Used on" list.
+            $model                 = $id && $this->directories->available() ? $this->store->find( $id ) : null;
+            $this->settings[ $id ] = $model && 'publish' === $model->get_status() ? array_merge( $this->directories->defaults(), $model->get_settings() ) : null;
 
             // Free has develop's one layout pair: a directory saved with Pro's layouts falls back to it.
             if ( $this->settings[ $id ] && ! $this->directories->is_pro() ) {
@@ -183,6 +184,14 @@ class MemberService {
             }
         }
 
+        // Pro: the About meta fields sort too (develop's sort field offered them).
+        foreach ( $this->sort_meta( $settings ) as $key => $label ) {
+            $choices[] = [
+                'value' => $key,
+                'label' => $label,
+            ];
+        }
+
         return [
             'search'      => ! isset( $settings['enable_search'] ) || in_array( $settings['enable_search'], [ true, 1, '1', 'yes', 'on', 'true' ], true ),
             'placeholder' => ! empty( $settings['search_placeholder'] ) ? (string) $settings['search_placeholder'] : __( 'Search users...', 'wp-user-frontend' ),
@@ -230,7 +239,7 @@ class MemberService {
         ];
 
         foreach ( (array) ( $settings['about_tabs_content'] ?? [] ) as $item ) {
-            if ( is_array( $item ) && in_array( $item['type'] ?? '', [ 'meta_field', 'meta' ], true ) && ! empty( $item['search_by_meta'] ) && ! empty( $item['meta_key'] ) && 'user_email' !== $item['meta_key'] ) {
+            if ( is_array( $item ) && in_array( $item['type'] ?? '', [ 'meta_field', 'meta' ], true ) && ! empty( $item['search_by_meta'] ) && ! empty( $item['meta_key'] ) && 'user_email' !== $item['meta_key'] && ! self::is_secret_key( $item['meta_key'] ) ) {
                 $fields[] = [
                     'value' => sanitize_key( $item['meta_key'] ),
                     'label' => ! empty( $item['label'] ) ? (string) $item['label'] : sanitize_key( $item['meta_key'] ),
@@ -261,9 +270,13 @@ class MemberService {
         $args     = [
             'number'  => $per_page,
             'offset'  => ( $page - 1 ) * $per_page,
-            'orderby' => self::ORDERBY[ $orderby ],
+            'orderby' => self::ORDERBY[ $orderby ] ?? 'meta_value',
             'order'   => 'asc' === $this->order( $settings, (string) ( $query['order'] ?? '' ) ) ? 'ASC' : 'DESC',
         ];
+
+        if ( ! isset( self::ORDERBY[ $orderby ] ) ) {
+            $args['meta_key'] = $orderby; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- an About meta field the admin chose as the order.
+        }
 
         $args += $this->audience( $settings );
 
@@ -355,6 +368,11 @@ class MemberService {
      * @return bool
      */
     public function lists( array $settings, WP_User $user ) {
+        // The list query only returns this site's users; a profile must not reach other network users.
+        if ( is_multisite() && ! is_user_member_of_blog( $user->ID ) ) {
+            return false;
+        }
+
         $audience = $this->audience( $settings );
 
         if ( ! empty( $audience['exclude'] ) && in_array( (int) $user->ID, $audience['exclude'], true ) ) {
@@ -508,13 +526,34 @@ class MemberService {
         ];
 
         foreach ( array_keys( $this->listed_meta( $settings ) ) as $key ) {
-            // Email-like core fields follow the contact rule, as on the card.
-            $value = 'user_email' === $key && ! $contact ? '' : $user->get( $key );
+            if ( self::is_secret_key( $key ) ) {
+                continue;
+            }
 
-            $cells[ 'meta:' . $key ] = is_array( $value ) ? implode( ', ', array_map( 'strval', $value ) ) : wp_strip_all_tags( (string) $value );
+            // Email-like core fields follow the contact rule, as on the card.
+            $value = in_array( $key, [ 'user_email', 'wpuf_profile_phone' ], true ) && ! $contact ? '' : $user->get( $key );
+
+            $cells[ 'meta:' . $key ] = is_array( $value ) ? implode( ', ', array_map( 'strval', array_filter( $value, 'is_scalar' ) ) ) : wp_strip_all_tags( (string) $value );
         }
 
-        return $cells;
+        // Only the columns the directory shows (the username stays private unless chosen).
+        return array_intersect_key( $cells, array_flip( wp_list_pluck( $this->columns( $settings ), 'key' ) ) );
+    }
+
+    /**
+     * User fields no directory may publish, whatever an admin picks as a meta key.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $key Meta key or user field
+     *
+     * @return bool
+     */
+    public static function is_secret_key( $key ) {
+        $key = strtolower( (string) $key );
+
+        return in_array( $key, [ 'user_pass', 'user_activation_key', 'session_tokens', '_application_passwords', 'community-events-location', 'default_password_nag' ], true )
+            || (bool) preg_match( '/(capabilities|user_level)$/', $key );
     }
 
     /**
@@ -795,7 +834,38 @@ class MemberService {
         ];
         $stored = $map[ $stored ] ?? $stored;
 
-        return isset( self::ORDERBY[ $stored ] ) ? $stored : 'id';
+        if ( isset( self::ORDERBY[ $stored ] ) ) {
+            return $stored;
+        }
+
+        $raw = (string) ( $settings['orderby'] ?? '' );
+
+        return isset( $this->sort_meta( $settings )[ $raw ] ) ? $raw : 'id';
+    }
+
+    /**
+     * Pro's About meta fields usable as an order: meta key => label.
+     *
+     * @param array $settings Settings
+     *
+     * @return array
+     */
+    private function sort_meta( array $settings ) {
+        $keys = [];
+
+        if ( ! $this->directories->is_pro() ) {
+            return $keys;
+        }
+
+        foreach ( (array) ( $settings['about_tabs_content'] ?? [] ) as $item ) {
+            $key = is_array( $item ) && 'meta_field' === ( $item['type'] ?? '' ) ? (string) ( $item['meta_key'] ?? '' ) : '';
+
+            if ( '' !== $key && ! isset( self::ORDERBY[ $key ] ) && ! self::is_secret_key( $key ) ) {
+                $keys[ $key ] = '' !== (string) ( $item['label'] ?? '' ) ? (string) $item['label'] : $key;
+            }
+        }
+
+        return $keys;
     }
 
     /**
@@ -873,7 +943,7 @@ class MemberService {
         $state = $this->gravatars[ $user->ID ] ?? '';
 
         if ( '' === $state ) {
-            $this->unchecked[] = (int) $user->ID;
+            $this->unchecked[ (int) $user->ID ] = $user;
         }
 
         return 'yes' === $state ? (string) get_avatar_url( $user->ID, [ 'size' => $size * 2 ] ) : '';
@@ -887,11 +957,17 @@ class MemberService {
      * @return void
      */
     private function queue_gravatar_checks() {
-        $ids             = array_values( array_unique( $this->unchecked ) );
+        $users           = $this->unchecked;
+        $ids             = array_keys( $users );
         $this->unchecked = [];
 
         if ( ! $ids ) {
             return;
+        }
+
+        // As develop: pending for an hour, so another page or order does not queue them again.
+        foreach ( $users as $user ) {
+            $this->users->set_gravatar_state( $user, 'pending', HOUR_IN_SECONDS );
         }
 
         sort( $ids );

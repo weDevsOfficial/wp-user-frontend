@@ -8,6 +8,7 @@
 
 namespace WeDevs\Wpuf\Frontend;
 
+use WeDevs\Wpuf\Platform\REST\Rate_Limit;
 use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
 use WeDevs\Wpuf\Platform\UserDirectory\MemberService;
 
@@ -170,8 +171,14 @@ class Frontend_User_Directory {
             'search_by' => isset( $_GET['search_by'] ) ? sanitize_key( wp_unslash( $_GET['search_by'] ) ) : '',
             'orderby' => isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : '',
             'order'   => isset( $_GET['order'] ) && in_array( $_GET['order'], [ 'asc', 'desc' ], true ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : '',
-            'page'    => isset( $_GET['dir_page'] ) ? max( 1, absint( $_GET['dir_page'] ) ) : 1,
+            'page'    => isset( $_GET['dir_page'] ) ? min( 10000, max( 1, absint( $_GET['dir_page'] ) ) ) : 1,
         ];
+
+        // The REST search limit also guards a search typed into the page URL.
+        if ( '' !== $query['search'] && ! wpuf()->platform()->get( Rate_Limit::class )->allow( 'ud_search', 60 ) ) {
+            $query['search']    = '';
+            $query['search_by'] = '';
+        }
         $tab    = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
         $key    = $this->profile_key();
         // phpcs:enable

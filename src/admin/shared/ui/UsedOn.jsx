@@ -1,7 +1,7 @@
 /**
  * "Used on" cell of a list (forms, user directories): the posts and pages
- * that show the item. One page shows inline with its Edit link; several open
- * a dialog with View / Edit for each; none shows a muted "Not on a page".
+ * that show the item. One page or several open the same dialog with View /
+ * Edit for each ("1 page", "3 pages"); none offers "Add to a page" right away.
  * The dialog ends with "Add to a new page" (WordPress's new page screen with
  * the shortcode in it, newPageUrl()).
  *
@@ -55,35 +55,12 @@ export default function UsedOn( { pages, title, shortcode, note = null } ) {
     const [ open, setOpen ] = useState( false );
 
     if ( ! pages.length ) {
-        return <span className="text-gray-400">{ __( 'Not on a page', 'wp-user-frontend' ) }</span>;
-    }
-
-    if ( 1 === pages.length ) {
-        const page = pages[ 0 ];
-
+        // Quick action: the new page screen with the shortcode in it.
         return (
-            <div>
-                <div className="flex items-center gap-2">
-                    <a
-                        href={ page.view || page.edit }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={ LINK }
-                        /* translators: 1: post type label, 2: title */
-                        title={ sprintf( __( '%1$s: %2$s', 'wp-user-frontend' ), page.type, page.title ) }
-                    >
-                        <span className="max-w-[180px] truncate">{ page.title }</span>
-                        <ExternalLink size={ 12 } className="shrink-0 text-gray-400" aria-hidden="true" />
-                    </a>
-                    { STATUS[ page.status ] && <Badge tone="neutral">{ STATUS[ page.status ] }</Badge> }
-                    { page.edit && page.view && (
-                        <a href={ page.edit } target="_blank" rel="noopener noreferrer" className="text-xs text-gray-500 no-underline hover:text-primary hover:underline">
-                            { __( 'Edit', 'wp-user-frontend' ) }
-                        </a>
-                    ) }
-                </div>
-                { note }
-            </div>
+            <a href={ newPageUrl( title, shortcode ) } target="_blank" rel="noopener noreferrer" className={ `${ LINK } text-gray-500` }>
+                <Plus size={ 12 } className="shrink-0" aria-hidden="true" />
+                { __( 'Add to a page', 'wp-user-frontend' ) }
+            </a>
         );
     }
 

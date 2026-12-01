@@ -899,7 +899,15 @@ class Account_Service {
 
         $user->user_email = $email;
 
-        if ( ! empty( $current_password ) && empty( $pass1 ) && empty( $pass2 ) ) {
+        // A new email takes over password resets: it needs the current password,
+        // so a stolen session alone cannot move the account to another address.
+        $email_changed = strtolower( $email ) !== strtolower( $current_user->user_email );
+
+        if ( $email_changed && ( empty( $current_password ) || ! wp_check_password( $current_password, $current_user->user_pass, $current_user->ID ) ) ) {
+            return $this->invalid( 'current_password', __( 'Enter your current password to change your email address.', 'wp-user-frontend' ) );
+        }
+
+        if ( ! $email_changed && ! empty( $current_password ) && empty( $pass1 ) && empty( $pass2 ) ) {
             return $this->invalid( 'pass1', __( 'Please fill out all password fields.', 'wp-user-frontend' ) );
         }
 

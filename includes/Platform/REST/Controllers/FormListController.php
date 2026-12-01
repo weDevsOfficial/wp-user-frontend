@@ -70,7 +70,12 @@ class FormListController extends RestController {
                     'default'           => 'any',
                     'sanitize_callback' => 'sanitize_key',
                 ],
-            ] + $this->collection_args( array_keys( self::FORM_ORDERBY ), 'id', [ 'per_page' => 10, 'search' => 's' ] )
+            ] + $this->collection_args(
+                array_keys( self::FORM_ORDERBY ), 'id', [
+					'per_page' => 10,
+					'search' => 's',
+				]
+            )
         );
 
         $this->route(
@@ -88,7 +93,12 @@ class FormListController extends RestController {
                     'default'           => 'any',
                     'sanitize_callback' => 'sanitize_key',
                 ],
-            ] + $this->collection_args( array_keys( self::SUBMISSION_ORDERBY ), 'date', [ 'per_page' => 10, 'search' => 's' ] )
+            ] + $this->collection_args(
+                array_keys( self::SUBMISSION_ORDERBY ), 'date', [
+					'per_page' => 10,
+					'search' => 's',
+				]
+            )
         );
 
         $this->route(
@@ -163,47 +173,24 @@ class FormListController extends RestController {
             $status = 'any';
         }
 
-        $by_form = [
+        $order  = $this->query_order( $request, self::SUBMISSION_ORDERBY, 'date' );
+        $result = Stores::submissions()->form_page(
+            $form_id,
+            $post_type,
             [
-                'key'   => '_wpuf_form_id',
-                'value' => $form_id,
-            ],
-        ];
-
-        $args = [
-            'post_type'      => $post_type,
-            'post_status'    => $status,
-            'posts_per_page' => $per_page,
-            'paged'          => $page,
-            'meta_query'     => $by_form,
-        ] + $this->query_order( $request, self::SUBMISSION_ORDERBY, 'date' );
-
-        if ( '' !== $search ) {
-            $args['s'] = $search;
-        }
-
-        $query = new \WP_Query( $args );
+                'status'   => $status,
+                'per_page' => $per_page,
+                'page'     => $page,
+                'orderby'  => isset( $order['orderby'] ) ? $order['orderby'] : '',
+                'order'    => isset( $order['order'] ) ? $order['order'] : '',
+                'search'   => $search,
+            ]
+        );
+        $posts  = $result['posts'];
 
         // Count per status tab (search applied, like the list's tabs).
-        $counts = [ 'any' => 0 ];
-
-        foreach ( $tabs as $tab ) {
-            $count_args = [
-                'post_type'      => $post_type,
-                'post_status'    => $tab,
-                'posts_per_page' => 1,
-                'fields'         => 'ids',
-                'meta_query'     => $by_form,
-            ];
-
-            if ( '' !== $search ) {
-                $count_args['s'] = $search;
-            }
-
-            $count_query    = new \WP_Query( $count_args );
-            $counts[ $tab ] = (int) $count_query->found_posts;
-            $counts['any'] += $counts[ $tab ];
-        }
+        $by_status = Stores::submissions()->form_status_counts( $form_id, $post_type, $tabs, $search );
+        $counts    = [ 'any' => array_sum( $by_status ) ] + $by_status;
 
         $statuses = get_post_statuses();
         $items    = [];
@@ -245,9 +232,9 @@ class FormListController extends RestController {
         $extra_columns = (array) apply_filters( 'wpuf_form_submissions_columns', [], $form_id, $settings );
 
         // One query for the page's authors; terms come from the cache WP_Query primed.
-        cache_users( array_unique( array_map( 'intval', wp_list_pluck( $query->posts, 'post_author' ) ) ) );
+        cache_users( array_unique( array_map( 'intval', wp_list_pluck( $posts, 'post_author' ) ) ) );
 
-        foreach ( $query->posts as $post ) {
+        foreach ( $posts as $post ) {
             $author = get_userdata( $post->post_author );
             $terms  = [];
 
@@ -300,8 +287,8 @@ class FormListController extends RestController {
             [
                 'success'    => true,
                 'items'      => $items,
-                'total'      => (int) $query->found_posts,
-                'pages'      => (int) $query->max_num_pages,
+                'total'      => (int) $result['total'],
+                'pages'      => (int) ceil( $result['total'] / $per_page ),
                 'page'       => $page,
                 'per_page'   => $per_page,
                 'counts'     => $counts,
@@ -326,15 +313,7 @@ class FormListController extends RestController {
     private function form_summary( $form_id ) {
         $preview = get_wpuf_preview_page();
         // The header's form switcher: every post form, as the builder lists them.
-        $forms = get_posts(
-            [
-                'post_type'   => 'wpuf_forms',
-                'post_status' => 'any',
-                'numberposts' => -1,
-                'orderby'     => 'title',
-                'order'       => 'ASC',
-            ]
-        );
+        $forms = Stores::forms()->by_title( 'wpuf_forms' );
 
         return [
             'id'       => $form_id,
@@ -385,37 +364,26 @@ class FormListController extends RestController {
         $post_type = ! empty( $settings['post_type'] ) ? sanitize_key( $settings['post_type'] ) : 'post';
         // The Submissions page's status tabs ("All" is their sum).
         $statuses     = [ 'publish', 'pending', 'draft', 'future', 'private' ];
-        $placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
         $today        = current_datetime()->setTime( 0, 0 );
         $first        = $today->modify( '-' . ( $range - 1 ) . ' days' );
         $previous     = $first->modify( '-' . $range . ' days' );
-        $join         = "FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_wpuf_form_id' AND m.meta_value = %s WHERE p.post_type = %s AND p.post_status IN ({$placeholders})";
-
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery -- table names and %s placeholders only; values go through prepare().
-        $by_status = $wpdb->get_results(
-            $wpdb->prepare( "SELECT p.post_status AS status, COUNT(*) AS total {$join} GROUP BY p.post_status", array_merge( [ (string) $form_id, $post_type ], $statuses ) ),
-            OBJECT_K
-        );
+        $by_status    = Stores::submissions()->form_status_counts( $form_id, $post_type, $statuses );
         // Both periods in one query, by the post's local date.
-        $by_day = $wpdb->get_results(
-            $wpdb->prepare( "SELECT DATE(p.post_date) AS day, COUNT(*) AS total {$join} AND p.post_date >= %s GROUP BY DATE(p.post_date)", array_merge( [ (string) $form_id, $post_type ], $statuses, [ $previous->format( 'Y-m-d H:i:s' ) ] ) ),
-            OBJECT_K
-        );
-        // phpcs:enable
+        $by_day = Stores::submissions()->form_daily_counts( $form_id, $post_type, $statuses, $previous->format( 'Y-m-d H:i:s' ) );
 
         $days    = [];
         $current = 0;
         $before  = 0;
 
-        foreach ( $by_day as $day => $row ) {
+        foreach ( $by_day as $day => $total ) {
             if ( $day < $first->format( 'Y-m-d' ) ) {
-                $before += (int) $row->total;
+                $before += $total;
             }
         }
 
         for ( $i = 0; $i < $range; $i++ ) {
             $date     = $first->modify( '+' . $i . ' days' )->format( 'Y-m-d' );
-            $count    = isset( $by_day[ $date ] ) ? (int) $by_day[ $date ]->total : 0;
+            $count    = isset( $by_day[ $date ] ) ? $by_day[ $date ] : 0;
             $current += $count;
             $days[]   = [
                 'date'  => $date,
@@ -424,24 +392,10 @@ class FormListController extends RestController {
         }
 
         $count = function ( $status ) use ( $by_status ) {
-            return isset( $by_status[ $status ] ) ? (int) $by_status[ $status ]->total : 0;
+            return isset( $by_status[ $status ] ) ? $by_status[ $status ] : 0;
         };
 
-        $latest = get_posts(
-            [
-                'post_type'      => $post_type,
-                'post_status'    => $statuses,
-                'posts_per_page' => 5,
-                'orderby'        => 'date',
-                'order'          => 'DESC',
-                'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-                    [
-                        'key'   => '_wpuf_form_id',
-                        'value' => $form_id,
-                    ],
-                ],
-            ]
-        );
+        $latest = Stores::submissions()->form_latest( $form_id, $post_type, $statuses, 5 );
 
         cache_users( array_unique( array_map( 'intval', wp_list_pluck( $latest, 'post_author' ) ) ) );
 
@@ -516,60 +470,40 @@ class FormListController extends RestController {
             $status = 'any';
         }
 
-        // Newest form first unless the list sorts on a column.
-        $query_args = [
-            'post_type'      => $post_type,
-            'post_status'    => $status,
-            'posts_per_page' => $per_page,
-            'offset'         => $offset,
-        ] + $this->query_order( $request, self::FORM_ORDERBY, 'id' );
-
-        // Add search term if present
-        if ( ! empty( $search_term ) ) {
-            $query_args['s'] = $search_term;
-        }
-
-        // Prepare args for the total count query
-        $total_query_args = [
-            'post_type'      => $post_type,
-            'post_status'    => $status,
-            'posts_per_page' => $per_page,
-            'fields'         => 'ids',
-        ];
-
-        if ( ! empty( $search_term ) ) {
-            $total_query_args['s'] = $search_term;
-        }
-
-        // Get total count for pagination based on status and search
-        $total_query = new \WP_Query( $total_query_args );
-        $total_posts = $total_query->found_posts;
+        // Newest form first unless the list sorts on a column; one query gives the page and the total.
+        $order       = $this->query_order( $request, self::FORM_ORDERBY, 'id' );
+        $result      = Stores::forms()->page(
+            [
+                'post_type' => $post_type,
+                'status'    => $status,
+                'per_page'  => $per_page,
+                'offset'    => $offset,
+                'orderby'   => isset( $order['orderby'] ) ? $order['orderby'] : '',
+                'order'     => isset( $order['order'] ) ? $order['order'] : '',
+                'search'    => $search_term,
+            ]
+        );
+        $total_posts = $result['total'];
         $total_pages = ceil( $total_posts / $per_page );
-
-        // Execute the main query
-        $query = new \WP_Query( $query_args );
+        $counts      = $this->submission_counts( $result['posts'] );
 
         $forms    = [];
         $refs     = $this->settings_references();
         $wp_roles = wp_roles();
 
-        if ( $query->have_posts() ) {
-            while ( $query->have_posts() ) {
-                $query->the_post();
-
-                $post    = get_post();
+        foreach ( $result['posts'] as $post ) {
                 $post_id = $post->ID;
 
                 // Get form settings
                 $settings = Stores::forms()->read_settings( $post_id );
 
-                // Get post count for this form
-                $post_count    = $this->get_form_post_count( $post_id, $settings );
-                $pending_count = $post_count ? $this->get_form_post_count( $post_id, $settings, 'pending' ) : 0;
+                // Submissions of this form (one grouped query for the page, submission_counts()).
+                $post_count    = isset( $counts[ $post_id ] ) ? $counts[ $post_id ]['all'] : 0;
+                $pending_count = isset( $counts[ $post_id ] ) ? $counts[ $post_id ]['pending'] : 0;
 
                 $forms[] = [
                     'ID'                  => $post_id,
-                    'post_title'          => get_the_title(),
+                    'post_title'          => get_the_title( $post ),
                     'form_status'         => ! empty( $post->post_status ) ? $post->post_status : '',
                     'post_status'         => ! empty( $settings['post_status'] ) ? $settings['post_status'] : '',
                     'settings_post_type'  => ! empty( $settings['post_type'] ) ? $settings['post_type'] : '',
@@ -585,10 +519,7 @@ class FormListController extends RestController {
                     'user_role_label'     => ! empty( $settings['role'] ) && isset( $wp_roles->role_names[ $settings['role'] ] ) ? translate_user_role( $wp_roles->role_names[ $settings['role'] ] ) : '',
                     'user_role_exists'    => empty( $settings['role'] ) || $wp_roles->is_role( $settings['role'] ),
                 ];
-            }
         }
-
-        wp_reset_postdata();
 
         return new WP_REST_Response(
             [
@@ -734,38 +665,23 @@ class FormListController extends RestController {
     }
 
     /**
-     * Get post count for a form
+     * Submissions of a page of forms, in one grouped query: per form, every
+     * post of the form's post type it created (any status but trash and
+     * auto-draft, as WP_Query's `any`) and the pending ones.
      *
-     * @since 4.1.4
+     * @param \WP_Post[] $forms Forms of the page
      *
-     * @since WPUF_SINCE Added the `$status` parameter.
-     *
-     * @param int    $form_id  Form ID
-     * @param array  $settings Form settings
-     * @param string $status   Post status to count (default any).
-     *
-     * @return int
+     * @return array<int, array{all: int, pending: int}>
      */
-    private function get_form_post_count( $form_id, $settings, $status = 'any' ) {
-        $post_type = ! empty( $settings['post_type'] ) ? $settings['post_type'] : 'post';
+    private function submission_counts( array $forms ) {
+        $types = [];
 
-        $args = [
-            'post_type'      => $post_type,
-            'post_status'    => $status,
-            // Only found_posts is read: fetch one id, not every post.
-            'posts_per_page' => 1,
-            'fields'         => 'ids',
-            'meta_query'     => [
-                [
-                    'key'     => '_wpuf_form_id',
-                    'value'   => $form_id,
-                    'compare' => '=',
-                ],
-            ],
-        ];
+        foreach ( $forms as $form ) {
+            $settings           = Stores::forms()->read_settings( $form->ID );
+            $types[ $form->ID ] = ! empty( $settings['post_type'] ) ? $settings['post_type'] : 'post';
+        }
 
-        $query = new \WP_Query( $args );
-        return $query->found_posts;
+        return Stores::submissions()->form_counts( $types );
     }
 
     /**

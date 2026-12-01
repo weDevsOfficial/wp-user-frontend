@@ -220,6 +220,165 @@ class FormsController extends RestController {
                 ]
             );
         }
+
+        // Quick edit from the forms list (new UI): the values its columns show.
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>[\d]+)/quick-edit',
+            [
+                'args' => [
+                    'id' => [
+                        'type'              => 'integer',
+                        'required'          => true,
+                        'sanitize_callback' => 'absint',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_quick_edit' ],
+                    'permission_callback' => [ $this, 'update_item_permissions_check' ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::CREATABLE,
+                    'callback'            => [ $this, 'save_quick_edit' ],
+                    'permission_callback' => [ $this, 'update_item_permissions_check' ],
+                ],
+            ]
+        );
+    }
+
+    /**
+     * The quick edit options of a form type: the builder's own lists, so quick
+     * edit offers and accepts exactly what the builder does.
+     *
+     * @param string $type wpuf_forms or wpuf_profile
+     *
+     * @return array<string, array<string, string>> Setting key => [ value => label ]
+     */
+    private function quick_edit_options( $type ) {
+        if ( 'wpuf_profile' === $type ) {
+            return [ 'role' => wpuf_get_user_roles() ];
+        }
+
+        $wanted = [ 'post_type', 'post_status', 'post_permission' ];
+        $found  = [];
+        $walk   = function ( $items ) use ( &$walk, &$found, $wanted ) {
+            foreach ( (array) $items as $key => $item ) {
+                if ( ! is_array( $item ) ) {
+                    continue;
+                }
+
+                if ( in_array( $key, $wanted, true ) && isset( $item['options'] ) && is_array( $item['options'] ) && ! isset( $found[ $key ] ) ) {
+                    $found[ $key ] = $item['options'];
+                    continue;
+                }
+
+                $walk( $item );
+            }
+        };
+
+        $walk( wpuf_get_post_form_builder_setting_menu_contents() );
+
+        return $found;
+    }
+
+    /**
+     * GET /admin/forms/{id}/quick-edit: the form's name, status and list values,
+     * with the options to pick from.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response
+     */
+    public function get_quick_edit( $request ) {
+        $form_id  = (int) $request['id'];
+        $type     = get_post_type( $form_id );
+        $options  = $this->quick_edit_options( $type );
+        $settings = $this->forms->read_settings( $form_id );
+        $values   = [];
+
+        foreach ( array_keys( $options ) as $key ) {
+            $values[ $key ] = isset( $settings[ $key ] ) && is_string( $settings[ $key ] ) ? $settings[ $key ] : '';
+        }
+
+        return rest_ensure_response(
+            [
+                'success' => true,
+                'data'    => [
+                    'id'      => $form_id,
+                    'type'    => $type,
+                    'title'   => get_the_title( $form_id ),
+                    'status'  => get_post_status( $form_id ),
+                    'values'  => $values,
+                    'options' => $options,
+                ],
+            ]
+        );
+    }
+
+    /**
+     * POST /admin/forms/{id}/quick-edit: save the name, Saved / Draft and the
+     * list values; each value must be one of the builder's options.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response|\WP_Error
+     */
+    public function save_quick_edit( $request ) {
+        $form_id = (int) $request['id'];
+
+        if ( 'trash' === get_post_status( $form_id ) ) {
+            return $this->error( 'trashed', __( 'Restore the form from the trash before editing it.', 'wp-user-frontend' ), 409 );
+        }
+
+        $title  = sanitize_text_field( (string) $request->get_param( 'title' ) );
+        $status = sanitize_key( (string) $request->get_param( 'status' ) );
+
+        if ( '' === $title ) {
+            return $this->error( 'empty_title', __( 'Enter a form name.', 'wp-user-frontend' ), 400 );
+        }
+
+        if ( ! in_array( $status, [ 'publish', 'draft' ], true ) ) {
+            return $this->error( 'invalid_status', __( 'Invalid form status.', 'wp-user-frontend' ), 400 );
+        }
+
+        $options  = $this->quick_edit_options( get_post_type( $form_id ) );
+        $values   = (array) $request->get_param( 'values' );
+        $settings = $this->forms->read_settings( $form_id );
+
+        foreach ( $options as $key => $choices ) {
+            if ( ! isset( $values[ $key ] ) ) {
+                continue;
+            }
+
+            $value = sanitize_text_field( (string) $values[ $key ] );
+
+            if ( ! array_key_exists( $value, $choices ) ) {
+                return $this->error( 'invalid_value', __( 'One of the values is not a valid choice.', 'wp-user-frontend' ), 400 );
+            }
+
+            $settings[ $key ] = $value;
+        }
+
+        $result = $this->forms->update(
+            $form_id,
+            [
+                'post_title'  => $title,
+                'post_status' => $status,
+            ]
+        );
+
+        if ( ! $result || is_wp_error( $result ) ) {
+            return $this->error( 'not_saved', __( 'The form could not be saved.', 'wp-user-frontend' ), 500 );
+        }
+
+        $this->forms->write_settings( $form_id, $settings );
+
+        return $this->get_quick_edit( $request );
     }
 
     /**

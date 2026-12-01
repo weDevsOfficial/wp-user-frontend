@@ -20,6 +20,7 @@ import TableSkeleton from './TableSkeleton';
 import EmptyState from './EmptyState';
 import CreateButtons from './CreateButtons';
 import TemplatePicker from './TemplatePicker';
+import QuickEditDialog from './QuickEditDialog';
 import { newPageUrl } from './FormPages';
 import { getRouteQuery, inApp, openRoute, setRouteQuery } from '../../../app/client';
 import { adminScript, formTemplates } from '../boot';
@@ -167,6 +168,7 @@ const FormsList = ( {
     };
 
     const [ acting, setActing ] = useState( false );
+    const [ quickEdit, setQuickEdit ] = useState( null );
 
     const runAction = useCallback( async ( action, ids ) => {
         if ( ! MESSAGES[ action ] || acting ) {
@@ -254,6 +256,13 @@ const FormsList = ( {
         // WordPress's new page screen with the shortcode in it (nothing saved until published).
         if ( 'add_page' === action ) {
             window.open( newPageUrl( form, pageShortcode( form ) ), '_blank', 'noopener' );
+
+            return;
+        }
+
+        // Quick Edit: name, status and the list's values in a dialog.
+        if ( 'quick_edit' === action ) {
+            setQuickEdit( form );
 
             return;
         }
@@ -392,6 +401,7 @@ const FormsList = ( {
 
         return [
             { key: 'edit', label: __( 'Edit', 'wp-user-frontend' ) },
+            { key: 'quick_edit', label: __( 'Quick Edit', 'wp-user-frontend' ) },
             // Only on drafts: a draft form shows visitors an error instead of the form.
             { key: 'publish', label: __( 'Publish', 'wp-user-frontend' ), when: ( form ) => 'publish' !== form.form_status },
             { key: 'duplicate', label: __( 'Duplicate', 'wp-user-frontend' ) },
@@ -572,6 +582,12 @@ const FormsList = ( {
 
                 { content }
             </div>
+
+            <QuickEditDialog
+                form={ quickEdit }
+                onClose={ () => setQuickEdit( null ) }
+                onSaved={ () => fetchForms( pagination.current_page, currentTab, searchTerm, perPage ) }
+            />
 
             { templateData && (
                 <TemplatePicker

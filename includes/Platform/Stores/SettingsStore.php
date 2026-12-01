@@ -510,7 +510,17 @@ class SettingsStore {
      * @return bool
      */
     public function is_secret_field( $field ) {
-        return isset( $field['callback'] ) && 'wpuf_settings_password_preview' === $field['callback'];
+        if ( isset( $field['callback'] ) && 'wpuf_settings_password_preview' === $field['callback'] ) {
+            return true;
+        }
+
+        // Credentials other plugins/modules register as plain text (PayPal API
+        // password and signature, Stripe and social-login secrets, SMS keys and
+        // tokens) are secrets too: never sent back in clear. Labels such as
+        // `wpuf_login_password_label` do not match.
+        $name = isset( $field['name'] ) ? (string) $field['name'] : '';
+
+        return '' !== $name && 1 === preg_match( '/(secret|signature)|(_password|_token|_api_key)$/i', $name );
     }
 
     /**

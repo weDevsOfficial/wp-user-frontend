@@ -108,6 +108,21 @@ class TransactionService {
         $transactions = $tx_ids ? $this->store->read_many( $tx_ids ) : [];
         $items        = [];
 
+        // The posts, packs and coupons the rows link to, in one query (each row reads its title).
+        $linked = [];
+
+        foreach ( $transactions as $transaction ) {
+            foreach ( [ 'post_id', 'pack_id', 'coupon_id' ] as $key ) {
+                if ( ! empty( $transaction[ $key ] ) ) {
+                    $linked[] = (int) $transaction[ $key ];
+                }
+            }
+        }
+
+        if ( $linked ) {
+            _prime_post_caches( array_unique( $linked ), false, false );
+        }
+
         foreach ( $rows as $row ) {
             $id = (int) $row->id;
 

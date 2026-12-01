@@ -540,7 +540,8 @@ class Directory extends WP_REST_Controller {
 
         // Build user query args - check users_per_page first (admin setting), then per_page
         $settings_per_page = absint( $settings['users_per_page'] ?? ( $settings['per_page'] ?? 12 ) );
-        $per_page = $max_item > 0 ? $max_item : $settings_per_page;
+        // A visitor may ask for fewer users per page, never more than the directory shows.
+        $per_page = $max_item > 0 ? min( $max_item, max( 1, $settings_per_page ) ) : $settings_per_page;
         $offset   = ( $page - 1 ) * $per_page;
 
         // Map orderby values
@@ -552,6 +553,14 @@ class Directory extends WP_REST_Controller {
             'user_registered' => 'user_registered',
         ];
         $orderby = isset( $orderby_map[ strtolower( $orderby ) ] ) ? $orderby_map[ strtolower( $orderby ) ] : 'ID';
+
+        // Login name and email order only when the directory itself sorts by them
+        // (a visitor must not use them to probe accounts).
+        $directory_orderby = isset( $settings['orderby'] ) ? (string) $settings['orderby'] : 'ID';
+
+        if ( in_array( $orderby, [ 'user_login', 'user_email' ], true ) && $orderby !== $directory_orderby ) {
+            $orderby = 'ID';
+        }
 
         $args = [
             'number'  => $per_page,

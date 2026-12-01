@@ -143,7 +143,16 @@ class Form_Writer {
                 'update_text'      => __( 'Update Form', 'wp-user-frontend' ),
             ];
 
-            $form_settings = wp_parse_args( isset( $form_data['form_settings'] ) ? $form_data['form_settings'] : [], $default_settings );
+            $requested = isset( $form_data['form_settings'] ) && is_array( $form_data['form_settings'] ) ? $form_data['form_settings'] : [];
+
+            // AI forms are open to editors: below the WPUF admin role the AI's
+            // settings are limited to safe keys with checked values (a post type
+            // the user can create, a status they may set, no guest posting).
+            if ( ! current_user_can( wpuf_admin_role() ) ) {
+                $requested = $this->editor_settings( $requested );
+            }
+
+            $form_settings = wp_parse_args( $requested, $default_settings );
 
             // AI forms are open to editors; the registration role is a site
             // decision, so only users who can promote users may pick one, and
@@ -1229,5 +1238,58 @@ class Form_Writer {
         }
 
         return $fields;
+    }
+
+    /**
+     * The form settings an editor (below the WPUF admin role) may set through
+     * the AI builder, checked against what the user may do.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings Settings the AI returned
+     *
+     * @return array
+     */
+    private function editor_settings( array $settings ) {
+        $safe = [];
+
+        if ( ! empty( $settings['post_type'] ) ) {
+            $type   = sanitize_key( $settings['post_type'] );
+            $object = get_post_type_object( $type );
+
+            if ( $object && current_user_can( $object->cap->create_posts ) ) {
+                $safe['post_type'] = $type;
+            }
+        }
+
+        $type_object = get_post_type_object( isset( $safe['post_type'] ) ? $safe['post_type'] : 'post' );
+        $can_publish = $type_object && current_user_can( $type_object->cap->publish_posts );
+
+        foreach ( [ 'post_status', 'edit_post_status' ] as $key ) {
+            if ( isset( $settings[ $key ] ) && in_array( $settings[ $key ], [ 'draft', 'pending', 'publish' ], true ) ) {
+                $safe[ $key ] = 'publish' === $settings[ $key ] && ! $can_publish ? 'pending' : $settings[ $key ];
+            }
+        }
+
+        foreach ( [ 'redirect_to', 'edit_redirect_to' ] as $key ) {
+            if ( isset( $settings[ $key ] ) && in_array( $settings[ $key ], [ 'post', 'same' ], true ) ) {
+                $safe[ $key ] = $settings[ $key ];
+            }
+        }
+
+        if ( isset( $settings['comment_status'] ) && in_array( $settings['comment_status'], [ 'open', 'closed' ], true ) ) {
+            $safe['comment_status'] = $settings['comment_status'];
+        }
+
+        foreach ( [ 'submit_text', 'update_text', 'update_message' ] as $key ) {
+            if ( isset( $settings[ $key ] ) && is_string( $settings[ $key ] ) ) {
+                $safe[ $key ] = sanitize_text_field( $settings[ $key ] );
+            }
+        }
+
+        // Guest posting is a site decision.
+        $safe['guest_post'] = 'false';
+
+        return $safe;
     }
 }

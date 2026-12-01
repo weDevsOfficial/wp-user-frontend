@@ -9,6 +9,7 @@
 namespace WeDevs\Wpuf\Platform\Stores;
 
 use WeDevs\Wpuf\Platform\Contracts\DataStore;
+use WP_Query;
 
 /**
  * The plugin's own meta on posts submitted through its forms: the form
@@ -438,5 +439,253 @@ class SubmissionStore implements DataStore {
      */
     public function set_draft_pending( $post_id ) {
         update_post_meta( $post_id, self::DRAFT_PENDING, 1 );
+    }
+
+    /**
+     * The `_wpuf_form_id` meta query of one form.
+     *
+     * @param int $form_id Form id
+     *
+     * @return array
+     */
+    private function by_form( $form_id ) {
+        return [
+            [
+                'key'   => self::FORM,
+                'value' => (int) $form_id,
+            ],
+        ];
+    }
+
+    /**
+     * A page of one form's submissions with the total, in one query.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int    $form_id   Form id
+     * @param string $post_type The post type the form creates
+     * @param array  $args {
+     *     @type string|string[] $status   Post status (any)
+     *     @type int             $per_page Per page
+     *     @type int             $page     Page
+     *     @type string          $orderby  WP_Query orderby (allowlisted by the caller)
+     *     @type string          $order    ASC|DESC
+     *     @type string          $search   Search term
+     * }
+     *
+     * @return array{posts: \WP_Post[], total: int}
+     */
+    public function form_page( $form_id, $post_type, array $args ) {
+        $query_args = [
+            'post_type'      => $post_type,
+            'post_status'    => isset( $args['status'] ) ? $args['status'] : 'any',
+            'posts_per_page' => isset( $args['per_page'] ) ? (int) $args['per_page'] : 10,
+            'paged'          => isset( $args['page'] ) ? max( 1, (int) $args['page'] ) : 1,
+            'meta_query'     => $this->by_form( $form_id ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the plugin's own meta.
+        ];
+
+        foreach ( [ 'orderby', 'order' ] as $key ) {
+            if ( ! empty( $args[ $key ] ) ) {
+                $query_args[ $key ] = $args[ $key ];
+            }
+        }
+
+        if ( isset( $args['search'] ) && '' !== $args['search'] ) {
+            $query_args['s'] = $args['search'];
+        }
+
+        $query = new WP_Query( $query_args );
+
+        return [
+            'posts' => $query->posts,
+            'total' => (int) $query->found_posts,
+        ];
+    }
+
+    /**
+     * One form's submissions per post status. Without a search one grouped
+     * query; a search needs WP_Query's search SQL, so it counts status by status.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int      $form_id   Form id
+     * @param string   $post_type The post type the form creates
+     * @param string[] $statuses  Statuses to count
+     * @param string   $search    Search term
+     *
+     * @return array<string, int> Status => count (every status given)
+     */
+    public function form_status_counts( $form_id, $post_type, array $statuses, $search = '' ) {
+        global $wpdb;
+
+        $counts = array_fill_keys( $statuses, 0 );
+
+        if ( ! $statuses ) {
+            return $counts;
+        }
+
+        if ( '' !== (string) $search ) {
+            foreach ( $statuses as $status ) {
+                $query = new WP_Query(
+                    [
+                        'post_type'      => $post_type,
+                        'post_status'    => $status,
+                        'posts_per_page' => 1,
+                        'fields'         => 'ids',
+                        's'              => $search,
+                        'meta_query'     => $this->by_form( $form_id ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the plugin's own meta.
+                    ]
+                );
+
+                $counts[ $status ] = (int) $query->found_posts;
+            }
+
+            return $counts;
+        }
+
+        $in = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one count for the statuses; the IN () placeholders are built above.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT p.post_status, COUNT(*) AS total FROM {$wpdb->posts} p
+                INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = %s AND pm.meta_value = %s
+                WHERE p.post_type = %s AND p.post_status IN ( {$in} )
+                GROUP BY p.post_status",
+                array_merge( [ self::FORM, (string) absint( $form_id ), (string) $post_type ], $statuses )
+            )
+        );
+        // phpcs:enable
+
+        foreach ( (array) $rows as $row ) {
+            if ( isset( $counts[ $row->post_status ] ) ) {
+                $counts[ $row->post_status ] = (int) $row->total;
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Submissions of several forms in one grouped query: per form, the posts of
+     * the form's post type it created (any status but trash and auto-draft, as
+     * WP_Query's `any`) and the pending ones.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array<int, string> $types Form id => the post type it creates
+     *
+     * @return array<int, array{all: int, pending: int}>
+     */
+    public function form_counts( array $types ) {
+        global $wpdb;
+
+        if ( ! $types ) {
+            return [];
+        }
+
+        $ids      = array_map( 'strval', array_keys( $types ) );
+        $excluded = array_values( get_post_stati( [ 'exclude_from_search' => true ] ) );
+        $id_in    = implode( ',', array_fill( 0, count( $ids ), '%s' ) );
+        $ex_in    = $excluded ? implode( ',', array_fill( 0, count( $excluded ), '%s' ) ) : "''";
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- one count for many forms; the IN () placeholders are built above.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT pm.meta_value AS form_id, p.post_type, p.post_status, COUNT(*) AS total
+                FROM {$wpdb->postmeta} pm
+                INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+                WHERE pm.meta_key = %s AND pm.meta_value IN ( {$id_in} ) AND p.post_status NOT IN ( {$ex_in} )
+                GROUP BY pm.meta_value, p.post_type, p.post_status",
+                array_merge( [ self::FORM ], $ids, $excluded )
+            )
+        );
+        // phpcs:enable
+
+        $counts = array_fill_keys(
+            array_keys( $types ),
+            [
+                'all'     => 0,
+                'pending' => 0,
+            ]
+        );
+
+        foreach ( (array) $rows as $row ) {
+            $form_id = (int) $row->form_id;
+
+            // A form counts only the posts of its own post type.
+            if ( ! isset( $types[ $form_id ] ) || $types[ $form_id ] !== $row->post_type ) {
+                continue;
+            }
+
+            $counts[ $form_id ]['all'] += (int) $row->total;
+
+            if ( 'pending' === $row->post_status ) {
+                $counts[ $form_id ]['pending'] += (int) $row->total;
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * One form's submissions per day (the post's local date) since a time.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int      $form_id   Form id
+     * @param string   $post_type The post type the form creates
+     * @param string[] $statuses  Statuses counted
+     * @param string   $since     Y-m-d H:i:s
+     *
+     * @return array<string, int> Y-m-d => count
+     */
+    public function form_daily_counts( $form_id, $post_type, array $statuses, $since ) {
+        global $wpdb;
+
+        if ( ! $statuses ) {
+            return [];
+        }
+
+        $in = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one grouped count; the IN () placeholders are built above.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT DATE(p.post_date) AS day, COUNT(*) AS total FROM {$wpdb->posts} p
+                INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = %s AND pm.meta_value = %s
+                WHERE p.post_type = %s AND p.post_status IN ( {$in} ) AND p.post_date >= %s
+                GROUP BY DATE(p.post_date)",
+                array_merge( [ self::FORM, (string) absint( $form_id ), (string) $post_type ], $statuses, [ (string) $since ] )
+            )
+        );
+        // phpcs:enable
+
+        return array_map( 'intval', wp_list_pluck( (array) $rows, 'total', 'day' ) );
+    }
+
+    /**
+     * The latest submissions of one form, newest first.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int      $form_id   Form id
+     * @param string   $post_type The post type the form creates
+     * @param string[] $statuses  Statuses
+     * @param int      $limit     How many
+     *
+     * @return \WP_Post[]
+     */
+    public function form_latest( $form_id, $post_type, array $statuses, $limit = 5 ) {
+        return get_posts(
+            [
+                'post_type'      => $post_type,
+                'post_status'    => $statuses,
+                'posts_per_page' => (int) $limit,
+                'orderby'        => 'date',
+                'order'          => 'DESC',
+                'meta_query'     => $this->by_form( $form_id ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the plugin's own meta.
+            ]
+        );
     }
 }

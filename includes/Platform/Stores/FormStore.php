@@ -581,7 +581,7 @@ class FormStore implements DataStore {
 
         foreach ( $this->query_ids( $post_type, [ 'status' => [ 'publish', 'draft', 'pending', 'trash' ] ] ) as $form_id ) {
             if ( $this->delete_permanently( $form_id ) ) {
-                $deleted++;
+                ++$deleted;
             }
         }
 
@@ -764,5 +764,71 @@ class FormStore implements DataStore {
         }
 
         $this->write_meta( $form_id, (array) $args['meta'] );
+    }
+
+    /**
+     * A page of forms with the total, in one query (the forms lists).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $args {
+     *     @type string $post_type wpuf_forms|wpuf_profile
+     *     @type string $status    Post status (any)
+     *     @type int    $per_page  Per page
+     *     @type int    $offset    Offset
+     *     @type string $orderby   WP_Query orderby (allowlisted by the caller)
+     *     @type string $order     ASC|DESC
+     *     @type string $search    Search term
+     * }
+     *
+     * @return array{posts: \WP_Post[], total: int}
+     */
+    public function page( array $args ) {
+        // The caller validates the type (the lists allow wpuf_forms_list_post_types).
+        $post_type  = isset( $args['post_type'] ) ? sanitize_key( $args['post_type'] ) : 'wpuf_forms';
+        $query_args = [
+            'post_type'      => $post_type,
+            'post_status'    => isset( $args['status'] ) ? $args['status'] : 'any',
+            'posts_per_page' => isset( $args['per_page'] ) ? (int) $args['per_page'] : 10,
+            'offset'         => isset( $args['offset'] ) ? max( 0, (int) $args['offset'] ) : 0,
+        ];
+
+        foreach ( [ 'orderby', 'order' ] as $key ) {
+            if ( ! empty( $args[ $key ] ) ) {
+                $query_args[ $key ] = $args[ $key ];
+            }
+        }
+
+        if ( isset( $args['search'] ) && '' !== $args['search'] ) {
+            $query_args['s'] = $args['search'];
+        }
+
+        $query = new \WP_Query( $query_args );
+
+        return [
+            'posts' => $query->posts,
+            'total' => (int) $query->found_posts,
+        ];
+    }
+
+    /**
+     * Every form of a type by title (the header's form switcher).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $post_type wpuf_forms|wpuf_profile
+     *
+     * @return \WP_Post[]
+     */
+    public function by_title( $post_type = 'wpuf_forms' ) {
+        return get_posts(
+            [
+                'post_type'   => in_array( $post_type, $this->post_types(), true ) ? $post_type : 'wpuf_forms',
+                'post_status' => 'any',
+                'numberposts' => -1,
+                'orderby'     => 'title',
+                'order'       => 'ASC',
+            ]
+        );
     }
 }

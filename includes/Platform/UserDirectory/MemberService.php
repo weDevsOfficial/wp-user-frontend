@@ -985,7 +985,8 @@ class MemberService {
             if ( '' !== $handle ) {
                 $out[] = [
                     'key' => $key,
-                    'url' => esc_url_raw( $bases[ $key ] . ltrim( $handle, '@/' ) ),
+                    // A full profile URL is kept as typed (develop prefixed it with the base a second time).
+                    'url' => esc_url_raw( preg_match( '#^https?://#i', $handle ) ? $handle : $bases[ $key ] . ltrim( $handle, '@/' ) ),
                 ];
             }
         }

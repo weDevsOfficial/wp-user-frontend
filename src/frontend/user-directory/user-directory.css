@@ -873,6 +873,18 @@
     background: var(--wpuf-ud-primary);
 }
 
+/* Text members write (any language): each line takes the direction of its own script, so Arabic or Hebrew punctuation lands on the right side; the column alignment stays the page's */
+
+.wpuf-frontend .wpuf-ud-bio p,
+.wpuf-frontend .wpuf-ud-about__value,
+.wpuf-frontend .wpuf-ud-about__list li,
+.wpuf-frontend .wpuf-ud-profile__name,
+.wpuf-frontend .wpuf-ud-card__name {
+    unicode-bidi: plaintext;
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+}
+
 /* Bio */
 
 .wpuf-frontend .wpuf-ud-bio p {

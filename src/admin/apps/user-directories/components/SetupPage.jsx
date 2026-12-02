@@ -10,7 +10,7 @@
 import { useDispatch } from '@wordpress/data';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Accordion, Button, Notice, ErrorState, MultiSelect, NumberInput, PageFooter, PageHeader, PageShell, PicRadio, ProBadge, ProPreview, Select, Skeleton, TextInput, Checkbox, UnsavedGuard, notify } from '@wpuf/components';
+import { Accordion, Button, Notice, ErrorState, MultiSelect, NumberInput, PageFooter, PageHeader, PageShell, PicRadio, ProBadge, ProPreview, Select, Skeleton, TextInput, Checkbox, Toggle, UnsavedGuard, notify } from '@wpuf/components';
 import { ArrowLeft, Columns3, IdCard, LayoutGrid, ListChecks, Settings2 } from 'lucide-react';
 
 import { addRouteGuard } from '../../../app/client';
@@ -30,6 +30,15 @@ import UserPicker from './UserPicker';
 const AVATAR_FOR_LAYOUT = { 'layout-1': '48', 'layout-2': '128', 'layout-3': '128', 'layout-4': '192', 'layout-5': '128', 'layout-6': '256', 'layout-7': '256', 'layout-8': '128', 'layout-9': '128', 'layout-10': '128' };
 
 const SECTIONS = [ 'basics', 'directory', 'profile', 'content', 'advanced' ];
+
+// Pro-only directory features, shown locked to free sites (#1946).
+const PRO_FEATURES = [
+    __( 'Visitor Grid / List view toggle', 'wp-user-frontend' ),
+    __( 'A–Z alphabetical index bar', 'wp-user-frontend' ),
+    __( 'Advanced faceted filter bar', 'wp-user-frontend' ),
+    __( 'Shareable / copy-link filtered view', 'wp-user-frontend' ),
+    __( 'Member tags on profiles, with a tag filter', 'wp-user-frontend' ),
+];
 
 /**
  * The editable values of stored settings (aliases folded into the keys the
@@ -528,6 +537,13 @@ export default function SetupPage( { id: routeId, context } ) {
                                     } ) }
                                 </div>
                             </Row>
+                            { ! pro && (
+                                <Row label={ __( 'More directory features', 'wp-user-frontend' ) } badge={ <ProBadge utm="wpuf-user-directory-features" size="sm" /> }>
+                                    <ProPreview utm="wpuf-user-directory-features" className="max-w-md" bodyClassName="flex flex-col gap-3 p-1">
+                                        { PRO_FEATURES.map( ( label ) => <Toggle key={ label } label={ label } value="off" /> ) }
+                                    </ProPreview>
+                                </Row>
+                            ) }
                         </Accordion>
 
                         { /* Settings' sticky save card: follows the window bottom, sits above the logo footer. */ }

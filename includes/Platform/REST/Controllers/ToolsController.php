@@ -128,6 +128,19 @@ class ToolsController extends RestController {
         $this->route( $base . '/import', WP_REST_Server::CREATABLE, 'import', $site );
         $this->route( $base . '/shortcodes', WP_REST_Server::READABLE, 'get_shortcodes', $forms );
         $this->route( $base . '/onboarding', WP_REST_Server::READABLE, 'get_onboarding', $site );
+        $this->route(
+            $base . '/uninstall',
+            WP_REST_Server::CREATABLE,
+            'save_uninstall',
+            $site,
+            array_fill_keys(
+                ToolsService::UNINSTALL_KEYS,
+                [
+                    'type'    => 'boolean',
+                    'default' => false,
+                ]
+            )
+        );
     }
 
 
@@ -213,6 +226,30 @@ class ToolsController extends RestController {
                     _n( '%d item has been deleted.', '%d items have been deleted.', $deleted, 'wp-user-frontend' ),
                     $deleted
                 ),
+            ]
+        );
+    }
+
+    /**
+     * Save Tools > Uninstall Settings.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response
+     */
+    public function save_uninstall( $request ) {
+        $input = [];
+
+        foreach ( ToolsService::UNINSTALL_KEYS as $key ) {
+            $input[ $key ] = (bool) $request[ $key ];
+        }
+
+        return rest_ensure_response(
+            [
+                'settings' => $this->tools->save_uninstall_settings( $input ),
+                'message'  => __( 'Settings saved.', 'wp-user-frontend' ),
             ]
         );
     }

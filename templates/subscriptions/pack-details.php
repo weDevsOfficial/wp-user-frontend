@@ -15,13 +15,38 @@
  */
 
 // Gate before any output
-$wpuf_action = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
-if ( 'wpuf_pay' === $wpuf_action || ! empty( $coupon_status ) ) {
+$wpuf_request_action = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+if ( 'wpuf_pay' === $wpuf_request_action || ! empty( $coupon_status ) ) {
     return;
 }
 
+// Only the subscription block passes $block_config; the [wpuf_sub_pack] shortcode keeps its original markup
+$wpuf_is_block = ! empty( $block_config );
+
+// Block config defaults: the block may pass only a partial $block_config
+$block_config = wp_parse_args(
+    isset( $block_config ) ? (array) $block_config : [],
+    [
+        'columns'               => 3,
+        'show_price'            => true,
+        'show_features'         => true,
+        'show_description'      => true,
+        'button_color'          => '',
+        'button_text'           => '',
+        'pack_background_color' => '#ffffff',
+        'pack_border_color'     => '#e5e7eb',
+        'pack_border_radius'    => 12,
+        'pack_padding'          => 24,
+        'pack_shadow'           => 'md',
+        'title_font_size'       => 18,
+        'price_font_size'       => 30,
+        'card_gap'              => 16,
+        'recurring_font_size'   => 14,
+    ]
+);
+
 // Get the button color from settings and validate it
-$button_color = wpuf_get_option( 'button_color', 'wpuf_subscription_settings', '' );
+$button_color = ! empty( $block_config['button_color'] ) ? $block_config['button_color'] : wpuf_get_option( 'button_color', 'wpuf_subscription_settings', '' );
 
 // Check if custom color is set, otherwise use Tailwind primary class
 $use_custom_color = false;
@@ -32,6 +57,49 @@ if ( is_string( $button_color ) && ! empty( $button_color ) ) {
         $button_color = $sanitized_color;
         $use_custom_color = true;
     }
+}
+// Build card inline styles from block_config
+$card_style_parts = [];
+
+$bg_color = ! empty( $block_config['pack_background_color'] ) ? sanitize_hex_color( $block_config['pack_background_color'] ) : '#ffffff';
+if ( $bg_color ) {
+    $card_style_parts[] = 'background-color:' . $bg_color;
+}
+
+$border_color = ! empty( $block_config['pack_border_color'] ) ? sanitize_hex_color( $block_config['pack_border_color'] ) : '#e5e7eb';
+if ( $border_color ) {
+    $card_style_parts[] = 'border:1px solid ' . $border_color;
+}
+
+if ( isset( $block_config['pack_border_radius'] ) ) {
+    $card_style_parts[] = 'border-radius:' . absint( $block_config['pack_border_radius'] ) . 'px';
+}
+
+if ( isset( $block_config['pack_padding'] ) ) {
+    $card_style_parts[] = 'padding:' . absint( $block_config['pack_padding'] ) . 'px';
+}
+
+// Shadow map
+$shadow_map = [
+    'none' => 'none',
+    'sm'   => '0 1px 2px 0 rgba(0,0,0,0.05)',
+    'md'   => '0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -2px rgba(0,0,0,0.1)',
+    'lg'   => '0 10px 15px -3px rgba(0,0,0,0.1),0 4px 6px -4px rgba(0,0,0,0.1)',
+];
+$shadow_key = isset( $block_config['pack_shadow'] ) ? sanitize_key( $block_config['pack_shadow'] ) : 'md';
+if ( isset( $shadow_map[ $shadow_key ] ) ) {
+    $card_style_parts[] = 'box-shadow:' . $shadow_map[ $shadow_key ];
+}
+
+$card_style = implode( ';', $card_style_parts );
+
+$title_font_size     = isset( $block_config['title_font_size'] ) ? absint( $block_config['title_font_size'] ) : 18;
+$price_font_size     = isset( $block_config['price_font_size'] ) ? absint( $block_config['price_font_size'] ) : 30;
+$recurring_font_size = isset( $block_config['recurring_font_size'] ) ? absint( $block_config['recurring_font_size'] ) : 14;
+
+// Override button text if set in block config
+if ( ! empty( $block_config['button_text'] ) ) {
+    $button_name = $block_config['button_text'];
 }
 ?>
 <style>
@@ -45,10 +113,14 @@ if ( is_string( $button_color ) && ! empty( $button_color ) ) {
     display: none !important;
 }
 </style>
+<?php if ( $wpuf_is_block ) : ?>
+<div class="wpuf-transition-all wpuf-duration-300 wpuf-relative wpuf-mt-2" style="<?php echo esc_attr( $card_style ); ?>">
+<?php else : ?>
 <div class="wpuf-rounded-xl wpuf-p-6 wpuf-ring-1 wpuf-ring-gray-200 wpuf-bg-white wpuf-shadow-md hover:wpuf-shadow-lg wpuf-transition-all wpuf-duration-300 wpuf-relative wpuf-mt-2">
+<?php endif; ?>
     <!-- Header Section -->
     <div class="wpuf-flex wpuf-items-center wpuf-justify-between wpuf-gap-x-4">
-        <h3 class="wpuf-text-lg wpuf-font-semibold wpuf-text-gray-900 wpuf-leading-8">
+        <h3 class="<?php echo $wpuf_is_block ? '' : 'wpuf-text-lg '; ?>wpuf-font-semibold wpuf-text-gray-900 wpuf-leading-8"<?php echo $wpuf_is_block ? ' style="font-size:' . esc_attr( $title_font_size ) . 'px"' : ''; ?>>
             <?php echo wp_kses_post( $pack->post_title ); ?>
         </h3>
         <?php if ( isset( $pack->featured ) && $pack->featured ) { ?>
@@ -57,25 +129,26 @@ if ( is_string( $button_color ) && ! empty( $button_color ) ) {
             </p>
         <?php } ?>
     </div>
-
-    <?php if ( ! empty( $pack->post_content ) ) : ?>
+    
+    <?php if ( $block_config['show_description'] && ! empty( $pack->post_content ) ) : ?>
     <div class="wpuf-mt-3 wpuf-text-sm wpuf-leading-5 wpuf-text-gray-600">
         <?php echo wp_kses_post( wpautop( $pack->post_content ) ); ?>
     </div>
     <?php endif; ?>
-
+    
     <!-- Price Section -->
+<?php if ( $block_config['show_price'] ) : ?>
     <div class="wpuf-mt-4">
     <div class="wpuf-flex wpuf-items-baseline wpuf-gap-x-1">
         <?php if ( $billing_amount != '0.00' ) { ?>
-            <span class="wpuf-text-3xl wpuf-font-bold wpuf-tracking-tight wpuf-text-gray-900">
+            <span class="<?php echo $wpuf_is_block ? '' : 'wpuf-text-3xl '; ?>wpuf-font-bold wpuf-tracking-tight wpuf-text-gray-900"<?php echo $wpuf_is_block ? ' style="font-size:' . esc_attr( $price_font_size ) . 'px"' : ''; ?>>
                 <?php echo esc_html( wpuf_format_price( $billing_amount ) ); ?>
             </span>
-            <span class="wpuf-text-sm wpuf-font-semibold wpuf-text-gray-600 wpuf-leading-6">
+            <span class="<?php echo $wpuf_is_block ? '' : 'wpuf-text-sm '; ?>wpuf-font-semibold wpuf-text-gray-600 wpuf-leading-6"<?php echo $wpuf_is_block ? ' style="font-size:' . esc_attr( $recurring_font_size ) . 'px"' : ''; ?>>
                 <?php echo wp_kses_post( $recurring_des ); ?>
             </span>
         <?php } else { ?>
-            <span class="wpuf-text-3xl wpuf-font-bold wpuf-tracking-tight wpuf-text-gray-900">
+            <span class="<?php echo $wpuf_is_block ? '' : 'wpuf-text-3xl '; ?>wpuf-font-bold wpuf-tracking-tight wpuf-text-gray-900"<?php echo $wpuf_is_block ? ' style="font-size:' . esc_attr( $price_font_size ) . 'px"' : ''; ?>>
                 <?php esc_html_e( 'Free', 'wp-user-frontend' ); ?>
             </span>
         <?php } ?>
@@ -89,7 +162,8 @@ if ( is_string( $button_color ) && ! empty( $button_color ) ) {
         </div>
     <?php } ?>
     </div>
-
+<?php endif; ?>
+    
     <!-- Button Section -->
     <div class="wpuf-mt-6">
         <?php if ( 'completed' === $current_pack_status ) : ?>
@@ -115,14 +189,14 @@ if ( is_string( $button_color ) && ! empty( $button_color ) ) {
             </a>
         <?php endif; ?>
     </div>
-
+    
     <!-- Features List -->
     <?php
     // The pack's feature lines (its own list, or one line per limit).
     $features_list = wpuf_subscription_pack_features( $pack );
 
     // Show the features list with expandable functionality
-    if ( ! empty( $features_list ) ) :
+    if ( $block_config['show_features'] && ! empty( $features_list ) ) :
         $features_count = count( $features_list );
         $initial_display_count = 5; // Show first 5 features initially
         ?>
@@ -137,10 +211,10 @@ if ( is_string( $button_color ) && ! empty( $button_color ) ) {
                     </li>
                 <?php endforeach; ?>
             </ul>
-
+            
             <?php if ( $features_count > $initial_display_count ) : ?>
                 <div class="wpuf-mt-3">
-                    <button
+                    <button 
                         type="button"
                         class="<?php echo $use_custom_color ? '' : 'wpuf-text-primary hover:wpuf-text-primaryHover'; ?> wpuf-text-sm wpuf-font-medium wpuf-transition-colors wpuf-duration-200"
                         <?php if ( $use_custom_color ) : ?>
@@ -154,9 +228,12 @@ if ( is_string( $button_color ) && ! empty( $button_color ) ) {
                         data-hidden-count="<?php echo esc_attr( $features_count - $initial_display_count ); ?>"
                         id="wpuf-see-more-btn-<?php echo esc_attr( $pack->ID ); ?>"
                     >
-                        <?php /* translators: %d: number of more features */ printf( esc_html__( 'See %d more features', 'wp-user-frontend' ), $features_count - $initial_display_count ); ?>
+                        <?php
+                        /* translators: %d: number of hidden features */
+                        printf( esc_html__( 'See %d more features', 'wp-user-frontend' ), absint( $features_count - $initial_display_count ) );
+                        ?>
                     </button>
-                    <button
+                    <button 
                         type="button"
                         class="<?php echo $use_custom_color ? '' : 'wpuf-text-primary hover:wpuf-text-primaryHover'; ?> wpuf-text-sm wpuf-font-medium wpuf-transition-colors wpuf-duration-200 wpuf-hidden"
                         <?php if ( $use_custom_color ) : ?>
@@ -175,9 +252,7 @@ if ( is_string( $button_color ) && ! empty( $button_color ) ) {
                 </div>
             <?php endif; ?>
         </div>
-
+        
     <?php endif; ?>
 </div>
 
-<?php
-?>

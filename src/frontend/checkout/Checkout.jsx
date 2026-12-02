@@ -99,7 +99,7 @@ export default function Checkout( { data } ) {
 
                 setTotals( { total: response.cost, tax: response.tax } );
 
-                return current ? api.applyCoupon( data.pack_id, current.code, data.restNonce ) : null;
+                return current ? api.applyCoupon( data.id, current.code, data.restNonce, data.type ) : null;
             } )
             .then( ( applied ) => {
                 if ( applied && call === latest.current ) {

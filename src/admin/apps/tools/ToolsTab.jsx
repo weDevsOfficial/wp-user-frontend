@@ -1,7 +1,8 @@
 /**
  * Tools tab, in three sections: Setup (onboarding, page installation),
  * Navigation (logout link) and Danger zone (reset settings, delete content,
- * delete transactions: one row each, every one behind a confirm). Same
+ * delete transactions: one row each, every one behind a confirm; what
+ * uninstall removes). Same
  * actions as the classic page, on `wpuf/v1/admin/tools/*`.
  *
  * @since WPUF_SINCE
@@ -15,6 +16,7 @@ import { FilePlus2, Rocket } from 'lucide-react';
 import { runTool } from './api';
 import { store } from './store';
 import LogoutMenuTool from './LogoutMenuTool';
+import UninstallTool from './UninstallTool';
 import ToolCard from './ToolCard';
 
 const DELETE = [
@@ -185,6 +187,9 @@ export default function ToolsTab( { tools } ) {
                             { __( 'Delete', 'wp-user-frontend' ) }
                         </Button>
                     </DangerRow>
+                </div>
+                <div className="mt-4">
+                    <UninstallTool tools={ tools } />
                 </div>
             </Section>
         </div>

@@ -263,7 +263,7 @@ class ToolsTransactionsRestTest extends WP_UnitTestCase {
         $this->assertSame( 'old@example.com', $wpdb->get_var( $wpdb->prepare( "SELECT payer_email FROM {$wpdb->prefix}wpuf_transaction WHERE id = %d", $old ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
     }
 
-    public function test_accept_records_the_amount_paid_with_tax() {
+    public function test_accept_records_the_cost_before_tax() {
         global $wpdb;
 
         wp_set_current_user( $this->admin );
@@ -271,11 +271,36 @@ class ToolsTransactionsRestTest extends WP_UnitTestCase {
 
         $this->call( 'POST', 'admin/transactions/accept', [ 'items' => [ [ 'kind' => 'order', 'id' => $order ] ] ] );
 
-        // The buyer paid price + tax (as the pending row and PayPal / Stripe record it).
+        // Cost before tax, tax in its own column (#1895); paid = cost + tax.
         $row = $wpdb->get_row( $wpdb->prepare( "SELECT subtotal, tax, cost FROM {$wpdb->prefix}wpuf_transaction WHERE transaction_id = %s", (string) $order ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
         $this->assertEquals( 15, (float) $row->subtotal );
         $this->assertEquals( 1.5, (float) $row->tax );
-        $this->assertEquals( 16.5, (float) $row->cost );
+        $this->assertEquals( 15, (float) $row->cost );
+    }
+
+    public function test_rows_show_cost_before_tax_and_the_paid_total() {
+        wp_set_current_user( $this->admin );
+        $parts = $this->transaction( [ 'subtotal' => '20', 'discount' => '5', 'tax' => '1.5', 'cost' => '15' ] );
+        // An older row that stored cost with tax and no subtotal: the total is its cost.
+        $old = $this->transaction( [ 'subtotal' => '', 'cost' => '12', 'tax' => '2' ] );
+
+        $rows = wp_list_pluck( $this->call( 'GET', 'admin/transactions' )->get_data()['items'], 'total', 'id' );
+
+        $this->assertEquals( 16.5, $rows[ $parts ] );
+        $this->assertEquals( 12, $rows[ $old ] );
+    }
+
+    public function test_uninstall_settings_save_only_known_switches() {
+        wp_set_current_user( $this->admin );
+
+        $data = $this->call( 'POST', 'admin/tools/uninstall', [ 'delete_forms' => true, 'delete_pages' => false, 'other' => true ] )->get_data();
+
+        $this->assertTrue( $data['settings']['delete_forms'] );
+        $this->assertFalse( $data['settings']['delete_pages'] );
+        $this->assertSame( [ 'delete_forms' => 'on' ], get_option( 'wpuf_uninstall' ) );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+        $this->assertSame( 403, $this->call( 'POST', 'admin/tools/uninstall', [ 'delete_forms' => true ] )->get_status() );
     }
 
     public function test_transaction_actions_need_manage_options() {

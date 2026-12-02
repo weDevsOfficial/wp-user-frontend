@@ -98,6 +98,52 @@ class ToolsService {
     const MAX_IMPORT_BYTES = 10485760;
 
     /**
+     * Tools > Uninstall Settings switches, read by uninstall.php.
+     */
+    const UNINSTALL_KEYS = [ 'delete_settings', 'delete_database', 'delete_forms', 'delete_pages' ];
+
+    /**
+     * The uninstall switches, each on or off.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array<string,bool>
+     */
+    public function uninstall_settings() {
+        $saved = (array) $this->settings->wp_option( 'wpuf_uninstall', [] );
+        $out   = [];
+
+        foreach ( self::UNINSTALL_KEYS as $key ) {
+            $out[ $key ] = isset( $saved[ $key ] ) && 'on' === $saved[ $key ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Save the uninstall switches in the shape the classic page stores ('on' or absent).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $input Switch => bool.
+     *
+     * @return array<string,bool> The saved switches
+     */
+    public function save_uninstall_settings( array $input ) {
+        $value = [];
+
+        foreach ( self::UNINSTALL_KEYS as $key ) {
+            if ( ! empty( $input[ $key ] ) ) {
+                $value[ $key ] = 'on';
+            }
+        }
+
+        $this->settings->set_wp_option( 'wpuf_uninstall', $value );
+
+        return $this->uninstall_settings();
+    }
+
+    /**
      * Install the plugin's pages (Tools > Page Installation).
      *
      * @since WPUF_SINCE

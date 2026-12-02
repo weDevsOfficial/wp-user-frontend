@@ -1,7 +1,8 @@
 /**
  * The directory list: toolbar, the member cards, paging, and the empty,
  * loading and error states. While a new page loads the current cards stay
- * (dimmed) so nothing jumps; the result count is read out to screen readers.
+ * (dimmed) so nothing jumps; the result count shows above the list and is
+ * read out to screen readers.
  *
  * @since WPUF_SINCE
  */
@@ -34,8 +35,14 @@ export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQ
         <div className="wpuf-ud-list">
             <Toolbar browse={ boot.browse } query={ slice.query } onChange={ onQuery } onReset={ onReset } />
 
-            <p className="wpuf-ud-sr" aria-live="polite">
-                { slice.loading ? '' : sprintf( /* translators: %d: number of users */ _n( '%d user found.', '%d users found.', members.total, 'wp-user-frontend' ), members.total ) }
+            { /* Visible result count (#1581), also read out when a search changes it. */ }
+            <p className="wpuf-ud-result-count" aria-live="polite" data-total={ members.total }>
+                { slice.loading || ! members.total ? '' : sprintf(
+                    /* translators: 1: number of members shown on this page, 2: total members matched */
+                    _n( 'Showing %1$s of %2$s member', 'Showing %1$s of %2$s members', members.total, 'wp-user-frontend' ),
+                    members.items.length.toLocaleString(),
+                    members.total.toLocaleString()
+                ) }
             </p>
 
             { slice.error && (

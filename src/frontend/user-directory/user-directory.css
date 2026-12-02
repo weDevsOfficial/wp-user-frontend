@@ -44,6 +44,16 @@
     border: 0;
 }
 
+.wpuf-frontend .wpuf-ud-result-count {
+    margin: 0 0 1rem;
+    font-size: 0.875rem;
+    color: var(--wpuf-ud-faint);
+}
+
+.wpuf-frontend .wpuf-ud-result-count:empty {
+    display: none;
+}
+
 /* Focus: one look for every link and control (the theme's grey box otherwise), keyboard only. */
 .wpuf-frontend .wpuf-ud a:focus,
 .wpuf-frontend .wpuf-ud button:focus,

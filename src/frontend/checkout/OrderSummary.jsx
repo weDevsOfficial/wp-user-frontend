@@ -1,7 +1,7 @@
 /**
  * The order summary: the item, Pro's tax rate, an applied coupon, the total
  * (the classic ids `wpuf_pay_page_cost|tax|total`), the summary hooks'
- * output in the classic order, and the coupon field (Pro, packs) over
+ * output in the classic order, and the coupon field (Pro: packs, and posts when Pro prices them) over
  * Pro's REST routes `coupons/apply|cancel`; the coupon id posts with the form.
  *
  * @since WPUF_SINCE
@@ -32,7 +32,7 @@ function Coupon( { data, coupon, onCoupon } ) {
         setBusy( true );
         setError( '' );
 
-        api.applyCoupon( data.pack_id, value, data.restNonce )
+        api.applyCoupon( data.id, value, data.restNonce, data.type )
             .then( ( response ) => {
                 onCoupon( {
                     id: response.coupon_id,
@@ -53,7 +53,7 @@ function Coupon( { data, coupon, onCoupon } ) {
 
     const remove = () => {
         setBusy( true );
-        api.cancelCoupon( data.pack_id, data.restNonce )
+        api.cancelCoupon( data.id, data.restNonce, data.type )
             .catch( () => {} )
             .finally( () => {
                 setBusy( false );

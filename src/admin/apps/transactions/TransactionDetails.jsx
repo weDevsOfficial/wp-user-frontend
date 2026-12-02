@@ -108,7 +108,7 @@ export default function TransactionDetails( { row, onClose, onAction, canManage,
                     <StatusIcon size={ 24 } strokeWidth={ 1.75 } />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <p className="m-0 text-2xl font-semibold leading-tight text-gray-900">{ row.amounts.cost }</p>
+                    <p className="m-0 text-2xl font-semibold leading-tight text-gray-900">{ row.amounts.total }</p>
                     <p className="m-0 mt-1 flex items-center gap-1.5 text-sm text-gray-500">
                         <CalendarDays size={ 14 } aria-hidden="true" />
                         { row.date }
@@ -127,11 +127,12 @@ export default function TransactionDetails( { row, onClose, onAction, canManage,
                             { row.coupon && onScope && <ScopeLink onClick={ () => onScope( 'coupon_id', row.coupon.id ) }>{ __( 'All payments with it', 'wp-user-frontend' ) }</ScopeLink> }
                         </Row>
                     ) }
+                    <Row icon={ Receipt } label={ __( 'Cost (before tax)', 'wp-user-frontend' ) }>{ row.amounts.cost }</Row>
                     { parseFloat( row.tax ) > 0 && <Row icon={ Percent } label={ __( 'Tax', 'wp-user-frontend' ) }>{ row.amounts.tax }</Row> }
                     <div className="mt-1 flex items-center gap-3 border-0 border-t border-solid border-gray-100 py-2.5 text-sm">
                         <Wallet size={ 16 } strokeWidth={ 1.75 } className="shrink-0 text-gray-400" aria-hidden="true" />
                         <dt className="w-32 shrink-0 font-medium text-gray-900">{ __( 'Total', 'wp-user-frontend' ) }</dt>
-                        <dd className="m-0 flex-1 font-semibold text-gray-900">{ row.amounts.cost }</dd>
+                        <dd className="m-0 flex-1 font-semibold text-gray-900">{ row.amounts.total }</dd>
                     </div>
                 </Group>
 

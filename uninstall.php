@@ -257,8 +257,20 @@ class WPUF_Uninstaller {
         // _wpuf_2fa_failures and _wpuf_2fa_locked_until.
         $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $wpdb->esc_like( '_wpuf_2fa_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
-        foreach ( [ 'wpuf_activation_redirect', 'wpuf_ai_models_cache', 'wpuf_sort_order_migration_done', 'wpuf_ud_directory_pages' ] as $transient ) {
+        foreach ( [ 'wpuf_activation_redirect', 'wpuf_onboarding_redirect', 'wpuf_ai_models_cache', 'wpuf_sort_order_migration_done', 'wpuf_ud_directory_pages' ] as $transient ) {
             delete_transient( $transient );
+        }
+
+        // Transients named per user or per request: REST rate limits, User Directory
+        // counts and Gravatar checks, checkout payment errors.
+        foreach ( [ 'wpuf_rl_', 'wpuf_ud_counts_', 'wpuf_gravatar_check_', 'wpuf_payment_error_' ] as $prefix ) {
+            $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $wpdb->prepare(
+                    "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+                    $wpdb->esc_like( '_transient_' . $prefix ) . '%',
+                    $wpdb->esc_like( '_transient_timeout_' . $prefix ) . '%'
+                )
+            );
         }
     }
 
@@ -316,6 +328,13 @@ class WPUF_Uninstaller {
             'wpuf_guest_verify_resend_dismissed',
             'wpuf_version',
             'wpuf_whats_new',
+            // options added in 5.0
+            'wpuf_onboarding_progress',
+            'wpuf_onboarding_features',
+            'wpuf_onboarding_plugin_errors',
+            'wpuf_onboarding_completed',
+            'wpuf_ud_counts_version',
+            'wpuf_retired_builder_hooks',
             // usage tracking of the bundled Appsero client
             'wp-user-frontend_allow_tracking',
             'wp-user-frontend_tracking_notice',

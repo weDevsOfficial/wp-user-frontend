@@ -161,6 +161,8 @@ class TransactionService {
                 'coupon_id'        => (int) $row->coupon_id,
                 'tax'              => $row->tax,
                 'cost'             => $row->cost,
+                // Amount paid, from the parts: older rows from some gateways stored cost with tax (#1895).
+                'total'            => '' !== (string) $row->subtotal ? (float) $row->subtotal - (float) $row->discount + (float) $row->tax : $row->cost,
                 'post_id'          => (int) $row->post_id,
                 'pack_id'          => (int) $row->pack_id,
                 'payer_first_name' => $row->payer_first_name,
@@ -195,6 +197,8 @@ class TransactionService {
         $price    = isset( $info['price'] ) ? $info['price'] : 0;
         $subtotal = ! empty( $info['subtotal'] ) ? $info['subtotal'] : ( ! empty( $info['cost'] ) ? $info['cost'] : $price );
         $method   = isset( $info['post_data']['wpuf_payment_method'] ) ? $info['post_data']['wpuf_payment_method'] : '';
+        // Before tax, as accepted Bank orders store it; 'price' is the price after the coupon (#1895).
+        $cost = $price ? floatval( $price ) : ( ! empty( $info['cost'] ) ? floatval( $info['cost'] ) - floatval( $tax ) : $subtotal );
 
         return $this->format(
             [
@@ -206,7 +210,8 @@ class TransactionService {
                 'discount'         => ! empty( $info['discount'] ) ? $info['discount'] : 0,
                 'coupon_id'        => ! empty( $info['post_data']['coupon_id'] ) ? absint( $info['post_data']['coupon_id'] ) : 0,
                 'tax'              => $tax,
-                'cost'             => ! empty( $info['cost'] ) ? floatval( $info['cost'] ) : ( $price ? floatval( $price ) + floatval( $tax ) : $subtotal ),
+                'cost'             => $cost,
+                'total'            => (float) $cost + floatval( $tax ),
                 'post_id'          => 'post' === $type ? $item : 0,
                 'pack_id'          => 'pack' === $type ? $item : 0,
                 'payer_first_name' => isset( $info['user_info']['first_name'] ) ? $info['user_info']['first_name'] : '',
@@ -250,6 +255,7 @@ class TransactionService {
             'discount' => (float) $row['discount'] ? $this->money( $row['discount'] ) : '',
             'tax'      => $this->money( $row['tax'] ),
             'cost'     => $this->money( $row['cost'] ),
+            'total'    => $this->money( $row['total'] ),
         ];
         $row['date']     = $row['created'] ? mysql2date( Stores::settings()->wp_option( 'date_format' ), $row['created'] ) : '';
         $row['gateway_logo']    = $this->gateway_logo( (string) $row['gateway'] );
@@ -581,9 +587,8 @@ class TransactionService {
             'discount'         => ! empty( $info['discount'] ) ? $info['discount'] : 0,
             'coupon_id'        => ! empty( $info['post_data']['coupon_id'] ) ? absint( $info['post_data']['coupon_id'] ) : 0,
             'tax'              => isset( $info['tax'] ) ? $info['tax'] : 0,
-            // What the buyer paid: the order price plus its tax (the pending row and
-            // the PayPal / Stripe rows record the same total).
-            'cost'             => ( isset( $info['price'] ) ? floatval( $info['price'] ) : 0 ) + ( ! empty( $info['tax'] ) ? floatval( $info['tax'] ) : 0 ),
+            // Cost is stored before tax, like every gateway; the tax has its own column (#1895).
+            'cost'             => isset( $info['price'] ) ? floatval( $info['price'] ) : 0,
             'post_id'          => 'post' === $info['type'] ? $item : 0,
             'pack_id'          => 'pack' === $info['type'] ? $item : 0,
             'payer_first_name' => isset( $info['user_info']['first_name'] ) ? $info['user_info']['first_name'] : '',

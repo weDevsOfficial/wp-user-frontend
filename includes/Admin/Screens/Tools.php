@@ -130,6 +130,7 @@ class Tools extends Screen {
                 'isPro'         => wpuf_is_pro_active(),
                 'onboarding'    => $onboarding,
                 'deletable'     => ToolsService::DELETABLE,
+                'uninstall'     => $tools->uninstall_settings(),
                 'menus'         => $tools->menus(),
                 'isBlockTheme'  => $is_block,
                 'logoutUrl'     => html_entity_decode( wpuf_get_logout_url(), ENT_QUOTES, 'UTF-8' ),

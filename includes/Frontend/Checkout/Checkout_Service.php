@@ -510,7 +510,8 @@ class Checkout_Service {
     }
 
     /**
-     * Whether a coupon can be entered (Pro, pack payments).
+     * Whether a coupon can be entered: Pro, for a pack, or for a pay-per-post
+     * item when Pro prices post coupons (Coupons::get_payment_object()).
      *
      * @since WPUF_SINCE
      *
@@ -519,7 +520,9 @@ class Checkout_Service {
      * @return bool
      */
     public function coupon_enabled( array $request ) {
-        return $request['pack_id'] && wpuf_is_pro_active() && class_exists( 'WeDevs\Wpuf\Pro\Coupons' );
+        $item = $request['pack_id'] ? $request['pack_id'] : ( method_exists( 'WeDevs\Wpuf\Pro\Coupons', 'get_payment_object' ) ? $request['post_id'] : 0 );
+
+        return $item && wpuf_is_pro_active() && class_exists( 'WeDevs\Wpuf\Pro\Coupons' );
     }
 
     /**

@@ -1,6 +1,6 @@
 /**
  * Payments table (FlyHR list-table structure, as the forms lists): select
- * column, sortable ID and Date, a status badge, the discount, the cost before
+ * column, sortable ID and Date, a status badge, the subtotal, the discount, the cost before
  * tax, the tax and the total paid (#1895), and a row menu.
  *
  * @since WPUF_SINCE
@@ -78,6 +78,7 @@ export default function TransactionsTable( { rows, selected, onSelect, sort, onS
                         <th scope="col" className={ TH }>{ __( 'Status', 'wp-user-frontend' ) }</th>
                         <th scope="col" className={ TH }>{ __( 'User', 'wp-user-frontend' ) }</th>
                         <th scope="col" className={ TH }>{ __( 'Item', 'wp-user-frontend' ) }</th>
+                        <th scope="col" className={ TH }>{ __( 'Subtotal', 'wp-user-frontend' ) }</th>
                         <th scope="col" className={ TH }>{ __( 'Discount', 'wp-user-frontend' ) }</th>
                         <th scope="col" className={ TH }>{ __( 'Cost (before tax)', 'wp-user-frontend' ) }</th>
                         <th scope="col" className={ TH }>{ __( 'Tax', 'wp-user-frontend' ) }</th>
@@ -119,7 +120,8 @@ export default function TransactionsTable( { rows, selected, onSelect, sort, onS
                                 { row.pack && <span className="block text-xs text-gray-400">{ __( 'Subscription', 'wp-user-frontend' ) }</span> }
                                 { row.post && <span className="block text-xs text-gray-400">{ __( 'Post', 'wp-user-frontend' ) }</span> }
                             </td>
-                            { /* Discount and tax of the amount, as the classic table's columns. */ }
+                            { /* Subtotal, discount and tax of the amount, as the classic table's columns. */ }
+                            <td className={ TD + ' whitespace-nowrap text-gray-500' }>{ row.amounts.subtotal }</td>
                             <td className={ TD + ' whitespace-nowrap text-gray-500' }>
                                 { row.amounts.discount ? <span>−{ row.amounts.discount }</span> : ( ! row.coupon && '–' ) }
                                 { row.coupon && <span className="block text-xs text-gray-400">{ row.coupon.code }</span> }

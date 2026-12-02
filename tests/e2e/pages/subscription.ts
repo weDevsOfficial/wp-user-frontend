@@ -342,6 +342,8 @@ export class SubscriptionPage extends Base {
         await this.waitForLoading();
         await this.assertionValidate(Selectors.subscription.newPackPage.postCategoriesDropdown);
         await this.validateAndClick(Selectors.subscription.newPackPage.selectCategory);
+        // A multi-select list stays open after a pick; close it as a user would before the next section.
+        await this.page.keyboard.press('Escape');
     }
 
     async selectPostViewCategories(packData: typeof SubscriptionPacks.freeBasicPack){
@@ -350,6 +352,8 @@ export class SubscriptionPage extends Base {
         await this.waitForLoading();
         await this.assertionValidate(Selectors.subscription.newPackPage.postViewCategoriesDropdown);
         await this.validateAndClick(Selectors.subscription.newPackPage.selectViewCategory);
+        // A multi-select list stays open after a pick; close it as a user would before the next section.
+        await this.page.keyboard.press('Escape');
     }
 
     async navigateToSubscriptionPageFE() {

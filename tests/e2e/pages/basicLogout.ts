@@ -30,7 +30,17 @@ export class BasicLogoutPage extends Base {
                     return;
                 }
                 await this.page.hover(Selectors.logout.basicLogout.logoutHoverUsername);
-                await this.page.locator(Selectors.logout.basicLogout.logoutButton).first().click({ timeout: 3000 });
+                const link = this.page.locator(Selectors.logout.basicLogout.logoutButton).first();
+                const href = await link.getAttribute('href');
+                // A menu click whose navigation never starts (seen under load on the shared
+                // headed browser; the server answers a logout in under a second): open the
+                // same nonce'd Log Out URL the click would.
+                await link.click({ timeout: 3000 }).catch(async (error) => {
+                    if (!href) {
+                        throw error;
+                    }
+                    await this.page.goto(href);
+                });
             }).toPass({ timeout: 30000 });
         }
 

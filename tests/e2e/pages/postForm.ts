@@ -816,8 +816,14 @@ export class PostFormPage extends Base {
         // the update never persists unless we solve it first (creation does the
         // same). No-op when the form has no captcha.
         await this.solveMathCaptchaIfPresent();
-        await this.validateAndClick(Selectors.postForms.postFormsFrontendCreate.submitPostFormsFE);
-        // Let the update + any post-update redirect settle before returning.
+        // Wait for the save itself: the React form saves over REST without a page load,
+        // so a navigation right after the click could cancel it (classic posts to admin-ajax).
+        const [saved] = await Promise.all([
+            this.page.waitForResponse((r) => 'POST' === r.request().method() && /wpuf\/v1\/forms\/\d+\/submissions|admin-ajax\.php/.test(r.url()) && !/heartbeat|math_captcha_refresh/.test(r.request().postData() || ''), { timeout: 60000 }),
+            this.validateAndClick(Selectors.postForms.postFormsFrontendCreate.submitPostFormsFE),
+        ]);
+        expect(saved.ok(), `post update failed: ${await saved.text().catch(() => '')}`).toBe(true);
+        // Let any post-update redirect settle before returning.
         await this.page.waitForLoadState('load').catch(() => {});
         console.log('\x1b[32m%s\x1b[0m', `✅ Edited post "${oldTitle}" -> "${newTitle}"`);
         return oldTitle;

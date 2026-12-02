@@ -17,8 +17,10 @@ import { Urls, Users } from '../utils/testData';
  * @Test_UIS0003 : A classic site renders the classic post form on the frontend
  * @Test_UIS0004 : An untouched classic builder save keeps the form's fields
  * @Test_UIS0005 : An untouched classic Settings save keeps the stored settings
- * @Test_UIS0006 : "Try the new design" switches the site back to the new UI
- * @Test_UIS0007 : A new site renders the same post form through React
+ * @Test_UIS0006 : An untouched classic registration form builder save keeps its fields (Pro)
+ * @Test_UIS0007 : An untouched classic subscription pack update keeps every stored pack value
+ * @Test_UIS0008 : "Try the new design" switches the site back to the new UI
+ * @Test_UIS0009 : A new site renders the same post form through React
  */
 
 // Ui_Switch::screens(): menu slug of every screen with a classic version.
@@ -32,6 +34,9 @@ let page: Page;
 let ui: UiSwitchPage;
 let api: WpufApi;
 let formId = 0;
+let regFormId = 0;
+let packId = 0;
+const packTitle = `UI Switch Pack ${ Date.now() }`;
 let pageId = '';
 let pageUrl = '';
 let proActive = false;
@@ -46,8 +51,15 @@ function evalJson( php: string ): unknown {
     return JSON.parse( line.replace( /✔.*$/, '' ).trim() );
 }
 
-/** The form's fields as stored (wpuf_input children by menu order). */
-const storedFields = () => evalJson( `echo wp_json_encode( array_map( fn( $c ) => [ $c->menu_order, maybe_unserialize( $c->post_content ) ], array_values( get_children( [ 'post_parent' => ${ formId }, 'post_type' => 'wpuf_input', 'numberposts' => -1, 'orderby' => 'menu_order', 'order' => 'ASC' ] ) ) ) );` );
+/** A form's fields as stored (wpuf_input children by menu order). */
+const storedFields = ( id = formId ) => evalJson( `echo wp_json_encode( array_map( fn( $c ) => [ $c->menu_order, maybe_unserialize( $c->post_content ) ], array_values( get_children( [ 'post_parent' => ${ id }, 'post_type' => 'wpuf_input', 'numberposts' => -1, 'orderby' => 'menu_order', 'order' => 'ASC' ] ) ) ) );` );
+
+/** A pack's title, description, status and meta, compared by value (a form posts strings). */
+const storedPack = () => {
+    const pack = evalJson( `$p = get_post( ${ packId } ); $m = []; foreach ( get_post_meta( ${ packId } ) as $k => $v ) { if ( '_edit_lock' !== $k && '_edit_last' !== $k ) { $m[ $k ] = maybe_unserialize( $v[0] ); } } echo wp_json_encode( [ 'title' => $p->post_title, 'content' => $p->post_content, 'status' => $p->post_status, 'meta' => $m ] );` );
+
+    return JSON.parse( JSON.stringify( pack ), ( _key, value ) => ( 'number' === typeof value ? String( value ) : value ) );
+};
 
 /** The stored settings options. */
 const storedOptions = () => evalJson( `echo wp_json_encode( array_map( 'get_option', ${ JSON.stringify( OPTIONS ).replace( /"/g, "'" ) } ) );` );
@@ -84,6 +96,20 @@ test.beforeAll( async () => {
     expect( created.ok(), 'creating the post form failed' ).toBe( true );
     formId = Number( ( await created.json() ).data.id );
 
+    if ( proActive ) {
+        const reg = await api.post( '/admin/forms', { type: 'wpuf_profile', template: 'simple_user_signup_template' } );
+        expect( reg.ok(), 'creating the registration form failed' ).toBe( true );
+        regFormId = Number( ( await reg.json() ).data.id );
+    }
+
+    // A pack with the fields develop's editor needs to list it.
+    const pack = await api.post( '/wpuf_subscription', { subscription: { post_title: packTitle, post_content: 'Pack for the UI switch check', post_status: 'publish', meta_value: {
+        _billing_amount: '5', _expiration_number: '30', _expiration_period: 'day', _post_type_name: { post: '10' },
+        _enable_post_expiration: 'off', _recurring_pay: 'no', _trial_status: 'no',
+    } } } );
+    expect( pack.ok(), 'creating the pack failed' ).toBe( true );
+    packId = Number( aiWp( [ 'post', 'list', '--post_type=wpuf_subscription', `--title=${ packTitle }`, '--field=ID' ] ).trim().split( '\n' ).pop() );
+
     pageId = aiWp( [ 'post', 'create', '--post_type=page', '--post_status=publish', `--post_title=UI Switch ${ formId }`, `--post_content=[wpuf_form id="${ formId }"]`, '--porcelain' ] ).trim().split( '\n' ).pop() || '';
     pageUrl = `${ Urls.baseUrl }/?page_id=${ pageId }`;
 
@@ -104,6 +130,14 @@ test.afterAll( async () => {
 
     if ( formId ) {
         await api.deleteForm( formId );
+    }
+
+    if ( regFormId ) {
+        await api.deleteForm( regFormId );
+    }
+
+    if ( packId ) {
+        aiWp( [ 'post', 'delete', String( packId ), '--force' ] );
     }
 
     await api?.dispose();
@@ -157,7 +191,31 @@ test.describe( 'UI switch: classic and new', () => {
         expect( storedOptions() ).toEqual( before );
     } );
 
-    test( 'UIS0006 : "Try the new design" switches the site back to the new UI', { tag: [ '@Lite', '@Test_UIS0006' ] }, async () => {
+    test( 'UIS0006 : An untouched classic registration form builder save keeps its fields', { tag: [ '@Pro', '@Test_UIS0006' ] }, async () => {
+        test.skip( ! proActive, 'Registration forms need WP User Frontend Pro' );
+        const before = storedFields( regFormId ) as unknown[];
+
+        ui.resetProblems();
+        await ui.doSaveClassicBuilder( 'wpuf-profile-forms', regFormId );
+
+        const after = storedFields( regFormId ) as unknown[];
+        expect( after ).toHaveLength( before.length );
+        expect( after ).toMatchObject( before );
+        ui.validateNoProblems( 'the classic registration form builder' );
+    } );
+
+    test( 'UIS0007 : An untouched classic subscription pack update keeps every stored pack value', { tag: [ '@Lite', '@Test_UIS0007' ] }, async () => {
+        const before = storedPack();
+
+        ui.resetProblems();
+        await ui.doUpdateClassicPack( packTitle, packId );
+
+        // develop's editor writes its own defaults for unset fields: every stored value stays.
+        expect( storedPack() ).toMatchObject( before );
+        ui.validateNoProblems( 'the classic subscription editor' );
+    } );
+
+    test( 'UIS0008 : "Try the new design" switches the site back to the new UI', { tag: [ '@Lite', '@Test_UIS0008' ] }, async () => {
         await ui.openAdminPage( 'wpuf_tools' );
         await ui.doSwitchToNew();
 
@@ -166,7 +224,7 @@ test.describe( 'UI switch: classic and new', () => {
         await expect( page ).toHaveURL( /page=wp-user-frontend#\/post-forms/ );
     } );
 
-    test( 'UIS0007 : A new site renders the same post form through React', { tag: [ '@Lite', '@Test_UIS0007' ] }, async () => {
+    test( 'UIS0009 : A new site renders the same post form through React', { tag: [ '@Lite', '@Test_UIS0009' ] }, async () => {
         ui.resetProblems();
         await ui.validateFrontendForm( pageUrl, 'new' );
         ui.validateNoProblems( 'the React post form page' );

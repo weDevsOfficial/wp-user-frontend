@@ -91,6 +91,19 @@ export class UiSwitchPage extends Base {
         expect( ( await saved ).ok(), 'the classic builder save failed' ).toBe( true );
     }
 
+    /** Untouched update of a pack on develop's subscription editor (Update > Publish). */
+    async doUpdateClassicPack( title: string, packId: number ): Promise<void> {
+        await this.openAdminPage( 'wpuf_subscription' );
+        await this.page.locator( S.classicPackCard( title ) ).first().click();
+
+        const saved = this.page.waitForResponse( ( response ) =>
+            'POST' === response.request().method() && response.url().includes( `wpuf_subscription/${ packId }` ) );
+
+        await this.page.locator( S.classicPackUpdate ).first().click();
+        await this.page.locator( S.classicPackPublish ).last().click();
+        expect( ( await saved ).ok(), 'the classic pack update failed' ).toBe( true );
+    }
+
     /** Untouched save of Settings > General on the classic Settings screen. */
     async doSaveClassicSettings(): Promise<void> {
         await this.openAdminPage( 'wpuf-settings' );
@@ -136,7 +149,7 @@ export class UiSwitchPage extends Base {
         const saved = this.page.waitForResponse( ( response ) =>
             'POST' === response.request().method() && /wpuf\/v1\/settings/.test( decodeURIComponent( response.url() ) ) );
 
-        await this.page.locator( S.settingsSave ).first().click();
+        await this.page.locator( S.reactSettingsSave ).first().click();
         expect( ( await saved ).ok(), 'the React settings save failed' ).toBe( true );
     }
 

@@ -2767,12 +2767,16 @@ export const Selectors = {
         settingRow: (key: string) => `[data-setting="${key}"]:visible`,
         settingText: (key: string) => `[data-setting="${key}"]:visible :is(input[type="text"], input[type="number"], textarea)`,
         settingCheck: (key: string) => `[data-setting="${key}"]:visible :is([role="checkbox"], [role="switch"])`,
-        settingsSave: 'button:visible:text-is("Save")',
+        reactSettingsSave: 'button:visible:text-is("Save")',
         // Classic Settings (develop's Settings API): a tab and a form per section.
         classicTab: (section: string) => `#${section}-tab`,
         classicText: (section: string, key: string) => `#${section} :is(input[type="text"], input[type="number"], textarea)[name="${section}[${key}]"]`,
         classicCheck: (section: string, key: string) => `#${section} input[type="checkbox"][name="${section}[${key}]"]`,
         classicSubmit: (section: string) => `#${section} form[action="options.php"] [type="submit"]`,
+        // Classic (develop's Vue) subscription list and editor: Update opens Publish / Save as Draft.
+        classicPackCard: (title: string) => `text="${title}"`,
+        classicPackUpdate: 'button:visible:text-is("Update")',
+        classicPackPublish: 'span:visible:text-is("Publish")',
     },
 
     adminScreens: {

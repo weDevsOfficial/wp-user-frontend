@@ -1262,8 +1262,12 @@ features:
   - id: UIS0005
     name: An untouched classic Settings save keeps the stored settings
   - id: UIS0006
-    name: Try the new design switches the site back to the new UI
+    name: An untouched classic registration form builder save keeps its fields (Pro)
   - id: UIS0007
+    name: An untouched classic subscription pack update keeps every stored pack value
+  - id: UIS0008
+    name: Try the new design switches the site back to the new UI
+  - id: UIS0009
     name: A new site renders the same post form through React
 
   # settingsSwitchTest.spec.ts

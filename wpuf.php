@@ -19,6 +19,70 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+define( 'WPUF_MIN_PHP', '8.0' );
+define( 'WPUF_MIN_WP', '6.6' );
+
+/**
+ * Verify the runtime meets the plugin's minimum PHP and WordPress versions.
+ *
+ * Runs before anything else loads and fails closed: on an unsupported
+ * environment it queues an admin notice, switches the plugin off and returns
+ * false, so the site never reaches code (or Composer's platform check) that
+ * would fatal there.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return bool
+ */
+function wpuf_check_environment() {
+    global $wp_version;
+
+    $php_ok = version_compare( PHP_VERSION, WPUF_MIN_PHP, '>=' );
+    $wp_ok  = version_compare( $wp_version, WPUF_MIN_WP, '>=' );
+
+    if ( $php_ok && $wp_ok ) {
+        return true;
+    }
+
+    add_action(
+        'admin_notices',
+        function () use ( $php_ok ) {
+            if ( ! current_user_can( 'activate_plugins' ) ) {
+                return;
+            }
+
+            $message = $php_ok
+                ? sprintf(
+                    /* translators: %s: minimum WordPress version */
+                    __( '<strong>WP User Frontend</strong> needs WordPress %s or newer. It has been switched off so the rest of your site keeps working. Update WordPress, then activate it again.', 'wp-user-frontend' ),
+                    WPUF_MIN_WP
+                )
+                : sprintf(
+                    /* translators: 1: required PHP version, 2: current PHP version, 3: required PHP version */
+                    __( '<strong>WP User Frontend</strong> needs PHP %1$s or newer, and this site runs PHP %2$s. It has been switched off so the rest of your site keeps working. Ask your host to update PHP to %3$s or newer, then activate WP User Frontend again.', 'wp-user-frontend' ),
+                    WPUF_MIN_PHP,
+                    PHP_VERSION,
+                    WPUF_MIN_PHP
+                );
+
+            printf( '<div class="notice notice-error"><p>%s</p></div>', wp_kses( $message, [ 'strong' => [] ] ) );
+        }
+    );
+
+    add_action(
+        'admin_init',
+        function () {
+            deactivate_plugins( plugin_basename( __FILE__ ) );
+        }
+    );
+
+    return false;
+}
+
+if ( ! wpuf_check_environment() ) {
+    return;
+}
+
 $autoload = __DIR__ . '/vendor/autoload.php';
 
 // Tracked separately: another plugin (WPUF Pro ships its own copy of

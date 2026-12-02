@@ -47,7 +47,8 @@ const EmptyState = ( { type, formType = 'post', onAddNew, onAIFormBuilder, onCle
             description={ 'profile' === formType
                 ? __( 'Create a registration form to allow users to sign up with custom fields and roles.', 'wp-user-frontend' )
                 : __( 'Start building a post form to let users submit content from the frontend.', 'wp-user-frontend' ) }
-            actions={ <CreateButtons onAddNew={ onAddNew } onAIFormBuilder={ onAIFormBuilder } /> }
+            // The empty states' actions are one size on every screen (md); the header keeps lg.
+            actions={ <CreateButtons size="md" onAddNew={ onAddNew } onAIFormBuilder={ onAIFormBuilder } /> }
         />
     );
 };

@@ -7,7 +7,7 @@
  */
 import { createRoot, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Button, PageHeader, PageShell, ProBadge, WpufProviders, notify } from '@wpuf/components';
+import { Button, PageFooter, PageHeader, PageShell, ProBadge, WpufProviders, notify } from '@wpuf/components';
 import { registerScreen } from '../../app/client';
 import { writeText } from '../forms-list/hooks/useClipboard';
 
@@ -122,6 +122,7 @@ function RegistrationPromo() {
                     </div>
                 </section>
             </div>
+            <PageFooter />
         </PageShell>
     );
 }

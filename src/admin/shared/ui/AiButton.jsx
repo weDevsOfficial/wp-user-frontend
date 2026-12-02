@@ -36,7 +36,7 @@ function Sparkles( { size, id } ) {
  * @param {Object}   props
  * @param {string}   props.children  Label.
  * @param {Function} props.onClick
- * @param {string}   [props.size]    'lg' (page actions, 40px) or 'sm' (inline, 28px).
+ * @param {string}   [props.size]    'lg' (page actions, 40px), 'md' (empty states, 36px, as Button md) or 'sm' (inline, 28px).
  * @param {string}   [props.title]
  * @param {string}   [props.className]
  */
@@ -54,7 +54,7 @@ export default function AiButton( { children, onClick, size = 'lg', title, class
             className={ cn( 'group inline-flex shrink-0 rounded-md p-px shadow-xs transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400/50 cursor-pointer border-0', className ) }
             { ...rest }
         >
-            <span className={ cn( 'inline-flex items-center gap-1.5 rounded-[5px] bg-white transition-colors group-hover:bg-fuchsia-50/60', small ? 'h-[26px] px-2 text-xs' : 'h-[38px] px-4 text-sm' ) }>
+            <span className={ cn( 'inline-flex items-center gap-1.5 rounded-[5px] bg-white transition-colors group-hover:bg-fuchsia-50/60', { sm: 'h-[26px] px-2 text-xs', md: 'h-[34px] px-4 text-sm' }[ size ] || 'h-[38px] px-4 text-sm' ) }>
                 <Sparkles size={ small ? 14 : 16 } id={ gradientId } />
                 <span className="font-semibold" style={ { backgroundImage: TEXT_GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' } }>{ children }</span>
             </span>

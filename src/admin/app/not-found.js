@@ -21,5 +21,6 @@ export default function renderNotFound( root ) {
             { label: __( 'Go to Post Forms', 'wp-user-frontend' ), href: '#/post-forms', primary: true },
             { label: __( 'Go back', 'wp-user-frontend' ), back: true },
         ],
+        logoUrl: window.wpufAdmin && window.wpufAdmin.assetUrl ? window.wpufAdmin.assetUrl + '/images/onboarding-logo.svg' : '',
     } );
 }

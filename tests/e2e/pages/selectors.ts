@@ -2816,7 +2816,7 @@ export const Selectors = {
             card: '.wpuf-app-state',
             title: '.wpuf-app-state h2',
             action: (label: string) => `.wpuf-app-state a:text-is("${label}")`,
-            uiSwitch: '.wpuf-app-state__switch a',
+            uiSwitch: 'a.wpuf-app-state__switch',
         },
 
         help: {

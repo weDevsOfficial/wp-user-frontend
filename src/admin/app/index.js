@@ -29,6 +29,7 @@ const screens = {
         ...( route.state || {} ),
         switchUrl: boot.siteSwitchUrl && route.page ? `${ boot.siteSwitchUrl }${ boot.siteSwitchUrl.includes( '?' ) ? '&' : '?' }wpuf_ui_back=${ encodeURIComponent( route.page ) }` : '',
         switchLabel: 'classic' === boot.siteUi ? __( 'Try the new design', 'wp-user-frontend' ) : __( 'Switch to the classic screens', 'wp-user-frontend' ),
+        logoUrl: boot.assetUrl ? boot.assetUrl + '/images/onboarding-logo.svg' : '',
     } ) },
 };
 const guards = new Set();

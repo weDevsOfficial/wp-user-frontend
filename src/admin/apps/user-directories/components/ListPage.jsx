@@ -284,7 +284,8 @@ export default function ListPage( { context } ) {
             <EmptyState
                 size="page"
                 icon={ Users }
-                showPlus={ false }
+                // The "+" pill marks an empty list that offers to add one (as forms and packs).
+                showPlus={ canCreate }
                 title={ __( 'No directories added yet', 'wp-user-frontend' ) }
                 description={ __( 'Create directories to organize users and manage access.', 'wp-user-frontend' ) }
                 actions={ (

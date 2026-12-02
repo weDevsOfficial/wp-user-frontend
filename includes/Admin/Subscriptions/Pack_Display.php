@@ -205,9 +205,10 @@ class Pack_Display {
      * @param $details_meta
      * @param string $current_pack_id
      * @param bool   $coupon_status
+     * @param array  $block_config  Subscription Packs block settings (empty for the shortcode)
      */
-    public function pack_details( $pack, $details_meta, $current_pack_id = '', $coupon_status = false ) {
-        wpuf_load_template( 'subscriptions/pack-details.php', $this->pack_view_data( $pack, $details_meta, $current_pack_id, $coupon_status ) );
+    public function pack_details( $pack, $details_meta, $current_pack_id = '', $coupon_status = false, $block_config = [] ) {
+        wpuf_load_template( 'subscriptions/pack-details.php', $this->pack_view_data( $pack, $details_meta, $current_pack_id, $coupon_status, $block_config ) );
     }
 
     /**
@@ -221,10 +222,11 @@ class Pack_Display {
      * @param array  $details_meta    get_details_meta_value()
      * @param string $current_pack_id The user's pack id
      * @param bool   $coupon_status   Coupon applied
+     * @param array  $block_config    Subscription Packs block settings
      *
      * @return array
      */
-    public function pack_view_data( $pack, $details_meta, $current_pack_id = '', $coupon_status = false ) {
+    public function pack_view_data( $pack, $details_meta, $current_pack_id = '', $coupon_status = false, $block_config = [] ) {
         // $price_with_tax = $this->wpuf_prices_include_tax();
 
         $user_id = get_current_user_id();
@@ -303,6 +305,7 @@ class Pack_Display {
                 'button_name'           => $button_name,
                 'query_args'            => $query_args,
                 'query_url'             => $query_url,
+                'block_config'          => $block_config,
             ]
         );
     }
@@ -331,12 +334,14 @@ class Pack_Display {
 
         // $price_with_tax = $this->wpuf_prices_include_tax();
 
-        // A charge of 0 is no charge: no "There is a $0.00 charge" notice.
+        // A charge of 0 is no charge: no "There is a $0.00 charge" notice. No charge
+        // notice at all when the form does not take payments.
         if (
-            0 < (float) apply_filters( 'wpuf_payment_amount', $pay_per_post_cost )
+            $payment_enabled
+            && 0 < (float) apply_filters( 'wpuf_payment_amount', $pay_per_post_cost )
             && (
                 ( Subscription::has_user_error( $form_settings ) && ! ( $force_pack && $form->is_enabled_fallback_cost() ) )
-                || ( $payment_enabled && $pay_per_post && ! $force_pack )
+                || ( $pay_per_post && ! $force_pack )
             )
         ) {
             ?>

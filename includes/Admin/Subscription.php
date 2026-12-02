@@ -538,8 +538,8 @@ class Subscription {
      *
      * @since WPUF_SINCE
      */
-    public function pack_details( $pack, $details_meta, $current_pack_id = '', $coupon_status = false ) {
-        return $this->pack_display()->pack_details( $pack, $details_meta, $current_pack_id, $coupon_status );
+    public function pack_details( $pack, $details_meta, $current_pack_id = '', $coupon_status = false, $block_config = [] ) {
+        return $this->pack_display()->pack_details( $pack, $details_meta, $current_pack_id, $coupon_status, $block_config );
     }
 
     /**
@@ -547,8 +547,8 @@ class Subscription {
      *
      * @since WPUF_SINCE
      */
-    public function pack_view_data( $pack, $details_meta, $current_pack_id = '', $coupon_status = false ) {
-        return $this->pack_display()->pack_view_data( $pack, $details_meta, $current_pack_id, $coupon_status );
+    public function pack_view_data( $pack, $details_meta, $current_pack_id = '', $coupon_status = false, $block_config = [] ) {
+        return $this->pack_display()->pack_view_data( $pack, $details_meta, $current_pack_id, $coupon_status, $block_config );
     }
 
     /**

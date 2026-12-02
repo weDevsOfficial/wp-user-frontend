@@ -77,7 +77,7 @@ class Step_Handlers {
      */
     public function save_post_form( Step_Input $input ) {
         $template = $input->text( 'post_form_template' );
-        $form_id  = absint( wpuf_get_option( 'default_post_form', 'wpuf_frontend_posting', 0 ) );
+        $form_id  = absint( Stores::settings()->get( 'wpuf_frontend_posting', 'default_post_form', 0 ) );
 
         if ( $template && 'skip' !== $template ) {
             $new_form = $this->create_form_from_template( $template );
@@ -300,7 +300,7 @@ class Step_Handlers {
             $active = array_values( array_diff( $active, [ 'user_directory' ] ) );
         }
 
-        update_option( wpuf_free_active_module_key(), $active );
+        Stores::settings()->set_wp_option( wpuf_free_active_module_key(), $active );
     }
 
     /**
@@ -462,14 +462,13 @@ class Step_Handlers {
      * @return int Form id, 0 when none could be made
      */
     private function registration_form_id() {
-        $forms = get_posts(
+        $forms = Stores::forms()->ids(
+            'wpuf_profile',
+            'publish',
+            1,
             [
-                'post_type'      => 'wpuf_profile',
-                'post_status'    => 'publish',
-                'posts_per_page' => 1,
-                'fields'         => 'ids',
-                'orderby'        => 'ID',
-                'order'          => 'ASC',
+                'orderby' => 'ID',
+                'order'   => 'ASC',
             ]
         );
 

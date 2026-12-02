@@ -235,8 +235,8 @@ class Submission_Service {
         }
 
         $postarr = $this->adjust_thumbnail_id( $postarr );
-        // wp_insert_post() expects slashed data; slashing keeps the stored text identical to the checked text.
-        $post_id = wp_insert_post( wp_slash( $postarr ) );
+        // Slashed in the store, as wp_insert_post() expects: the stored text stays identical to the checked text.
+        $post_id = Stores::submissions()->save_post( $postarr );
 
         wpuf_frontend_post_revision( $post_id, $this->form_settings );
 

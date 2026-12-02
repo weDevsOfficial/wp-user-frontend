@@ -171,7 +171,7 @@ class ToolsService {
         }
 
         if ( '' !== $ui ) {
-            update_option( 'wpuf_general', [ 'admin_ui' => $ui ] );
+            $this->settings->set_wp_option( 'wpuf_general', [ 'admin_ui' => $ui ] );
         }
     }
 
@@ -198,20 +198,7 @@ class ToolsService {
         }
 
         // Types without a free store (coupons: Pro's).
-        $ids = get_posts(
-            [
-                'post_type'      => $post_type,
-                'posts_per_page' => -1,
-                'post_status'    => [ 'publish', 'draft', 'pending', 'trash' ],
-                'fields'         => 'ids',
-            ]
-        );
-
-        foreach ( $ids as $id ) {
-            wp_delete_post( $id, true );
-        }
-
-        return count( $ids );
+        return Stores::posts()->delete_all_of_type( $post_type );
     }
 
     /**

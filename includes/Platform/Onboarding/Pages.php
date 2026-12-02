@@ -8,6 +8,8 @@
 
 namespace WeDevs\Wpuf\Platform\Onboarding;
 
+use WeDevs\Wpuf\Platform\Stores\Stores;
+
 /**
  * Pages of the site as the setup wizard sees them: which page holds a
  * shortcode, the page choices of a step, and keeping a chosen page's shortcode.
@@ -29,15 +31,7 @@ class Pages {
      * @return int page id, 0 when none holds it
      */
     public function find_page_with_shortcode( $tag ) {
-        $pages = get_posts(
-            [
-                'post_type'      => 'page',
-                'post_status'    => [ 'publish', 'draft', 'private' ],
-                'posts_per_page' => -1,
-                'orderby'        => 'ID',
-                'order'          => 'ASC',
-            ]
-        );
+        $pages = Stores::posts()->pages( 'ID' );
 
         foreach ( $pages as $page ) {
             if ( $this->content_has_shortcode( $page->post_content, $tag ) ) {
@@ -59,15 +53,7 @@ class Pages {
      * @return array page id => label
      */
     public function get_pages_for_shortcode( $tag, $marker = '' ) {
-        $pages = get_posts(
-            [
-                'post_type'      => 'page',
-                'post_status'    => [ 'publish', 'draft', 'private' ],
-                'posts_per_page' => -1,
-                'orderby'        => 'title',
-                'order'          => 'ASC',
-            ]
-        );
+        $pages = Stores::posts()->pages( 'title' );
 
         $list = [];
 
@@ -149,12 +135,7 @@ class Pages {
         $content = trim( $page->post_content );
         $content = $content ? $content . "\n\n" . $shortcode : $shortcode;
 
-        wp_update_post(
-            [
-                'ID'           => $page_id,
-                'post_content' => $content,
-            ]
-        );
+        Stores::posts()->set_content( $page_id, $content );
 
         return true;
     }
@@ -169,15 +150,7 @@ class Pages {
      * @return bool
      */
     public function page_exists( $needle ) {
-        $pages = get_posts(
-            [
-                'post_type'      => 'page',
-                'post_status'    => [ 'publish', 'draft' ],
-                'posts_per_page' => -1,
-                'fields'         => 'ids',
-                's'              => $needle,
-            ]
-        );
+        $pages = Stores::posts()->page_ids_matching( $needle );
 
         return ! empty( $pages );
     }

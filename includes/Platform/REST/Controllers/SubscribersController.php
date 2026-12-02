@@ -243,8 +243,8 @@ class SubscribersController extends RestController {
      */
     private function usage( $pack_id, array $user_pack, $user_id, $since ) {
         $limits = array_merge(
-            (array) maybe_unserialize( get_post_meta( $pack_id, '_post_type_name', true ) ),
-            (array) maybe_unserialize( get_post_meta( $pack_id, 'additional_cpt_options', true ) )
+            (array) maybe_unserialize( Stores::subscriptions()->meta( $pack_id, '_post_type_name' ) ),
+            (array) maybe_unserialize( Stores::subscriptions()->meta( $pack_id, 'additional_cpt_options' ) )
         );
         $left   = isset( $user_pack['posts'] ) && is_array( $user_pack['posts'] ) ? $user_pack['posts'] : [];
         $items  = [];
@@ -267,13 +267,13 @@ class SubscribersController extends RestController {
                     continue;
                 }
 
-                $line['used'] = $this->posts_since( $user_id, $type, $since );
+                $line['used'] = Stores::submissions()->author_count_since( $user_id, $type, $since );
             }
 
             $items[] = $line;
         }
 
-        $featured = (int) get_post_meta( $pack_id, '_total_feature_item', true );
+        $featured = (int) Stores::subscriptions()->meta( $pack_id, '_total_feature_item' );
 
         return [
             'items'    => $items,
@@ -282,32 +282,6 @@ class SubscribersController extends RestController {
                 : null,
             'expire'   => isset( $user_pack['expire'] ) ? $this->format_date( (string) $user_pack['expire'] ) : '',
         ];
-    }
-
-    /**
-     * The user's posts of a type since a date (any status but trash / auto draft).
-     *
-     * @param int    $user_id User ID
-     * @param string $type    Post type
-     * @param string $since   Y-m-d H:i:s ('' or not a date: all time)
-     *
-     * @return int
-     */
-    private function posts_since( $user_id, $type, $since ) {
-        $args = [
-            'post_type'      => $type,
-            'author'         => (int) $user_id,
-            'post_status'    => [ 'publish', 'pending', 'draft', 'future', 'private' ],
-            'posts_per_page' => 1,
-            'fields'         => 'ids',
-            'no_found_rows'  => false,
-        ];
-
-        if ( false !== strtotime( $since ) ) {
-            $args['date_query'] = [ [ 'after' => $since, 'inclusive' => true ] ];
-        }
-
-        return (int) ( new \WP_Query( $args ) )->found_posts;
     }
 
     /**

@@ -12,7 +12,6 @@ use WeDevs\Wpuf\Data\Country_State;
 use WeDevs\Wpuf\Platform\Stores\Stores;
 use WP_Error;
 use WP_Post;
-use WP_Query;
 use stdClass;
 
 /**
@@ -526,11 +525,11 @@ class Account_Service {
         ];
 
         /** This filter is documented in templates/dashboard/posts.php */
-        $query  = new WP_Query( apply_filters( 'wpuf_dashboard_query', $args ) );
+        $query  = Stores::submissions()->author_page( apply_filters( 'wpuf_dashboard_query', $args ) );
         $object = get_post_type_object( $type );
         $items  = [];
 
-        foreach ( $query->posts as $post ) {
+        foreach ( $query['posts'] as $post ) {
             $items[] = $this->post_row( $post );
         }
 
@@ -538,8 +537,8 @@ class Account_Service {
 
         return [
             'items'     => $items,
-            'total'     => (int) $query->found_posts,
-            'pages'     => (int) $query->max_num_pages,
+            'total'     => $query['total'],
+            'pages'     => $query['pages'],
             'page'      => $args['paged'],
             'per_page'  => $args['posts_per_page'],
             'post_type' => [

@@ -358,4 +358,24 @@ class UserDirectoryStore implements DataStore {
     private function encode( array $settings ) {
         return wp_slash( wp_json_encode( $settings, JSON_HEX_TAG | JSON_HEX_AMP ) );
     }
+
+    /**
+     * Whether any directory exists (any status but trash).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return bool
+     */
+    public function any_exists() {
+        $ids = get_posts(
+            [
+                'post_type'      => 'wpuf_user_listing',
+                'post_status'    => 'any',
+                'posts_per_page' => 1,
+                'fields'         => 'ids',
+            ]
+        );
+
+        return ! empty( $ids );
+    }
 }

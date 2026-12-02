@@ -361,16 +361,7 @@ class Wizard {
             return false;
         }
 
-        $directories = get_posts(
-            [
-                'post_type'      => 'wpuf_user_listing',
-                'post_status'    => 'any',
-                'posts_per_page' => 1,
-                'fields'         => 'ids',
-            ]
-        );
-
-        if ( ! empty( $directories ) ) {
+        if ( Stores::user_directories()->any_exists() ) {
             return true;
         }
 

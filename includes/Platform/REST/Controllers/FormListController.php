@@ -643,16 +643,7 @@ class FormListController extends RestController {
         $pending = 0;
 
         if ( current_user_can( 'list_users' ) ) {
-            $query   = new \WP_User_Query(
-                [
-                    'meta_key'    => 'wpuf_user_status', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one count for the list notice.
-                    'meta_value'  => 'pending', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- one count for the list notice.
-                    'fields'      => 'ID',
-                    'number'      => 1,
-                    'count_total' => true,
-                ]
-            );
-            $pending = (int) $query->get_total();
+            $pending = Stores::users()->pending_approval_count();
         }
 
         return [

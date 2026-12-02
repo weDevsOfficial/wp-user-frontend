@@ -688,4 +688,113 @@ class SubmissionStore implements DataStore {
             ]
         );
     }
+
+    /**
+     * Every row of one meta key of a submitted post (get_post_meta() not single).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int    $post_id Post id
+     * @param string $key     Meta key
+     *
+     * @return array
+     */
+    public function meta_values( $post_id, $key ) {
+        return get_post_meta( $post_id, $key, false );
+    }
+
+    /**
+     * Posts submitted through a form (any status but trash, auto-draft and
+     * inherit): since a date, in the period before it, and all of them (the
+     * admin Dashboard submissions tile).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $start  Start of this period (site time, Y-m-d H:i:s)
+     * @param string $before Start of the period before (site time, Y-m-d H:i:s)
+     *
+     * @return object|null current, previous, total
+     */
+    public function period_counts( $start, $before ) {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        return $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT SUM( p.post_date >= %s ) AS current, SUM( p.post_date >= %s AND p.post_date < %s ) AS previous, COUNT(*) AS total
+                FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_wpuf_form_id'
+                WHERE p.post_status NOT IN ( 'trash', 'auto-draft', 'inherit' )",
+                $start,
+                $before,
+                $start
+            )
+        );
+    }
+
+    /**
+     * A page of a user's posts (WP_Query args as the dashboard query filter
+     * leaves them).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $args WP_Query args
+     *
+     * @return array { @type \WP_Post[] $posts @type int $total @type int $pages }
+     */
+    public function author_page( array $args ) {
+        $query = new WP_Query( $args );
+
+        return [
+            'posts' => $query->posts,
+            'total' => (int) $query->found_posts,
+            'pages' => (int) $query->max_num_pages,
+        ];
+    }
+
+    /**
+     * How many posts of a type a user has since a date (any status but
+     * trash / auto draft; '' or not a date: all time).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int    $user_id User id
+     * @param string $type    Post type
+     * @param string $since   Y-m-d H:i:s
+     *
+     * @return int
+     */
+    public function author_count_since( $user_id, $type, $since ) {
+        $args = [
+            'post_type'      => $type,
+            'author'         => (int) $user_id,
+            'post_status'    => [ 'publish', 'pending', 'draft', 'future', 'private' ],
+            'posts_per_page' => 1,
+            'fields'         => 'ids',
+            'no_found_rows'  => false,
+        ];
+
+        if ( false !== strtotime( $since ) ) {
+            $args['date_query'] = [
+                [
+                    'after'     => $since,
+                    'inclusive' => true,
+                ],
+            ];
+        }
+
+        return (int) ( new WP_Query( $args ) )->found_posts;
+    }
+
+    /**
+     * Create or update a submitted post (an `ID` updates it).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $postarr Post fields, unslashed (slashed here, as wp_insert_post() expects)
+     *
+     * @return int|\WP_Error As wp_insert_post()
+     */
+    public function save_post( array $postarr ) {
+        return wp_insert_post( wp_slash( $postarr ) );
+    }
 }

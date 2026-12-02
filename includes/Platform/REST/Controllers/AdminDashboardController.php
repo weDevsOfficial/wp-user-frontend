@@ -13,6 +13,7 @@ use WeDevs\Wpuf\Platform\Caps;
 use WeDevs\Wpuf\Platform\Onboarding\Pages;
 use WeDevs\Wpuf\Platform\REST\RestController;
 use WeDevs\Wpuf\Platform\Setup\Prerequisites;
+use WeDevs\Wpuf\Platform\Stores\Stores;
 use WP_REST_Server;
 
 /**
@@ -54,14 +55,14 @@ class AdminDashboardController extends RestController {
      */
     public function get_summary() {
         $is_pro   = wpuf_is_pro_active();
-        $payments = 'on' === wpuf_get_option( 'enable_payment', 'wpuf_payment', 'on' );
+        $payments = 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' );
         $types    = $is_pro ? [ 'wpuf_forms', 'wpuf_profile' ] : [ 'wpuf_forms' ];
         $forms    = $this->form_counts( $types );
         $posts    = $this->submission_counts();
         $pages    = $this->page_flags();
         $user     = wp_get_current_user();
         $gateways = ( new Prerequisites() )->active_gateways();
-        $plans    = (int) wp_count_posts( 'wpuf_subscription' )->publish;
+        $plans    = Stores::subscriptions()->published_count();
         $revenue  = $payments ? $this->revenue() : null;
 
         return rest_ensure_response(
@@ -101,11 +102,7 @@ class AdminDashboardController extends RestController {
      * @return int[] type => count
      */
     private function form_counts( array $types ) {
-        global $wpdb;
-
-        $placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders only.
-        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_type, COUNT(*) AS total FROM {$wpdb->posts} WHERE post_type IN ( $placeholders ) AND post_status IN ( 'publish', 'draft', 'pending', 'private', 'future' ) GROUP BY post_type", $types ) );
+        $rows = Stores::forms()->count_by_type( $types );
         $out  = [
             'wpuf_forms'   => 0,
             'wpuf_profile' => 0,
@@ -124,21 +121,9 @@ class AdminDashboardController extends RestController {
      * @return int[] current, previous, total
      */
     private function submission_counts() {
-        global $wpdb;
-
         // post_date: drafts have no GMT date yet.
         list( $start, $before ) = $this->periods( 'site' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $row = $wpdb->get_row(
-            $wpdb->prepare(
-                "SELECT SUM( p.post_date >= %s ) AS current, SUM( p.post_date >= %s AND p.post_date < %s ) AS previous, COUNT(*) AS total
-                FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_wpuf_form_id'
-                WHERE p.post_status NOT IN ( 'trash', 'auto-draft', 'inherit' )",
-                $start,
-                $before,
-                $start
-            )
-        );
+        $row                    = Stores::submissions()->period_counts( $start, $before );
 
         return [
             'current'  => $row ? (int) $row->current : 0,
@@ -154,12 +139,9 @@ class AdminDashboardController extends RestController {
      * @return int[] current, previous
      */
     private function member_counts() {
-        global $wpdb;
-
         // user_registered is stored in GMT.
         list( $start, $before ) = $this->periods( 'gmt' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $row = $wpdb->get_row( $wpdb->prepare( "SELECT SUM( user_registered >= %s ) AS current, SUM( user_registered >= %s AND user_registered < %s ) AS previous FROM {$wpdb->users}", $start, $before, $start ) );
+        $row                    = Stores::users()->registered_counts( $start, $before );
 
         return [
             'current'  => $row ? (int) $row->current : 0,
@@ -174,19 +156,9 @@ class AdminDashboardController extends RestController {
      * @return array current (price text), current_raw, previous_raw
      */
     private function revenue() {
-        global $wpdb;
-
         // Rows are stored with current_time( 'mysql' ): site time.
         list( $start, $before ) = $this->periods( 'site' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $row = $wpdb->get_row(
-            $wpdb->prepare(
-                "SELECT SUM( CASE WHEN created >= %s THEN cost + 0 ELSE 0 END ) AS current, SUM( CASE WHEN created >= %s AND created < %s THEN cost + 0 ELSE 0 END ) AS previous FROM {$wpdb->prefix}wpuf_transaction WHERE status = 'completed'",
-                $start,
-                $before,
-                $start
-            )
-        );
+        $row                    = Stores::transactions()->completed_revenue( $start, $before );
         $current  = $row ? (float) $row->current : 0.0;
         $previous = $row ? (float) $row->previous : 0.0;
 
@@ -205,16 +177,7 @@ class AdminDashboardController extends RestController {
      * @return array[]
      */
     private function recent_forms( array $types ) {
-        $posts = get_posts(
-            [
-                'post_type'      => $types,
-                'post_status'    => [ 'publish', 'draft', 'pending', 'private', 'future' ],
-                'posts_per_page' => 5,
-                'orderby'        => 'modified',
-                'order'          => 'DESC',
-                'no_found_rows'  => true,
-            ]
-        );
+        $posts = Stores::forms()->recent( $types, 5 );
 
         return array_map(
             function ( $post ) {
@@ -238,16 +201,7 @@ class AdminDashboardController extends RestController {
      * @return bool[] pages, placed
      */
     private function page_flags() {
-        global $wpdb;
-
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $rows  = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT post_type, post_content FROM {$wpdb->posts} WHERE post_type IN ( 'page', 'post' ) AND post_status = 'publish' AND ( post_content LIKE %s OR post_content LIKE %s )",
-                '%' . $wpdb->esc_like( '[wpuf' ) . '%',
-                '%' . $wpdb->esc_like( 'wp:wpuf/post-form' ) . '%'
-            )
-        );
+        $rows   = Stores::posts()->published_with_wpuf_content();
         $lookup = new Pages();
         $found  = [];
         $placed = false;

@@ -8,6 +8,8 @@
 
 namespace WeDevs\Wpuf\Platform\Onboarding;
 
+use WeDevs\Wpuf\Platform\Stores\Stores;
+
 /**
  * Every option and transient the wizard keeps for itself, behind named methods.
  *
@@ -66,7 +68,7 @@ class State {
      * @return array|null
      */
     public function features() {
-        $saved = get_option( self::FEATURES_OPTION, null );
+        $saved = Stores::settings()->wp_option( self::FEATURES_OPTION, null );
 
         return null === $saved ? null : (array) $saved;
     }
@@ -81,7 +83,7 @@ class State {
      * @return void
      */
     public function set_features( array $picked ) {
-        update_option( self::FEATURES_OPTION, $picked );
+        Stores::settings()->set_wp_option( self::FEATURES_OPTION, $picked );
     }
 
     /**
@@ -92,7 +94,7 @@ class State {
      * @return bool
      */
     public function is_completed() {
-        return (bool) get_option( self::COMPLETED_OPTION );
+        return (bool) Stores::settings()->wp_option( self::COMPLETED_OPTION );
     }
 
     /**
@@ -103,8 +105,8 @@ class State {
      * @return void
      */
     public function mark_completed() {
-        update_option( self::COMPLETED_OPTION, 1 );
-        update_option( self::LEGACY_WIZARD_OPTION, 1 );
+        Stores::settings()->set_wp_option( self::COMPLETED_OPTION, 1 );
+        Stores::settings()->set_wp_option( self::LEGACY_WIZARD_OPTION, 1 );
     }
 
     /**
@@ -115,7 +117,7 @@ class State {
      * @return array { @type string[] $completed @type string $last_step }
      */
     public function progress() {
-        $progress = get_option(
+        $progress = Stores::settings()->wp_option(
             self::PROGRESS_OPTION,
             [
                 'completed' => [],
@@ -136,7 +138,7 @@ class State {
      * @return void
      */
     public function set_progress( array $progress ) {
-        update_option( self::PROGRESS_OPTION, $progress );
+        Stores::settings()->set_wp_option( self::PROGRESS_OPTION, $progress );
     }
 
     /**
@@ -147,8 +149,8 @@ class State {
      * @return void
      */
     public function reset() {
-        delete_option( self::PROGRESS_OPTION );
-        delete_option( self::COMPLETED_OPTION );
+        Stores::settings()->delete_wp_option( self::PROGRESS_OPTION );
+        Stores::settings()->delete_wp_option( self::COMPLETED_OPTION );
     }
 
     /**
@@ -159,7 +161,7 @@ class State {
      * @return array
      */
     public function plugin_errors() {
-        $errors = get_option( self::PLUGIN_ERRORS_OPTION, [] );
+        $errors = Stores::settings()->wp_option( self::PLUGIN_ERRORS_OPTION, [] );
 
         return is_array( $errors ) ? $errors : [];
     }
@@ -175,9 +177,9 @@ class State {
      */
     public function set_plugin_errors( array $errors ) {
         if ( $errors ) {
-            update_option( self::PLUGIN_ERRORS_OPTION, $errors );
+            Stores::settings()->set_wp_option( self::PLUGIN_ERRORS_OPTION, $errors );
         } else {
-            delete_option( self::PLUGIN_ERRORS_OPTION );
+            Stores::settings()->delete_wp_option( self::PLUGIN_ERRORS_OPTION );
         }
     }
 

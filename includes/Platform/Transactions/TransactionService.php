@@ -558,7 +558,7 @@ class TransactionService {
         // Same hook as the classic page's reject.
         do_action( "wpuf_{$gateway}_bank_order_reject", $order_id );
 
-        return (bool) wp_delete_post( $order_id, true );
+        return (bool) $this->store->delete_order( $order_id );
     }
 
     /**
@@ -609,7 +609,7 @@ class TransactionService {
             $this->store->record_coupon_use( $transaction['coupon_id'] );
         }
 
-        wp_delete_post( $order_id, true );
+        $this->store->delete_order( $order_id );
 
         return true;
     }

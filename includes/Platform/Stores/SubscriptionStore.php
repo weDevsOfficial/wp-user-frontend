@@ -643,4 +643,101 @@ class SubscriptionStore implements DataStore {
             ] + $meta,
         ];
     }
+
+    /**
+     * One meta value of a pack as stored (get_post_meta() single).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int    $pack_id Pack id
+     * @param string $key     Meta key
+     *
+     * @return mixed
+     */
+    public function meta( $pack_id, $key ) {
+        return get_post_meta( $pack_id, $key, true );
+    }
+
+    /**
+     * Ids of the published packs.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return int[]
+     */
+    public function published_ids() {
+        return get_posts(
+            [
+                'post_type'      => self::POST_TYPE,
+                'post_status'    => 'publish',
+                'posts_per_page' => -1,
+                'fields'         => 'ids',
+            ]
+        );
+    }
+
+    /**
+     * Whether a published pack charges again (recurring).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return bool
+     */
+    public function has_recurring() {
+        $ids = get_posts(
+            [
+                'post_type'      => self::POST_TYPE,
+                'post_status'    => 'publish',
+                'posts_per_page' => 1,
+                'fields'         => 'ids',
+                // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a few packs, once per screen load.
+                'meta_query'     => [
+                    [
+                        'key'   => '_recurring_pay',
+                        'value' => [ 'yes', 'on' ],
+                        'compare' => 'IN',
+                    ],
+                ],
+            ]
+        );
+
+        return ! empty( $ids );
+    }
+
+    /**
+     * The packs each published coupon applies to (the first 100 coupons):
+     * coupon id => its `_package` meta ('all' or pack ids).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array
+     */
+    public function coupon_packs() {
+        $ids = get_posts(
+            [
+                'post_type'      => 'wpuf_coupon',
+                'post_status'    => 'publish',
+                'posts_per_page' => 100,
+                'fields'         => 'ids',
+            ]
+        );
+        $out = [];
+
+        foreach ( $ids as $coupon_id ) {
+            $out[ $coupon_id ] = (array) get_post_meta( $coupon_id, '_package', true );
+        }
+
+        return $out;
+    }
+
+    /**
+     * Published packs, as wp_count_posts() counts them (cached).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return int
+     */
+    public function published_count() {
+        return (int) wp_count_posts( self::POST_TYPE )->publish;
+    }
 }

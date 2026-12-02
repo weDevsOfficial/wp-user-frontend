@@ -1187,12 +1187,12 @@ class Form_Schema implements Form_Schema_Provider {
         }
 
         if ( $name && in_array( $field['template'], [ 'image_upload', 'file_upload' ], true ) && method_exists( $object, 'is_meta' ) && $object->is_meta( $field ) ) {
-            return $this->upload_ids( get_post_meta( $post_id, $name, false ) );
+            return $this->upload_ids( Stores::submissions()->meta_values( $post_id, $name ) );
         }
 
         // The Events Calendar keeps one _EventOrganizerID meta row per organizer.
         if ( '_EventOrganizerID' === $name && 'multiple_select' === $field['template'] ) {
-            return array_map( 'strval', get_post_meta( $post_id, $name, false ) );
+            return array_map( 'strval', Stores::submissions()->meta_values( $post_id, $name ) );
         }
 
         if ( $name && method_exists( $object, 'is_meta' ) && $object->is_meta( $field ) ) {
@@ -1268,7 +1268,7 @@ class Form_Schema implements Form_Schema_Provider {
         }
 
         if ( in_array( $field['template'], [ 'image_upload', 'file_upload' ], true ) ) {
-            $ids = $this->upload_ids( get_user_meta( $user_id, $name, false ) );
+            $ids = $this->upload_ids( Stores::users()->meta_values( $user_id, $name ) );
 
             return $ids ? $ids : null;
         }

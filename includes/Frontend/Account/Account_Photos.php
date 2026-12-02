@@ -81,12 +81,7 @@ class Account_Photos {
         $previous = $this->photo_id( $kind, $user_id );
 
         $this->set_photo( $kind, $user_id, $attach_id );
-        wp_update_post(
-            [
-                'ID'          => $attach_id,
-                'post_author' => $user_id,
-            ]
-        );
+        Stores::users()->own_attachment( $attach_id, $user_id );
 
         if ( $previous && $previous !== $attach_id ) {
             $this->delete_owned( $previous, $user_id );

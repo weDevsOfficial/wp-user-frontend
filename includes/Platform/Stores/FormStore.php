@@ -831,4 +831,72 @@ class FormStore implements DataStore {
             ]
         );
     }
+
+    /**
+     * Forms per type that are not trashed (publish, draft, pending,
+     * private, future), in one grouped query.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string[] $types Form post types
+     *
+     * @return object[] post_type, total (types without forms left out)
+     */
+    public function count_by_type( array $types ) {
+        global $wpdb;
+
+        $placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders only.
+        return (array) $wpdb->get_results( $wpdb->prepare( "SELECT post_type, COUNT(*) AS total FROM {$wpdb->posts} WHERE post_type IN ( $placeholders ) AND post_status IN ( 'publish', 'draft', 'pending', 'private', 'future' ) GROUP BY post_type", $types ) );
+    }
+
+    /**
+     * The forms edited last (not trashed).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string[] $types Form post types
+     * @param int      $limit How many
+     *
+     * @return \WP_Post[]
+     */
+    public function recent( array $types, $limit = 5 ) {
+        return get_posts(
+            [
+                'post_type'      => $types,
+                'post_status'    => [ 'publish', 'draft', 'pending', 'private', 'future' ],
+                'posts_per_page' => $limit,
+                'orderby'        => 'modified',
+                'order'          => 'DESC',
+                'no_found_rows'  => true,
+            ]
+        );
+    }
+
+    /**
+     * Ids of the forms of a type and status (get_posts() order: newest
+     * first, unless an order is given).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string          $post_type wpuf_forms or wpuf_profile
+     * @param string|string[] $status    Post status(es), `any` for all but trash
+     * @param int             $limit     How many (-1: all)
+     * @param array           $order     Optional `orderby` and `order`
+     *
+     * @return int[]|string[] As get_posts() returns them
+     */
+    public function ids( $post_type, $status, $limit, array $order = [] ) {
+        return get_posts(
+            array_merge(
+                [
+                    'post_type'      => $post_type,
+                    'post_status'    => $status,
+                    'posts_per_page' => $limit,
+                    'fields'         => 'ids',
+                ],
+                array_intersect_key( $order, array_flip( [ 'orderby', 'order' ] ) )
+            )
+        );
+    }
 }

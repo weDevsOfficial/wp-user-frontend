@@ -433,4 +433,116 @@ class UserStore implements DataStore {
             $this->delete_meta( $user_id, self::COVER_PHOTO );
         }
     }
+
+    /**
+     * Every row of one user meta key (get_user_meta() not single).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int    $user_id User id
+     * @param string $key     Meta key
+     *
+     * @return array
+     */
+    public function meta_values( $user_id, $key ) {
+        return get_user_meta( $user_id, $key, false );
+    }
+
+    /**
+     * Users registered since a date and in the period before it (all users,
+     * the admin Dashboard members tile).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $start  Start of this period (GMT, Y-m-d H:i:s)
+     * @param string $before Start of the period before (GMT, Y-m-d H:i:s)
+     *
+     * @return object|null current, previous
+     */
+    public function registered_counts( $start, $before ) {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        return $wpdb->get_row( $wpdb->prepare( "SELECT SUM( user_registered >= %s ) AS current, SUM( user_registered >= %s AND user_registered < %s ) AS previous FROM {$wpdb->users}", $start, $before, $start ) );
+    }
+
+    /**
+     * How many users wait for approval (`wpuf_user_status` pending).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return int
+     */
+    public function pending_approval_count() {
+        $query = new \WP_User_Query(
+            [
+                'meta_key'    => 'wpuf_user_status', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one count for the list notice.
+                'meta_value'  => 'pending', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- one count for the list notice.
+                'fields'      => 'ID',
+                'number'      => 1,
+                'count_total' => true,
+            ]
+        );
+
+        return (int) $query->get_total();
+    }
+
+    /**
+     * Make a user the author of an uploaded photo.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $attachment_id Attachment id
+     * @param int $user_id       User id
+     *
+     * @return int|\WP_Error As wp_update_post()
+     */
+    public function own_attachment( $attachment_id, $user_id ) {
+        return wp_update_post(
+            [
+                'ID'          => $attachment_id,
+                'post_author' => $user_id,
+            ]
+        );
+    }
+
+    /**
+     * Keep why a gateway sent the user back, for ten minutes.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int    $user_id User id
+     * @param string $reason  What went wrong
+     *
+     * @return void
+     */
+    public function set_payment_error( $user_id, $reason ) {
+        set_transient( 'wpuf_payment_error_' . $user_id, (string) $reason, 10 * MINUTE_IN_SECONDS );
+    }
+
+    /**
+     * Why a gateway sent the user back ('' when nothing is kept).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $user_id User id
+     *
+     * @return string
+     */
+    public function payment_error( $user_id ) {
+        return (string) get_transient( 'wpuf_payment_error_' . $user_id );
+    }
+
+    /**
+     * Forget why a gateway sent the user back.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $user_id User id
+     *
+     * @return void
+     */
+    public function delete_payment_error( $user_id ) {
+        delete_transient( 'wpuf_payment_error_' . $user_id );
+    }
 }

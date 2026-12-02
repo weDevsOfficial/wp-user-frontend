@@ -129,6 +129,17 @@ class Stores {
     }
 
     /**
+     * Post store (pages holding the plugin's shortcodes, other post types).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return PostStore
+     */
+    public static function posts() {
+        return self::get( PostStore::class );
+    }
+
+    /**
      * Resolve a store, registering the stores first when the boot has not run yet.
      *
      * @param string $id Service id

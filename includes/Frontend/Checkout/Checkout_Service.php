@@ -133,7 +133,7 @@ class Checkout_Service {
      * @return int
      */
     public function pay_page_id() {
-        return intval( wpuf_get_option( 'payment_page', 'wpuf_payment' ) );
+        return intval( Stores::settings()->get( 'wpuf_payment', 'payment_page' ) );
     }
 
     /**
@@ -239,7 +239,7 @@ class Checkout_Service {
             return [
                 'status'      => 'guest_post',
                 'post_id'     => $request['post_id'],
-                'has_account' => $owner > 0 && (int) wpuf_get_option( 'default_post_owner', 'wpuf_frontend_posting', 1 ) !== $owner,
+                'has_account' => $owner > 0 && (int) Stores::settings()->get( 'wpuf_frontend_posting', 'default_post_owner', 1 ) !== $owner,
             ];
         }
 
@@ -287,7 +287,7 @@ class Checkout_Service {
         \WP_User_Frontend::log( $gateway, $reason );
 
         if ( get_current_user_id() ) {
-            set_transient( 'wpuf_payment_error_' . get_current_user_id(), (string) $reason, 10 * MINUTE_IN_SECONDS );
+            Stores::users()->set_payment_error( get_current_user_id(), $reason );
         }
 
         // The checkout the customer came from: the pay page with the posted item.
@@ -324,10 +324,9 @@ class Checkout_Service {
             return null;
         }
 
-        $key    = 'wpuf_payment_error_' . get_current_user_id();
-        $detail = current_user_can( 'manage_options' ) ? (string) get_transient( $key ) : '';
+        $detail = current_user_can( 'manage_options' ) ? Stores::users()->payment_error( get_current_user_id() ) : '';
 
-        delete_transient( $key );
+        Stores::users()->delete_payment_error( get_current_user_id() );
 
         return [
             'message' => __( 'We could not start your payment. Please try again or choose another payment method.', 'wp-user-frontend' ),
@@ -366,7 +365,7 @@ class Checkout_Service {
      * @return array id => gateway (`label`, `icon`, ...)
      */
     public function gateways() {
-        $active   = wpuf_get_option( 'active_gateways', 'wpuf_payment' );
+        $active   = Stores::settings()->get( 'wpuf_payment', 'active_gateways' );
         $active   = is_array( $active ) ? $active : [];
         $gateways = [];
 
@@ -542,7 +541,7 @@ class Checkout_Service {
      * @return bool
      */
     public function billing_enabled() {
-        return wpuf_get_option( 'show_address', 'wpuf_address_options', false ) && is_user_logged_in();
+        return Stores::settings()->get( 'wpuf_address_options', 'show_address', false ) && is_user_logged_in();
     }
 
     /**
@@ -557,7 +556,7 @@ class Checkout_Service {
     public function billing_address() {
         $address = wpuf_map_address_fields( (array) wpuf_get_user_address() );
         $base    = wp_parse_args(
-            (array) get_option( 'wpuf_base_country_state', [] ),
+            (array) Stores::settings()->wp_option( 'wpuf_base_country_state', [] ),
             [
                 'country' => '',
                 'state'   => '',
@@ -567,7 +566,7 @@ class Checkout_Service {
         $values  = [];
 
         foreach ( self::ADDRESS_FIELDS as $key => $field ) {
-            $mode = (string) wpuf_get_option( $field[0], 'wpuf_address_options', '' );
+            $mode = (string) Stores::settings()->get( 'wpuf_address_options', $field[0], '' );
 
             $fields[ $key ] = [
                 'name'  => $field[1],
@@ -616,7 +615,7 @@ class Checkout_Service {
         $slots['before_gateways'] = $this->capture( 'wpuf_before_payment_gateway' );
 
         foreach ( $resolved['gateways'] as $id => $gateway ) {
-            $instruction = wpuf_get_option( 'gate_instruct_' . $id, 'wpuf_payment' );
+            $instruction = Stores::settings()->get( 'wpuf_payment', 'gate_instruct_' . $id );
 
             $gateways[] = [
                 'id'          => (string) $id,

@@ -81,16 +81,8 @@ class Prerequisites {
      * @return array { pages: { id: [ tags ] }, builder: [ ids ] }
      */
     public function page_map() {
-        global $wpdb;
-
         $tags = array_unique( wp_list_pluck( $this->page_requirements(), 'tag' ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one read of page content for the settings screen.
-        $rows = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT ID, post_content FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status NOT IN ( 'trash', 'auto-draft', 'inherit' ) AND post_content LIKE %s",
-                '%' . $wpdb->esc_like( '[wpuf' ) . '%'
-            )
-        );
+        $rows = Stores::posts()->pages_with_wpuf_shortcode();
 
         $pages = [];
 
@@ -122,8 +114,6 @@ class Prerequisites {
      * @return int[]
      */
     private function builder_pages() {
-        global $wpdb;
-
         /**
          * Filters the post meta that marks a page built with a page builder
          * (meta key => value, '' for any value). Such pages are never reported
@@ -145,11 +135,7 @@ class Prerequisites {
         $ids = [];
 
         foreach ( $markers as $key => $value ) {
-            $sql = '' === $value
-                ? $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s", $key )
-                : $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s", $key, $value );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- prepared above.
-            $ids = array_merge( $ids, array_map( 'intval', (array) $wpdb->get_col( $sql ) ) );
+            $ids = array_merge( $ids, Stores::posts()->ids_with_meta( $key, $value ) );
         }
 
         return array_values( array_unique( $ids ) );
@@ -418,14 +404,7 @@ class Prerequisites {
      * @return array[] id, title, type (label)
      */
     public function forms_without_pack() {
-        $forms = get_posts(
-            [
-                'post_type'      => 'wpuf_forms',
-                'post_status'    => 'publish',
-                'posts_per_page' => 100,
-                'fields'         => 'ids',
-            ]
-        );
+        $forms = Stores::forms()->ids( 'wpuf_forms', 'publish', 100 );
 
         $needs = [];
 
@@ -442,17 +421,10 @@ class Prerequisites {
         }
 
         $allowed = [];
-        $packs   = get_posts(
-            [
-                'post_type'      => 'wpuf_subscription',
-                'post_status'    => 'publish',
-                'posts_per_page' => -1,
-                'fields'         => 'ids',
-            ]
-        );
+        $packs   = Stores::subscriptions()->published_ids();
 
         foreach ( $packs as $pack_id ) {
-            $limits = maybe_unserialize( get_post_meta( $pack_id, '_post_type_name', true ) );
+            $limits = maybe_unserialize( Stores::subscriptions()->meta( $pack_id, '_post_type_name' ) );
 
             foreach ( (array) $limits as $type => $limit ) {
                 if ( '0' !== (string) $limit && '' !== (string) $limit ) {
@@ -460,7 +432,7 @@ class Prerequisites {
                 }
             }
 
-            $extra = maybe_unserialize( get_post_meta( $pack_id, 'additional_cpt_options', true ) );
+            $extra = maybe_unserialize( Stores::subscriptions()->meta( $pack_id, 'additional_cpt_options' ) );
 
             foreach ( (array) $extra as $type => $limit ) {
                 if ( '0' !== (string) $limit && '' !== (string) $limit ) {
@@ -495,23 +467,6 @@ class Prerequisites {
      * @return bool
      */
     private function has_recurring_pack() {
-        $ids = get_posts(
-            [
-                'post_type'      => 'wpuf_subscription',
-                'post_status'    => 'publish',
-                'posts_per_page' => 1,
-                'fields'         => 'ids',
-                // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a few packs, once per screen load.
-                'meta_query'     => [
-                    [
-                        'key'   => '_recurring_pay',
-                        'value' => [ 'yes', 'on' ],
-                        'compare' => 'IN',
-                    ],
-                ],
-            ]
-        );
-
-        return ! empty( $ids );
+        return Stores::subscriptions()->has_recurring();
     }
 }

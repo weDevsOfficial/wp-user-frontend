@@ -407,18 +407,7 @@ class SubscriptionController extends RestController {
             return $out;
         }
 
-        $ids = get_posts(
-            [
-                'post_type'      => 'wpuf_coupon',
-                'post_status'    => 'publish',
-                'posts_per_page' => 100,
-                'fields'         => 'ids',
-            ]
-        );
-
-        foreach ( $ids as $coupon_id ) {
-            $packs = (array) get_post_meta( $coupon_id, '_package', true );
-
+        foreach ( Stores::subscriptions()->coupon_packs() as $coupon_id => $packs ) {
             if ( in_array( 'all', $packs, true ) ) {
                 ++$out['all'];
                 continue;

@@ -9,6 +9,7 @@
 namespace WeDevs\Wpuf\Platform\UserDirectory;
 
 use WeDevs\Wpuf\Platform\Stores\MemberContentStore;
+use WeDevs\Wpuf\Platform\Stores\Stores;
 use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
 use WeDevs\Wpuf\Platform\Stores\UserStore;
 use WP_User;
@@ -499,7 +500,7 @@ class MemberService {
             'avatar'   => $this->avatar( $user, $this->avatar_size( $settings ) ),
             'email'    => $shown['user_email'] ? $user->user_email : '',
             'website'  => esc_url_raw( $user->user_url ),
-            'phone'    => $shown['wpuf_profile_phone'] ? (string) get_user_meta( $user->ID, 'wpuf_profile_phone', true ) : '',
+            'phone'    => $shown['wpuf_profile_phone'] ? (string) $this->users->meta( $user->ID, 'wpuf_profile_phone' ) : '',
             'socials'  => $this->socials( $user, $settings ),
         ];
 
@@ -699,9 +700,9 @@ class MemberService {
 
         $viewer  = get_current_user_id();
         $own     = $viewer && (int) $user->ID === $viewer;
-        $account = wpuf_get_option( 'account_page', 'wpuf_my_account' );
+        $account = Stores::settings()->get( 'wpuf_my_account', 'account_page' );
         $account = $account ? get_permalink( $account ) : '';
-        $cover   = (int) get_user_meta( $user->ID, UserStore::COVER_PHOTO, true );
+        $cover   = (int) $this->users->meta( $user->ID, UserStore::COVER_PHOTO );
         $profile = $this->card( $user, $settings, $id, false ) + [
             'cover'      => $cover ? (string) wp_get_attachment_image_url( $cover, 'full' ) : '',
             'bio'        => (string) $user->description,
@@ -714,7 +715,7 @@ class MemberService {
 
         // Own profile: change the photos as on the account page (Pro, Account_Service).
         $profile['photosEditable'] = $own && wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Account\Account_Service::class )->photos_editable();
-        $profile['customPhoto']    = (bool) get_user_meta( $user->ID, UserStore::PROFILE_PHOTO, true );
+        $profile['customPhoto']    = (bool) $this->users->meta( $user->ID, UserStore::PROFILE_PHOTO );
 
         $profile['avatar'] = $this->avatar( $user, 128 );
         $this->queue_gravatar_checks();
@@ -741,7 +742,7 @@ class MemberService {
      * @return string
      */
     private function address( WP_User $user ) {
-        $address = get_user_meta( $user->ID, 'address', true );
+        $address = $this->users->meta( $user->ID, 'address' );
 
         if ( is_array( $address ) ) {
             $address = implode( ', ', array_filter( array_map( 'strval', $address ) ) );
@@ -1047,7 +1048,7 @@ class MemberService {
      * @return string
      */
     private function avatar( WP_User $user, $size ) {
-        $photo = (int) get_user_meta( $user->ID, UserStore::PROFILE_PHOTO, true );
+        $photo = (int) $this->users->meta( $user->ID, UserStore::PROFILE_PHOTO );
         $url   = $photo ? wp_get_attachment_image_url( $photo, $size > 150 ? 'medium' : 'thumbnail' ) : '';
 
         if ( $url ) {
@@ -1170,7 +1171,7 @@ class MemberService {
         $out   = [];
 
         foreach ( (array) ( $settings['social_fields'] ?? [] ) as $key ) {
-            $handle = isset( $bases[ $key ] ) ? trim( (string) get_user_meta( $user->ID, 'wpuf_social_' . $key, true ) ) : '';
+            $handle = isset( $bases[ $key ] ) ? trim( (string) $this->users->meta( $user->ID, 'wpuf_social_' . $key ) ) : '';
 
             if ( '' !== $handle ) {
                 $out[] = [

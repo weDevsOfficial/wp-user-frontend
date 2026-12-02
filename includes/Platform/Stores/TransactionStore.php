@@ -610,4 +610,43 @@ class TransactionStore implements DataStore {
 
         return $wpdb->get_var( $wpdb->prepare( "SELECT created FROM {$wpdb->prefix}wpuf_transaction WHERE user_id = %d AND status = 'completed' ORDER BY created DESC LIMIT 1", (int) $user_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
     }
+
+    /**
+     * Completed payments since a date and in the period before it (the
+     * admin Dashboard revenue tile): what the buyer paid, as the
+     * Transactions screen totals them.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $start  Start of this period (site time, Y-m-d H:i:s)
+     * @param string $before Start of the period before (site time, Y-m-d H:i:s)
+     *
+     * @return object|null current, previous
+     */
+    public function completed_revenue( $start, $before ) {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        return $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT SUM( CASE WHEN created >= %s THEN cost + 0 ELSE 0 END ) AS current, SUM( CASE WHEN created >= %s AND created < %s THEN cost + 0 ELSE 0 END ) AS previous FROM {$wpdb->prefix}wpuf_transaction WHERE status = 'completed'",
+                $start,
+                $before,
+                $start
+            )
+        );
+    }
+
+    /**
+     * Delete a pending bank order post for good (accepted or rejected).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $order_id Order post id
+     *
+     * @return \WP_Post|false|null As wp_delete_post()
+     */
+    public function delete_order( $order_id ) {
+        return wp_delete_post( $order_id, true );
+    }
 }

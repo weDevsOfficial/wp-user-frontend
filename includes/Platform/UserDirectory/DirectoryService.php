@@ -9,6 +9,7 @@
 namespace WeDevs\Wpuf\Platform\UserDirectory;
 
 use WeDevs\Wpuf\Platform\Models\UserDirectory;
+use WeDevs\Wpuf\Platform\Stores\Stores;
 use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
 use WeDevs\Wpuf\Platform\Stores\UserStore;
 use WP_Error;
@@ -438,7 +439,7 @@ class DirectoryService {
             ];
         }
 
-        if ( ! wpuf_get_option( 'account_page', 'wpuf_my_account', 0 ) ) {
+        if ( ! Stores::settings()->get( 'wpuf_my_account', 'account_page', 0 ) ) {
             $checks[] = [
                 'key'     => 'account_page',
                 'tone'    => 'info',

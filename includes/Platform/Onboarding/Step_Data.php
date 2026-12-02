@@ -70,7 +70,7 @@ class Step_Data {
     public function post_form() {
         $templates = wpuf_get_post_form_templates();
         $templates = is_array( $templates ) ? $templates : [];
-        $existing  = absint( wpuf_get_option( 'default_post_form', 'wpuf_frontend_posting', 0 ) );
+        $existing  = absint( Stores::settings()->get( 'wpuf_frontend_posting', 'default_post_form', 0 ) );
         $options   = [];
 
         foreach ( $templates as $key => $template ) {
@@ -103,8 +103,8 @@ class Step_Data {
                 'title' => wp_strip_all_tags( get_the_title( $existing ) ),
                 'url'   => wpuf_admin_app_url( '/post-forms/' . $existing . '/edit', [] ),
             ] : null,
-            'enable_post_edit' => wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_edit', 'wpuf_dashboard', 'yes' ) ),
-            'enable_post_del'  => wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) ),
+            'enable_post_edit' => wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_dashboard', 'enable_post_edit', 'yes' ) ),
+            'enable_post_del'  => wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_dashboard', 'enable_post_del', 'yes' ) ),
         ];
     }
 
@@ -120,7 +120,7 @@ class Step_Data {
         $pages   = $this->wizard->pages();
         $layouts = wpuf_get_login_layout_options();
         $layouts = ! empty( $layouts ) && is_array( $layouts ) ? $layouts : [];
-        $layout  = wpuf_get_option( 'wpuf_login_form_layout', 'wpuf_profile', 'layout1' );
+        $layout  = Stores::settings()->get( 'wpuf_profile', 'wpuf_login_form_layout', 'layout1' );
 
         // A stored layout this build does not ship (Pro gone) falls back to the
         // basic one; free always shows the basic one.
@@ -158,7 +158,7 @@ class Step_Data {
         );
 
         // The setting is often empty though the page exists: offer that page.
-        $account_page = absint( wpuf_get_option( 'account_page', 'wpuf_my_account', 0 ) );
+        $account_page = absint( Stores::settings()->get( 'wpuf_my_account', 'account_page', 0 ) );
 
         if ( ! $account_page ) {
             $account_page = $pages->find_page_with_shortcode( 'wpuf_account' );
@@ -166,12 +166,12 @@ class Step_Data {
 
         return [
             'login_pages'   => $login,
-            'login_page'    => $pages->page_choice( wpuf_get_option( 'login_page', 'wpuf_profile', 0 ), $login ),
+            'login_page'    => $pages->page_choice( Stores::settings()->get( 'wpuf_profile', 'login_page', 0 ), $login ),
             'reg_pages'     => $reg,
-            'reg_page'      => $pages->page_choice( wpuf_get_option( 'reg_override_page', 'wpuf_profile', 0 ), $reg ),
+            'reg_page'      => $pages->page_choice( Stores::settings()->get( 'wpuf_profile', 'reg_override_page', 0 ), $reg ),
             'account_pages' => $account,
             'account_page'  => $pages->page_choice( $account_page, $account ),
-            'autologin'     => wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'autologin_after_registration', 'wpuf_profile', 'on' ) ),
+            'autologin'     => wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_profile', 'autologin_after_registration', 'on' ) ),
             // WordPress registration must be open for sign ups (same check as
             // the registration form), with where to open it.
             'registration_open' => is_multisite()
@@ -191,10 +191,10 @@ class Step_Data {
      * @return array
      */
     public function common() {
-        $admin_bar   = wpuf_get_option( 'show_admin_bar', 'wpuf_general', [ 'administrator', 'editor', 'author', 'contributor' ] );
+        $admin_bar   = Stores::settings()->get( 'wpuf_general', 'show_admin_bar', [ 'administrator', 'editor', 'author', 'contributor' ] );
         $admin_bar   = is_array( $admin_bar ) ? $admin_bar : [ $admin_bar ];
         $revisiting  = $this->wizard->is_revisit( 'common' );
-        $active_ways = wpuf_get_option( 'active_gateways', 'wpuf_payment', [] );
+        $active_ways = Stores::settings()->get( 'wpuf_payment', 'active_gateways', [] );
         $active_ways = is_array( $active_ways ) ? $active_ways : [];
         $gateways    = [];
 
@@ -267,7 +267,7 @@ class Step_Data {
      * @return array
      */
     public function ready() {
-        $share = $this->wizard->is_revisit( 'ready' ) ? wpuf_get_option( 'share_wpuf_essentials', 'wpuf_general', 'off' ) : 'on';
+        $share = $this->wizard->is_revisit( 'ready' ) ? Stores::settings()->get( 'wpuf_general', 'share_wpuf_essentials', 'off' ) : 'on';
 
         if ( $this->wizard->wants( 'post_form' ) ) {
             $cta = [ wpuf_admin_app_url( '/post-forms', [] ), __( 'Open my post forms', 'wp-user-frontend' ) ];
@@ -322,7 +322,7 @@ class Step_Data {
             $rows[] = [ __( 'Payments ready', 'wp-user-frontend' ), $ready, wpuf_admin_app_url( '/settings', [ 'tab' => 'wpuf_payment' ] ), __( 'Payments', 'wp-user-frontend' ) ];
         }
 
-        $rows[] = [ __( 'UF pages installed', 'wp-user-frontend' ), '1' === get_option( '_wpuf_page_created' ), wpuf_admin_app_url( '/tools', [] ), __( 'Tools', 'wp-user-frontend' ) ];
+        $rows[] = [ __( 'UF pages installed', 'wp-user-frontend' ), '1' === Stores::settings()->wp_option( '_wpuf_page_created' ), wpuf_admin_app_url( '/tools', [] ), __( 'Tools', 'wp-user-frontend' ) ];
 
         return array_map(
             function ( $row ) {

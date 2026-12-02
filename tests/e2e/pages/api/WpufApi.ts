@@ -391,26 +391,37 @@ export class WpufApi {
         const schema = await this.get(`/registration/${formId}/schema`, false);
         expect(schema.status(), 'registration schema for a guest').toBe(200);
         const nonce: string = (await schema.json()).nonces.submit;
+        const register = (user: string, headers: Record<string, string>) =>
+            this.ctx.post(this.url(`/registration/${formId}/submissions`), {
+                headers: { 'Content-Type': 'application/json', ...headers },
+                data: {
+                    form_id: formId,
+                    page_id: 0,
+                    wpuf_nonce: nonce,
+                    first_name: 'Auto',
+                    last_name: 'Login',
+                    user_login: user,
+                    user_email: `${user}@example.test`,
+                    pass1: password,
+                    pass2: password,
+                },
+            });
+        const cookiesOf = (res: APIResponse) => res.headersArray().filter((h) => 'set-cookie' === h.name.toLowerCase()).map((h) => h.value).join('\n');
 
-        const res = await this.post(`/registration/${formId}/submissions`, {
-            form_id: formId,
-            page_id: 0,
-            wpuf_nonce: nonce,
-            first_name: 'Auto',
-            last_name: 'Login',
-            user_login: login,
-            user_email: `${login}@example.test`,
-            pass1: password,
-            pass2: password,
-        }, false);
+        // Auto login hands out a cookie only to a form submitted from this site
+        // (CVE-2026-17564): a request without Origin/Referer registers, no login.
+        const foreign = await register(`${login}x`, {});
+        expect(foreign.status(), 'registration accepted without an origin').toBe(200);
+        expect((await foreign.json()).logged_in, 'no auto login without a same-site origin').toBeFalsy();
+        expect(cookiesOf(foreign), 'no login cookie without a same-site origin').not.toMatch(/wordpress_logged_in_/);
 
+        // The site's own form (the browser sends Origin) is logged in.
+        const res = await register(login, { Origin: new URL(Urls.baseUrl).origin });
         expect(res.status(), 'registration accepted').toBe(200);
         const body = await res.json();
         expect(body.logged_in, 'answer says the member is logged in').toBe(true);
-
-        const cookies = res.headersArray().filter((h) => 'set-cookie' === h.name.toLowerCase()).map((h) => h.value).join('\n');
-        expect(cookies, 'login cookie set').toMatch(/wordpress_logged_in_/);
-        console.log('\x1b[32m%s\x1b[0m', '✅ auto-login registration answers logged_in + sets the login cookie');
+        expect(cookiesOf(res), 'login cookie set').toMatch(/wordpress_logged_in_/);
+        console.log('\x1b[32m%s\x1b[0m', '✅ auto-login registration answers logged_in + sets the login cookie (same-site only)');
     }
 
     /**

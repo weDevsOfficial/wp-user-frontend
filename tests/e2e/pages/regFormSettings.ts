@@ -757,13 +757,16 @@ export class RegFormSettingsPage extends Base {
     }
 
     /**
-     * The builder's notification body is its own rich editor (Tiptap, a contenteditable),
-     * not TinyMCE in an iframe: fill the one under the given label.
+     * The builder's notification body is the shared RichEditor: TipTap, or TinyMCE in
+     * an iframe when the stored HTML cannot round-trip in TipTap (the default
+     * verification bodies). Its Code tab is a plain textarea in both cases: fill that.
      */
     async fillNotificationBody(label: string, body: string) {
-        const editor = this.page.locator(`xpath=//*[normalize-space()="${label}"]/following::div[contains(@class,"wpuf-rich-editor")][1]//*[@contenteditable="true"]`).first();
+        // text(): a required label also holds its " *" mark.
+        const editor = this.page.locator(`xpath=//*[normalize-space(text())="${label}"]/following::div[contains(@class,"wpuf-rich-editor")][1]`).first();
         await editor.waitFor({ timeout: 30000 });
-        await editor.fill(body);
+        await editor.getByRole('tab', { name: 'Code' }).click();
+        await editor.locator('textarea').first().fill(body);
     }
 
     async setEmailVerificationNotificationBody(formName: string, body: string) {

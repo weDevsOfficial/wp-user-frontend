@@ -79,10 +79,13 @@ test.describe('Business QA rules (wpuf/v1)', () => {
             await guest.dispose();
             await admin.deleteForm(formId);
             setWpufOptionKey('wpuf_profile', 'autologin_after_registration', before || 'on');
-            try {
-                wpCli(`user delete ${login} --yes`);
-            } catch {
-                // The registration failed before the user was made.
+            // The same-site sign-up and the one without an origin.
+            for (const user of [login, `${login}x`]) {
+                try {
+                    wpCli(`user delete ${user} --yes`);
+                } catch {
+                    // The registration failed before the user was made.
+                }
             }
         }
     });

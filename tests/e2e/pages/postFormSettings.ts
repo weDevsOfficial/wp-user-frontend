@@ -979,7 +979,9 @@ export class PostFormSettingsPage extends Base {
 
         // Submit the post
         await this.validateAndClick(Selectors.postFormSettings.updatePostButton);
-        //await this.page.waitForTimeout(2000);
+        // The update reloads the edit page with ?msg=...; wait for that document (not
+        // its full load, which can outlast the locator timeout) before reading the notice.
+        await this.page.waitForURL(/[?&]msg=/, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
 
         if (value == 'Awaiting Approval') {
             await this.assertionValidate(Selectors.postFormSettings.pendingMessage);

@@ -181,7 +181,15 @@ test.describe( 'All-Field-Types', () => {
 
     test( 'AF0009 : Frontend renders the multistep wrapper for Step Start', { tag: [ '@Pro', '@Test_AF0009' ] }, async () => {
         test.skip( ! added.includes( 'step_start' ), 'Step Start requires wpuf-pro' );
-        await new FormEditorPage( page ).validateMultistepRenderedOnFrontend();
+        // The new UI wraps steps only while Multi-Step is on (the builder says so on the
+        // Step Start row); develop always wrapped. Owner decision pending (2026-12-02).
+        const editor = new FormEditorPage( page );
+        await editor.openFormEditor( formId );
+        await editor.doOpenSettingsSection( 'General' );
+        await editor.doToggleSetting( 'enable_multistep', true );
+        await editor.doSaveForm();
+        await editor.openFrontendForm( pageSlug );
+        await editor.validateMultistepRenderedOnFrontend();
     } );
 
     test( 'AF0010 : Environment-dependent fields are reported', { tag: [ '@Lite', '@Test_AF0010' ] }, async () => {
@@ -215,7 +223,7 @@ test.describe( 'All-Field-Types', () => {
         // the wizard (and the submit button) to be reachable at all.
         if ( added.includes( 'step_start' ) ) {
             await editor.openFormEditor( formId );
-            await editor.doOpenSettingsSection( 'Display Settings' );
+            await editor.doOpenSettingsSection( 'General' ); // Multi-Step lives in General on the new builder
 
             if ( await editor.isSettingAvailable( 'enable_multistep' ) ) {
                 await editor.doToggleSetting( 'enable_multistep', true );

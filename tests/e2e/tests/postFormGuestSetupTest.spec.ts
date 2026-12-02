@@ -1,3 +1,4 @@
+import { fillPostContent } from '../pages/formEditor';
 import { Browser, BrowserContext, Page, test, expect, chromium } from '@playwright/test';
 import { BasicLoginPage } from '../pages/basicLogin';
 import { PostFormPage } from '../pages/postForm';
@@ -97,7 +98,7 @@ test.describe( 'Post-Form-Guest-And-Setup', () => {
             if ( await contentArea.isVisible().catch( () => false ) ) {
                 await contentArea.fill( faker.lorem.paragraph() );
             } else {
-                await guestPage.frameLocator( 'form[class*="wpuf-form"] iframe[id$="_ifr"]' ).locator( 'body' ).fill( faker.lorem.paragraph() );
+                await fillPostContent( guestPage, faker.lorem.paragraph() );
             }
 
             await guestPage.locator( '//form[contains(@class,"wpuf-form")]//input[contains(@class,"wpuf-submit-button")]' ).click();

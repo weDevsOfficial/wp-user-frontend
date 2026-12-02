@@ -276,7 +276,7 @@ test.describe('Post Form Settings Tests', () => {
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.validateSubmittedPostStatusFE(postTitle, postContent, postExcerpt, 'Offline');
+        await postFormSettings.validateSubmittedPostStatusFE(postTitle, postContent, postExcerpt, 'Draft'); // new UI rows say Draft (Account_Service); classic keeps Offline
     });
 
     test('PFS0017 : Admin is setting post submission status to pending', { tag: ['@Lite'] }, async () => {
@@ -346,7 +346,7 @@ test.describe('Post Form Settings Tests', () => {
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.savingPostAsDraft(postTitle, postContent, postExcerpt, 'Offline');
+        await postFormSettings.savingPostAsDraft(postTitle, postContent, postExcerpt, 'Draft');
     });
 
     test('PFS0028 : Admin is changing submit button text', { tag: ['@Lite'] }, async () => {
@@ -384,7 +384,7 @@ test.describe('Post Form Settings Tests', () => {
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Offline');
+        await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Draft');
     });
     test('PFS0035 : Admin is setting post update status to pending review', { tag: ['@Lite'] }, async () => {
         const postFormSettings = new PostFormSettingsPage(page);

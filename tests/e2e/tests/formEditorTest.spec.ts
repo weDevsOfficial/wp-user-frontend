@@ -1,6 +1,7 @@
 import { Browser, BrowserContext, Page, test, expect, chromium } from '@playwright/test';
 import { BasicLoginPage } from '../pages/basicLogin';
 import { PostFormPage } from '../pages/postForm';
+import { Selectors } from '../pages/selectors';
 import { FormEditorPage } from '../pages/formEditor';
 import { Users, PostForm } from '../utils/testData';
 import { faker } from '@faker-js/faker';
@@ -241,8 +242,8 @@ test.describe( 'Form-Editor', () => {
 
     test( 'FE0033 : Clicking a settings section renders its panel', { tag: [ '@Lite', '@Test_FE0033' ] }, async () => {
         const editor = new FormEditorPage( page );
-        await editor.validateSettingsSectionOpens( 'General', '//select[@id="post_status"]' );
-        await editor.validateSettingsSectionOpens( 'Display Settings', '//input[@id="show_form_title"]' );
+        await editor.validateSettingsSectionOpens( 'General', Selectors.formEditor.settings.postStatusField );
+        await editor.validateSettingsSectionOpens( 'Display Settings', Selectors.formEditor.settings.formLayoutPicker );
     } );
 
     test( 'FE0034 : Post settings (submit text) persist after save', { tag: [ '@Lite', '@Test_FE0034' ] }, async () => {
@@ -361,7 +362,7 @@ test.describe( 'Form-Editor', () => {
     test( 'FE0035 : Multistep toggle reveals the progress bar options', { tag: [ '@Pro', '@Test_FE0035' ] }, async () => {
         const editor = new FormEditorPage( page );
         await editor.openFormEditor( formId );
-        await editor.doOpenSettingsSection( 'Display Settings' );
+        await editor.doOpenSettingsSection( 'General' ); // Multi-Step lives in General on the new builder
         // Multistep is a Pro form setting.
         test.skip( ! await editor.isSettingAvailable( 'enable_multistep' ), 'Multistep requires wpuf-pro' );
         await editor.validateMultistepRevealsOptions();
@@ -475,7 +476,7 @@ test.describe( 'Form-Editor', () => {
         await editor.openFormEditor( formId );
         // Needs the Pro Step Start field on the stage.
         test.skip( ! await editor.isFieldAvailable( 'Step Start' ), 'Multistep requires wpuf-pro' );
-        await editor.doOpenSettingsSection( 'Display Settings' );
+        await editor.doOpenSettingsSection( 'General' ); // Multi-Step lives in General on the new builder
         await editor.doToggleSetting( 'enable_multistep', true );
         await editor.doOpenTab( 'Form Editor' );
         // Step Start opens a step, so two of them are needed for a form with

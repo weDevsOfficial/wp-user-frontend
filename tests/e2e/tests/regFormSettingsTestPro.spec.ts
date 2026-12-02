@@ -437,7 +437,8 @@ test.describe('Reg Form Settings Tests', () => {
         const regFormSettings = new RegFormSettingsPage(page);
         userEmail = faker.internet.email();
         userPassword = userEmail;
-        const expectedSubject = 'New user registered on your site';
+        // The mail uses the subject RFS0050 saved (Pro reads notification[admin_email_subject]).
+        const expectedSubject = 'New User Registration Alert';
         await regFormSettings.registerUserAndValidateAdminNotification(userEmail, userPassword, expectedSubject);
     });
 

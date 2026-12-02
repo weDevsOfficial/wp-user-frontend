@@ -1217,3 +1217,43 @@ features:
     name: Custom HTML renders as authored (documented behaviour)
   - id: PFG0107
     name: A missing captcha answer blocks submit
+
+  # modulesQuickSetupTest.spec.ts
+  - id: MQS0001
+    name: API-key integrations open their settings in a dialog (mail modules on their own card, User Analytics key only)
+  - id: MQS0002
+    name: Other modules link to their screen; modules without settings show none
+  - id: MQS0003
+    name: Saving from a module dialog stores the value
+  - id: MQS0004
+    name: A module turned off loses its Settings control and settings section
+  - id: MQS0005
+    name: Mailchimp old page and route open Email marketing settings, or Modules while off
+
+  # helpUsedOnTest.spec.ts
+  - id: HUO0001
+    name: Help topics carry quick actions that open their screen
+  - id: HUO0002
+    name: A form on one page opens the Used on dialog
+  - id: HUO0003
+    name: A form on no page offers Add to a page
+
+  # userDirectoryTest.spec.ts
+  - id: UDV0001
+    name: Admin creates a directory on the setup page
+  - id: UDV0002
+    name: The shortcode page lists members and search answers
+  - id: UDV0003
+    name: The directory's Used on cell shows its page
+  - id: UDV0004
+    name: Module off shows the state card with Open Modules and the UI switch
+  - id: UDV0005
+    name: Bulk trash, restore and delete permanently
+
+  # api/aiModelsApi.spec.ts
+  - id: AM0001
+    name: refresh-models is blocked for visitors and non-admins
+  - id: AM0002
+    name: refresh-models answers an admin with success and message
+  - id: AM0003
+    name: The model list holds chat models only

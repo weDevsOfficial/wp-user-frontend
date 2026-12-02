@@ -26,6 +26,19 @@ test.beforeAll(async () => {
         // risk, not a hard failure, so the suite still runs.
     }
 
+    // The suite tests the new UI. A site with no stored `admin_ui` runs the classic UI
+    // (Ui_Switch::site_ui()), and the first settings save (LS0018) would store the
+    // field's default, "classic", for every later spec. Pin it before anything saves.
+    try {
+        wpCli( 'option patch insert wpuf_general admin_ui new' );
+    } catch {
+        try {
+            wpCli( 'option patch update wpuf_general admin_ui new' );
+        } catch {
+            // No wp-cli: the activation hook stores "new" on a fresh install.
+        }
+    }
+
     // Launch browser
     // HEADED=1 shows the browser (this spec launches its own).
     browser = await chromium.launch({ headless: ! process.env.HEADED });

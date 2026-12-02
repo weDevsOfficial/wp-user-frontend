@@ -198,7 +198,7 @@ export class RegFormPage extends Base {
 
             // Single-use fields already on the form (a rerun) answer with an
             // "Oops... already have this field" alert: close it and go on.
-            for (const field of [ 'Username', 'First Name', 'Last Name', 'Display Name', 'Nickname Name', 'Website', 'Biographical Info', 'Avatar', 'Profile Photo', 'X (Twitter)', 'Facebook', 'LinkedIn', 'Instagram' ]) {
+            for (const field of [ 'Username', 'First Name', 'Last Name', 'Display Name', 'Nickname', 'Website', 'Biographical Info', 'Avatar', 'Profile Photo', 'X (Twitter)', 'Facebook', 'LinkedIn', 'Instagram' ]) {
                 await this.validateAndClick(Selectors.registrationForms.addFields.useField(field));
                 const oops = this.page.locator(Selectors.registrationForms.addFields.alreadyAddedOk);
                 if (await oops.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) {
@@ -377,8 +377,9 @@ export class RegFormPage extends Base {
 
         //Click Register
         await this.validateAndClick(Selectors.registrationForms.completeUserRegistrationFormFrontend.rfRegisterButton);
-        await this.page.waitForTimeout(2000);
-        await this.assertionValidate(Selectors.regFormSettings.checkSuccessMessage);
+        // The success notice shows, then an auto-login sign-up reloads the page after
+        // 1.5 s (afterSubmit) and the form says the member is logged in: either proves it.
+        await expect(this.page.locator(Selectors.regFormSettings.checkSuccessMessage).or(this.page.getByText('You are already logged in!')).first()).toBeVisible({ timeout: 90000 });
         await this.navigateToURL(this.accountPage);
         await this.validateAndClick(Selectors.logout.basicLogout.signOutButton);
     }

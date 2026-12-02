@@ -14,10 +14,20 @@ export class BasicLogoutPage extends Base {
     async logOut() {
         await this.navigateToURL(this.wpAdminPage );
 
-        await this.page.waitForTimeout(200);
-        await this.page.hover(Selectors.logout.basicLogout.logoutHoverUsername);
-        await this.page.waitForTimeout(100);
-        await this.validateAndClick(Selectors.logout.basicLogout.logoutButton);
+        // "Log Out" lives in the admin bar's hover menu, which can close again before
+        // the click (a late layout shift moves the pointer off it): hover and click
+        // as one step, retried.
+        // A member without admin access is sent from wp-admin to the frontend, where there
+        // is no admin bar menu: use WordPress' own logout screen then.
+        if (!(await this.page.locator(Selectors.logout.basicLogout.logoutHoverUsername).first().isVisible().catch(() => false))) {
+            await this.navigateToURL(`${Urls.baseUrl}/wp-login.php?action=logout`);
+            await this.page.locator('a[href*="action=logout"]').first().click();
+        } else {
+            await expect(async () => {
+                await this.page.hover(Selectors.logout.basicLogout.logoutHoverUsername);
+                await this.page.locator(Selectors.logout.basicLogout.logoutButton).first().click({ timeout: 3000 });
+            }).toPass({ timeout: 30000 });
+        }
 
         //Validate LOGOUT
         await this.assertionValidate(Selectors.logout.basicLogout.logoutSuccess);

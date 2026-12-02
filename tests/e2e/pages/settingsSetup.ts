@@ -8,6 +8,7 @@ import { OnboardingPage } from './onboarding';
 import { waitForSiteReady } from '../utils/siteReady';
 import { clearSavedSession } from '../utils/authSession';
 import { wpufPageSlug } from '../utils/wpufPages';
+import { wpCli, wpCliAvailable } from '../utils/wpEnvCli';
 export class SettingsSetupPage extends Base {
 
     constructor(page: Page) {
@@ -197,12 +198,8 @@ export class SettingsSetupPage extends Base {
 
         await this.validateAndClick(Selectors.login.basicNavigation.clickWPUFSidebar);
 
-
-        //ASSERTION > Check if-VALID
-        const availableText = await this.page.isVisible(Selectors.settingsSetup.pluginVisit.clickPostFormMenuOption);
-        if (availableText == true) {
-            await this.checkElementText(Selectors.settingsSetup.pluginVisit.wpufPostFormCheckAddButton, 'Add New');
-        }
+        // The top menu opens the Dashboard.
+        await this.assertionValidate(Selectors.settingsSetup.pluginVisit.dashboardWelcome);
     }
 
     async postFormListVisit() {
@@ -211,7 +208,9 @@ export class SettingsSetupPage extends Base {
 
         await this.validateAndClick(Selectors.login.basicNavigation.clickWPUFSidebar);
 
-        await this.validateAndClick(Selectors.settingsSetup.pluginVisit.clickPostFormMenuOption);
+        // The top menu opens the Dashboard; Post Forms is a submenu item.
+        await this.validateAndClick(Selectors.settingsSetup.pluginVisit.postFormsSubmenu);
+        await this.assertionValidate(Selectors.settingsSetup.pluginVisit.clickPostFormMenuOption);
 
 
         //ASSERTION > Check if-VALID
@@ -231,11 +230,14 @@ export class SettingsSetupPage extends Base {
         await this.validateAndClick(Selectors.settingsSetup.pluginVisit.clickRegFormListPage);
 
         //ASSERTION > Check if-VALID
-        const availableText = await this.page.isVisible(Selectors.settingsSetup.pluginVisit.clickRegFormMenuOption);
-        if (availableText == true) {
+        // The list is a route that renders after the click (Pro only; free shows a
+        // promo): wait for it rather than checking once, which skipped the checks.
+        const availableText = await this.isVisibleSoon(Selectors.settingsSetup.pluginVisit.clickRegFormMenuOption);
+        if (availableText) {
             await this.checkElementText(Selectors.settingsSetup.pluginVisit.wpufRegFormCheckAddButton, 'Add New');
             expect(this.page.locator(Selectors.settingsSetup.pluginVisit.noFormMsg)).not.toBeVisible();
-            await this.assertionValidate(Selectors.settingsSetup.pluginVisit.formTitleCheck('Registration'));
+            // Pro's installer creates "Registration Form" and "Profile Form" (as on develop).
+            await this.assertionValidate(Selectors.settingsSetup.pluginVisit.formTitleCheck('Registration Form'));
         }
     }
 
@@ -440,9 +442,16 @@ export class SettingsSetupPage extends Base {
                         await dialog.accept();
                     }
                 };
-                this.page.on('dialog', dialogHandler);
-                await this.validateAndClick(Selectors.settingsSetup.pluginStatusCheck.clickRunUpdater);
-                this.page.off('dialog', dialogHandler);
+                // The updater notice shows only when Pro has an upgrade to run; a fresh
+                // site (wp-env clean all) has none, so click it only when it is there.
+                const updater = this.page.locator(Selectors.settingsSetup.pluginStatusCheck.clickRunUpdater).first();
+                const hasUpdater = await updater.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+                if (hasUpdater) {
+                    this.page.on('dialog', dialogHandler);
+                    await updater.click();
+                    await this.waitForLoading();
+                    this.page.off('dialog', dialogHandler);
+                }
                 await this.validateAndClick(Selectors.login.basicNavigation.clickWPUFSidebar);
                 await this.assertionValidate(Selectors.login.basicNavigation.licenseTab);
                 console.log('WPUF-Pro Status: is Activated');
@@ -872,14 +881,34 @@ export class SettingsSetupPage extends Base {
         // Turnstile enable toggle from setup persisted.
         expect(on(await this.settingValue('wpuf_general', 'enable_turnstile'))).toBeTruthy();
 
-        // Round-trip a text setting: capture original -> write sentinel -> save -> read back.
-        const original = (await this.settingValue('wpuf_general', 'gmap_api_key')) || '';
+        // Round-trip a secret setting. The settings REST masks secrets (first and
+        // last 2 characters shown, wpuf_settings_mask_secret()), and a masked value
+        // saved back keeps the stored one, so the stored value is read with wp-cli.
+        if (!wpCliAvailable()) {
+            return;
+        }
+        const mask = (v: string) => (v.length <= 4 ? '*'.repeat(v.length) : v.slice(0, 2) + '*'.repeat(v.length - 4) + v.slice(-2));
+        const stored = () => {
+            try {
+                return wpCli('option pluck wpuf_general gmap_api_key').trim();
+            } catch {
+                return '';
+            }
+        };
+        const original = stored();
+
         await this.saveSettings({ wpuf_general: { gmap_api_key: sentinel } });
-        expect(await this.settingValue('wpuf_general', 'gmap_api_key')).toBe(sentinel);
-        console.log('\x1b[32m%s\x1b[0m', '✅ WPUF general setting round-trip persisted (Google Map API key)');
+        expect(stored()).toBe(sentinel);
+        expect(await this.settingValue('wpuf_general', 'gmap_api_key')).toBe(mask(sentinel));
+
+        // The masked value coming back unchanged must not overwrite the secret.
+        await this.saveSettings({ wpuf_general: { gmap_api_key: mask(sentinel) } });
+        expect(stored()).toBe(sentinel);
+        console.log('\x1b[32m%s\x1b[0m', '✅ WPUF general setting round-trip persisted (Google Map API key, masked in REST)');
 
         // Restore the original value so downstream tests see the pre-existing state.
         await this.saveSettings({ wpuf_general: { gmap_api_key: original } });
+        expect(stored()).toBe(original);
     }
 
     /***********************************************/

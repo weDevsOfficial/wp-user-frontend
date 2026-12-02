@@ -1,3 +1,10 @@
+// The open WPUF dialog: wp.editor pages also carry WordPress' hidden link dialog (#wp-link-wrap, role=dialog).
+const D = '[role="dialog"]:not(#wp-link-wrap)';
+
+// A builder setting by key: its control id is the key, or for nested settings
+// "wpuf_settings[expiration_settings][<key>]" (ends with "[<key>]").
+const settingId = (id: string) => `(@id="${id}" or substring(@id, string-length(@id) - ${id.length + 1}) = "[${id}]")`;
+
 export const Selectors = {
 
     /*********************************/
@@ -101,6 +108,9 @@ export const Selectors = {
             // Sidebar
             // PostFormPage
             clickPostFormMenuOption: '//h3[normalize-space(text())="Post Forms"]',
+            // The top menu opens the Dashboard; the lists are submenu items.
+            postFormsSubmenu: '//li[@id="toplevel_page_wp-user-frontend"]//ul//a[normalize-space()="Post Forms"]',
+            dashboardWelcome: '//h1[starts-with(normalize-space(), "Welcome back")]',
             clickRegFormMenuOption: '//h3[normalize-space()="Registration Forms"]',
             wpufPostFormCheckAddButton: '(//*[self::button or self::a][contains(@class,"new-wpuf-form")])[1]',
             wpufRegFormCheckAddButton: '(//*[self::button or self::a][contains(@class,"new-wpuf-form")])[1]',
@@ -558,7 +568,8 @@ export const Selectors = {
             validatePhoneField: '//label[@for="phone_field" or @for="wpuf-phone_field"]/../..//div[@class="wpuf-fields"]',
             validateAddressField: '//label[@for="address_field" or @for="wpuf-address_field"]',
             validateGoogleMaps: '//div[@class="wpuf-form-google-map"]',
-            validateStepStart: '//div[@class="step-start-indicator"]/../..',
+            // Step Start on the canvas: its row (a "Step N" badge, the step name and a divider).
+            validateStepStart: '//li[contains(@class,"form-field-step_start")]',
             validateEmbed: '//label[@for="embed" or @for="wpuf-embed"]/../..//div[@class="wpuf-fields"]',
         },
 
@@ -589,7 +600,7 @@ export const Selectors = {
             clickFormEditorSettings: '(//a[contains(@class,"wpuf-nav-tab")][normalize-space()="Settings"] | (//a[contains(@class,"wpuf-nav-tab wpuf-nav-tab-active")])[2])[1]',
 
             // Click Form Editor
-            clickFormEditor: '//a[contains(text(),"Form Editor")]',
+            clickFormEditor: '//a[@role="tab"][@title="Form Editor"]',
             // Add Multi-Step-Check
             checkMultiStepOption: '//input[@name="wpuf_settings[enable_multistep]"]',
 
@@ -981,7 +992,7 @@ export const Selectors = {
 
         addFields: {
             clickForm: (formName: string) => `(//td//a[normalize-space()="${formName}"] | //span[normalize-space()="${formName}"])[1]`,
-            clickFormEditor: '//a[contains(text(),"Form Editor")]',
+            clickFormEditor: '//a[@role="tab"][@title="Form Editor"]',
             clickFormEditorSettings: '(//a[contains(@class,"wpuf-nav-tab")][normalize-space()="Settings"] | (//a[contains(@class,"wpuf-nav-tab wpuf-nav-tab-active")])[2])[1]',
             clickBlankForm: '//a[contains(normalize-space(.), "Create Form") and (@title="Blank Form" or ancestor::div[contains(@class,"wpuf-template-card")]//span[normalize-space()="Blank Form"])]',
             useField: (field: string) => `//p[normalize-space()="${field}"]`,
@@ -1146,7 +1157,7 @@ export const Selectors = {
         postTypeLabel: (formName: string, postType: string) => `(//tr[.//*[normalize-space()="${formName}"]]//td//span[@title="${postType}"])[1]`,
         postTypeColumn: (formName: string, postType: string) => `(//tr[.//td//a[normalize-space()="${formName}"]]//td[normalize-space()="${postType}"] | //span[normalize-space()="${formName}"]//..//..//td[normalize-space()="${postType}"])[1]`,
         postSubmissionStatusColumn: (formName: string, status: string) => `(//tr[.//td//a[normalize-space()="${formName}"]]//td[normalize-space()="${status}"] | //span[normalize-space()="${formName}"]//..//..//td[normalize-space()="${status}"])[1]`,
-        clickFormEditor: '//a[contains(text(),"Form Editor")]',
+        clickFormEditor: '//a[@role="tab"][@title="Form Editor"]',
         clickFormEditorSettings: '(//a[contains(@class,"wpuf-nav-tab")][normalize-space()="Settings"] | (//a[contains(@class,"wpuf-nav-tab wpuf-nav-tab-active")])[2])[1]',
         clickBlankForm: '//a[contains(normalize-space(.), "Create Form") and (@title="Blank Form" or ancestor::div[contains(@class,"wpuf-template-card")]//span[normalize-space()="Blank Form"])]',
         confirmNewNameTickButton: '//input[@name="post_title"]/following-sibling::*[self::i or self::button][1]',
@@ -1157,7 +1168,7 @@ export const Selectors = {
         updatePostButton: '//input[@name="submit"]',
         submitPostButtonText: (value: string) => `//input[@value="${value}"]`,
         checkPostTitle: (title: string) => `//h1[normalize-space(text())='${title}']`,
-        checkSuccessMessage: '//div[@class="wpuf-success"]',
+        checkSuccessMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
         checkPageTitle: (title: string) => `//h1[normalize-space(text())='${title}']`,
         postTitleColumn: (title: string, a: string) => `//td${a}[normalize-space(text())="${title}"]`,
         postStatusColumn: (title: string, status: string, a: string, b: string) => `//td${a}[normalize-space(text())="${title}"]//..${b}//span[normalize-space(text())="${status}"]`,
@@ -1170,7 +1181,7 @@ export const Selectors = {
         // Step-by-step type — renders a .wpuf-step-wizard of .wpuf-step-item circles, each with
         // a .wpuf-step-label carrying the step legend ("Step Start"), not the old <li> markup.
         multiStepByStep: '//div[contains(@class,"wpuf-step-wizard")]//div[contains(@class,"wpuf-step-label") and normalize-space(text())="Step Start"]',
-        removeStepStart: '//div[@class="step-start-indicator"]/../../../..//span[4]',
+        removeStepStart: '(//li[contains(@class,"form-field-step_start")]//span[@aria-label="Remove"])[1]',
         confirmDelete: '//button[normalize-space()="Yes, delete it"]',
         threeDotButton: '(//div[contains(@class,"wpuf-relative wpuf-inline-block")]//button)[1]',
         // React account Posts list: the row's Edit link (no options menu any more).
@@ -1179,7 +1190,7 @@ export const Selectors = {
         quickEditButton: '(//button[@class="button-link editinline"])[1]',
         statusDropdown: '(//select[@name="_status"])[1]',
         updateStatus: '(//input[@id="_inline_edit"]/following-sibling::button)[1]',
-        wpufInfo: '//div[@class="wpuf-info"]',
+        wpufInfo: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-info ")]',
         paymentPageTitle: '//h1[normalize-space(text())="Payment"]',
         validatePayPerPostCost: '//span[@id="wpuf_pay_page_cost"]',
         checkBankButton: '//li[@class="wpuf-gateway-bank"]//input[1]',
@@ -1191,8 +1202,8 @@ export const Selectors = {
         transactionRowActions: '(//button[starts-with(@aria-label,"Actions for payment")])[1]',
         acceptPayment: '//*[@role="menuitem"][normalize-space()="Accept"]',
         acceptPaymentConfirm: '//*[@role="alertdialog"]//button[normalize-space()="Accept"]',
-        successMessage: '//div[@class="wpuf-success"]',
-        wpufMessage: '//div[@class="wpuf-message"]',
+        successMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
+        wpufMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-message ")]',
         clickPost: (postTitle: string) => `//a[normalize-space(text())="${postTitle}"]`,
 
         showFormTitle: (formName: string) => `//h2[normalize-space()="${formName}"]`,
@@ -1396,7 +1407,7 @@ export const Selectors = {
         clickForm: (formName: string) => `(//td//a[normalize-space()="${formName}"] | //span[normalize-space()="${formName}"])[1]`,
         saveButton: '//button[normalize-space(text())="Save"]',
         formSaved: '//li[@data-sonner-toast]//div[@data-title][normalize-space()="Saved form data" or normalize-space()="Form data saved."]',
-        clickFormEditor: '//a[contains(text(),"Form Editor")]',
+        clickFormEditor: '//a[@role="tab"][@title="Form Editor"]',
         clickFormEditorSettings: '(//a[contains(@class,"wpuf-nav-tab")][normalize-space()="Settings"] | (//a[contains(@class,"wpuf-nav-tab wpuf-nav-tab-active")])[2])[1]',
         inputEmail: '//input[@name="user_email"]',
         inputPassword: '//input[@name="pass1"]',
@@ -1404,7 +1415,7 @@ export const Selectors = {
         submitRegisterButton: '//input[@name="submit"]',
         submitRegisterButtonText: (value: string) => `//input[@value="${value}"]`,
         checkPostTitle: (title: string) => `//h1[normalize-space(text())='${title}']`,
-        checkSuccessMessage: '//div[@class="wpuf-success"]',
+        checkSuccessMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
         saveDraftButton: '//a[normalize-space(text())="Save Draft"]',
         draftSavedAlert: '//span[@class="wpuf-draft-saved"]',
         confirmDelete: '//button[normalize-space()="Yes, delete it"]',
@@ -1412,9 +1423,9 @@ export const Selectors = {
         editPostButton: '(//div[contains(@class,"wpuf-row-actions")]//a[@title="Edit"] | //td[@data-label="Options: "]//a)[1]',
         quickEditButtonContainer: '//tbody[@id="the-list"]//tr[1]',
         quickEditButton: '(//button[@class="button-link editinline"])[1]',
-        wpufInfo: '//div[@class="wpuf-info"]',
-        successMessage: '//div[@class="wpuf-success"]',
-        wpufMessage: '//div[@class="wpuf-message"]',
+        wpufInfo: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-info ")]',
+        successMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
+        wpufMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-message ")]',
         accountGuestText: '.wpuf-account-guest .wpuf-state-card__text',
         wpLoginErrorMessage: '//div[@id="login_error"]',
         // React [wpuf-login]: one line per server error inside the alert.
@@ -1473,7 +1484,7 @@ export const Selectors = {
         frontendValidation: {
             registrationForm: '//form[@id="wpuf-registration-form"]',
             registrationSubmitButton: '//input[@type="submit"]',
-            registrationSuccessMessage: '//div[@class="wpuf-success"]',
+            registrationSuccessMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
             afterRegPageTitle: (pageTitle: string) => `//h1[normalize-space(text())='${pageTitle}']`,
 
             editProfileForm: '//form[@id="wpuf-edit-profile-form"]',
@@ -1484,7 +1495,7 @@ export const Selectors = {
             newPasswordField: '//input[@name="pass1"]',
             confirmPasswordField: '//input[@name="pass2"]',
             updateProfileSubmitButton: '//input[@name="submit"]',
-            updateProfileSuccessMessage: '//div[@class="wpuf-success"]',
+            updateProfileSuccessMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
         },
 
         // Notification Settings Section  
@@ -1622,7 +1633,7 @@ export const Selectors = {
                 passwordField: '//input[@name="pass1"]',
                 confirmPasswordField: '//input[@name="pass2"]',
                 registerButton: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="Register"]] | //input[@value="Register"] >> visible=true >> nth=0',
-                successMessage: '//div[@class="wpuf-success"]',
+                successMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
             },
             
             // Admin Validation
@@ -1649,7 +1660,7 @@ export const Selectors = {
             // Form Creation
             createWcVendorForm: '//a[contains(normalize-space(.), "Create Form") and (@title="WC Vendors Registration Form" or ancestor::div[contains(@class,"wpuf-template-card")]//span[normalize-space()="WC Vendors Registration Form"])]',
             wcVendorFormName: '//input[@name="post_title"]',
-            wcVendorFormEditor: '//a[contains(text(),"Form Editor")]',
+            wcVendorFormEditor: '//a[@role="tab"][@title="Form Editor"]',
             
             // Profile Fields
             validateField: (field: string) => `(//label[@for="${field}" or @for="wpuf-${field}"]/../..//div[@class="wpuf-fields"])[1]`,
@@ -1718,7 +1729,7 @@ export const Selectors = {
                 youtubeField: '//input[@name="_vendor_youtube"]',
                 instagramField: '//input[@name="_vendor_instagram"]',
                 registerButton: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="Register"]] | //input[@value="Register"] >> visible=true >> nth=0',
-                successMessage: '//div[@class="wpuf-success"]',
+                successMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
             },
             
             // Admin Validation
@@ -2226,7 +2237,8 @@ export const Selectors = {
             packDescriptionFE: (packName: string, packDescription: string) => `//h3[normalize-space(text())='${packName}']//..//..//p[normalize-space(text())='${packDescription}']`,
             freePackButton: (packName: string)=>  `//h3[normalize-space(text())='${packName}']//..//..//span[normalize-space(text())='Free']`,
             // A free plan's button reads "Free" for a logged-in member (develop's free_label default).
-            buyNowButton: (packName:string) =>`//h3[normalize-space(text())='${packName}']//..//..//a[normalize-space(text())='Buy Now' or normalize-space(text())='Free']`,
+            // A free pack with the default "Free" label shows "Get Started" on the new UI (the price already says Free).
+            buyNowButton: (packName:string) =>`//h3[normalize-space(text())='${packName}']//..//..//a[normalize-space(text())='Buy Now' or normalize-space(text())='Free' or normalize-space(text())='Get Started']`,
             expandFeaturesButton: (packName: string) => `//h3[normalize-space(text())='${packName}']//..//..//button[contains(text(),"more features")]`,
             lessFeaturesButton: (packName: string) => `//h3[normalize-space(text())='${packName}']//..//..//button[contains(text(),"See less")]`,
             signUpButton: (packName: string) => `//div[contains(@class,"wpuf-pricing-box")]//h3[contains(text(),"${packName}")]//..//..//a[contains(text(),"Sign Up")]`,
@@ -2421,7 +2433,7 @@ export const Selectors = {
         submenuLinks: '//li[@id="toplevel_page_wp-user-frontend"]//ul[contains(@class,"wp-submenu")]//a',
         postFormsMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf-post-forms") or contains(@href,"#/post-forms")]',
         registrationFormsMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf-profile-forms") or contains(@href,"#/registration-forms")]',
-        userDirectoryMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf_userlisting")]',
+        userDirectoryMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf_userlisting") or contains(@href,"#/user-directories")]',
         // The page link, or its admin app route.
         subscriptionsMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf_subscription") or contains(@href,"#/subscriptions")]',
         transactionsMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf_transaction") or contains(@href,"#/transactions")]',
@@ -2521,8 +2533,9 @@ export const Selectors = {
         proFieldItems: '.wpuf-ai-pro-fields-dialog .wpuf-pro-field-item',
         errorDialog: '.wpuf-ai-error-dialog',
         // Settings > Integrations > AI Settings
-        testConnectionButton: 'button:has-text("Test Connection")',
-        fetchModelsButton: 'button:has-text("Fetch latest models")',
+        testConnectionButton: '//div[@data-setting="api_key_current"]//button[normalize-space()="Test"]',
+        // Icon-only button: its name lives in aria-label.
+        fetchModelsButton: 'button[aria-label="Fetch latest models"]',
         // Builder: "AI Generate Options" on a dropdown / radio / checkbox field
         builderField: (template: string) => `li.form-field-${template}`,
         builderFieldEdit: (template: string) => `li.form-field-${template} >> text=Edit`,
@@ -2559,11 +2572,15 @@ export const Selectors = {
         header: {
             logo: '//img[@alt="WPUF Icon"]',
             titleInput: '//form[@id="wpuf-form-builder"]//input[@name="post_title"]',
-            formIdChip: '//span[contains(@class,"form-id")]',
-            switcherArrow: '//i[contains(@class,"form-switcher-arrow")]',
-            switcherItem: (formName: string) => `//ul[contains(@class,"wpuf-dropdown-content")]//a[normalize-space()="${formName}"]`,
+            // Shortcode chip: its text is "#ID" (click copies the shortcode).
+            formIdChip: '//button[@title="Click to copy shortcode"]',
+            switcherArrow: '//button[@aria-label="Switch form"]',
+            switcherItem: (formName: string) => `//*[@role="menu"][not(self::ul)]//*[@role="menuitem"][span[1][normalize-space()="${formName}"]]`,
             // First entry in the switcher that is not the form being edited.
-            switcherOtherForm: (formId: string) => `(//ul[contains(@class,"wpuf-dropdown-content")]//a[not(contains(@href,"id=${formId}"))])[1]`,
+            // Items have no href (they navigate on click): the id is the second span.
+            // Scoped to the open dropdown: the admin bar also has (hidden) role=menuitem links.
+            switcherItems: '//*[@role="menu"][not(self::ul)]//*[@role="menuitem"]',
+            switcherOtherForm: (formId: string) => `(//*[@role="menu"][not(self::ul)]//*[@role="menuitem"][not(.//span[normalize-space()="#${formId}"])])[1]`,
             previewLink: '//a[contains(@href,"wpuf_preview")]',
             saveButton: '//button[normalize-space()="Save"]',
         },
@@ -2571,28 +2588,28 @@ export const Selectors = {
         // Top level tabs
         tabs: {
             navTab: (name: string) => `//a[contains(@class,"wpuf-nav-tab")][normalize-space()="${name}"]`,
-            // The active tab is the one painted white — "wpuf-nav-tab-active" is
-            // a static class present on both tabs.
-            activeNavTab: (name: string) => `//a[contains(@class,"wpuf-nav-tab")][contains(@class,"wpuf-bg-white")][normalize-space()="${name}"]`,
-            editorStage: '//ul[contains(@class,"sortable-list")]',
-            settingsPanel: '//div[@id="wpuf-form-builder-settings"]',
+            activeNavTab: (name: string) => `//a[contains(@class,"wpuf-nav-tab")][@aria-selected="true"][normalize-space()="${name}"]`,
+            // The canvas (an empty form has no field list yet, only the stage).
+            editorStage: '//*[@id="form-preview-stage"]',
+            settingsPanel: '//div[contains(@class,"wpuf-settings-container")]',
         },
 
         // Right side panel
         panel: {
-            panelTab: (name: string) => `//a[contains(@class,"wpuf-tab")][normalize-space()="${name}"]`,
-            searchField: '//input[@id="search"]',
+            // Two always-visible columns, each with its heading (no tabs).
+            panelTab: (name: string) => `//h2[normalize-space()="${name}"]`,
+            searchField: '//div[contains(@class,"wpuf-form-builder-panel-fields")]//input[@name="search"]',
             groupHeading: (group: string) => `//h3[normalize-space()="${group}"]`,
             fieldButton: (label: string) => `//div[contains(@id,"panel-form-field-buttons")]//p[normalize-space()="${label}"]`,
             visibleFieldButtons: '//div[contains(@id,"panel-form-field-buttons")]//p',
-            // Re-adding a single-instance field pops an "Oops…" SweetAlert (OK only);
-            // adding a custom field pops the "show custom field data" SweetAlert
-            // (Okay = cancel, Don't show again = confirm). Prefer cancel so the
-            // "don't show again" preference is never written by a test.
-            builderPopup: '//div[contains(@class,"swal2-popup")]',
-            builderPopupText: '//div[contains(@class,"swal2-popup")]//div[contains(@class,"swal2-html-container")]',
-            builderPopupCancel: '//button[contains(@class,"swal2-cancel")]',
-            builderPopupConfirm: '//button[contains(@class,"swal2-confirm")]',
+            // Builder dialogs (shared ConfirmDialog): "already have this field" (OK
+            // only), the custom field tip (OK = action, Don't show again = cancel),
+            // validation alerts (OK = cancel, Go to Settings = action). Close them
+            // with "OK" (FormEditorPage.dismissBuilderPopup).
+            builderPopup: '//*[@data-wpuf-dialog]',
+            builderPopupText: '//*[@data-wpuf-dialog]//*[@data-slot="alert-dialog-description"]',
+            builderPopupCancel: '//*[@data-wpuf-dialog]//*[@data-slot="alert-dialog-cancel"]',
+            builderPopupConfirm: '//*[@data-wpuf-dialog]//*[@data-slot="alert-dialog-action"]',
             // Field Options panel with nothing selected.
             fieldOptionsEmptyState: '//div[contains(@class,"wpuf-form-builder-field-options")]//p[contains(.,"please start adding fields")]',
             fieldOptionsPanel: '//div[contains(@class,"wpuf-form-builder-field-options")]',
@@ -2604,7 +2621,7 @@ export const Selectors = {
 
         // Field stage
         stage: {
-            allFields: '//ul[contains(@class,"sortable-list")]/li[contains(@class,"field-items")]',
+            allFields: '//*[@id="form-preview-stage"]//ul[contains(@class,"wpuf-form")]/li[@data-dnd-item]',
             fieldByType: (type: string) => `//li[contains(@class,"form-field-${type}")]`,
             fieldLabel: (type: string) => `//li[contains(@class,"form-field-${type}")]//label`,
             requiredMark: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[contains(@class,"required") or normalize-space()="*"]`,
@@ -2612,7 +2629,7 @@ export const Selectors = {
             actionCopy: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[normalize-space()="Copy"]`,
             actionRemove: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[normalize-space()="Remove"]`,
             dragHandle: (type: string) => `//li[contains(@class,"form-field-${type}")]//i[contains(@class,"move")]`,
-            stepStart: '//li[contains(@class,"field-items")][contains(.,"Step Start")]',
+            stepStart: '//*[@id="form-preview-stage"]//li[@data-dnd-item][contains(.,"Step Start")]',
             helpText: (type: string) => `//li[contains(@class,"form-field-${type}")]//p[contains(@class,"wpuf-help") or contains(@class,"wpuf-text-gray")]`,
             selectOptions: (type: string) => `//li[contains(@class,"form-field-${type}")]//select/option`,
         },
@@ -2621,19 +2638,21 @@ export const Selectors = {
         settings: {
             // "Post Settings" / "Modules" are group headings; the clickable
             // sections (General, Payment Settings, …) are links under them.
-            sidebarGroup: (name: string) => `//div[@id="wpuf-form-builder-settings"]//h2[normalize-space()="${name}"]`,
-            sidebarItem: (name: string) => `//div[@id="wpuf-form-builder-settings"]//li//a[normalize-space()="${name}"]`,
-            sectionHeading: (name: string) => `//div[@id="wpuf-form-builder-settings"]//h2[normalize-space()="${name}"]`,
+            sidebarGroup: (name: string) => `//div[contains(@class,"wpuf-settings-container")]//h2[normalize-space()="${name}"]`,
+            sidebarItem: (name: string) => `//ul[contains(@class,"wpuf-sidebar-menu")]/li[@data-settings][normalize-space()="${name}"]`,
+            // The section's card header (or a sub-section title) in the pane.
+            sectionHeading: (name: string) => `//div[contains(@class,"wpuf-settings-section")]//*[self::p or self::h2 or self::h3][normalize-space()="${name}"]`,
             submitTextField: '//input[@id="submit_text"]',
-            postStatusField: '//select[@id="post_status"]',
-            formTemplateField: '//select[@id="form_template"]',
+            postStatusField: '//div[contains(@class,"wpuf-settings-container")]//*[@id="post_status"]',
+            formTemplateField: '//div[contains(@class,"wpuf-settings-container")]//*[@id="form_template"]',
             enableMultistep: '//input[@id="enable_multistep"]',
-            multistepProgressbar: '//select[@id="multistep_progressbar_type"]',
+            multistepProgressbar: '//div[contains(@class,"wpuf-settings-container")]//*[@id="multistep_progressbar_type"]',
             // Generic accessors — every setting control uses its setting key as id.
-            controlById: (id: string) => `//div[@id="wpuf-form-builder-settings"]//*[@id="${id}"]`,
-            formLayoutPicker: '//div[@id="wpuf-form-builder-settings"]//*[@id="form_layout"]',
-            // pic-radio settings render as a div of radio inputs, not a <select>.
-            radioOptionById: (id: string, value: string) => `//div[@id="wpuf-form-builder-settings"]//*[@id="${id}"]//input[@type="radio"][@value="${value}"]`,
+            controlById: (id: string) => `//div[contains(@class,"wpuf-settings-container")]//*[${settingId(id)}]`,
+            formLayoutPicker: '//div[contains(@class,"wpuf-settings-container")]//*[@id="form_layout"]',
+            // pic-radio settings are a radiogroup of image buttons (role=radio); the
+            // option's value is the image file name (layout2 -> .../layout2.png).
+            radioOptionById: (id: string, value: string) => `//div[contains(@class,"wpuf-settings-container")]//*[${settingId(id)}]//*[@role="radio"][.//img[contains(@src,"/${value}.")]]`,
         },
 
         // Frontend rendering of the form built in the new editor
@@ -2674,16 +2693,17 @@ export const Selectors = {
         // selectize-enhanced, so the native <select> stays hidden next to a
         // .selectize-control sibling inside the same wrapper.
         settings: {
-            selectizeInput: (id: string) => `//select[@id="${id}"]/parent::*//div[contains(@class,"selectize-input")]`,
-            selectizeOption: (id: string, value: string) =>
-                `//select[@id="${id}"]/parent::*//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"]`,
-            selectizeOptionByText: (id: string, text: string) =>
-                `//select[@id="${id}"]/parent::*//div[contains(@class,"selectize-dropdown-content")]//div[normalize-space()="${text}"]`,
-            // A selectize chip is `<div class="item">Editor<a class="remove">×</a></div>`,
-            // so normalize-space() over the whole node yields "Editor×" and never
-            // matches. text() takes only the label node.
-            selectizeItem: (id: string, text: string) =>
-                `//select[@id="${id}"]/parent::*//div[contains(@class,"selectize-input")]//div[contains(@class,"item")][normalize-space(text())="${text}"]`,
+            // React builder: a select is a plugin-ui combobox `button#id` with a hidden
+            // input after it that holds the value; a multi-select is the same id on
+            // the trigger, the picked labels shown inside it.
+            selectizeInput: (id: string) => `//div[contains(@class,"wpuf-settings-container")]//*[${settingId(id)}][not(self::label)]`,
+            selectizeOption: (id: string, value: string) => `//*[@role="option"][@data-value="${value}"]`,
+            selectizeOptionByText: (id: string, text: string) => `//*[@role="option"][normalize-space()="${text}"]`,
+            // A multi-select's trigger (plugin-ui SmartMultiSelect) has a generated id:
+            // find it from the setting's label (for="<key>") in the same settings row.
+            multiTrigger: (id: string) => `//div[contains(@class,"wpuf-settings-container")]//label[${settingId(id).replace(/@id/g, '@for')}]/ancestor::div[@data-row or contains(@class,"wpuf-input-container")][1]//*[@role="combobox"]`,
+            selectizeItem: (id: string, text: string) => `//div[contains(@class,"wpuf-settings-container")]//label[${settingId(id).replace(/@id/g, '@for')}]/ancestor::div[@data-row or contains(@class,"wpuf-input-container")][1]//*[@role="combobox"][contains(normalize-space(),"${text}")]`,
+            comboboxValue: (id: string) => `//*[${settingId(id)}][@role="combobox"]/following-sibling::input[1]`,
         },
 
         // Field Options controls for the structural fields (Section Break,
@@ -2706,14 +2726,14 @@ export const Selectors = {
         // search box and a per-row "…" menu holding Edit / Duplicate / Trash).
         formList: {
             searchInput: '//input[@placeholder="Search Forms"]',
-            statusTab: (name: string) => `//a[contains(normalize-space(),"${name}")] | //button[contains(normalize-space(),"${name}")]`,
-            row: (formName: string) => `//tr[.//span[normalize-space()="${formName}"]]`,
-            allRows: '//tbody//tr[.//input[@type="checkbox"]]',
-            rowCheckbox: (formName: string) => `//tr[.//span[normalize-space()="${formName}"]]//input[@type="checkbox"]`,
-            rowMenuToggle: (formName: string) => `(//tr[.//span[normalize-space()="${formName}"]]//button)[last()]`,
-            rowMenuItem: (action: string) => `//div[contains(@class,"wpuf-origin-top-right")]//*[normalize-space()="${action}"]`,
-            bulkActionSelect: '//select[.//option[contains(normalize-space(),"Bulk actions")]]',
-            bulkApplyButton: '//button[normalize-space()="Apply"]',
+            statusTab: (name: string) => `//*[@role="tab"][contains(normalize-space(),"${name}")] | //a[contains(normalize-space(),"${name}")] | //button[contains(normalize-space(),"${name}")]`,
+            row: (formName: string) => `//tbody//tr[.//td//a[normalize-space()="${formName}"]]`,
+            allRows: '//tbody//tr[.//*[@role="checkbox"]]',
+            rowLink: (formName: string) => `//tbody//tr//td//a[normalize-space()="${formName}"]`,
+            rowCheckbox: (formName: string) => `//tbody//tr[.//td//a[normalize-space()="${formName}"]]//*[@role="checkbox"]`,
+            rowMenuToggle: (formName: string) => `//button[@aria-label="Actions for ${formName}"]`,
+            // The row menu (not the admin bar's ul[role=menu]).
+            rowMenuItem: (action: string) => `//*[@role="menu"][not(self::ul)]//*[@role="menuitem"][normalize-space()="${action}"]`,
         },
 
         // Messages WPUF prints instead of content/form.
@@ -2725,6 +2745,71 @@ export const Selectors = {
             infoMessage: '//div[contains(@class,"wpuf-info")]',
             successMessage: '//div[contains(@class,"wpuf-success")]',
             postContent: '//div[contains(@class,"entry-content") or contains(@class,"post-content")]',
+        },
+    },
+
+    // New UI (React admin app): Modules quick setup, Email marketing lists,
+    // Used on, state cards, Help quick actions, User Directories. Picked from the
+    // accessibility tree / data hooks (Playwright MCP snapshots on wpuf-v5).
+    adminScreens: {
+        dialog: D,
+        dialogTitle: `${D} h2`,
+        dialogSave: `${D} button:text-is("Save")`,
+        dialogCancel: `${D} button:text-is("Cancel")`,
+        dialogInputs: `${D} input:visible`,
+        dialogMailCard: (id: string) => `${D} [data-settings-card="${id}"]`,
+        dialogRows: `${D} tbody tr`,
+        dialogLink: (label: string) => `${D} tbody a:text-is("${label}")`,
+        dialogAddNewPage: `${D} a:text-is("Add to a new page")`,
+        savedToast: 'text=Settings saved.',
+
+        modules: {
+            card: (id: string) => `[data-module="${id}"]`,
+            settingsButton: (id: string) => `[data-module="${id}"] button:text-is("Settings")`,
+            settingsLink: (id: string) => `[data-module="${id}"] a:text-is("Settings")`,
+        },
+
+        mail: {
+            field: '.wpuf-mail-integrations',
+            card: (id: string) => `.wpuf-mail-integrations [data-settings-card="${id}"]`,
+            listRows: '.wpuf-mail-integrations .wpuf-integration-lists tbody tr',
+            lists: '.wpuf-mail-integrations .wpuf-integration-lists',
+        },
+
+        usedOn: {
+            countButton: (count: number) => `button:text-is("${count} ${1 === count ? 'page' : 'pages'}")`,
+            addToPage: (formTitle: string) => `tr:has-text("${formTitle}") a:text-is("Add to a page")`,
+            // "1 page" / "N pages": the row's only button with that word (a regex in a quoted
+            // selector loses its backslashes to CSS unescaping, so no \d here).
+            countIn: (formTitle: string) => `tr:has-text("${formTitle}") button:has-text(" page")`,
+        },
+
+        stateCard: {
+            card: '.wpuf-app-state',
+            title: '.wpuf-app-state h2',
+            action: (label: string) => `.wpuf-app-state a:text-is("${label}")`,
+            uiSwitch: '.wpuf-app-state__switch a',
+        },
+
+        help: {
+            topic: (id: string) => `nav button[data-topic="${id}"]`,
+            quickActions: '[aria-label="Quick actions"] a',
+            quickAction: (label: string) => `[aria-label="Quick actions"] a:has-text("${label}")`,
+        },
+
+        userDirectories: {
+            newDirectory: 'button:has-text("New Directory"), a:has-text("New Directory")',
+            rows: 'table tbody tr',
+            row: (title: string) => `table tbody tr:has-text("${title}")`,
+            menuItem: '//li[@id="toplevel_page_wp-user-frontend"]//ul//a[normalize-space()="User Directories"]',
+            titleInput: '#wpuf-ud-title',
+            createDirectory: 'button:text-is("Create Directory")',
+            doneShortcode: 'text=/\\[wpuf_user_listing id="?\\d+"?\\]/',
+            // Frontend directory (React app).
+            frontRoot: '.wpuf-ud-root',
+            // One member: a card (card layouts) or a table row (table layout, Pro's default).
+            frontCards: '.wpuf-ud-root .wpuf-ud-card, .wpuf-ud-root .wpuf-ud-table tbody tr',
+            frontSearch: '.wpuf-ud-root .wpuf-ud-search input',
         },
     },
 };

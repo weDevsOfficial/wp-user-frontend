@@ -6,6 +6,7 @@ import { Urls, Users, VendorRegistrationForm } from '../utils/testData';
 import { BasicLogoutPage } from '../pages/basicLogout';
 import { configureSpecFailFast } from '../utils/specFailFast';
 import { waitForSiteReady } from '../utils/siteReady';
+import { wpCli, wpCliAvailable } from '../utils/wpEnvCli';
 
 let browser: Browser;
 let context: BrowserContext;
@@ -66,6 +67,8 @@ test.describe('Registration-Forms', () => {
     // False when WC Vendors Register button never enables (env-dependent frontend
     // validation). RF0014 sets it; RF0015–RF0017 self-skip when it stays false.
     let wcVendorRegistered = false;
+    // RF0018 sets it; RF0019-RF0023 build on the WCFM form and self-skip without it.
+    let wcfmReady = false;
     test('RF0001 : Admin is checking Registration Forms - Pro Feature Page', { tag: ['@Pro'] }, async () => {
         await waitForSiteReady(page, 30000);
         const BasicLogin = new BasicLoginPage(page);
@@ -78,7 +81,7 @@ test.describe('Registration-Forms', () => {
 
     test('RF0002 : Admin is adding fields to Registration Forms ', { tag: ['@Pro'] }, async () => {
         const RegForm = new RegFormPage(page);
-        const regFormName = 'Registration';
+        const regFormName = 'Registration Form'; // Pro's default registration form
         //FrontEnd
         //Complete FrontEnd Registration
         await RegForm.addFieldsToRegistrationForm(regFormName);
@@ -86,7 +89,7 @@ test.describe('Registration-Forms', () => {
 
     test('RF0003 : Admin is validating fields to Registration Forms ', { tag: ['@Pro'] }, async () => {
         const RegForm = new RegFormPage(page);
-        const regFormName = 'Registration';
+        const regFormName = 'Registration Form'; // Pro's default registration form
         //FrontEnd
         //Complete FrontEnd Registration
         await RegForm.validateFieldsToRegistrationForm(regFormName);
@@ -97,7 +100,7 @@ test.describe('Registration-Forms', () => {
         const SettingsSetup = new SettingsSetupPage(page);
         //Registration Forms page - Title
         const regFormPageTitle = 'Registration Page';
-        const regFormName = 'Registration';
+        const regFormName = 'Registration Form'; // Pro's default registration form
         //Create Registration Forms page
         await RegForm.createRegistrationPageUsingShortcodeLite(regFormName, regFormPageTitle);
         //Change Registration settings
@@ -230,6 +233,18 @@ test.describe('Registration-Forms', () => {
     });
 
     test('RF0018 : Admin is creating WCFM Membership Registration Form', { tag: ['@Pro', '@Vendor'] }, async () => {
+        // The WCFM template needs WCFM Membership active (WCFMvm); an earlier vendor
+        // test can leave it off. Turn it on, and skip the WCFM flow when it will not run.
+        if (wpCliAvailable()) {
+            try {
+                wpCli('plugin activate wc-multivendor-membership');
+                wpCli('plugin is-active wc-multivendor-membership');
+                wcfmReady = true;
+            } catch {
+                wcfmReady = false;
+            }
+        }
+        test.skip(!wcfmReady, 'WCFM Membership is not active on this site (environment)');
         const RegForm = new RegFormPage(page);
         
         // Create WCFM Membership Registration Form
@@ -237,6 +252,7 @@ test.describe('Registration-Forms', () => {
     });
 
     test('RF0019 : Admin is enabling multi-step for WCFM Membership Registration Form', { tag: ['@Pro', '@Vendor'] }, async () => {
+        test.skip(!wcfmReady, 'needs the WCFM form from RF0018');
         const RegForm = new RegFormPage(page);
         
         // Enable multi-step for WCFM Membership Registration Form
@@ -244,6 +260,7 @@ test.describe('Registration-Forms', () => {
     });
 
     test('RF0020 : Admin is creating WCFM member registration page using shortcode', { tag: ['@Pro', '@Vendor'] }, async () => {
+        test.skip(!wcfmReady, 'needs the WCFM form from RF0018');
         const RegForm = new RegFormPage(page);
         
         // Create WCFM Membership Registration Page
@@ -253,6 +270,7 @@ test.describe('Registration-Forms', () => {
     });
 
     test('RF0021 : User registering as WCFM Member and validates email verification', { tag: ['@Pro', '@Vendor'] }, async () => {
+        test.skip(!wcfmReady, 'needs the WCFM form from RF0018');
         const RegForm = new RegFormPage(page);
         
         // Complete WCFM Membership Registration Frontend
@@ -260,11 +278,13 @@ test.describe('Registration-Forms', () => {
     });
 
     test('RF0022 : User clicks on activation link and logging in as WCFM member', { tag: ['@Pro'] }, async () => {
+        test.skip(!wcfmReady, 'needs the WCFM form from RF0018');
         const regForm = new RegFormPage(page);
         await regForm.validateEmailVerification(activationLink, VendorRegistrationForm.wcfmMemberEmail, VendorRegistrationForm.wcfmMemberPassword);
     });
 
     test('RF0023 : Admin validating WCFM Membership registration as default', { tag: ['@Pro', '@Vendor'] }, async () => {
+        test.skip(!wcfmReady, 'needs the WCFM form from RF0018');
         const BasicLogin = new BasicLoginPage(page);
         const RegForm = new RegFormPage(page);
         

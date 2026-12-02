@@ -3,6 +3,7 @@ import { BasicLoginPage } from '../pages/basicLogin';
 import { PostFormPage } from '../pages/postForm';
 import { PostFormGapsPage } from '../pages/postFormGaps';
 import { Users, Urls } from '../utils/testData';
+import { Selectors } from '../pages/selectors';
 import { faker } from '@faker-js/faker';
 import { configureSpecFailFast } from '../utils/specFailFast';
 import { waitForSiteReady } from '../utils/siteReady';
@@ -29,9 +30,10 @@ test.describe( 'Post-Form-Security', () => {
      *
      * @TestScenario : [Form-save guards and escaping of admin-entered strings]
      *
-     * The builder saves over admin-ajax (`wpuf_form_builder_save_form`), guarded
-     * by the `wpuf_form_builder_save_form` nonce plus `current_user_can(
-     * wpuf_admin_role() )` — includes/Ajax/Admin_Form_Builder_Ajax.php.
+     * The builder saves over REST (`POST wpuf/v1/admin/forms/{id}`): WordPress
+     * cookie auth needs the REST nonce, and the route's permission check needs a
+     * user who may edit the form (Platform\REST\Controllers\FormsController).
+     * The admin-ajax save is registered only on a classic-UI site.
      *
      * @Test_PFG0100 : Saving without a nonce is refused
      * @Test_PFG0101 : Saving with an invalid nonce is refused
@@ -50,11 +52,14 @@ test.describe( 'Post-Form-Security', () => {
     const subscriberPass = faker.internet.password( { length: 14 } );
 
     let formId: string;
-    const ajaxUrl = `${ Urls.baseUrl }/wp-admin/admin-ajax.php`;
+    const saveUrl = () => `${ Urls.baseUrl }/?rest_route=/wpuf/v1/admin/forms/${ formId }`;
+    const savePayload = ( title: string ) => ( { form_data: `wpuf_form_id=${ formId }&post_title=${ encodeURIComponent( title ) }` } );
 
-    // The builder page carries the nonce the ajax handler demands.
-    const readBuilderNonce = async ( target: Page ): Promise<string> =>
-        target.locator( '//input[@name="wpuf_form_builder_nonce"]' ).first().inputValue().catch( () => '' );
+    // The REST nonce of whoever is logged in on that page (core's rest-nonce action).
+    const readRestNonce = async ( target: Page ): Promise<string> => {
+        const response = await target.request.get( `${ Urls.baseUrl }/wp-admin/admin-ajax.php?action=rest-nonce` );
+        return response.ok() ? ( await response.text() ).trim() : '';
+    };
 
     test( 'PFG0100 : Saving without a nonce is refused', { tag: [ '@Lite', '@Test_PFG0100' ] }, async () => {
         await waitForSiteReady( page, 15000 );
@@ -71,29 +76,20 @@ test.describe( 'Post-Form-Security', () => {
         await editor.doSaveForm();
         await postForm.createPageWithShortcode( `[wpuf_form id="${ formId }"]`, pageSlug );
 
-        const response = await page.request.post( ajaxUrl, {
-            form: {
-                action: 'wpuf_form_builder_save_form',
-                form_data: `wpuf_form_id=${ formId }&post_title=${ formName }`,
-            },
-        } );
+        // Cookies alone are not a REST login: no nonce, no user, no save.
+        const response = await page.request.post( saveUrl(), { form: savePayload( 'hijacked' ) } );
 
-        const body = await response.json();
-        expect( body.success, 'a nonce-less save must not succeed' ).toBeFalsy();
-        expect( JSON.stringify( body ) ).toMatch( /Unauthorized/i );
+        expect( [ 401, 403 ], 'a nonce-less save must be refused' ).toContain( response.status() );
     } );
 
     test( 'PFG0101 : Saving with an invalid nonce is refused', { tag: [ '@Lite', '@Test_PFG0101' ] }, async () => {
-        const response = await page.request.post( ajaxUrl, {
-            form: {
-                action: 'wpuf_form_builder_save_form',
-                form_data: `wpuf_form_builder_nonce=deadbeef&wpuf_form_id=${ formId }&post_title=${ formName }`,
-            },
+        const response = await page.request.post( saveUrl(), {
+            headers: { 'X-WP-Nonce': 'deadbeef00' },
+            form: savePayload( 'hijacked' ),
         } );
 
-        const body = await response.json();
-        expect( body.success ).toBeFalsy();
-        expect( JSON.stringify( body ) ).toMatch( /Unauthorized/i );
+        expect( response.status() ).toBe( 403 );
+        expect( ( await response.json() ).code ).toBe( 'rest_cookie_invalid_nonce' );
     } );
 
     test( 'PFG0102 : Saving as a non-admin is refused', { tag: [ '@Lite', '@Test_PFG0102' ] }, async () => {
@@ -102,55 +98,50 @@ test.describe( 'Post-Form-Security', () => {
         const editor = new PostFormGapsPage( page );
         seedUserWithRole( subscriberLogin, `${ subscriberLogin }@example.test`, subscriberPass, 'subscriber' );
 
-        // Even with a syntactically valid-looking payload the capability check
-        // must stop a subscriber.
-        const nonce = await readBuilderNonce( page );
-
-        const body = await editor.withUser( subscriberLogin, subscriberPass, async ( subscriberPage ) => {
-            const response = await subscriberPage.request.post( ajaxUrl, {
-                form: {
-                    action: 'wpuf_form_builder_save_form',
-                    form_data: `wpuf_form_builder_nonce=${ nonce }&wpuf_form_id=${ formId }&post_title=hijacked`,
-                },
+        // A logged-in subscriber with a valid REST nonce of their own: the
+        // capability check must stop them.
+        const status = await editor.withUser( subscriberLogin, subscriberPass, async ( subscriberPage ) => {
+            const nonce = await readRestNonce( subscriberPage );
+            expect( nonce, 'subscriber REST nonce' ).not.toBe( '' );
+            const response = await subscriberPage.request.post( saveUrl(), {
+                headers: { 'X-WP-Nonce': nonce },
+                form: savePayload( 'hijacked' ),
             } );
 
-            return response.json();
+            return response.status();
         } );
 
-        expect( body.success ).toBeFalsy();
+        expect( status ).toBe( 403 );
 
         // The form itself is untouched.
         await editor.openFormEditor( formId );
-        await expect( page.locator( '//form[@id="wpuf-form-builder"]//input[@name="post_title"]' ) ).toHaveValue( formName );
+        await expect( page.locator( Selectors.formEditor.header.titleInput ) ).toHaveValue( formName );
     } );
 
     test( 'PFG0103 : A malformed field payload does not corrupt the form', { tag: [ '@Lite', '@Test_PFG0103' ] }, async () => {
         const editor = new PostFormGapsPage( page );
         await editor.openFormEditor( formId );
-        const nonce = await readBuilderNonce( page );
-        expect( nonce, 'no builder nonce on the page' ).not.toBe( '' );
+        const nonce = await readRestNonce( page );
+        expect( nonce, 'admin REST nonce' ).not.toBe( '' );
 
-        const response = await page.request.post( ajaxUrl, {
+        const response = await page.request.post( saveUrl(), {
+            headers: { 'X-WP-Nonce': nonce },
             form: {
-                action: 'wpuf_form_builder_save_form',
-                form_data: `wpuf_form_builder_nonce=${ nonce }&wpuf_form_id=${ formId }&post_title=${ formName }`,
+                ...savePayload( formName ),
                 // A field with no input_type and an unknown template, sent as the
-                // JSON string the builder posts (the handler json_decode()s it).
+                // JSON string the builder posts.
                 form_fields: JSON.stringify( [ { label: 'Broken', template: 'definitely_not_a_field', is_new: true } ] ),
             },
         } );
 
-        expect( response.status() ).toBe( 200 );
+        // Accepted or refused, never a server error.
+        expect( response.status(), 'malformed save must not 5xx' ).toBeLessThan( 500 );
         await expect( page.locator( 'body' ) ).not.toContainText( 'Fatal error' );
 
-        // The handler replaces the whole settings blob with whatever `form_data`
-        // carries, so this deliberately minimal payload also clears the form's
-        // settings — the frontend then renders the restriction notice rather than
-        // the form. That is the documented save contract, not corruption, and it
-        // cannot be avoided from the browser: the settings panel mounts only the
-        // active section (`v-if="active_settings_tab === ..."`), so the DOM never
-        // holds a complete settings payload to echo back. What must hold is that
-        // the malformed field neither fatals nor leaves the builder unopenable.
+        // This deliberately minimal payload may replace the form's fields and
+        // settings with what it carries; that is the save contract, not corruption.
+        // What must hold is that the malformed field neither fatals nor leaves the
+        // builder unopenable.
         await editor.openFormEditor( formId );
         await editor.validateEditorShell();
         await expect( page.locator( 'body' ) ).not.toContainText( 'Fatal error' );

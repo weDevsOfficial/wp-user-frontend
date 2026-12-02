@@ -715,10 +715,11 @@ test.describe('Admin app', () => {
             await app.getByRole('button', { name: 'Clear filters' }).click();
             await expect(app.locator('tbody tr')).toHaveCount(4);
 
-            // A reload stays on the page; Back returns to the list.
+            // A reload stays on the page; browser Back returns to the list (the
+            // form bar replaced the "Back to forms" link).
             await page.reload();
             await expect(app.locator('tbody tr')).toHaveCount(4, { timeout: 30000 });
-            await app.getByRole('link', { name: 'Back to forms' }).click();
+            await page.goBack();
             await expect(page).toHaveURL(/#\/post-forms$/);
         } finally {
             [...posts, other].forEach((pid) => aiWp(['post', 'delete', pid, '--force']));
@@ -789,7 +790,7 @@ test.describe('Admin app', () => {
         // A custom (meta) field opens the custom field tip once, as a palette click does: close it.
         const tip = page.locator('[role="alertdialog"]').filter({ hasText: 'custom field data' });
         if (await tip.waitFor({ state: 'visible', timeout: 2000 }).then(() => true).catch(() => false)) {
-            await tip.getByRole('button', { name: 'Okay' }).click();
+            await tip.getByRole('button', { name: 'OK', exact: true }).click();
             await expect(tip).toHaveCount(0);
         }
     };
@@ -1009,15 +1010,25 @@ test.describe('Admin app', () => {
             const input = page.locator('#wpbody-content input[type="file"]').first();
             const imported = () => page.waitForResponse((r) => r.url().includes('admin/tools/import') && 'POST' === r.request().method());
 
+            // The screen refuses a broken file before uploading it…
             await input.setInputFiles(dirty);
-            let response = imported();
             await page.getByRole('button', { name: 'Import Forms' }).click();
-            expect((await response).status()).toBe(415);
             await expect(page.getByText('Please upload a valid JSON export file.').first()).toBeVisible();
             expect(countForms()).toBe(1);
 
+            // …and the server refuses the same file sent straight to the route (415).
+            const refused = await page.evaluate(async (text) => {
+                const nonce = (window as unknown as { wpApiSettings?: { nonce: string } }).wpApiSettings?.nonce || '';
+                const body = new FormData();
+                body.append('file', new Blob([text], { type: 'application/json' }), 'app0028-script.json');
+                const res = await fetch('/wp-json/wpuf/v1/admin/tools/import', { method: 'POST', headers: { 'X-WP-Nonce': nonce }, body });
+                return res.status;
+            }, '<script>alert(1)</script>' + exported);
+            expect(refused).toBe(415);
+            expect(countForms()).toBe(1);
+
             await input.setInputFiles(clean);
-            response = imported();
+            const response = imported();
             await page.getByRole('button', { name: 'Import Forms' }).click();
             expect((await response).status()).toBe(200);
             await expect(page.getByText('Forms imported successfully.').first()).toBeVisible();

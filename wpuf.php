@@ -19,6 +19,10 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+// The environment check must run before anything loads, so this file holds a
+// function as well as the plugin class.
+// phpcs:disable Universal.Files.SeparateFunctionsFromOO.Mixed
+
 define( 'WPUF_MIN_PHP', '8.0' );
 define( 'WPUF_MIN_WP', '6.6' );
 

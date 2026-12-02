@@ -308,7 +308,9 @@ export class PostFormPage extends Base {
         //await this.selectOptionWithValue(Selectors.postForms.postFormsFrontendCreate.postRatingsFormsFE, PostForm.ratings = '5');
         await this.validateAndClick(Selectors.postForms.postFormsFrontendCreate.postRatingStarsFormsFE);
         console.log(PostForm.ratings);
-        // Math Captcha
+        // Math Captcha (the React field shows "…" until its question loads)
+        const mc = Selectors.postForms.postFormsFrontendCreate.postMathCaptchaFormsFE;
+        await expect.poll(async () => `${await this.page.textContent(mc.operand1)} ${await this.page.textContent(mc.operand2)}`, { timeout: 30000 }).toMatch(/^\s*\d+\s+\d+\s*$/);
         const operand1 = await this.page.textContent(Selectors.postForms.postFormsFrontendCreate.postMathCaptchaFormsFE.operand1);
         const operand2 = await this.page.textContent(Selectors.postForms.postFormsFrontendCreate.postMathCaptchaFormsFE.operand2);
         const operator = await this.page.textContent(Selectors.postForms.postFormsFrontendCreate.postMathCaptchaFormsFE.operator);
@@ -843,6 +845,8 @@ export class PostFormPage extends Base {
         if ((await input.count()) === 0 || !(await input.first().isVisible())) {
             return;
         }
+        // The React field loads its question from the server and shows "…" until then.
+        await expect.poll(async () => `${await this.page.textContent(captcha.operand1)} ${await this.page.textContent(captcha.operand2)}`, { timeout: 30000 }).toMatch(/^\s*\d+\s+\d+\s*$/);
         const operand1 = await this.page.textContent(captcha.operand1);
         const operand2 = await this.page.textContent(captcha.operand2);
         const operator = await this.page.textContent(captcha.operator);

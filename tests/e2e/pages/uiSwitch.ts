@@ -99,6 +99,93 @@ export class UiSwitchPage extends Base {
         await expect( this.page.locator( S.settingsSaved ) ).toBeVisible();
     }
 
+    /** React Settings at a tab / sub-tab, with a full load (a hash change keeps the old tab). */
+    async openReactSettings( tab: string, sub = '' ): Promise<void> {
+        await this.page.goto( `${ Urls.baseUrl }/wp-admin/index.php` );
+        await this.page.goto( `${ Urls.baseUrl }/wp-admin/admin.php?page=wp-user-frontend#/settings?tab=${ tab }${ sub ? `&sub=${ sub }` : '' }` );
+        await this.dismissIntro();
+        await expect( this.page.locator( '[data-setting]:visible' ).first() ).toBeVisible( { timeout: 30000 } );
+    }
+
+    /** Whether a React setting row is on screen (dependent rows hide until their parent is set). */
+    async isReactSettingShown( key: string ): Promise<boolean> {
+        return this.page.locator( S.settingRow( key ) ).first().isVisible();
+    }
+
+    /**
+     * Change one React setting and return the value it should store: a text marker,
+     * 7 for a number, or the flipped on / off of a checkbox.
+     */
+    async doEditReactSetting( key: string, kind: string, marker: string ): Promise<string> {
+        if ( 'checkbox' === kind ) {
+            const box = this.page.locator( S.settingCheck( key ) ).first();
+            const wasOn = 'true' === await box.getAttribute( 'aria-checked' );
+            await box.click();
+
+            return wasOn ? 'off' : 'on';
+        }
+
+        const value = 'number' === kind ? '7' : marker;
+        await this.page.locator( S.settingText( key ) ).first().fill( value );
+
+        return value;
+    }
+
+    /** Save the React Settings screen (REST POST wpuf/v1/settings). */
+    async doSaveReactSettings(): Promise<void> {
+        const saved = this.page.waitForResponse( ( response ) =>
+            'POST' === response.request().method() && /wpuf\/v1\/settings/.test( decodeURIComponent( response.url() ) ) );
+
+        await this.page.locator( S.settingsSave ).first().click();
+        expect( ( await saved ).ok(), 'the React settings save failed' ).toBe( true );
+    }
+
+    /** The value a React text setting shows. */
+    async readReactSetting( key: string ): Promise<string> {
+        return this.page.locator( S.settingText( key ) ).first().inputValue();
+    }
+
+    /** Classic Settings, one section's tab open. */
+    async openClassicSection( section: string ): Promise<void> {
+        if ( ! this.page.url().includes( 'page=wpuf-settings' ) ) {
+            await this.openAdminPage( 'wpuf-settings' );
+        }
+
+        await this.page.locator( S.classicTab( section ) ).click();
+        await expect( this.page.locator( `#${ section }` ) ).toBeVisible();
+    }
+
+    /** What the classic form holds for a setting: the text, or on / off for a checkbox. */
+    async readClassicSetting( section: string, key: string, kind: string ): Promise<string> {
+        if ( 'checkbox' === kind ) {
+            return ( await this.page.locator( S.classicCheck( section, key ) ).isChecked() ) ? 'on' : 'off';
+        }
+
+        return this.page.locator( S.classicText( section, key ) ).inputValue();
+    }
+
+    /** Whether a classic text setting is on screen (develop hides dependent fields). */
+    async isClassicSettingShown( section: string, key: string ): Promise<boolean> {
+        return this.page.locator( S.classicText( section, key ) ).isVisible();
+    }
+
+    /** Submit one classic section form (untouched unless a field was filled first). */
+    async doSubmitClassicSection( section: string ): Promise<void> {
+        await this.openClassicSection( section );
+        await this.page.locator( S.classicSubmit( section ) ).click();
+        await this.page.waitForLoadState( 'load' );
+        await expect( this.page.locator( S.settingsSaved ) ).toBeVisible();
+    }
+
+    /** Change a classic text setting and save its section. */
+    async doEditClassicText( section: string, key: string, value: string ): Promise<void> {
+        await this.openClassicSection( section );
+        await this.page.locator( S.classicText( section, key ) ).fill( value );
+        await this.page.locator( S.classicSubmit( section ) ).click();
+        await this.page.waitForLoadState( 'load' );
+        await expect( this.page.locator( S.settingsSaved ) ).toBeVisible();
+    }
+
     /** The post form on a page: classic form or React mount, with its title and body inputs. */
     async validateFrontendForm( pageUrl: string, ui: 'classic' | 'new' ): Promise<void> {
         await this.page.goto( pageUrl );

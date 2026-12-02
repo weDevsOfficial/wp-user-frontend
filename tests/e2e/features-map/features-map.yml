@@ -1266,6 +1266,16 @@ features:
   - id: UIS0007
     name: A new site renders the same post form through React
 
+  # settingsSwitchTest.spec.ts
+  - id: SSW0001
+    name: A React save of one field in each settings section (free and Pro) changes only that field
+  - id: SSW0002
+    name: The classic Settings screen shows every value the React screen saved
+  - id: SSW0003
+    name: An untouched save of every classic settings section keeps every stored value
+  - id: SSW0004
+    name: Values saved on the classic Settings screen show on the React screen
+
   # api/aiModelsApi.spec.ts
   - id: AM0001
     name: refresh-models is blocked for visitors and non-admins

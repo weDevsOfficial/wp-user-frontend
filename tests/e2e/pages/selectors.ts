@@ -2763,6 +2763,16 @@ export const Selectors = {
         classicForm: 'form.wpuf-form-add',
         reactMount: '[data-wpuf-mount]',
         frontendNames: ':is(form.wpuf-form-add, .wpuf-frontend) :is(input, textarea)[name="post_title"], :is(form.wpuf-form-add, .wpuf-frontend) :is(input, textarea)[name="post_content"]',
+        // React Settings: one row per field, keyed by the setting name.
+        settingRow: (key: string) => `[data-setting="${key}"]:visible`,
+        settingText: (key: string) => `[data-setting="${key}"]:visible :is(input[type="text"], input[type="number"], textarea)`,
+        settingCheck: (key: string) => `[data-setting="${key}"]:visible :is([role="checkbox"], [role="switch"])`,
+        settingsSave: 'button:visible:text-is("Save")',
+        // Classic Settings (develop's Settings API): a tab and a form per section.
+        classicTab: (section: string) => `#${section}-tab`,
+        classicText: (section: string, key: string) => `#${section} :is(input[type="text"], input[type="number"], textarea)[name="${section}[${key}]"]`,
+        classicCheck: (section: string, key: string) => `#${section} input[type="checkbox"][name="${section}[${key}]"]`,
+        classicSubmit: (section: string) => `#${section} form[action="options.php"] [type="submit"]`,
     },
 
     adminScreens: {

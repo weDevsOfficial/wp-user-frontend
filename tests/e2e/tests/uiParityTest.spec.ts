@@ -149,10 +149,12 @@ test.describe( 'UI parity: classic and new', () => {
 
     test( 'UIP0004 : Dropdown options with numeric values keep their stored order', { tag: [ '@Lite', '@Test_UIP0004' ] }, async () => {
         // A JSON object with numeric keys is re-sorted by key in JavaScript: the order must survive.
-        const { url } = makeForm( 'wpuf_forms', 'UIP order', [
+        const { url, formId } = makeForm( 'wpuf_forms', 'UIP order', [
             { ...base, input_type: 'text', template: 'post_title', label: 'Title', name: 'post_title', is_meta: 'no' },
             { ...base, input_type: 'select', template: 'dropdown_field', label: 'Year', name: 'uip_year', is_meta: 'yes', first: '- Select -', options: { 2026: '2026', 2025: '2025', 2024: '2024', 10: 'Ten' }, selected: '' },
         ], { post_type: 'post', post_status: 'pending', submit_text: 'Submit' }, ( id ) => `[wpuf_form id="${ id }"]` );
+        // A JS object literal puts integer keys in ascending order itself, so store the options from PHP.
+        evalJson( `foreach ( get_posts( [ 'post_type' => 'wpuf_input', 'post_parent' => ${ formId }, 'post_status' => 'any', 'numberposts' => -1 ] ) as $p ) { $f = maybe_unserialize( $p->post_content ); if ( 'uip_year' === $f['name'] ) { $f['options'] = [ '2026' => '2026', '2025' => '2025', '2024' => '2024', '10' => 'Ten' ]; wp_update_post( [ 'ID' => $p->ID, 'post_content' => maybe_serialize( $f ) ] ); } } echo 1;` );
 
         for ( const mode of UIS ) {
             setUi( mode );

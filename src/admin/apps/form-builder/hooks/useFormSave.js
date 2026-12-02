@@ -15,10 +15,10 @@ import { findSettingDef, invalidRequiredSettings, invalidSettingsMessage } from 
 import { isFieldShown } from '../components/Settings/useFieldDependencies';
 import { setRouteQuery } from '../../../app/client';
 
-// One save at a time for the whole builder: the header Save and the Settings tab's
-// Save Form are separate hook instances, each with its own `isSaving`.
+// One save at a time for the whole builder: every caller of this hook (the header
+// Save, an add-on's own button) is a separate instance with its own `isSaving`.
 let saveInFlight = false;
-// Every instance shows the same busy state (both buttons say "Saving").
+// Every instance shows the same busy state (each button says "Saving").
 const savingListeners = new Set();
 const setSaving = ( value ) => {
     saveInFlight = value;

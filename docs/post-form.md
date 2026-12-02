@@ -108,7 +108,8 @@ Action Hook.
 ## 4. Settings tab
 
 Sidebar: **General · Payment Settings · Notification Settings · Display Settings · Advanced ·
-Post Expiration · AI Review · N8N · Modules**. Every panel has **Cancel** / **Save Form**.
+Post Expiration · AI Review · N8N · Modules**. The settings save with the header's **Save**
+(one Save for the Form Editor and Settings tabs); the tab has no Save row of its own.
 
 ### 4.1 General
 

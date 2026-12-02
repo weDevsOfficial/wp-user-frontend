@@ -822,7 +822,9 @@ export class PostFormPage extends Base {
             this.page.waitForResponse((r) => 'POST' === r.request().method() && /wpuf\/v1\/forms\/\d+\/submissions|admin-ajax\.php/.test(r.url()) && !/heartbeat|math_captcha_refresh/.test(r.request().postData() || ''), { timeout: 60000 }),
             this.validateAndClick(Selectors.postForms.postFormsFrontendCreate.submitPostFormsFE),
         ]);
-        expect(saved.ok(), `post update failed: ${await saved.text().catch(() => '')}`).toBe(true);
+        // On a rejection, show what was read and what the form sent (captcha answer + token).
+        const sent = (saved.request().postData() || '').match(/"wpuf_math_captcha(?:_token)?":"[^"]*"/g) || [];
+        expect(saved.ok(), `post update failed: ${await saved.text().catch(() => '')} | captcha read ${this.lastCaptcha} | sent ${sent.join(' ')}`).toBe(true);
         // Let any post-update redirect settle before returning.
         await this.page.waitForLoadState('load').catch(() => {});
         console.log('\x1b[32m%s\x1b[0m', `✅ Edited post "${oldTitle}" -> "${newTitle}"`);
@@ -833,6 +835,8 @@ export class PostFormPage extends Base {
     // operands/operator, computes the answer, and fills the captcha input. Safe to
     // call on forms without a captcha — it returns early when the field is absent
     // or hidden.
+    lastCaptcha = '';
+
     async solveMathCaptchaIfPresent() {
         const captcha = Selectors.postForms.postFormsFrontendCreate.postMathCaptchaFormsFE;
         const input = this.page.locator(captcha.mathCaptcha);
@@ -862,6 +866,7 @@ export class PostFormPage extends Base {
             default:
                 throw new Error(`Invalid math captcha operator: ${operator}`);
         }
+        this.lastCaptcha = `${operand1} ${operator} ${operand2} = ${result}`;
         await this.validateAndFillStrings(captcha.mathCaptcha, result.toString());
     }
 

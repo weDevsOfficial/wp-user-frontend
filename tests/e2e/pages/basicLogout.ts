@@ -42,6 +42,12 @@ export class BasicLogoutPage extends Base {
                     await this.page.goto(href);
                 });
             }).toPass({ timeout: 30000 });
+
+            // A Log Out nonce from an older session gets WordPress' "Do you really want to
+            // log out?" screen: confirm there with its fresh link, as the member path does.
+            if (/[?&]action=logout/.test(this.page.url()) && !/[?&]loggedout=true/.test(this.page.url())) {
+                await this.page.locator('a[href*="action=logout"]').first().click();
+            }
         }
 
         //Validate LOGOUT

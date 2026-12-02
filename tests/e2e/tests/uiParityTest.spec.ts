@@ -53,7 +53,7 @@ function makeForm( type: 'wpuf_forms' | 'wpuf_profile', title: string, fields: u
     const php = `$id = wp_insert_post( [ 'post_type' => '${ type }', 'post_title' => ${ JSON.stringify( title ) }, 'post_status' => 'publish' ] );
         foreach ( json_decode( ${ JSON.stringify( JSON.stringify( fields ) ) }, true ) as $i => $f ) { wp_insert_post( [ 'post_type' => 'wpuf_input', 'post_parent' => $id, 'post_status' => 'publish', 'menu_order' => $i, 'post_content' => maybe_serialize( $f ) ] ); }
         update_post_meta( $id, 'wpuf_form_settings', json_decode( ${ JSON.stringify( JSON.stringify( settings ) ) }, true ) );
-        update_post_meta( $id, 'wpuf_form_version', WPUF_VERSION );
+        update_post_meta( $id, 'wpuf_form_version', get_option( 'wpuf_version' ) ); // plugins are skipped here, so no WPUF_VERSION
         echo $id;`;
     const formId = Number( evalJson( php ) );
     const pageId = Number( evalJson( `echo wp_insert_post( [ 'post_type' => 'page', 'post_title' => ${ JSON.stringify( title + ' page' ) }, 'post_status' => 'publish', 'post_content' => ${ JSON.stringify( shortcode( formId ) ) } ] );` ) );

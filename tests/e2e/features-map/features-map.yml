@@ -1291,3 +1291,21 @@ features:
     name: refresh-models answers an admin with success and message
   - id: AM0003
     name: The model list holds chat models only
+
+  # uiParityTest.spec.ts (old vs new for the 4.3.16 / 4.2.21 work, each case on classic and new)
+  - id: UIP0001
+    name: The transactions list shows the Subtotal column with the stored subtotal
+  - id: UIP0002
+    name: Tools Uninstall Settings saves the ticked switches and clears them again
+  - id: UIP0003
+    name: Radio options set to a block list stack on the frontend form (inline = one row)
+  - id: UIP0004
+    name: Dropdown options with numeric values keep their stored order on the frontend form
+  - id: UIP0005
+    name: The builder lays out option columns and centres a section title as stored
+  - id: UIP0006
+    name: The pay page shows the tax rate and the tax amount (Pro tax)
+  - id: UIP0007
+    name: A profile save keeps the member's User Directory tags (Pro User Directory)
+  - id: UIP0008
+    name: The account Security tab starts authenticator setup (2FA)

@@ -2840,4 +2840,30 @@ export const Selectors = {
             frontSearch: '.wpuf-ud-root .wpuf-ud-search input',
         },
     },
+
+    // Old vs new for the 4.3.16 / 4.2.21 work (uiParityTest): hooks both UIs share.
+    uiParity: {
+        // Transactions list: classic WP list table and the React table.
+        subtotalHeader: 'th:has-text("Subtotal")',
+        // Tools > Uninstall Settings: classic checkboxes and React switches, by label.
+        uninstallLabel: {
+            settings: /Delete Plugin Settings/,
+            database: /Delete Database Tables/,
+            forms: /Delete WPUF Forms/,
+            pages: /Delete WPUF Pages/,
+        },
+        uninstallSave: 'button:visible:text-is("Save Changes"), input[type="submit"][value="Save Changes"]:visible',
+        // Pay page order summary (the React summary keeps the classic ids).
+        taxRow: '.wpuf-order-tax',
+        taxValue: '#wpuf_pay_page_tax',
+        // A field row on a frontend form, by its label (classic and React print data-label).
+        fieldRow: (label: string) => `li[data-label="${label}"]`,
+        fieldSelectOptions: (label: string) => `li[data-label="${label}"] select option`,
+        // Profile form submit (classic input, React button).
+        profileUpdate: 'form [type="submit"]:visible',
+        // Account Security tab (shared TwoFactor markup in both UIs).
+        twoFaRoot: '#wpuf-2fa-security',
+        twoFaStart: '#wpuf-2fa-security .wpuf-2fa-method-start',
+        twoFaCode: '#wpuf-2fa-security .wpuf-2fa-method-code',
+    },
 };

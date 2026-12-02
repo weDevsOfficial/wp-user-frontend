@@ -94,10 +94,19 @@ class Submission_Validator {
      * @return array
      */
     private function flatten( array $fields ) {
-        $list = [];
+        $list      = [];
+        $cond_step = false;
 
         foreach ( $fields as $field ) {
             if ( ! is_array( $field ) ) {
+                continue;
+            }
+
+            // A Step Start with conditional logic may skip its whole step (Pro): its
+            // fields, up to the next Step Start, are skipped like conditional fields.
+            if ( isset( $field['template'] ) && 'step_start' === $field['template'] ) {
+                $cond_step = $this->is_conditional( $field );
+            } elseif ( $cond_step ) {
                 continue;
             }
 

@@ -327,9 +327,9 @@ export default function PostForm( { schema: boot, root } ) {
                 formError={ formError }
                 busy={ busy }
                 draftBusy={ draftBusy }
-                submitAllowed={ ! ( schema.state && schema.state.locked ) && submitAllowed( schema.settings, form.values ) && captchaSolved }
+                submitAllowed={ ! ( schema.state && schema.state.locked ) && submitAllowed( schema.settings, form.values, schema.saved_names || null ) && captchaSolved }
                 // The submit condition hides the submit row while it fails, as Pro's conditional-logic.js does.
-                submitHidden={ ! submitAllowed( schema.settings, form.values ) }
+                submitHidden={ ! submitAllowed( schema.settings, form.values, schema.saved_names || null ) }
             />
         </>
     );

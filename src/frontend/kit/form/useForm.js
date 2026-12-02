@@ -9,7 +9,7 @@
  */
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useLayoutEffect, useMemo, useState } from '@wordpress/element';
-import { visibleNames } from './conditions';
+import { visibleNames, fieldKey } from './conditions';
 import { store } from './store';
 import { validateAll } from './validation';
 
@@ -98,34 +98,45 @@ export default function useForm( schema ) {
     const values = slice ? slice.values : initial;
     const errors = slice ? slice.errors : NONE;
     const touched = slice ? slice.touched : NONE;
-    const step = slice ? slice.step : 0;
+    const rawStep = slice ? slice.step : 0;
 
     // Drop the slice with the form.
     useLayoutEffect( () => () => dispatch.remove( formKey ), [ dispatch, formKey ] );
 
-    const visible = useMemo( () => visibleNames( schema.fields || [], values ), [ schema.fields, values ] );
+    const visible = useMemo( () => visibleNames( schema.fields || [], values, schema.saved_names || null ), [ schema.fields, schema.saved_names, values ] );
 
     /**
      * The classic multistep split: fields before the first `step_start` stay
      * outside the steps (always shown), every `step_start` opens a fieldset
-     * with its label as the legend.
+     * with its label as the legend. A step whose Step Start condition fails
+     * is skipped with its fields (Pro conditional-logic.js toggle_step).
      */
     const steps = useMemo( () => {
         const pre = [];
         const list = [];
+        let skip = false;
 
         ( schema.fields || [] ).forEach( ( field ) => {
             if ( 'step_start' === field.template ) {
-                list.push( { title: field.label || '', prev: field.step_start?.prev_button_text || '', next: field.step_start?.next_button_text || '', fields: [] } );
+                skip = ! visible.has( fieldKey( field ) );
+
+                if ( ! skip ) {
+                    list.push( { title: field.label || '', prev: field.step_start?.prev_button_text || '', next: field.step_start?.next_button_text || '', fields: [] } );
+                }
 
                 return;
             }
 
-            ( list.length ? list[ list.length - 1 ].fields : pre ).push( field );
+            if ( ! skip ) {
+                ( list.length ? list[ list.length - 1 ].fields : pre ).push( field );
+            }
         } );
 
         return { pre, list };
-    }, [ schema.fields ] );
+    }, [ schema.fields, visible ] );
+
+    // A step hidden by its condition can leave the stored index past the last step.
+    const step = Math.min( rawStep, Math.max( 0, steps.list.length - 1 ) );
 
     const setValue = useCallback( ( name, value ) => dispatch.setValue( formKey, name, value, initial ), [ dispatch, formKey, initial ] );
     const setValues = useCallback( ( next ) => dispatch.setValues( formKey, next, initial ), [ dispatch, formKey, initial ] );

@@ -43,6 +43,8 @@ export const OPERATORS = {
 export function getOperatorsForType( inputType ) {
     switch ( inputType ) {
         case 'select':
+        case 'multiselect':
+        case 'country_list':
         case 'radio':
         case 'category':
         case 'taxonomy':
@@ -53,6 +55,8 @@ export function getOperatorsForType( inputType ) {
         case 'email':
         case 'url':
         case 'password':
+        case 'date':
+        case 'phone':
             return OPERATORS.text;
         case 'numeric_text':
             return OPERATORS.number;
@@ -111,7 +115,7 @@ export function isEmptyOperator( operator ) {
  * @return {boolean}
  */
 export function isDropdownType( inputType ) {
-    return [ 'select', 'radio', 'category', 'taxonomy', 'checkbox' ].includes( inputType );
+    return [ 'select', 'multiselect', 'country_list', 'radio', 'category', 'taxonomy', 'checkbox' ].includes( inputType );
 }
 
 /**
@@ -124,6 +128,11 @@ export function isDropdownType( inputType ) {
 export function conditionInputType( field ) {
     if ( ! field ) {
         return '';
+    }
+
+    // The Phone field shares input_type 'country_list' with the Country field, so its rules get their own type.
+    if ( 'phone_field' === field.template ) {
+        return 'phone';
     }
 
     return field.input_type || templateToInputType( field.template );
@@ -175,14 +184,21 @@ export function hierarchicalTaxonomies( wpPostTypes = {} ) {
  * @param {Object} field
  * @param {Object} wpPostTypes `wpuf_form_builder.wp_post_types`.
  * @param {Array}  [taxonomies] Hierarchical taxonomy names (default: from wpPostTypes).
+ * @param {Array}  [countries]  `wpuf_form_builder.countries` ({ code, name }): the options of a Country field.
  * @return {Array<{value: string, label: string, raw: *}>}
  */
-export function getFieldOptions( field, wpPostTypes = {}, taxonomies = null ) {
+export function getFieldOptions( field, wpPostTypes = {}, taxonomies = null, countries = [] ) {
     if ( ! field ) {
         return [];
     }
 
     const options = [];
+
+    if ( 'country_list_field' === field.template ) {
+        ( Array.isArray( countries ) ? countries : [] ).forEach( ( country ) => options.push( { value: String( country.code ), label: country.name, raw: country.code } ) );
+
+        return options;
+    }
     const hierarchical = taxonomies || hierarchicalTaxonomies( wpPostTypes );
 
     if ( hierarchical.includes( field.name ) ) {
@@ -213,12 +229,15 @@ export function getFieldOptions( field, wpPostTypes = {}, taxonomies = null ) {
  * with a name and label at the top level and inside column cells (not repeat
  * fields), taxonomies by name, never the field being edited.
  *
+ * A Step Start field can only depend on the fields before it (`stopAtId`).
+ *
  * @param {Array}  formFields
  * @param {Array}  supported   `wpuf_cond_supported_fields` + hierarchical taxonomies.
  * @param {string} editingName Name of the field being edited.
+ * @param {*}      [stopAtId]  Id of a top-level field the list ends before.
  * @return {Array}
  */
-export function condDependencies( formFields, supported, editingName ) {
+export function condDependencies( formFields, supported, editingName, stopAtId = null ) {
     const deps = [];
     const accept = ( field ) => {
         if ( ! field || editingName === field.name || ! field.label ) {
@@ -230,7 +249,10 @@ export function condDependencies( formFields, supported, editingName ) {
         }
     };
 
-    ( formFields || [] ).forEach( ( field ) => {
+    const fields = formFields || [];
+    const stop = null === stopAtId ? -1 : fields.findIndex( ( field ) => field && field.id === stopAtId );
+
+    ( -1 === stop ? fields : fields.slice( 0, stop ) ).forEach( ( field ) => {
         if ( 'column_field' === field.template ) {
             Object.values( field.inner_fields || {} ).forEach( ( cell ) => ( Array.isArray( cell ) ? cell : [] ).forEach( accept ) );
         } else {

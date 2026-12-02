@@ -100,3 +100,37 @@ describe( 'integration condition paths', () => {
         expect( writePath( {}, 'role', 'editor' ) ).toEqual( [ 'role', 'editor' ] );
     } );
 } );
+
+/**
+ * Multi Select, Date, Phone and Country as rule sources (wpuf-pro#1851), Step
+ * Start rules on earlier fields only (wpuf-pro#1811).
+ */
+describe( 'more condition sources', () => {
+    test( 'operators and option lists by type', () => {
+        expect( getOperatorsForType( 'multiselect' ).map( ( op ) => op.value ) ).toContain( '!=empty' );
+        expect( getOperatorsForType( 'country_list' ).map( ( op ) => op.value ) ).toEqual( getOperatorsForType( 'select' ).map( ( op ) => op.value ) );
+        expect( getOperatorsForType( 'date' ).map( ( op ) => op.value ) ).toContain( '==contains' );
+        expect( getOperatorsForType( 'phone' ).map( ( op ) => op.value ) ).toContain( '==contains' );
+    } );
+
+    test( 'the Phone field gets its own input type', () => {
+        expect( conditionInputType( { template: 'phone_field', input_type: 'country_list' } ) ).toBe( 'phone' );
+        expect( conditionInputType( { template: 'country_list_field', input_type: 'country_list' } ) ).toBe( 'country_list' );
+    } );
+
+    test( 'a Country field offers the countries', () => {
+        expect( getFieldOptions( { template: 'country_list_field', name: 'c' }, {}, [], [ { code: 'BD', name: 'Bangladesh' } ] ) )
+            .toEqual( [ { value: 'BD', label: 'Bangladesh', raw: 'BD' } ] );
+    } );
+
+    test( 'a step depends only on the fields before it', () => {
+        const fields = [
+            { id: 1, template: 'text_field', name: 'a', label: 'A' },
+            { id: 2, template: 'step_start', name: 'step', label: 'Step' },
+            { id: 3, template: 'text_field', name: 'b', label: 'B' },
+        ];
+
+        expect( condDependencies( fields, [ 'text_field' ], 'step', 2 ).map( ( f ) => f.name ) ).toEqual( [ 'a' ] );
+        expect( condDependencies( fields, [ 'text_field' ], 'x' ).map( ( f ) => f.name ) ).toEqual( [ 'a', 'b' ] );
+    } );
+} );

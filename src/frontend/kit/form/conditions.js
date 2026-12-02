@@ -102,13 +102,15 @@ export function ruleMatches( rule, values ) {
     }
 }
 
-const evaluate = ( cond, values ) => {
+const evaluate = ( cond, values, saved = null ) => {
     if ( ! cond || ! on( cond.condition_status ) ) {
         return true;
     }
 
-    // Rules without a field are skipped, as the classic renderer drops them.
-    const results = rulesOf( cond ).filter( ( rule ) => rule.name ).map( ( rule ) => ruleMatches( rule, values ) );
+    // Rules without a field are skipped, as the classic renderer drops them. A rule
+    // on a field deleted from the form is not met either way (`saved`: the names of
+    // the fields saved on the form), so its dependent field stays hidden.
+    const results = rulesOf( cond ).filter( ( rule ) => rule.name ).map( ( rule ) => ( saved && ! saved.includes( rule.name ) ? false : ruleMatches( rule, values ) ) );
 
     if ( ! results.length ) {
         return true;
@@ -124,8 +126,8 @@ const evaluate = ( cond, values ) => {
  * @param {Object} values name => value
  * @return {boolean} Visible
  */
-export function isVisible( field, values ) {
-    return evaluate( field.wpuf_cond, values );
+export function isVisible( field, values, saved = null ) {
+    return evaluate( field.wpuf_cond, values, saved );
 }
 
 /** The key a field is known by in the visible set (fields without a name use their id or template). */
@@ -133,17 +135,28 @@ export const fieldKey = ( field ) => field.name || ( field.id ? `#${ field.id }`
 
 /**
  * The visible fields, in order, column fields recursed (an invisible column hides its children).
+ * A Step Start field whose condition fails hides its whole step, up to the next Step Start.
  *
- * @param {Array}  fields Fields.
- * @param {Object} values name => value
+ * @param {Array}         fields Fields.
+ * @param {Object}        values name => value
+ * @param {string[]|null} saved  Names of the fields saved on the form (schema `saved_names`).
  * @return {Set<string>} Keys of the visible fields
  */
-export function visibleNames( fields, values ) {
+export function visibleNames( fields, values, saved = null ) {
     const names = new Set();
+    let stepHidden = false;
 
-    const walk = ( list ) => {
+    const walk = ( list, top = false ) => {
         ( list || [] ).forEach( ( field ) => {
-            if ( ! field || ! isVisible( field, values ) ) {
+            if ( ! field ) {
+                return;
+            }
+
+            if ( top && 'step_start' === field.template ) {
+                stepHidden = ! isVisible( field, values, saved );
+            }
+
+            if ( ( top && stepHidden ) || ! isVisible( field, values, saved ) ) {
                 return;
             }
 
@@ -155,7 +168,7 @@ export function visibleNames( fields, values ) {
         } );
     };
 
-    walk( fields );
+    walk( fields, true );
 
     return names;
 }
@@ -167,6 +180,6 @@ export function visibleNames( fields, values ) {
  * @param {Object} values   name => value
  * @return {boolean} Enabled
  */
-export function submitAllowed( settings, values ) {
-    return evaluate( settings && settings.submit_button_cond, values );
+export function submitAllowed( settings, values, saved = null ) {
+    return evaluate( settings && settings.submit_button_cond, values, saved );
 }

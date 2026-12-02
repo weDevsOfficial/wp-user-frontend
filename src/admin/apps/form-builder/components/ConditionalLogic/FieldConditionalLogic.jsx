@@ -53,8 +53,8 @@ function ConditionalLogicPanel( { optionField, field, value: stored, onChange } 
     const taxonomies = useMemo( () => hierarchicalTaxonomies( wpPostTypes ), [ wpPostTypes ] );
     const supported = useMemo( () => [ ...( data.wpuf_cond_supported_fields || [] ), ...taxonomies ], [ data.wpuf_cond_supported_fields, taxonomies ] );
     const dependencies = useMemo(
-        () => condDependencies( formFields, supported, field.name ),
-        [ formFields, supported, field.name ]
+        () => condDependencies( formFields, supported, field.name, 'step_start' === field.template ? field.id : null ),
+        [ formFields, supported, field.name, field.template, field.id ]
     );
 
     const [ conditions, setConditions ] = useState( () => condRowsFromStored( value, formFields ) );

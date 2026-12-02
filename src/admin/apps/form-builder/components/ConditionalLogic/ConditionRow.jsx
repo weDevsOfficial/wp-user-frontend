@@ -48,7 +48,8 @@ export default function ConditionRow( {
     canRemove = true,
 } ) {
     const assetUrl = builderData().asset_url || '';
-    const optionsOf = ( name ) => getFieldOptions( availableFields.find( ( item ) => item.name === name ), wpPostTypes, taxonomies );
+    const countries = builderData().countries || [];
+    const optionsOf = ( name ) => getFieldOptions( availableFields.find( ( item ) => item.name === name ), wpPostTypes, taxonomies, countries );
     const operators = getOperatorsForType( condition.input_type );
     const fieldOptions = isDropdownType( condition.input_type ) ? optionsOf( condition.name ) : [];
     const disabled = isEmptyOperator( condition.operator );

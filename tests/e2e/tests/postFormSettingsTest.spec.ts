@@ -391,7 +391,7 @@ test.describe('Post Form Settings Tests', () => {
         postTitle = faker.word.words(3);
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
-        await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Offline');
+        await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Draft'); // new UI row (classic lists say Offline)
     });
     test('PFS0035 : Admin is setting post update status to pending review', { tag: ['@Lite'] }, async () => {
         const postFormSettings = new PostFormSettingsPage(page);

@@ -872,8 +872,9 @@
         <input
             type="text"
             v-model="value"
-            :readonly="option_field.is_read_only"
+            :readonly="option_field.is_read_only || is_integration_key"
             :class="builder_class_names('text')">
+        <p v-if="is_integration_key" class="wpuf-mt-1 wpuf-text-xs wpuf-text-gray-500"><?php esc_html_e( 'This meta key is used by The Events Calendar and can not be changed.', 'wp-user-frontend' ); ?></p>
     </div>
 </div>
 </script>
@@ -990,7 +991,7 @@
                     if ( $subscriptions ) {
                         foreach ( $subscriptions as $pack ) {
                             $output  = '<li class="wpuf-mt-2 wpuf-flex wpuf-items-center">';
-                            $output .= "<label class='wpuf-flex wpuf-items-center'><input  :class=\"builder_class_names('checkbox')\" class=\"!wpuf-mr-2\" type='checkbox' v-model='choices' value='{$pack->ID}' > {$pack->post_title} </label>";
+                            $output .= "<label class='wpuf-flex wpuf-items-center'><input  :class=\"builder_class_names('checkbox')\" class=\"!wpuf-mr-2\" type='checkbox' v-model='choices' value='" . esc_attr( $pack->ID ) . "' > " . esc_html( wpuf_neutralize_template_delimiters( $pack->post_title ) ) . ' </label>';
                             $output .= '</li>';
 
                             $allowed_html = [
@@ -1037,7 +1038,22 @@
 <script type="text/x-template" id="tmpl-wpuf-form-checkbox_field">
 <div class="wpuf-fields">
     <div
-        v-if="field.inline !== 'yes'"
+        v-if="field.columns > 1"
+        :style="{ display: 'grid', gap: '8px 16px', gridTemplateColumns: 'repeat(' + field.columns + ', minmax(0, 1fr))' }">
+        <div
+            v-if="has_options" v-for="(label, val) in field.options"
+            class="wpuf-relative wpuf-flex wpuf-items-center">
+            <input
+                type="checkbox"
+                :value="val"
+                :checked="is_selected(val)"
+                :class="builder_class_names('checkbox')">
+            <label>{{ label }}</label>
+        </div>
+    </div>
+
+    <div
+        v-else-if="field.inline !== 'yes'"
         class="wpuf-space-y-2">
         <div
             v-if="has_options" v-for="(label, val) in field.options"
@@ -1594,7 +1610,23 @@
 <script type="text/x-template" id="tmpl-wpuf-form-radio_field">
 <div class="wpuf-fields">
     <div
-        v-if="field.inline !== 'yes'"
+        v-if="field.columns > 1"
+        :style="{ display: 'grid', gap: '8px 16px', gridTemplateColumns: 'repeat(' + field.columns + ', minmax(0, 1fr))' }">
+        <div
+            v-if="has_options" v-for="(label, val) in field.options"
+            class="wpuf-flex wpuf-items-center">
+            <input
+                type="radio"
+                :value="val"
+                :checked="is_selected(val)"
+                :id="'radio-' + field.name + '-' + val"
+                :class="builder_class_names('radio')">
+            <label :for="'radio-' + field.name + '-' + val">{{ label }}</label>
+        </div>
+    </div>
+
+    <div
+        v-else-if="field.inline !== 'yes'"
         class="wpuf-space-y-2">
         <div
             v-if="has_options" v-for="(label, val) in field.options"
@@ -1647,7 +1679,7 @@
 </script>
 
 <script type="text/x-template" id="tmpl-wpuf-form-section_break">
-<div class="wpuf-fields wpuf-min-w-full">
+<div class="wpuf-fields wpuf-min-w-full" :style="{ textAlign: field.title_alignment || 'center' }">
     <div
         v-if="!field.divider || field.divider === 'regular'"
         class="wpuf-section-wrap">

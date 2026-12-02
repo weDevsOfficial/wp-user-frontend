@@ -17,12 +17,15 @@
 (function ($) {
     'use strict';
 
-    $(function () {
+    function init() {
         var $root = $('#wpuf-2fa-security');
 
-        if (!$root.length) {
+        // Once per section: the React account inserts it after load and fires wpuf:frontend:html.
+        if (!$root.length || $root.data('wpuf2faReady')) {
             return;
         }
+
+        $root.data('wpuf2faReady', true);
 
         var ajaxUrl = $root.data('ajax-url');
         var nonce   = $root.data('nonce');
@@ -247,6 +250,9 @@
                 $btn.prop('disabled', false);
             });
         });
-    });
+    }
+
+    $(init);
+    document.addEventListener('wpuf:frontend:html', init);
 
 })(jQuery);

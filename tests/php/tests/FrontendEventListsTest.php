@@ -38,6 +38,8 @@ class FrontendEventListsTest extends WP_UnitTestCase {
 
         $venue     = self::factory()->post->create( [ 'post_type' => 'tribe_venue', 'post_title' => 'Hall' ] );
         $organizer = self::factory()->post->create( [ 'post_type' => 'tribe_organizer', 'post_title' => 'Org' ] );
+        // Created after "Org", sorts before it by title: the list keeps the classic title order.
+        $first     = self::factory()->post->create( [ 'post_type' => 'tribe_organizer', 'post_title' => 'Alpha org' ] );
         self::factory()->post->create( [ 'post_type' => 'tribe_venue', 'post_title' => 'Draft hall', 'post_status' => 'draft' ] );
 
         $form_id  = wpuf_create_sample_form( 'Event Form', 'wpuf_forms' );
@@ -49,8 +51,9 @@ class FrontendEventListsTest extends WP_UnitTestCase {
 
         $fields = $this->fields( $form_id );
 
-        $this->assertSame( [ $venue => 'Hall' ], $fields['_EventVenueID']['options'] );
-        $this->assertSame( [ $organizer => 'Org' ], $fields['_EventOrganizerID']['options'] );
-        $this->assertSame( [ 'red' => 'Red' ], $fields['color']['options'], 'other dropdowns keep their options' );
+        // Choices go out as a { value, label } list so JavaScript keeps their order (numeric keys would be re-sorted).
+        $this->assertSame( [ [ 'value' => (string) $venue, 'label' => 'Hall' ] ], $fields['_EventVenueID']['options'] );
+        $this->assertSame( [ [ 'value' => (string) $first, 'label' => 'Alpha org' ], [ 'value' => (string) $organizer, 'label' => 'Org' ] ], $fields['_EventOrganizerID']['options'] );
+        $this->assertSame( [ [ 'value' => 'red', 'label' => 'Red' ] ], $fields['color']['options'], 'other dropdowns keep their options' );
     }
 }

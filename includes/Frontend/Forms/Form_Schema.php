@@ -973,6 +973,21 @@ class Form_Schema implements Form_Schema_Provider {
                 }
             }
 
+            // Choices as a { value, label } list: a JSON object with numeric keys (organizer
+            // ids, years) is re-sorted by key in JavaScript, which lost the classic order.
+            if ( in_array( $field['template'], [ 'dropdown_field', 'multiple_select', 'radio_field', 'checkbox_field' ], true ) && ! empty( $field['options'] ) && is_array( $field['options'] ) && ! is_array( reset( $field['options'] ) ) ) {
+                $choices = [];
+
+                foreach ( $field['options'] as $value => $label ) {
+                    $choices[] = [
+                        'value' => (string) $value,
+                        'label' => (string) $label,
+                    ];
+                }
+
+                $field['options'] = $choices;
+            }
+
             if ( $post_id && in_array( $field['template'], [ 'image_upload', 'featured_image', 'file_upload', 'avatar', 'profile_photo', 'cover_photo' ], true ) ) {
                 $field['attachments'] = $this->attachment_facts( $field['value'] );
             }

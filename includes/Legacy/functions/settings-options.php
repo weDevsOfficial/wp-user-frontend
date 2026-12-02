@@ -58,7 +58,7 @@ function wpuf_legacy_settings_sections() {
         ],
     ];
 
-    return apply_filters( 'wpuf_legacy_settings_sections', $sections );
+    return apply_filters( 'wpuf_settings_sections', $sections );
 }
 
 function wpuf_legacy_settings_fields() {
@@ -972,7 +972,7 @@ function wpuf_legacy_settings_fields() {
         ),
     ];
 
-    return apply_filters( 'wpuf_legacy_settings_fields', $settings_fields );
+    return apply_filters( 'wpuf_settings_fields', $settings_fields );
 }
 
 // Develop's field callbacks (wpuf-functions.php / settings-options.php), renamed.

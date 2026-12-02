@@ -51,6 +51,8 @@ class Login_Schema {
      * @return array
      */
     public function login( array $args ) {
+        $two_factor = wpuf_2fa_login_controller();
+
         $data = [
             'id'            => 0,
             'view'          => 'login',
@@ -67,6 +69,8 @@ class Login_Schema {
                 }
             ),
             'links'         => wp_kses_post( $this->login->get_action_links( [ 'login' => false, 'lostpassword' => false ] ) ),
+            // A classic post (the login popup) that left a two-factor step pending: the app opens on it.
+            'twofa'         => $two_factor ? $two_factor->pending_step() : [],
             'texts'         => [
                 'usernameLabel' => __( 'Username or Email', 'wp-user-frontend' ),
                 'passwordLabel' => __( 'Password', 'wp-user-frontend' ),

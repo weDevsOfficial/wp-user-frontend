@@ -78,9 +78,10 @@ const fieldsOf = ( form ) => {
  *
  * @param {Function} send     api call taking the fields.
  * @param {Function} onDone   Called with the response.
+ * @param {Function} [onFail] Called with the error (its `data` holds the server's extras).
  * @return {Object} `{ busy, errors, setErrors, submit( form ) }`
  */
-export function useLoginSubmit( send, onDone ) {
+export function useLoginSubmit( send, onDone, onFail ) {
     const [ busy, setBusy ] = useState( false );
     const [ errors, setErrors ] = useState( [] );
     const sending = useRef( false );
@@ -117,6 +118,11 @@ export function useLoginSubmit( send, onDone ) {
 
             setErrors( list );
             resetCaptchas( form );
+
+            if ( onFail ) {
+                onFail( e );
+            }
+
             sending.current = false;
             setBusy( false );
         }
@@ -208,7 +214,7 @@ export function LoginFrame( { id, name, data, errors, notice = '', busy, onSubmi
  * @param {string} props.id      Input id.
  * @param {string} [props.error] Field message.
  */
-export function TextRow( { field, id, error, inputRef, autoComplete, onInput, type = 'text' } ) {
+export function TextRow( { field, id, error, inputRef, autoComplete, onInput, type = 'text', inputMode, maxLength } ) {
     return (
         <Field field={ { required: 'yes', ...field } } id={ id } error={ error }>
             <input
@@ -221,6 +227,8 @@ export function TextRow( { field, id, error, inputRef, autoComplete, onInput, ty
                 autoComplete={ autoComplete }
                 autoCapitalize="none"
                 spellCheck="false"
+                inputMode={ inputMode }
+                maxLength={ maxLength }
                 placeholder={ field.placeholder || undefined }
                 aria-required="true"
                 aria-invalid={ error ? 'true' : undefined }

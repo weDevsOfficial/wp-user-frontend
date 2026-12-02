@@ -1318,12 +1318,21 @@ function wpuf_get_2fa_methods() {
  * @return bool
  */
 function wpuf_2fa_user_requires_challenge( $user_id ) {
+    $login = wpuf_2fa_login_controller();
+
+    return $login ? $login->user_requires_challenge( absint( $user_id ) ) : false;
+}
+
+/**
+ * The 2FA login controller, null when the 2FA module is not loaded
+ *
+ * @since WPUF_SINCE
+ *
+ * @return \WeDevs\Wpuf\TwoFactor\Login_Controller|null
+ */
+function wpuf_2fa_login_controller() {
     $manager = function_exists( 'wpuf' ) ? wpuf()->two_factor : null;
     $login   = $manager ? $manager->login : null;
 
-    if ( ! $login instanceof \WeDevs\Wpuf\TwoFactor\Login_Controller ) {
-        return false;
-    }
-
-    return $login->user_requires_challenge( absint( $user_id ) );
+    return $login instanceof \WeDevs\Wpuf\TwoFactor\Login_Controller ? $login : null;
 }

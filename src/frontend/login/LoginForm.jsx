@@ -21,11 +21,18 @@ import { __ } from '@wordpress/i18n';
 import { ServerHtml, api } from '@wpuf/frontend-kit';
 
 import { ActionLinks, LoginFrame, PasswordRow, SubmitRow, TextRow, go, referer, textsOf, useLoginSubmit } from './parts';
+import TwoFactorStep from './TwoFactorStep';
+
+/** A step object from the server (an empty PHP array arrives as `[]`). */
+const stepOf = ( value ) => ( value && ! Array.isArray( value ) && value.token ? value : null );
 
 export default function LoginForm( { data, layout = '' } ) {
     const texts = textsOf( data );
     const [ fieldErrors, setFieldErrors ] = useState( {} );
-    const { busy, errors, setErrors, submit } = useLoginSubmit( api.logIn, go );
+    // Right password with two-factor on: the second step (TwoFactorStep), its prompt.
+    const [ twofa, setTwofa ] = useState( () => ( { step: stepOf( data.twofa ), message: '' } ) );
+    const onDone = ( response ) => ( response && stepOf( response.twofa ) ? setTwofa( { step: response.twofa, message: response.message || '' } ) : go( response ) );
+    const { busy, errors, setErrors, submit } = useLoginSubmit( api.logIn, onDone );
     const userRef = useRef( null );
     const passRef = useRef( null );
     // Pro's layout 7 shows a help line under each field.
@@ -56,6 +63,22 @@ export default function LoginForm( { data, layout = '' } ) {
     };
 
     const clear = ( name ) => () => fieldErrors[ name ] && setFieldErrors( ( current ) => ( { ...current, [ name ]: '' } ) );
+
+    if ( twofa.step ) {
+        return (
+            <TwoFactorStep
+                key={ twofa.step.token }
+                data={ data }
+                step={ twofa.step }
+                message={ twofa.message }
+                onStep={ ( step, message ) => setTwofa( { step, message } ) }
+                onRestart={ ( messages ) => {
+                    setTwofa( { step: null, message: '' } );
+                    setErrors( messages );
+                } }
+            />
+        );
+    }
 
     return (
         <>

@@ -56,13 +56,16 @@ export const checkUsername = ( value ) => get( '/registration/username-check', {
 export const logIn = ( data ) => send( '/login', 'POST', data );
 export const requestPasswordReset = ( data ) => send( '/login/lost-password', 'POST', data );
 export const resetPassword = ( data ) => send( '/login/reset-password', 'POST', data );
+export const verifyTwoFactor = ( data ) => send( '/login/2fa', 'POST', data );
+export const chooseTwoFactorMethod = ( data ) => send( '/login/2fa/method', 'POST', data );
 
 // Checkout (the pay page): the billing address with the item's tax, the
 // states of a country, and Pro's coupons (the page's `wpuf_nonce`).
 export const saveBillingAddress = ( data ) => send( '/account/billing-address', 'PUT', data );
 export const getBillingStates = ( country ) => get( '/account/billing-address/states', { country } );
-export const applyCoupon = ( packId, coupon, nonce ) => send( '/coupons/apply', 'POST', { pack_id: packId, coupon, wpuf_nonce: nonce } );
-export const cancelCoupon = ( packId, nonce ) => send( '/coupons/cancel', 'POST', { pack_id: packId, wpuf_nonce: nonce } );
+// `itemId` is the pack, or the post of a pay-per-post payment (`type` 'post').
+export const applyCoupon = ( itemId, coupon, nonce, type = 'pack' ) => send( '/coupons/apply', 'POST', { pack_id: itemId, coupon, type, wpuf_nonce: nonce } );
+export const cancelCoupon = ( itemId, nonce, type = 'pack' ) => send( '/coupons/cancel', 'POST', { pack_id: itemId, type, wpuf_nonce: nonce } );
 
 export const deleteUpload = ( attachmentId, nonce = '' ) => send( `/uploads/${ attachmentId }` + query( { wpuf_nonce: nonce } ), 'DELETE' );
 

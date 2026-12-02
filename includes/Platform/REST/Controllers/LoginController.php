@@ -70,6 +70,8 @@ class LoginController extends RestController {
         $this->route( '/login', WP_REST_Server::CREATABLE, 'sign_in', [ $this, 'visitor' ] );
         $this->route( '/login/lost-password', WP_REST_Server::CREATABLE, 'lost_password', [ $this, 'visitor' ] );
         $this->route( '/login/reset-password', WP_REST_Server::CREATABLE, 'reset_password', [ $this, 'visitor' ] );
+        $this->route( '/login/2fa', WP_REST_Server::CREATABLE, 'verify_code', [ $this, 'visitor' ] );
+        $this->route( '/login/2fa/method', WP_REST_Server::CREATABLE, 'choose_method', [ $this, 'visitor' ] );
     }
 
     /**
@@ -101,7 +103,113 @@ class LoginController extends RestController {
 
         $redirect = $this->login->sign_in();
 
-        return null === $redirect ? $this->failed() : rest_ensure_response( [ 'redirect' => esc_url_raw( wp_validate_redirect( $redirect, home_url() ) ) ] );
+        if ( null !== $redirect ) {
+            return $this->signed_in( $redirect );
+        }
+
+        // Right password, two-factor on: the next step, not a failure.
+        $step = $this->two_factor_step();
+
+        return $step ? $this->next_step( $step ) : $this->failed();
+    }
+
+    /**
+     * POST /login/2fa: the code of the pending two-factor challenge
+     * (`wpuf_2fa_token`, `wpuf_2fa_code` and the login form's hidden
+     * fields). `{ redirect }` once signed in; on failure the error carries
+     * `twofa`, the step still pending (empty: log in again).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response|WP_Error
+     */
+    public function verify_code( WP_REST_Request $request ) {
+        $controller = wpuf_2fa_login_controller();
+
+        if ( ! $controller || ! $this->account_attempt_allowed( $this->limiter, 'login_2fa', $request->get_param( 'wpuf_2fa_token' ), 10 ) ) {
+            return $controller ? $this->too_many() : $this->failed();
+        }
+
+        $this->post( $request );
+
+        $redirect = $controller->verify_code();
+
+        return null === $redirect ? $this->failed( $this->two_factor_step() ) : $this->signed_in( $redirect );
+    }
+
+    /**
+     * POST /login/2fa/method: the method picked when the account has more
+     * than one (`wpuf_2fa_selector_token`, `wpuf_2fa_method`). `{ twofa }`
+     * with the code step once the challenge is issued.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response|WP_Error
+     */
+    public function choose_method( WP_REST_Request $request ) {
+        $controller = wpuf_2fa_login_controller();
+
+        if ( ! $controller || ! $this->account_attempt_allowed( $this->limiter, 'login_2fa', $request->get_param( 'wpuf_2fa_selector_token' ), 10 ) ) {
+            return $controller ? $this->too_many() : $this->failed();
+        }
+
+        $this->post( $request );
+
+        $controller->maybe_handle_method_choice();
+
+        $step = $this->two_factor_step();
+
+        return $step && 'code' === $step['step'] ? $this->next_step( $step ) : $this->failed( $step );
+    }
+
+    /**
+     * The two-factor step this request left pending.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array
+     */
+    private function two_factor_step() {
+        $controller = wpuf_2fa_login_controller();
+
+        return $controller ? $controller->pending_step() : [];
+    }
+
+    /**
+     * `{ twofa, message }`: the step to show next, with its prompt.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $step pending_step()
+     *
+     * @return \WP_REST_Response
+     */
+    private function next_step( array $step ) {
+        $errors = $this->login->get_errors();
+
+        return rest_ensure_response(
+            [
+                'twofa'   => $step,
+                'message' => $errors ? wp_kses_post( end( $errors ) ) : '',
+            ]
+        );
+    }
+
+    /**
+     * `{ redirect }` on this site.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $redirect Where to go
+     *
+     * @return \WP_REST_Response
+     */
+    private function signed_in( $redirect ) {
+        return rest_ensure_response( [ 'redirect' => esc_url_raw( wp_validate_redirect( $redirect, home_url() ) ) ] );
     }
 
     /**
@@ -186,23 +294,28 @@ class LoginController extends RestController {
      *
      * @since WPUF_SINCE
      *
+     * @param array|null $twofa The pending two-factor step, for the 2FA routes
+     *
      * @return WP_Error
      */
-    private function failed() {
+    private function failed( $twofa = null ) {
         $errors = array_map( 'wp_kses_post', $this->login->get_errors() );
 
         if ( ! $errors ) {
             $errors = [ __( 'Something went wrong. Please try again.', 'wp-user-frontend' ) ];
         }
 
-        return new WP_Error(
-            'wpuf_login_failed',
-            $errors[0],
-            [
-                'status' => 400,
-                'errors' => $errors,
-            ]
-        );
+        $data = [
+            'status' => 400,
+            'errors' => $errors,
+        ];
+
+        // A two-factor step: the step still pending, empty when the sign-in starts over.
+        if ( null !== $twofa ) {
+            $data['twofa'] = $twofa;
+        }
+
+        return new WP_Error( 'wpuf_login_failed', $errors[0], $data );
     }
 
     /**

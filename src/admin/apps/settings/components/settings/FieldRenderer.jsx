@@ -139,6 +139,8 @@ const pickComponent = ( type ) => {
         case 'radio_inline':
             return RadioField;
         case 'gateway_selector':
+        // The 2FA methods (Two_Factor_Manager): the same cards, stored the same way.
+        case 'method_selector':
             return RadioCardsField;
         case 'html':
             return HtmlField;

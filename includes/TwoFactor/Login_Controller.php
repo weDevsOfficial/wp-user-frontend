@@ -146,6 +146,26 @@ class Login_Controller {
             return;
         }
 
+        $redirect = $this->verify_code();
+
+        if ( null !== $redirect ) {
+            wp_safe_redirect( $redirect );
+            exit;
+        }
+    }
+
+    /**
+     * Check the posted code of a pending challenge and sign the user in
+     *
+     * Used by the classic post (maybe_handle_stage_two()) and the React login
+     * form's REST route. Errors go to `wpuf_login_errors`; a wrong code keeps
+     * the challenge pending (pending_step()).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return string|null Where to go once signed in; null on failure
+     */
+    public function verify_code() {
         $nonce = isset( $_POST['wpuf-login-nonce'] ) ? sanitize_key( wp_unslash( $_POST['wpuf-login-nonce'] ) ) : '';
 
         // Same login-CSRF guard as Simple_Login::process_login(): this step sets the auth cookie.
@@ -153,7 +173,7 @@ class Login_Controller {
             $this->pending_token = '';
             $this->push_login_error( __( 'Security check failed. Please log in again.', 'wp-user-frontend' ) );
 
-            return;
+            return null;
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
@@ -169,7 +189,7 @@ class Login_Controller {
             $this->pending_token = '';
             $this->push_login_error( __( 'Your sign-in session expired. Please log in again.', 'wp-user-frontend' ) );
 
-            return;
+            return null;
         }
 
         $user_id   = (int) $challenge['user_id'];
@@ -183,7 +203,7 @@ class Login_Controller {
             $this->pending_token = '';
             $this->push_login_error( __( 'Two-factor authentication is unavailable. Please log in again.', 'wp-user-frontend' ) );
 
-            return;
+            return null;
         }
 
         $result = $method->verify( $user_id, $code );
@@ -195,7 +215,7 @@ class Login_Controller {
             $this->pending_destination_label = $method->get_destination_label( $user_id );
             $this->push_login_error( $result->get_error_message() );
 
-            return;
+            return null;
         }
 
         // Success: consume token, set the auth cookie, redirect.
@@ -209,7 +229,7 @@ class Login_Controller {
             $this->pending_token = '';
             $this->push_login_error( $status_error );
 
-            return;
+            return null;
         }
 
         $remember = ! empty( $challenge['remember'] );
@@ -226,8 +246,7 @@ class Login_Controller {
             : home_url( '/' );
 
         /** This filter is documented in includes/Free/Simple_Login.php */
-        wp_safe_redirect( apply_filters( 'wpuf_login_redirect', $redirect, $user ) );
-        exit;
+        return apply_filters( 'wpuf_login_redirect', $redirect, $user );
     }
 
     /**
@@ -633,6 +652,43 @@ class Login_Controller {
         }
 
         return $enrolled;
+    }
+
+    /**
+     * The second step this request left pending, for the React login form
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array Empty when none; `step` "method" (token, choices) or "code" (token, destination)
+     */
+    public function pending_step() {
+        if ( $this->pending_selector_token ) {
+            $choices = [];
+
+            foreach ( $this->pending_method_choices as $id => $choice ) {
+                $choices[] = [
+                    'id'    => (string) $id,
+                    'label' => (string) $choice['label'],
+                    'hint'  => $choice['hint'] !== $choice['label'] ? (string) $choice['hint'] : '',
+                ];
+            }
+
+            return [
+                'step'    => 'method',
+                'token'   => $this->pending_selector_token,
+                'choices' => $choices,
+            ];
+        }
+
+        if ( $this->pending_token ) {
+            return [
+                'step'        => 'code',
+                'token'       => $this->pending_token,
+                'destination' => (string) $this->pending_destination_label,
+            ];
+        }
+
+        return [];
     }
 
     /**

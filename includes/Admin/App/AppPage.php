@@ -112,7 +112,26 @@ class AppPage {
          *
          * @param array[] $routes Routes.
          */
-        return (array) apply_filters( 'wpuf_admin_app_routes', $routes );
+        $routes = (array) apply_filters( 'wpuf_admin_app_routes', $routes );
+
+        // Routes added through the filter (Pro's old integration links) get the
+        // same keys as the screens' routes.
+        return array_map(
+            static function ( $route ) {
+                $screen = isset( $route['screen'] ) ? $route['screen'] : '';
+
+                return array_merge(
+                    [
+                        'app'     => '',
+                        'notices' => false,
+                        'menu'    => $screen,
+                        'group'   => $screen,
+                    ],
+                    (array) $route
+                );
+            },
+            $routes
+        );
     }
 
     /**

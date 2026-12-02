@@ -72,7 +72,12 @@ class AdminAppTest extends WP_UnitTestCase {
         foreach ( $this->app()->routes() as $route ) {
             $this->assertSame( ! empty( $route['in_app'] ) ? 'app' : 'page', $route['mode'] );
             $this->assertStringStartsWith( admin_url(), $route['page'] );
-            $this->assertNotEmpty( $route['app'] );
+            $this->assertArrayHasKey( 'app', $route, $route['id'] );
+
+            // A page route only links to its page (Pro's old integration links): no bundle.
+            if ( 'app' === $route['mode'] ) {
+                $this->assertNotEmpty( $route['app'], $route['id'] );
+            }
         }
     }
 

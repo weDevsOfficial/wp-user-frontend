@@ -150,7 +150,7 @@ final class WP_User_Frontend {
     public function is_supported_php( $min_php = null ) {
         $min_php = $min_php ? $min_php : $this->min_php;
 
-        if ( version_compare( PHP_VERSION, $min_php, '<=' ) ) {
+        if ( version_compare( PHP_VERSION, $min_php, '<' ) ) {
             return false;
         }
 
@@ -170,7 +170,7 @@ final class WP_User_Frontend {
         $error = __( 'Your installed PHP Version is: ', 'wp-user-frontend' ) . PHP_VERSION . '. ';
         $error .= __( 'The <strong>WP User Frontend</strong> plugin requires PHP version <strong>', 'wp-user-frontend' ) . $this->min_php . __( '</strong> or greater.', 'wp-user-frontend' ); ?>
         <div class="error">
-            <p><?php printf( esc_html( $error ) ); ?></p>
+            <p><?php echo wp_kses( $error, [ 'strong' => [] ] ); ?></p>
         </div>
         <?php
     }
@@ -192,11 +192,28 @@ final class WP_User_Frontend {
         add_action( 'plugins_loaded', [ $this, 'instantiate' ] );
 
         add_action( 'init', [ $this, 'load_textdomain' ] );
+        add_action( 'init', [ $this, 'schedule_log_cleanup' ] );
 
         // do plugin upgrades
         add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), [ $this, 'plugin_action_links' ] );
 
         add_action( 'widgets_init', [ $this, 'register_widgets' ] );
+    }
+
+    /**
+     * Schedule log cleanup cron event if not already scheduled.
+     *
+     * Ensures existing installs that didn't go through activation
+     * still get the cleanup cron registered.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function schedule_log_cleanup() {
+        if ( ! wp_next_scheduled( 'wpuf_cleanup_logs' ) ) {
+            wp_schedule_event( time() + ( 3 * HOUR_IN_SECONDS ), 'daily', 'wpuf_cleanup_logs' );
+        }
     }
 
     public function init_insights() {
@@ -211,6 +228,8 @@ final class WP_User_Frontend {
      */
     public function includes() {
         require_once __DIR__ . '/wpuf-functions.php';
+
+        include_once WPUF_ROOT . '/includes/Log/class-wpuf-file-logger.php';
 
         // add reCaptcha library if not found
         if ( ! function_exists( 'recaptcha_get_html' ) ) {
@@ -258,6 +277,10 @@ final class WP_User_Frontend {
         foreach ( [ 'api', 'integrations', 'ai_manager', 'post_form_block' ] as $key ) {
             $this->legacy( $key );
         }
+
+        // Added in 4.3.16: two-factor sign-in and the Subscription Packs block.
+        $this->container['two_factor']               = new WeDevs\Wpuf\TwoFactor\Two_Factor_Manager();
+        $this->container['subscription_packs_block'] = new WeDevs\Wpuf\Blocks\SubscriptionPacks();
 
         if ( is_admin() ) {
             foreach ( [ 'admin', 'setup_wizard', 'pro_upgrades', 'privacy' ] as $key ) {
@@ -512,6 +535,7 @@ final class WP_User_Frontend {
      */
     public static function uninstall() {
         wp_clear_scheduled_hook( 'wpuf_remove_expired_post_hook' );
+        wp_clear_scheduled_hook( 'wpuf_cleanup_logs' );
     }
 
     /**

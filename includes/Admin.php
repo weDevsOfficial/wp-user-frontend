@@ -29,7 +29,7 @@ class Admin {
         $this->container['admin_subscription'] = $platform->get( Admin\Admin_Subscription::class );
         $this->container['admin_installer']    = $platform->get( Admin\Admin_Installer::class );
 
-        foreach ( [ 'forms', 'plugin_upgrade_notice', 'posting', 'shortcodes_button', 'tools', 'onboarding' ] as $key ) {
+        foreach ( [ 'forms', 'plugin_upgrade_notice', 'posting', 'shortcodes_button', 'tools', 'onboarding', 'guest_verify_resend' ] as $key ) {
             $this->container[ $key ] = $platform->get( AdminServiceProvider::class_of( $key ) );
         }
 

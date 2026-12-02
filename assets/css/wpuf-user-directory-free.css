@@ -829,6 +829,9 @@ input:where([type='file']):focus {
 .wpuf-bottom-full {
   bottom: 100%;
 }
+.wpuf-left-0\.5 {
+  left: 0.125rem;
+}
 .wpuf-left-1\/2 {
   left: 50%;
 }
@@ -852,6 +855,9 @@ input:where([type='file']):focus {
 }
 .wpuf-top-0 {
   top: 0px;
+}
+.wpuf-top-0\.5 {
+  top: 0.125rem;
 }
 .wpuf-top-2 {
   top: 0.5rem;
@@ -1257,6 +1263,9 @@ input:where([type='file']):focus {
 }
 .wpuf-w-8 {
   width: 2rem;
+}
+.wpuf-w-9 {
+  width: 2.25rem;
 }
 .wpuf-w-\[101px\] {
   width: 101px;
@@ -2107,6 +2116,9 @@ input:where([type='file']):focus {
 }
 .wpuf-pt-14 {
   padding-top: 3.5rem;
+}
+.wpuf-pt-5 {
+  padding-top: 1.25rem;
 }
 .wpuf-pt-\[13px\] {
   padding-top: 13px;

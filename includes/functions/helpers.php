@@ -226,7 +226,7 @@ function wpuf_encryption( $id, $nonce = null ) {
         try {
             return base64_encode( sodium_crypto_secretbox( $id, $secret_iv, $secret_key ) );
         } catch ( Exception $e ) {
-            delete_option( 'wpuf_auth_keys' );
+            // Never reset the site keys here: that voids every outstanding link and stored value.
             return false;
         }
     }
@@ -234,9 +234,9 @@ function wpuf_encryption( $id, $nonce = null ) {
     $ciphertext_raw = openssl_encrypt( $id, Encryption_Helper::get_encryption_method(), $secret_key, OPENSSL_RAW_DATA, $secret_iv );
     // Authenticate the IV together with the ciphertext so a tampered IV is
     // rejected on the way back in (see wpuf_decryption()).
-    $hmac = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
+    $hmac           = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
 
-    return base64_encode( $secret_iv . $hmac . $ciphertext_raw );
+    return base64_encode( $secret_iv.$hmac.$ciphertext_raw );
 }
 
 /**
@@ -261,11 +261,12 @@ function wpuf_decryption( $id, $nonce = null ) {
     $secret_iv  = ! empty( $nonce ) ? base64_decode( $nonce ) : $auth_keys['auth_salt'];
 
     // should we use sodium_crypto_secretbox_open
-    if ( function_exists( 'sodium_crypto_secretbox_open' ) ) {
+    if ( function_exists( 'sodium_crypto_secretbox_open') ) {
         try {
             return sodium_crypto_secretbox_open( base64_decode( $id ), $secret_iv, $secret_key );
         } catch ( Exception $e ) {
-            delete_option( 'wpuf_auth_keys' );
+            // A bad incoming value must not reset the site keys: that would void every
+            // outstanding link and stored value, and anyone can send one.
             return false;
         }
     }
@@ -280,7 +281,7 @@ function wpuf_decryption( $id, $nonce = null ) {
     // forge a different value under the unchanged ciphertext/HMAC (e.g. a higher
     // role in registration). Cover IV + ciphertext and verify BEFORE decrypting.
     // Reported by Murad Akhmedov (WPScan).
-    $calcmac = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
+    $calcmac        = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
 
     // timing attack safe comparison
     if ( ! hash_equals( $hmac, $calcmac ) ) {
@@ -845,20 +846,21 @@ function wpuf_settings_field_profile( $form = null ) {
 /**
  * Neutralize Vue/mustache template delimiters in a display string
  *
- * Any text node inside a Vue-compiled root that contains {{ }} is compiled as an
- * expression, so a stored, lower-privilege string such as a term name could run
- * as JavaScript. HTML escaping does not help: the browser decodes entities
- * before Vue reads the template, and { } are not escaped.
+ * The admin form builder mounts a full-build Vue instance on #wpuf-form-builder.
+ * Any text node inside that root that contains {{ }} is compiled as a Vue
+ * expression. Term names (and other stored, lower-privilege data) are shown
+ * inside the builder, so a name such as {{constructor.constructor('...')()}}
+ * would execute as JavaScript. HTML escaping does not help because the browser
+ * decodes entities before Vue reads the template, and { } are not escaped.
  *
  * Inserting a zero-width space between the braces breaks the delimiter match
- * while keeping the visible text identical. Display only; the stored term or
- * post data is never touched.
- *
- * Kept on the React branch because the frontend render path still calls it
- * (Traits\FieldableTrait) and the free plugin can run alongside screens that
- * mount Vue.
+ * while keeping the visible text identical. This is display-only and never
+ * touches the stored term/post data. Braces written as HTML entities are
+ * caught too, because the browser turns them into real braces before Vue
+ * reads the template.
  *
  * @since 4.3.14
+ * @since WPUF_SINCE Handles braces written as HTML entities.
  *
  * @param string $value
  *
@@ -869,7 +871,77 @@ function wpuf_neutralize_template_delimiters( $value ) {
         return $value;
     }
 
+    // Entities the browser decodes into a brace (&#123; &#x7b; &lbrace; ..., numeric
+    // ones even without the trailing ";") become literal braces first, so they are
+    // caught below. Nothing else is decoded: callers escape the result, and some
+    // print it through v-html, where decoding other entities would be unsafe.
+    $value = preg_replace_callback(
+        '/&(?:#0*(123|125)(?![0-9]);?|#x0*(7b|7d)(?![0-9a-f]);?|(lbrace|lcub|rbrace|rcub);)/i',
+        function ( $match ) {
+            $code = strtolower( $match[1] . ( isset( $match[2] ) ? $match[2] : '' ) . ( isset( $match[3] ) ? $match[3] : '' ) );
+
+            return in_array( $code, [ '123', '7b', 'lbrace', 'lcub' ], true ) ? '{' : '}';
+        },
+        $value
+    );
+
     // Zero-width space (U+200B) after every brace that is followed by the same
     // brace, so no "{{" or "}}" survives, also in runs of three or more.
     return preg_replace( '/([{}])(?=\1)/', "\$1\xE2\x80\x8B", $value );
 }
+
+// Added in 4.3.16 (moved from wpuf-functions.php).
+/**
+ * Helper function for logging in wp-content/uploads/wpuf-logs/ directory
+ *
+ * Description of levels:
+ * 'emergency': System is unusable.
+ * 'alert': Action must be taken immediately.
+ * 'critical': Critical conditions.
+ * 'error': Error conditions.
+ * 'warning': Warning conditions.
+ * 'notice': Normal but significant condition.
+ * 'info': Informational messages.
+ * 'debug': Debug-level messages.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string          $message  The message to log.
+ * @param string          $level    The log level. Default 'info'.
+ * @param string|resource $log_file Optional. Log file path or resource. Default null.
+ *
+ * @return bool
+ */
+function wpuf_log( $message, $level = 'info', $log_file = null ) {
+    // return if function called early
+    if ( ! function_exists( 'wp_hash' ) ) {
+        _doing_it_wrong( __FUNCTION__, __( 'This method should not be called before plugins_loaded.', 'wp-user-frontend' ), '3.5.29' );
+        return false;
+    }
+
+    // allow site owners to control logging independently of WP_DEBUG
+    $enabled = apply_filters( 'wpuf_log_enabled', defined( 'WP_DEBUG' ) && WP_DEBUG );
+
+    if ( ! $enabled ) {
+        return false;
+    }
+
+    $logger = WPUF_File_Logger::instance();
+
+    return $logger->log( $message, $level, $log_file );
+}
+
+/**
+ * Trigger logging cleanup using the logging class.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return void
+ */
+function wpuf_cleanup_logs() {
+    $logger = WPUF_File_Logger::instance();
+
+    $logger->clear_expired_logs();
+}
+
+add_action( 'wpuf_cleanup_logs', 'wpuf_cleanup_logs' );

@@ -211,6 +211,11 @@ function wpuf_has_shortcode( $shortcode = '', $post_id = false ) {
         $found = true;
     }
 
+    // page builders that keep the layout outside post_content, e.g. Oxygen
+    if ( ! $found && wpuf_builder_layout_has_shortcode( $shortcode, $post_to_check->ID ) ) {
+        $found = true;
+    }
+
     return $found;
 }
 
@@ -238,14 +243,6 @@ function wpuf_normalize_for_shortcode_check( $value ) {
     return (string) preg_replace( '/[\x00-\x1F\x7F]/', '', $value );
 }
 
-/**
- * Get the shortcodes that are protected on the post form.
- * User cannot submit post containing those shortcodes.
- *
- * @since 3.6.6
- *
- * @return array
- */
 function wpuf_get_protected_shortcodes() {
     return [
         'wpuf-registration',
@@ -273,11 +270,33 @@ function wpuf_find_protected_shortcode( $values ) {
             continue;
         }
 
-        $value = wpuf_normalize_for_shortcode_check( $value );
+        // wp_insert_post() and update_post_meta() unslash once more before saving,
+        // so check the value both as submitted and as it would be stored.
+        $candidates = [
+            wpuf_normalize_for_shortcode_check( $value ),
+            wpuf_normalize_for_shortcode_check( wp_unslash( $value ) ),
+        ];
 
-        foreach ( $protected_shortcodes as $shortcode ) {
-            if ( false !== stripos( $value, '[' . $shortcode ) ) {
-                return $shortcode;
+        foreach ( $candidates as $text ) {
+            // strip_shortcodes() can join a tag that was split by another shortcode,
+            // so check the text after every pass too: the last pass would remove the
+            // joined tag itself. Nesting deeper than the cap is refused outright.
+            $passes = 0;
+
+            do {
+                foreach ( $protected_shortcodes as $shortcode ) {
+                    if ( false !== stripos( $text, '[' . $shortcode ) ) {
+                        return $shortcode;
+                    }
+                }
+
+                $previous = $text;
+                $text     = strip_shortcodes( $text );
+                ++$passes;
+            } while ( $text !== $previous && $passes <= WPUF_STRIP_SHORTCODE_PASSES );
+
+            if ( $text !== $previous && ! empty( $protected_shortcodes ) ) {
+                return reset( $protected_shortcodes );
             }
         }
     }
@@ -300,7 +319,7 @@ function wpuf_find_protected_shortcode( $values ) {
  * @return string the protected shortcode that was found, or an empty string
  */
 function wpuf_find_protected_shortcode_in_submission( $form_fields ) {
-    $names = [ 'post_title', 'post_content', 'post_excerpt' ];
+    $names = [ 'post_title', 'post_content', 'post_excerpt', 'wpuf_files_data' ];
 
     foreach ( (array) $form_fields as $field ) {
         $names[] = isset( $field['name'] ) ? $field['name'] : '';
@@ -381,7 +400,13 @@ function wpuf_modify_shortcodes( $content ) {
         // lack unfiltered_html on multisite.
         $author = get_userdata( (int) $post->post_author );
 
-        if ( ! $author || in_array( 'administrator', (array) $author->roles, true ) || user_can( $author, 'unfiltered_html' ) ) {
+        // A guest submission is stored under the default post owner, usually an
+        // administrator, so its author says nothing about who wrote it.
+        $form_id       = (int) get_post_meta( $post->ID, '_wpuf_form_id', true );
+        $form_settings = $form_id ? wpuf_get_form_settings( $form_id ) : [];
+        $is_guest_form = isset( $form_settings['post_permission'] ) && 'guest_post' === $form_settings['post_permission'];
+
+        if ( ! $is_guest_form && ( ! $author || in_array( 'administrator', (array) $author->roles, true ) || user_can( $author, 'unfiltered_html' ) ) ) {
             return $content;
         }
     }
@@ -399,6 +424,123 @@ function wpuf_modify_shortcodes( $content ) {
 
             $content = preg_replace( $pattern, '&lbrack;$1', $content );
         }
+    }
+
+    return $content;
+}
+
+// Added in 4.3.16 (moved from wpuf-functions.php).
+if ( ! defined( 'WPUF_STRIP_SHORTCODE_PASSES' ) ) {
+    // Enough for any real nesting; deeper input is escaped instead of stripped.
+    define( 'WPUF_STRIP_SHORTCODE_PASSES', 5 );
+}
+
+/**
+ * Check whether a page builder layout contains a shortcode
+ *
+ * Builders like Oxygen keep the layout in their own post meta and leave
+ * post_content empty, so wpuf_has_shortcode() cannot see a shortcode placed in
+ * a builder element. Without this the frontend assets never get enqueued on
+ * such pages and every script driven WPUF form stops working.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $shortcode shortcode tag, without brackets
+ * @param int    $post_id   post to inspect
+ *
+ * @return bool
+ */
+function wpuf_builder_layout_has_shortcode( $shortcode, $post_id ) {
+    if ( empty( $shortcode ) || empty( $post_id ) ) {
+        return false;
+    }
+
+    $needle = '[' . $shortcode;
+
+    $meta_keys = apply_filters(
+        'wpuf_builder_layout_meta_keys', [
+            '_ct_builder_shortcodes', // Oxygen
+            '_ct_builder_json',       // Oxygen
+            '_elementor_data',        // Elementor
+        ]
+    );
+
+    foreach ( $meta_keys as $meta_key ) {
+        $layout = get_post_meta( $post_id, $meta_key, true );
+
+        if ( is_string( $layout ) && stripos( $layout, $needle ) !== false ) {
+            return true;
+        }
+    }
+
+    // Oxygen can also serve the shortcode from the template applied to this request
+    if (
+        defined( 'CT_VERSION' )
+        && absint( $post_id ) === absint( get_the_ID() )
+        && function_exists( 'ct_template_output' )
+    ) {
+        static $oxygen_template = null;
+
+        if ( null === $oxygen_template ) {
+            $template        = ct_template_output( true );
+            $oxygen_template = is_string( $template ) ? $template : '';
+        }
+
+        if ( '' !== $oxygen_template && stripos( $oxygen_template, $needle ) !== false ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Remove every registered shortcode from user input, until none is left
+ *
+ * strip_shortcodes() makes a single pass, so a shortcode split by another one
+ * ("[gall[caption]ery]") comes back whole once the inner one is removed. The
+ * passes are capped so crafted nesting can not burn CPU; whatever still
+ * changes after the cap gets its brackets escaped instead. Brackets inside HTML
+ * tags are escaped too, because strip_shortcodes() skips attributes while
+ * do_shortcode() still runs shortcodes found there. HTML comments are left as
+ * they are: block markup keeps its JSON and do_shortcode() never runs inside them.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $content
+ *
+ * @return string
+ */
+function wpuf_strip_shortcodes_fully( $content ) {
+    if ( ! is_string( $content ) || '' === $content ) {
+        return $content;
+    }
+
+    $passes = 0;
+
+    do {
+        $previous = $content;
+        $content  = strip_shortcodes( $content );
+        ++$passes;
+    } while ( $content !== $previous && $passes < WPUF_STRIP_SHORTCODE_PASSES );
+
+    if ( $content !== $previous ) {
+        $content = str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $content );
+    }
+
+    if ( false !== strpos( $content, '<' ) ) {
+        $content = preg_replace_callback(
+            '/<!--.*?-->|<[^<>]*>/s',
+            function ( $tag ) {
+                // Keep HTML comments (block markup JSON); WordPress escapes shortcodes in comments at render.
+                if ( 0 === strpos( $tag[0], '<!--' ) ) {
+                    return $tag[0];
+                }
+
+                return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $tag[0] );
+            },
+            $content
+        );
     }
 
     return $content;

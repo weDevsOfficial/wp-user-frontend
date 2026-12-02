@@ -84,8 +84,11 @@ class FieldStore {
                 'post_status' => 'publish',
                 'post_type'   => 'wpuf_input',
                 'numberposts' => '-1',
-                'orderby'     => 'menu_order',
-                'order'       => 'ASC',
+                // ID breaks ties, so fields that share a menu_order (older duplicates) keep their insert order (#1821).
+                'orderby'     => [
+                    'menu_order' => 'ASC',
+                    'ID'         => 'ASC',
+                ],
                 'fields'      => 'ids',
             ]
         );
@@ -203,8 +206,9 @@ class FieldStore {
      * @return void
      */
     public function copy( $from_form_id, $to_form_id ) {
-        foreach ( $this->read( $from_form_id ) as $field ) {
-            $this->write( $to_form_id, $field );
+        // Keep the field order: each copy gets its position as menu_order (#1821).
+        foreach ( array_values( $this->read( $from_form_id ) ) as $order => $field ) {
+            $this->write( $to_form_id, $field, 0, $order );
         }
     }
 

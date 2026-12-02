@@ -501,13 +501,17 @@ function wpuf_get_account_sections_list( $post_type = 'page' ) {
 /**
  * Send guest verification mail
  *
+ * @since WPUF_SINCE params $token and $to added
+ *
  * @since 2.5.8
  *
  * @param string $post_id_encoded, $form_id_encoded, $charging_enabled, $flag
+ * @param string $token random verification token for the link
+ * @param string $to    recipient; defaults to the guest e-mail of the current submission
  *
  * @return void
  */
-function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_enabled, $flag ) {
+function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_enabled, $flag, $token = '', $to = '' ) {
     if ( 'on' !== wpuf_get_option( 'enable_guest_email_notification', 'wpuf_mails', 'on' ) ) {
         return;
     }
@@ -525,6 +529,7 @@ function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_
                 'f_id'     => urlencode( $form_id_encoded ),
                 'post_msg' => 'verified',
                 'f'        => 2,
+                't'        => $token,
             ], get_home_url()
         );
     } else {
@@ -534,12 +539,17 @@ function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_
                 'f_id'     => urlencode( $form_id_encoded ),
                 'post_msg' => 'verified',
                 'f'        => 1,
+                't'        => $token,
             ], get_home_url()
         );
     }
 
     $default_body     = 'Hey There, <br> <br> We just received your guest post and now we want you to confirm your email so that we can verify the content and move on to the publishing process. <br> <br> Please click the link below to verify: <br> <br> <a href="' . esc_url( $encoded_guest_url ) . '">Publish Post</a> <br> <br> Regards, <br> <br>' . esc_html( get_bloginfo( 'name' ) );
-    $to               = isset( $_POST['guest_email'] ) ? sanitize_email( wp_unslash( $_POST['guest_email'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the submit handler (Post_Form_Handler) verified the form nonce before calling.
+    // A resend (Guest_Verify_Resend) names the recipient; a submission uses the posted guest e-mail.
+    if ( '' === $to ) {
+        $to = isset( $_POST['guest_email'] ) ? sanitize_email( wp_unslash( $_POST['guest_email'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the submit handler (Post_Form_Handler) verified the form nonce before calling.
+    }
+
     $guest_email_sub  = wpuf_get_option( 'guest_email_subject', 'wpuf_mails', 'Please Confirm Your Email to Get the Post Published!' );
     $subject          = $guest_email_sub;
     $guest_email_body = wpuf_get_option( 'guest_email_body', 'wpuf_mails', $default_body );
@@ -867,25 +877,32 @@ function wpuf_map_address_fields( $address_fields ) {
 /**
  * Guess a suitable username for registration based on email address
  *
+ * Uses strict sanitizing, as validate_username() and wp_insert_user() do, so an
+ * address like peggy+test@example.com gives the valid username "peggytest".
+ *
+ * @since WPUF_SINCE Strict sanitizing, a fallback base and a unique result.
+ *
  * @param string $email email address
  *
  * @return string username
  */
 function wpuf_guess_username( $email ) {
-    // username from email address
-    $username = sanitize_user( substr( $email, 0, strpos( $email, '@' ) ) );
+    $at   = strpos( $email, '@' );
+    $base = sanitize_user( false === $at ? $email : substr( $email, 0, $at ), true );
+    // wp_insert_user() rejects logins over 60 characters; leave room for the number suffix.
+    $base = trim( substr( $base, 0, 50 ) );
 
-    if ( ! username_exists( $username ) ) {
-        return $username;
+    if ( '' === $base ) {
+        $base = 'user';
     }
 
-    // try to add some random number in username
-    // and may be we got our username
-    $username .= rand( 1, 199 );
+    $username = $base;
 
-    if ( ! username_exists( $username ) ) {
-        return $username;
+    while ( username_exists( $username ) ) {
+        $username = $base . wp_rand( 1, 99999 );
     }
+
+    return $username;
 }
 
 /**
@@ -1001,7 +1018,21 @@ function wpuf_get_login_layout_options() {
         ];
     }
 
-    return $options;
+    /**
+     * Filter the available login form layout options.
+     *
+     * Single source of truth for the layout list — both free settings
+     * (preview / disabled radio) and Pro settings (live radio) read from
+     * here. Add a new layout via this filter and it appears in both UIs
+     * automatically.
+     *
+     * Each entry must be `[ 'label' => string, 'image' => url ]`.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $options Layout options keyed by layout id (`layout1`…`layout7`).
+     */
+    return apply_filters( 'wpuf_login_layouts', $options );
 }
 
 /**
@@ -1228,4 +1259,71 @@ function wpuf_is_role_allowed_for_registration( $role ) {
     }
 
     return true;
+}
+
+// Added in 4.3.16 (moved from wpuf-functions.php).
+/**
+ * Get all the registered 2FA methods
+ *
+ * Each method is shaped like a gateway-selector card so the shared card
+ * renderer can render them. Email OTP and SMS OTP ship as pro previews
+ * for now — only TOTP is functional in the free MVP.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return array
+ */
+function wpuf_get_2fa_methods() {
+    $methods = [];
+
+    // Note: avoid `isset( wpuf()->two_factor )` here — `ContainerTrait`
+    // implements `__get` but not `__isset`, so `isset()` returns false
+    // even when the container key exists. Read the value once and
+    // null-check it instead.
+    $manager  = function_exists( 'wpuf' ) ? wpuf()->two_factor : null;
+    $registry = $manager ? $manager->registry : null;
+
+    if ( $registry instanceof \WeDevs\Wpuf\TwoFactor\Method_Registry ) {
+        foreach ( $registry->all() as $id => $method ) {
+            $methods[ $id ] = [
+                'admin_label'    => $method->get_label(),
+                'icon'           => '',
+                'is_pro_preview' => false,
+            ];
+        }
+    }
+
+    /**
+     * Filter the settings-page list of available 2FA methods.
+     *
+     * Note: this filter is for the **admin settings UI** and operates on
+     * the settings-shaped array. To register new methods, hook
+     * `wpuf_2fa_register_methods` instead — that's the registry the
+     * framework actually consults at runtime.
+     */
+    return apply_filters( 'wpuf_2fa_settings_methods', $methods );
+}
+
+/**
+ * Whether a user must pass the WPUF second factor before getting a session
+ *
+ * Sign-in paths that set the auth cookie themselves (such as social
+ * login) call this first and send enrolled users through the WPUF login
+ * form instead. Returns false when the 2FA module is off.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int $user_id User ID.
+ *
+ * @return bool
+ */
+function wpuf_2fa_user_requires_challenge( $user_id ) {
+    $manager = function_exists( 'wpuf' ) ? wpuf()->two_factor : null;
+    $login   = $manager ? $manager->login : null;
+
+    if ( ! $login instanceof \WeDevs\Wpuf\TwoFactor\Login_Controller ) {
+        return false;
+    }
+
+    return $login->user_requires_challenge( absint( $user_id ) );
 }

@@ -88,14 +88,21 @@ class Bank {
         // Resolve the base price after any pricing-field override, then apply the coupon.
         $original_price = floatval( $data['price'] );
 
-        $coupon_id = isset( $_POST['coupon_id'] ) ? absint( wp_unslash( $_POST['coupon_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the payment form nonce is verified by Payment::send_to_gateway() before this runs
+        $coupon_id = isset( $_POST['coupon_id'] ) ? absint( wp_unslash( $_POST['coupon_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in Payment::send_to_gateway() before any gateway runs.
 
         // Coupons are a Pro feature; only run when Pro is active to avoid a fatal in free-only installs.
         if ( $coupon_id > 0 && wpuf_is_pro_active() && class_exists( Coupons::class ) ) {
-            $discounted_price  = floatval( ( new Coupons() )->discount( $data['price'], $coupon_id, $data['item_number'] ) );
-            $data['discount']  = $original_price - $discounted_price;
-            $data['coupon_id'] = $coupon_id;
-            $data['price']     = $discounted_price;
+            $discounted_price = ( new Coupons() )->discount( $data['price'], $coupon_id, $data['item_number'] );
+            // discount() formats the price for the site (space before or after, comma decimals): make it a plain number.
+            $discounted_price = str_replace( [ '&nbsp;', "\xC2\xA0", ' ', wpuf_get_price_decimal_separator() ], [ '', '', '', '.' ], (string) $discounted_price );
+
+            // A refused coupon returns a message instead of an amount: keep the full price and drop the coupon.
+            if ( is_numeric( $discounted_price ) ) {
+                $discounted_price  = floatval( $discounted_price );
+                $data['discount']  = $original_price - $discounted_price;
+                $data['coupon_id'] = $coupon_id;
+                $data['price']     = $discounted_price;
+            }
         }
 
         $data['cost']     = apply_filters( 'wpuf_payment_amount', $data['price'], $post_id ); //price with tax from pro

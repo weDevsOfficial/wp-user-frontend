@@ -41,6 +41,8 @@ class AdminServiceProvider extends ServiceProvider {
         'tools'                 => \WeDevs\Wpuf\Admin\Admin_Tools::class,
         'onboarding'            => \WeDevs\Wpuf\Admin\Onboarding::class,
         'promotion'             => \WeDevs\Wpuf\Admin\Promotion::class,
+        // 4.3.16 (#2032): resend the guest e-mail verification from the posts list.
+        'guest_verify_resend'   => \WeDevs\Wpuf\Admin\Guest_Verify_Resend::class,
     ];
 
     /**

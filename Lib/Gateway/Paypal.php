@@ -257,6 +257,8 @@ class Paypal {
     private function process_payment_capture( $payment ) {
         global $wpdb;
 
+        $claimed = false;
+
         try {
             // Get custom data from custom_id
             if ( ! isset( $payment['custom_id'] ) ) {
@@ -276,10 +278,20 @@ class Paypal {
                 throw new \Exception( 'Invalid payment amount: negative value' );
             }
 
+            // The browser return and the webhook both land here and can arrive together:
+            // only the request that claims the capture id goes on to record it.
+            $claimed = $this->claim_transaction( $payment['id'] );
+
+            if ( ! $claimed ) {
+                return;
+            }
+
             // Check if transaction already exists
             $existing = Stores::transactions()->find_by_transaction_id( $payment['id'] );
 
             if ( $existing ) {
+                $this->release_transaction( $payment['id'] );
+
                 return; // Exit if transaction already processed
             }
 
@@ -379,7 +391,8 @@ class Paypal {
                 'discount'         => ! empty( $custom_data['discount'] ) ? floatval( $custom_data['discount'] ) : 0,
                 'coupon_id'        => ! empty( $custom_data['coupon_id'] ) ? absint( $custom_data['coupon_id'] ) : null,
                 'tax'              => $tax,
-                'cost'             => $cost,
+                // Cost is stored before tax (subtotal - discount), like every gateway; tax has its own column.
+                'cost'             => round( $cost - $tax, 2 ),
                 'post_id'          => ( 'post' === $custom_data['type'] ) ? $custom_data['item_number'] : 0,
                 'pack_id'          => ( 'pack' === $custom_data['type'] ) ? $custom_data['item_number'] : 0,
                 'payer_first_name' => $user->first_name,
@@ -397,9 +410,56 @@ class Paypal {
             if ( ! empty( $custom_data['coupon_id'] ) ) {
                 $this->update_coupon_usage( $custom_data['coupon_id'] );
             }
+
+            $this->release_transaction( $payment['id'] );
         } catch ( \Exception $e ) {
+            if ( $claimed ) {
+                $this->release_transaction( $payment['id'] );
+            }
+
             throw $e;
         }
+    }
+
+    /**
+     * Claim a capture id so that only one request records it
+     *
+     * Two requests (browser return and webhook) can check "recorded?" and insert at the same
+     * moment. INSERT IGNORE on the unique option name is atomic; add_option() is not, because it
+     * upserts. A claim older than ten minutes belongs to a request that died: one request takes
+     * it over with a conditional UPDATE, so a webhook retry still records the payment.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $transaction_id PayPal capture id
+     *
+     * @return bool True when this request owns the id
+     */
+    private function claim_transaction( $transaction_id ) {
+        global $wpdb;
+
+        $name = 'wpuf_txn_lock_' . md5( 'paypal' . $transaction_id );
+        $now  = time();
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- an atomic insert/update is the point; the options API cannot do it.
+        $claimed = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $name, $now ) )
+            || $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value < %d", $now, $name, $now - 10 * MINUTE_IN_SECONDS ) );
+        // phpcs:enable
+
+        return (bool) $claimed;
+    }
+
+    /**
+     * Release a capture id claimed by claim_transaction()
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $transaction_id PayPal capture id
+     *
+     * @return void
+     */
+    private function release_transaction( $transaction_id ) {
+        delete_option( 'wpuf_txn_lock_' . md5( 'paypal' . $transaction_id ) );
     }
 
     /**
@@ -546,12 +606,14 @@ class Paypal {
 
             foreach ( $required_headers as $header ) {
                 if ( empty( $headers[ $header ] ) ) {
+                    wpuf_log( 'PayPal webhook verification failed: missing required header ' . $header, 'error' );
                     return false;
                 }
             }
 
             $access_token = $this->get_access_token();
             if ( ! $access_token ) {
+                wpuf_log( 'PayPal webhook verification failed: could not retrieve access token', 'error' );
                 return false;
             }
 
@@ -561,6 +623,7 @@ class Paypal {
 
             $webhook_id = $this->webhook_id;
             if ( empty( $webhook_id ) ) {
+                wpuf_log( 'PayPal webhook verification failed: webhook ID is not configured', 'error' );
                 return false;
             }
 
@@ -586,6 +649,7 @@ class Paypal {
             );
 
             if ( is_wp_error( $response ) ) {
+                wpuf_log( 'PayPal webhook verification request failed: ' . $response->get_error_message(), 'error' );
                 return false;
             }
 
@@ -593,8 +657,14 @@ class Paypal {
 
             $is_verified = isset( $body['verification_status'] ) && $body['verification_status'] === 'SUCCESS';
 
+            if ( ! $is_verified ) {
+                $status = isset( $body['verification_status'] ) ? $body['verification_status'] : 'unknown';
+                wpuf_log( 'PayPal webhook signature verification failed with status: ' . $status, 'warning' );
+            }
+
             return $is_verified;
         } catch ( \Exception $e ) {
+            wpuf_log( 'PayPal webhook verification exception: ' . $e->getMessage(), 'error' );
             return false;
         }
     }
@@ -932,6 +1002,7 @@ class Paypal {
 
             // If no subscription ID or transaction ID, exit
             if ( empty( $subscription_id ) || empty( $transaction_id ) ) {
+                wpuf_log( 'PayPal subscription payment skipped: missing subscription_id or transaction_id', 'warning' );
                 return;
             }
 
@@ -998,6 +1069,7 @@ class Paypal {
             }
 
             if ( ! $user_id ) {
+                wpuf_log( 'PayPal subscription payment failed: could not resolve user for subscription ' . $subscription_id, 'error' );
                 // Clean up any transients even if user not found
                 $this->clean_up_transients( $subscription_id );
                 return;
@@ -1006,6 +1078,7 @@ class Paypal {
             // Get user data
             $user = get_user_by( 'id', $user_id );
             if ( ! $user ) {
+                wpuf_log( 'PayPal subscription payment failed: user ID ' . $user_id . ' does not exist for subscription ' . $subscription_id, 'error' );
                 $this->clean_up_transients( $subscription_id );
                 return;
             }
@@ -1141,7 +1214,8 @@ class Paypal {
                 'subtotal'          => $subtotal,
                 'profile_id'        => $subscription_id,
                 'tax'               => $tax,
-                'cost'              => $cost,
+                // Cost is stored before tax, like every gateway; tax has its own column.
+                'cost'              => round( $cost - $tax, 2 ),
                 'post_id'           => 0,
                 'pack_id'           => $pack_id,
                 'payer_first_name'  => $user->first_name,
@@ -1463,8 +1537,17 @@ class Paypal {
                 is_numeric( sanitize_text_field( wp_unslash( $_POST['coupon_id'] ) ) ) ) {
                 $coupon_id       = absint( sanitize_text_field( wp_unslash( $_POST['coupon_id'] ) ) );
                 $original_amount = floatval( $billing_amount );
-                $billing_amount  = wpuf_pro()->coupon->discount( $billing_amount, $coupon_id, $data['item_number'] );
-                $coupon_discount = $original_amount - floatval( $billing_amount );
+                $discounted      = wpuf_pro()->coupon->discount( $billing_amount, $coupon_id, $data['item_number'] );
+                // discount() formats the price for the site (space before or after, comma decimals): make it a plain number.
+                $discounted      = str_replace( [ '&nbsp;', "\xC2\xA0", ' ', wpuf_get_price_decimal_separator() ], [ '', '', '', '.' ], (string) $discounted );
+
+                // A refused coupon returns a message instead of an amount: keep the full price and drop the coupon.
+                if ( is_numeric( $discounted ) ) {
+                    $billing_amount  = $discounted;
+                    $coupon_discount = $original_amount - floatval( $billing_amount );
+                } else {
+                    $coupon_id = '';
+                }
             } else {
                 $coupon_id = '';
             }
@@ -1524,7 +1607,7 @@ class Paypal {
             $payment_data['total'] = $billing_amount;
 
             // Handle free payments
-            if ( $billing_amount == 0 ) {
+            if ( 0.0 === floatval( $billing_amount ) ) {
                 // a free checkout may only grant a real subscription pack, never an id sent as another type
                 if ( 'pack' === $data['type'] && 'wpuf_subscription' === get_post_type( $data['item_number'] ) ) {
                     wpuf_get_user( $user_id )->subscription()->add_pack( $data['item_number'], null, false, 'Free' );
@@ -2170,6 +2253,11 @@ class Paypal {
         }
 
         try {
+            // PayPal order IDs are upper-case letters and digits; refuse anything else before it reaches the API path.
+            if ( ! preg_match( '/^[A-Z0-9]+$/', $token ) ) {
+                throw new \Exception( 'Invalid payment token' );
+            }
+
             // Get access token and capture payment
             $access_token = $this->get_access_token();
             $capture_url = ( $this->test_mode ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com' ) .
@@ -2192,6 +2280,43 @@ class Paypal {
 
             if ( ! isset( $body['status'] ) || $body['status'] !== 'COMPLETED' ) {
                 throw new \Exception( 'Payment not completed' );
+            }
+
+            // Payment captured. Record the transaction and publish the post
+            // (or activate the pack) synchronously, so it does not depend solely
+            // on the PayPal webhook — which may be blocked or misconfigured on
+            // some hosts. process_payment_capture() is idempotent (it skips when
+            // the transaction already exists), so the webhook can still fire
+            // afterwards without creating a duplicate record.
+            // The order can be COMPLETED while its capture is still PENDING (e.g. an
+            // eCheck or a payment review); leave those to the webhook, as before.
+            if (
+                isset( $body['purchase_units'][0]['payments']['captures'][0]['status'] )
+                && 'COMPLETED' === $body['purchase_units'][0]['payments']['captures'][0]['status']
+            ) {
+                $capture = $body['purchase_units'][0]['payments']['captures'][0];
+
+                // PayPal usually copies custom_id onto the capture resource;
+                // fall back to the purchase unit's custom_id when it is absent.
+                if ( empty( $capture['custom_id'] ) && ! empty( $body['purchase_units'][0]['custom_id'] ) ) {
+                    $capture['custom_id'] = $body['purchase_units'][0]['custom_id'];
+                }
+
+                try {
+                    $this->process_payment_capture( $capture );
+                } catch ( \Exception $e ) {
+                    // Do not block the success redirect if local processing
+                    // fails; the webhook remains as a fallback. Emit a hook so the
+                    // "paid but not published" path leaves a diagnostic trail.
+                    do_action(
+                        'wpuf_paypal_return_processing_failed',
+                        [
+                            'token'      => $token,
+                            'capture_id' => isset( $capture['id'] ) ? $capture['id'] : '',
+                            'message'    => $e->getMessage(),
+                        ]
+                    );
+                }
             }
 
             // Redirect to success page
@@ -2243,14 +2368,11 @@ class Paypal {
         $is_subscription_return = isset( $_GET['subscription_id'] ) || isset( $_GET['ba_token'] ) ||
                                 ( 'pack' === $return_type && 0 === strpos( $return_token, 'I-' ) );
 
-        // For subscription returns, nonce verification might fail due to PayPal's redirect process
-        // So we'll be more lenient with subscription returns
-        if ( ! $is_subscription_return ) {
-            // Only enforce strict nonce checking for regular payments
-            if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'wpuf_paypal_return' ) ) {
-                wp_safe_redirect( $this->get_error_page_url( 'Invalid nonce' ) );
-                exit;
-            }
+        // Subscription returns use the same return_url as one-time payments, and PayPal keeps
+        // its query args (it only appends its own), so the nonce is checked for both.
+        if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'wpuf_paypal_return' ) ) {
+            wp_safe_redirect( $this->get_error_page_url( 'Invalid nonce' ) );
+            exit;
         }
 
         // Handle subscription return differently

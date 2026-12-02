@@ -67,8 +67,11 @@ function wpuf_get_form_fields( $form_id ) {
             'post_status' => 'publish',
             'post_type'   => 'wpuf_input',
             'numberposts' => '-1',
-            'orderby'     => 'menu_order',
-            'order'       => 'ASC',
+            // ID breaks ties, so fields that share a menu_order (older duplicates) keep their insert order.
+            'orderby'     => [
+                'menu_order' => 'ASC',
+                'ID'         => 'ASC',
+            ],
         ]
     );
 
@@ -710,16 +713,22 @@ function wpuf_filter_editor_toolbar( $field_settings ) {
  * @return array
  */
 function wpuf_unset_conditional( $settings ) {
-    $remove_cond_field = [ 'action_hook', 'step_start' ];
+    /**
+     * Filters the field templates that get no conditional logic option in the form builder
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $remove_cond_field Field templates.
+     */
+    $remove_cond_field = apply_filters( 'wpuf_conditional_logic_excluded_fields', [ 'action_hook', 'step_start' ] );
 
     $field_settings = array_map(
         function ( $field ) use ( $remove_cond_field ) {
             if ( in_array( $field['template'], $remove_cond_field, true ) ) {
                 $index = array_filter(
-                    $field['settings'],
-                    function ( $settings ) {
-                        return $settings['name'] === 'wpuf_cond';
-                    }
+                    $field['settings'], function ( $settings ) {
+                    return $settings['name'] === 'wpuf_cond';
+                }
                 );
 
                 if ( ! empty( $index ) ) {
@@ -1285,8 +1294,13 @@ function wpuf_get_post_form_builder_setting_menu_contents() {
                                          <span data-clipboard-text="{siteurl}" class="wpuf-pill-green hover:wpuf-cursor-pointer wpuf-template-text">{siteurl}</span>
                                          <span data-clipboard-text="{permalink}" class="wpuf-pill-green hover:wpuf-cursor-pointer wpuf-template-text">{permalink}</span>
                                          <span data-clipboard-text="{editlink}" class="wpuf-pill-green hover:wpuf-cursor-pointer wpuf-template-text">{editlink}</span>
-                                         <span class="wpuf-pill-green">{custom_{NAME_OF_CUSTOM_FIELD}}</span>
-                                         e.g: <span class="wpuf-pill-green">{custom_website_url}</span> for <i>website_url</i> meta field</p>',
+                                         <span data-clipboard-text="{dashboard_link}" class="wpuf-pill-green hover:wpuf-cursor-pointer wpuf-template-text">{dashboard_link}</span>
+                                         <span class="wpuf-pill-green">{custom_meta_key}</span>
+                                         e.g: <span class="wpuf-pill-green">{custom_website_url}</span> for <i>website_url</i> meta field
+                                         <br><span class="wpuf-pill-green">{taxonomy_slug}</span>
+                                         e.g: <span class="wpuf-pill-green">{taxonomy_post_tag}</span> for the terms of the <i>post_tag</i> taxonomy
+                                         <br><span class="wpuf-pill-green">{author_meta_meta_key}</span>
+                                         e.g: <span class="wpuf-pill-green">{author_meta_billing_phone}</span> for the author\'s <i>billing_phone</i> user meta</p>',
                         ],
                     ],
                 ],
@@ -1503,3 +1517,57 @@ function wpuf_get_forms_counts_with_status( $post_type = 'wpuf_forms' ) {
 
     return $status_count;
 }
+
+// Added in 4.3.16 (moved from wpuf-functions.php).
+/**
+ * Clear the My Account "Submission Form" value saved before it took effect
+ *
+ * Before 4.3.16 the Submit Post tab ignored this setting, and saving the My Account
+ * tab stored the first form in the list, so a saved value is not a real choice.
+ * Clearing it once keeps each site on its Default Post Form after the update.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return void
+ */
+function wpuf_clear_legacy_submission_form() {
+    if ( get_option( 'wpuf_submission_form_cleared' ) ) {
+        return;
+    }
+
+    $settings = get_option( 'wpuf_my_account' );
+
+    if ( is_array( $settings ) && ! empty( $settings['post_submission_form'] ) ) {
+        $settings['post_submission_form'] = '';
+        update_option( 'wpuf_my_account', $settings );
+    }
+
+    update_option( 'wpuf_submission_form_cleared', 1 );
+}
+
+/**
+ * Give the My Account "Submission Form" select an empty first choice
+ *
+ * Without it, saving the My Account tab stores the first form in the list. Added
+ * through the existing filter so the legacy settings file stays untouched.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $options My Account settings fields.
+ *
+ * @return array
+ */
+function wpuf_submission_form_empty_choice( $options ) {
+    foreach ( $options as $key => $option ) {
+        if ( isset( $option['name'] ) && 'post_submission_form' === $option['name'] ) {
+            $options[ $key ]['default'] = '';
+            $options[ $key ]['options'] = [ '' => __( 'Use the Default Post Form', 'wp-user-frontend' ) ] + (array) $option['options'];
+        }
+    }
+
+    return $options;
+}
+
+add_action( 'init', 'wpuf_clear_legacy_submission_form' );
+
+add_filter( 'wpuf_options_wpuf_my_account', 'wpuf_submission_form_empty_choice' );

@@ -434,7 +434,8 @@ class User_Profile {
                 'status'           => 'completed',
                 'subtotal'         => $cost,
                 'tax'              => $tax_amount,
-                'cost'             => $billing_amount,
+                // Cost is stored before tax, like every gateway; the tax has its own column (#1895).
+                'cost'             => $cost,
                 'post_id'          => 0,
                 'pack_id'          => $pack_id,
                 'payer_first_name' => $user_info->first_name,

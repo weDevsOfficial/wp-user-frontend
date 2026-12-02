@@ -30,7 +30,10 @@ trait FieldableTrait {
      * @param array $field_settings
      */
     public function add_field_settings( $field_settings ) {
-        $this->set_wp_post_types();
+        // Field objects only need taxonomy names, not terms. Keep the terms if the builder already loaded them.
+        if ( empty( $this->wp_post_types ) ) {
+            $this->set_wp_post_types( false );
+        }
 
         if ( class_exists( 'WeDevs\Wpuf\Fields\Field_Contract' ) ) {
             $field_settings['post_title']     = new Form_Field_Post_Title();
@@ -63,10 +66,13 @@ trait FieldableTrait {
      * Populate available wp post types
      *
      * @since 2.5
+     * @since WPUF_SINCE Added `$with_terms` so callers that only need taxonomy names skip loading every term
+     *
+     * @param bool $with_terms Load the terms of each taxonomy (the form builder needs them).
      *
      * @return void
      */
-    public function set_wp_post_types() {
+    public function set_wp_post_types( $with_terms = true ) {
         $args = [ '_builtin' => true ];
         $wpuf_post_types = wpuf_get_post_types( $args );
 
@@ -99,6 +105,11 @@ trait FieldableTrait {
                         'title'        => $taxonomy->label,
                         'hierarchical' => $taxonomy->hierarchical,
                     ];
+
+                    if ( ! $with_terms ) {
+                        continue;
+                    }
+
                     $tax_terms = get_terms(
                         [
                             'taxonomy'   => $tax_name,
@@ -544,16 +555,16 @@ trait FieldableTrait {
                         'post_content' => $file_data['desc'],
                         'post_excerpt' => $file_data['caption'],
                     ];
-                    wpuf_update_post( $args );
+                    wpuf_update_post( wp_slash( $args ) );
 
                     update_post_meta( $attachment_id, '_wp_attachment_image_alt', $file_data['title'] );
                 }
             }
         }
 
-        // save all custom fields
+        // save all custom fields; the meta API unslashes, so slash to store exactly the sanitized value
         foreach ( $meta_key_value as $meta_key => $meta_value ) {
-            update_post_meta( $post_id, $meta_key, $meta_value );
+            update_post_meta( $post_id, $meta_key, wp_slash( $meta_value ) );
         }
 
         // save any multicolumn repeatable fields
@@ -563,7 +574,7 @@ trait FieldableTrait {
 
             // now add them
             foreach ( $repeat_value as $repeat_field ) {
-                add_post_meta( $post_id, $repeat_key, $repeat_field );
+                add_post_meta( $post_id, $repeat_key, wp_slash( $repeat_field ) );
             }
         }
 
@@ -642,7 +653,7 @@ trait FieldableTrait {
                         'post_content' => $file_data['desc'],
                         'post_excerpt' => $file_data['caption'],
                     ];
-                    wpuf_update_post( $args );
+                    wpuf_update_post( wp_slash( $args ) );
 
                     update_post_meta( $attachment_id, '_wp_attachment_image_alt', $file_data['title'] );
                 }
@@ -749,9 +760,9 @@ trait FieldableTrait {
         // @codingStandardsIgnoreEnd
 
         return [
-            'title'   => isset( $raw['title'] ) ? $raw['title'] : '',
-            'desc'    => isset( $raw['desc'] ) ? $raw['desc'] : '',
-            'caption' => isset( $raw['caption'] ) ? $raw['caption'] : '',
+            'title'   => isset( $raw['title'] ) ? wpuf_strip_shortcodes_fully( $raw['title'] ) : '',
+            'desc'    => isset( $raw['desc'] ) ? wpuf_strip_shortcodes_fully( $raw['desc'] ) : '',
+            'caption' => isset( $raw['caption'] ) ? wpuf_strip_shortcodes_fully( $raw['caption'] ) : '',
         ];
     }
 
@@ -837,14 +848,14 @@ trait FieldableTrait {
 
                         // woocommerce check
                         if ( isset( $taxonomy['woo_attr'] ) && $taxonomy['woo_attr'] == 'yes' && ! empty( $taxonomy_name ) ) {
-                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy );
+                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy, $post_id );
                         }
                     } elseif ( is_taxonomy_hierarchical( $taxonomy['name'] ) ) {
                             wp_set_post_terms( $post_id, $taxonomy_name, $taxonomy['name'] );
 
                             // woocommerce check
                         if ( isset( $taxonomy['woo_attr'] ) && $taxonomy['woo_attr'] == 'yes' && ! empty( $taxonomy_name ) ) {
-                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy );
+                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy, $post_id );
                         }
                     } elseif ( $tax ) {
                             $non_hierarchical = [];
@@ -861,7 +872,7 @@ trait FieldableTrait {
 
                             // woocommerce check
                         if ( isset( $taxonomy['woo_attr'] ) && $taxonomy['woo_attr'] == 'yes' && ! empty( $_POST[ $taxonomy['name'] ] ) ) {
-                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy );
+                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy, $post_id );
                         }
                     } // hierarchical / is text
                 } // is object tax
@@ -917,11 +928,11 @@ trait FieldableTrait {
             } elseif ( isset( $post_data[ $value['name'] ] ) && is_array( $post_data[ $value['name'] ] ) ) {
                 $value_name = isset( $post_data[ $value['name'] ] ) ? array_map(
                     function ( $item ) {
-                        return strip_shortcodes( sanitize_text_field( $item ) );
-                    }, wp_unslash( $post_data[ $value['name'] ] )
+                        return wpuf_strip_shortcodes_fully( sanitize_text_field( $item ) );
+                    }, $post_data[ $value['name'] ] // already unslashed above; a second pass drops real backslashes
                 ) : '';
             } else {
-                $value_name = isset( $post_data[ $value['name'] ] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $post_data[ $value['name'] ] ) ) ) : '';
+                $value_name = isset( $post_data[ $value['name'] ] ) ? wpuf_strip_shortcodes_fully( sanitize_text_field( $post_data[ $value['name'] ] ) ) : '';
             }
 
             if ( isset( $post_data['wpuf_files'][ $value['name'] ] ) ) {
@@ -968,16 +979,16 @@ trait FieldableTrait {
                                         if ( is_array( $row[ $fname ] ) ) {
                                             $sanitized_row[ $fname ] = array_map(
                                                 function ( $item ) {
-                                                    return strip_shortcodes( sanitize_text_field( $item ) );
+                                                    return wpuf_strip_shortcodes_fully( sanitize_text_field( $item ) );
                                                 },
                                                 $row[ $fname ]
                                             );
                                         } else {
-                                            $sanitized_row[ $fname ] = strip_shortcodes( sanitize_text_field( $row[ $fname ] ) );
+                                            $sanitized_row[ $fname ] = wpuf_strip_shortcodes_fully( sanitize_text_field( $row[ $fname ] ) );
                                         }
                                     } else {
                                         // For other fields, sanitize as string
-                                        $sanitized_row[ $fname ] = strip_shortcodes( sanitize_text_field( $row[ $fname ] ) );
+                                        $sanitized_row[ $fname ] = wpuf_strip_shortcodes_fully( sanitize_text_field( $row[ $fname ] ) );
                                     }
                                 } else {
                                     $sanitized_row[ $fname ] = '';
@@ -992,7 +1003,7 @@ trait FieldableTrait {
                     } elseif ( is_array( $repeater_value ) ) {
                             $sanitized_repeater = array_map(
                                 function ( $item ) {
-                                    return strip_shortcodes( sanitize_text_field( $item ) );
+                                    return wpuf_strip_shortcodes_fully( sanitize_text_field( $item ) );
                                 },
                                 $repeater_value
                             );
@@ -1107,19 +1118,42 @@ trait FieldableTrait {
      * @since 4.0.6 moved from Render_Form.php to FieldableTrait.php
      *
      * @param array $taxonomy
+     * @param int   $post_id  Product the terms were saved to. Since WPUF_SINCE.
      *
      * @return array
      */
-    public function woo_attribute( $taxonomy ) {
+    public function woo_attribute( $taxonomy, $post_id = 0 ) {
         check_ajax_referer( 'wpuf_form_add' );
         $taxonomy_name = isset( $_POST[ $taxonomy['name'] ] ) ? sanitize_text_field( wp_unslash( $_POST[ $taxonomy['name'] ] ) ) : '';
 
-        return [
+        $attribute = [
             'name'         => ! empty( $taxonomy['name'] ) ? $taxonomy['name'] : '',
             'value'        => $taxonomy_name,
             'is_visible'   => ! empty( $taxonomy['woo_attr_vis'] ) && ( 'yes' === $taxonomy['woo_attr_vis'] ) ? 1 : 0,
             'is_variation' => 0,
             'is_taxonomy'  => 1,
         ];
+
+        // WooCommerce reads the terms itself only for registered product attributes (pa_*).
+        // Any other taxonomy (product_cat, product_shipping_class, ...) is shown as a custom
+        // attribute, so store its label and term names instead of the submitted term ids.
+        if ( $post_id && 0 !== strpos( $attribute['name'], 'pa_' ) ) {
+            $term_names = wp_get_post_terms( $post_id, $attribute['name'], [ 'fields' => 'names' ] );
+
+            if ( ! is_wp_error( $term_names ) && ! empty( $term_names ) ) {
+                $tax_object = get_taxonomy( $attribute['name'] );
+
+                if ( ! empty( $taxonomy['label'] ) ) {
+                    $attribute['name'] = $taxonomy['label'];
+                } elseif ( $tax_object ) {
+                    $attribute['name'] = $tax_object->labels->singular_name;
+                }
+
+                $attribute['value']       = implode( ' | ', $term_names );
+                $attribute['is_taxonomy'] = 0;
+            }
+        }
+
+        return $attribute;
     }
 }

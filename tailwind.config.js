@@ -5,6 +5,12 @@ const { scopedPreflightStyles, isolateInsideOfContainer } = require('tailwindcss
 /** @type {import('tailwindcss').Config} */
 module.exports = {
     prefix: 'wpuf-',
+    safelist: [
+        'lg:wpuf-grid-cols-1',
+        'lg:wpuf-grid-cols-2',
+        'lg:wpuf-grid-cols-3',
+        'lg:wpuf-grid-cols-4',
+    ],
     content: [
         // Sources only: generated bundles live next to the hand-written JS in
         // assets/js, and scanning them made the CSS depend on build order and

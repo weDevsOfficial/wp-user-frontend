@@ -181,7 +181,7 @@ on a fresh site with the built zip(s) and `wp/wpuf-ai-mock.php` in mu-plugins, P
 
 ## CI/CD for production releases
 
-- **`.github/workflows/e2e-wpuf.yml`** (Ubuntu 22.04, PHP 7.4, Node from `.nvmrc` (22), pnpm):
+- **`.github/workflows/e2e-wpuf.yml`** (Ubuntu 22.04, PHP 8.3, Node from `.nvmrc` (22), pnpm):
   checkout free → clone + build **wpuf-pro** (`ACCESS_TOKEN` secret, inputs `pro_repo` /
   `pro_ref`, default `develop`; Pro builds with lite as its sibling) → pin the AppSumo Appsero
   hash so the license activates → build free (`composer i --no-dev -o`, `pnpm build`) →
@@ -203,7 +203,7 @@ Release gating:
   `QA_*`, reCAPTCHA / Turnstile / Maps keys, SMTP); never echo them.
 - The merged HTML report is uploaded as `playwright-report`; traces and screenshots are kept
   on failure (`trace: retain-on-failure`, `screenshot: only-on-failure`).
-- Keep CI Node/PHP aligned with the build (`.nvmrc`, PHP 7.4) so test env == ship env.
+- Keep CI Node/PHP aligned with the build (`.nvmrc`; the plugin needs PHP 8.0+, CI e2e runs 8.3) so test env == ship env.
 
 ## Gotchas
 

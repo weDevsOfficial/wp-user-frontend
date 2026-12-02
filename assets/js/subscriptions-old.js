@@ -118,7 +118,7 @@
             // REST POST wpuf/v1/coupons/cancel (Pro).
             window.wpufRest.request( wpuf_frontend.rest, 'coupons/cancel', {
                 method: 'POST',
-                data: { pack_id: parseInt( self.data('pack_id'), 10 ), wpuf_nonce: wpuf_frontend.nonce }
+                data: { pack_id: parseInt( self.data('pack_id'), 10 ), type: $( '#wpuf_type' ).text() || 'pack', wpuf_nonce: wpuf_frontend.nonce }
             } ).then( function( res ) {
                 coupon_field.removeClass('wpuf-coupon-field-spinner');
 
@@ -142,7 +142,7 @@
             // REST POST wpuf/v1/coupons/cancel (Pro).
             window.wpufRest.request( wpuf_frontend.rest, 'coupons/cancel', {
                 method: 'POST',
-                data: { pack_id: parseInt( self.data('pack_id'), 10 ), wpuf_nonce: wpuf_frontend.nonce }
+                data: { pack_id: parseInt( self.data('pack_id'), 10 ), type: $( '#wpuf_type' ).text() || 'pack', wpuf_nonce: wpuf_frontend.nonce }
             } ).then( function( res ) {
                 orderSummary.find('.wpuf-pack-inner').html( res.append_data );
                 orderSummary.find('.wpuf-coupon-id-field').val('');
@@ -197,7 +197,7 @@
             // REST POST wpuf/v1/coupons/apply (Pro).
             window.wpufRest.request( wpuf_frontend.rest, 'coupons/apply', {
                 method: 'POST',
-                data: { coupon: coupon, pack_id: parseInt( self.data('pack_id'), 10 ), wpuf_nonce: wpuf_frontend.nonce }
+                data: { coupon: coupon, pack_id: parseInt( self.data('pack_id'), 10 ), type: $( '#wpuf_type' ).text() || 'pack', wpuf_nonce: wpuf_frontend.nonce }
             } ).then( function( res ) {
                 coupon_field.removeClass('wpuf-coupon-field-spinner');
 

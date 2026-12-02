@@ -181,8 +181,8 @@ test.describe( 'All-Field-Types', () => {
 
     test( 'AF0009 : Frontend renders the multistep wrapper for Step Start', { tag: [ '@Pro', '@Test_AF0009' ] }, async () => {
         test.skip( ! added.includes( 'step_start' ), 'Step Start requires wpuf-pro' );
-        // The new UI wraps steps only while Multi-Step is on (the builder says so on the
-        // Step Start row); develop always wrapped. Owner decision pending (2026-12-02).
+        // Step Start renders steps only while Multi-Step is on (the builder says so on
+        // the Step Start row). Intended v5 behaviour, confirmed by the owner 2026-12-02.
         const editor = new FormEditorPage( page );
         await editor.openFormEditor( formId );
         await editor.doOpenSettingsSection( 'General' );

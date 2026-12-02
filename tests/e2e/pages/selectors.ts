@@ -2751,6 +2751,20 @@ export const Selectors = {
     // New UI (React admin app): Modules quick setup, Email marketing lists,
     // Used on, state cards, Help quick actions, User Directories. Picked from the
     // accessibility tree / data hooks (Playwright MCP snapshots on wpuf-v5).
+    // Site-wide UI switch (ADR 0010): new admin app <-> classic copy of develop.
+    uiSwitch: {
+        intro: 'button.wpuf-intro-button',
+        toClassic: 'a.wpuf-switch-classic',
+        toNew: 'a.wpuf-classic-footer-switch',
+        app: '#wpuf-admin-app',
+        builderSave: 'button.wpuf-btn-primary:visible:text-is("Save")',
+        settingsSave: '#wpuf_general input[type="submit"]:visible, #wpuf_general button[type="submit"]:visible',
+        settingsSaved: '#setting-error-settings_updated',
+        classicForm: 'form.wpuf-form-add',
+        reactMount: '[data-wpuf-mount]',
+        frontendNames: ':is(form.wpuf-form-add, .wpuf-frontend) :is(input, textarea)[name="post_title"], :is(form.wpuf-form-add, .wpuf-frontend) :is(input, textarea)[name="post_content"]',
+    },
+
     adminScreens: {
         dialog: D,
         dialogTitle: `${D} h2`,

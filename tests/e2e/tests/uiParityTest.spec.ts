@@ -34,8 +34,9 @@ const created: { posts: number[]; terms: number[]; tx: number[] } = { posts: [],
 const restore: Array<[ string, string ]> = [];
 
 /** The JSON a `wp eval` printed (wp-env adds status lines around it). */
-function evalJson( php: string ): unknown {
-    const out = aiWp( [ 'eval', php ] );
+/** Run PHP and parse its JSON; `loadPlugins` when it needs WPUF's code (its taxonomies, helpers). */
+function evalJson( php: string, loadPlugins = false ): unknown {
+    const out = aiWp( [ 'eval', php ], loadPlugins );
     const line = out.split( '\n' ).map( ( row ) => row.trim() ).find( ( row ) => /^[\[{"0-9tfn]/.test( row ) ) || 'null';
 
     return JSON.parse( line.replace( /✔.*$/, '' ).trim() );
@@ -90,7 +91,7 @@ test.afterAll( async () => {
     }
 
     if ( created.terms.length ) {
-        aiWp( [ 'eval', `foreach ( ${ JSON.stringify( created.terms ).replace( /^\[/, '[' ) } as $t ) { wp_delete_term( $t, 'wpuf_user_tag' ); } delete_user_meta( get_user_by( 'login', ${ JSON.stringify( Users.adminUsername ) } )->ID, 'wpuf_user_tags_visibility' );` ] );
+        aiWp( [ 'eval', `foreach ( ${ JSON.stringify( created.terms ).replace( /^\[/, '[' ) } as $t ) { wp_delete_term( $t, 'wpuf_user_tag' ); } delete_user_meta( get_user_by( 'login', ${ JSON.stringify( Users.adminUsername ) } )->ID, 'wpuf_user_tags_visibility' );` ], true );
     }
 
     if ( created.tx.length ) {
@@ -191,7 +192,7 @@ test.describe( 'UI parity: classic and new', () => {
         created.posts.push( packId );
         aiWp( [ 'option', 'update', 'wpuf_payment_tax', JSON.stringify( { enable_tax: 'on', fallback_tax_rate: '10' } ), '--format=json' ] );
         aiWp( [ 'eval', `$p = (array) get_option( 'wpuf_payment', [] ); $p['active_gateways'] = [ 'bank' => 'bank' ]; update_option( 'wpuf_payment', $p );` ] );
-        const payUrl = String( evalJson( `echo wp_json_encode( add_query_arg( [ 'action' => 'wpuf_pay', 'type' => 'pack', 'pack_id' => ${ packId } ], get_permalink( wpuf_get_option( 'payment_page', 'wpuf_payment' ) ) ) );` ) );
+        const payUrl = String( evalJson( `echo wp_json_encode( add_query_arg( [ 'action' => 'wpuf_pay', 'type' => 'pack', 'pack_id' => ${ packId } ], get_permalink( ( (array) get_option( 'wpuf_payment', [] ) )['payment_page'] ?? 0 ) ) );` ) );
 
         for ( const mode of UIS ) {
             setUi( mode );
@@ -205,17 +206,17 @@ test.describe( 'UI parity: classic and new', () => {
         const active: string[] = JSON.parse( aiWp( [ 'option', 'get', 'wpuf_pro_active_modules', '--format=json' ] ).trim() || '[]' );
         aiWp( [ 'option', 'update', 'wpuf_pro_active_modules', JSON.stringify( [ ...new Set( [ ...active, UD_MODULE ] ) ] ), '--format=json' ] );
 
-        const ids = evalJson( `$g = wp_insert_term( 'UIP Skills ' . wp_rand(), 'wpuf_user_tag' ); $t = wp_insert_term( 'UIP PHP ' . wp_rand(), 'wpuf_user_tag', [ 'parent' => $g['term_id'] ] ); echo wp_json_encode( [ $g['term_id'], $t['term_id'] ] );` ) as number[];
+        const ids = evalJson( `$g = wp_insert_term( 'UIP Skills ' . wp_rand(), 'wpuf_user_tag' ); $t = wp_insert_term( 'UIP PHP ' . wp_rand(), 'wpuf_user_tag', [ 'parent' => $g['term_id'] ] ); echo wp_json_encode( [ $g['term_id'], $t['term_id'] ] );`, true ) as number[];
         created.terms.push( ids[ 1 ], ids[ 0 ] );
         const { url } = makeForm( 'wpuf_profile', 'UIP tags', [
             { ...base, required: 'yes', input_type: 'email', template: 'user_email', label: 'Email', name: 'user_email', is_meta: 'no' },
             { ...base, input_type: 'user_tags_field', template: 'user_tags_field', label: 'Skills', name: 'uip_skills', is_meta: 'no', tag_group: ids[ 0 ], max_pick: 3, tag_visibility: 'everyone' },
         ], { role: 'subscriber', submit_text: 'Register', update_text: 'Update', update_message: 'Saved', profile_redirect_to: 'same' }, ( id ) => `[wpuf_profile type="profile" id="${ id }"]` );
-        const userTags = () => evalJson( `echo wp_json_encode( wp_get_object_terms( get_user_by( 'login', ${ JSON.stringify( Users.adminUsername ) } )->ID, 'wpuf_user_tag', [ 'fields' => 'ids' ] ) );` ) as number[];
+        const userTags = () => evalJson( `echo wp_json_encode( wp_get_object_terms( get_user_by( 'login', ${ JSON.stringify( Users.adminUsername ) } )->ID, 'wpuf_user_tag', [ 'fields' => 'ids' ] ) );`, true ) as number[];
 
         for ( const mode of UIS ) {
             setUi( mode );
-            aiWp( [ 'eval', `wp_set_object_terms( get_user_by( 'login', ${ JSON.stringify( Users.adminUsername ) } )->ID, [ ${ ids[ 1 ] } ], 'wpuf_user_tag' );` ] );
+            aiWp( [ 'eval', `wp_set_object_terms( get_user_by( 'login', ${ JSON.stringify( Users.adminUsername ) } )->ID, [ ${ ids[ 1 ] } ], 'wpuf_user_tag' );` ], true );
             await test.step( mode, async () => {
                 await ui.doSaveProfileUnchanged( url );
                 expect( userTags() ).toEqual( [ ids[ 1 ] ] );
@@ -225,7 +226,7 @@ test.describe( 'UI parity: classic and new', () => {
 
     test( 'UIP0008 : The account Security tab starts authenticator setup', { tag: [ '@Lite', '@Test_UIP0008' ] }, async () => {
         aiWp( [ 'option', 'update', 'wpuf_2fa', JSON.stringify( { enable_2fa: 'on', active_2fa_methods: { totp: 'totp' } } ), '--format=json' ] );
-        const accountUrl = String( evalJson( `echo wp_json_encode( get_permalink( wpuf_get_option( 'account_page', 'wpuf_my_account' ) ) );` ) );
+        const accountUrl = String( evalJson( `echo wp_json_encode( get_permalink( ( (array) get_option( 'wpuf_my_account', [] ) )['account_page'] ?? 0 ) );` ) );
 
         for ( const mode of UIS ) {
             setUi( mode );

@@ -24,6 +24,20 @@ class Bootstrap {
 
         Screens\Settings::register_for_save();
 
+        // The classic Tools > Uninstall Settings form posts to options.php, where the
+        // Tools screen (whose Admin_Tools registers it on develop) never loads.
+        register_setting(
+            'wpuf_uninstall',
+            'wpuf_uninstall',
+            [
+                'type'              => 'array',
+                'default'           => [],
+                'sanitize_callback' => function ( $input ) {
+                    return ( new Admin\Admin_Tools() )->sanitize_uninstall_settings( $input );
+                },
+            ]
+        );
+
         if ( ! wp_doing_ajax() ) {
             return;
         }

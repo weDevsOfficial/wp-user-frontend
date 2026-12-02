@@ -2,18 +2,18 @@ import { useEffect, useState, useMemo } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
-import { Save, SearchX } from 'lucide-react';
+import { SearchX } from 'lucide-react';
 import { STORE_NAME } from '../../store';
 import SettingsNav from './SettingsNav';
 import SettingsSection from './SettingsSection';
 import LegacySlot, { getLegacySlots } from '../../common/LegacySlot';
 import ModulesEmptyState from './ModulesEmptyState';
 import SettingsRecommendations from './SettingsRecommendations';
-import useFormSave, { REVEAL_EVENT } from '../../hooks/useFormSave';
+import { REVEAL_EVENT } from '../../hooks/useFormSave';
 import { BuilderSlot, settingsSlotName } from '../../slots';
-import { getRouteQuery, inApp, setRouteQuery } from '../../../../app/client';
+import { getRouteQuery, setRouteQuery } from '../../../../app/client';
 import { Button, EmptyState, Notice } from '@wpuf/components';
-import { adminUrl, builderData } from '../../utils/boot';
+import { builderData } from '../../utils/boot';
 
 /**
  * Main form settings component — mirrors post-form-settings.php Vue template.
@@ -23,8 +23,6 @@ export default function FormSettings() {
     const isProActive = useSelect( ( select ) => select( STORE_NAME ).getIsProActive(), [] );
     const settings = useSelect( ( select ) => select( STORE_NAME ).getSettings(), [] );
     const { updateFormSetting } = useDispatch( STORE_NAME );
-    const { isSaving, saveForm } = useFormSave();
-    const isDirty = useSelect( ( select ) => select( STORE_NAME ).getIsDirty(), [] );
     const settingsTitles = useMemo( () => {
         const titles = data.settings_titles || {};
         return applyFilters( 'wpuf.formBuilder.settingsTabs', titles );
@@ -115,37 +113,16 @@ export default function FormSettings() {
         return null;
     }, [ settingsItems, activeTab ] );
 
-    // Cancel URL (in the admin app: the list route, no page load)
-    const isProfileForm = builderData().post?.post_type === 'wpuf_profile';
-    const postFormsUrl = inApp()
-        ? `#${ isProfileForm ? '/registration-forms' : '/post-forms' }`
-        : adminUrl() + ( isProfileForm ? 'admin.php?page=wpuf-profile-forms' : 'admin.php?page=wpuf-post-forms' );
-
     return (
         <div className="wpuf-settings-container mx-auto mt-3 mb-6 box-border w-full max-w-[1400px] px-4">
-            { /* Title row over both columns, actions on the right (FlyHR settings: a
-               fixed page title; the section name is the card title). Capped at
-               FlyHR's 1400px content width; the Form Editor keeps the full width. */ }
+            { /* Title row over both columns (FlyHR settings: a fixed page title; the
+               section name is the card title). Saving is the header's Save, one
+               action for both tabs. Capped at FlyHR's 1400px content width; the
+               Form Editor keeps the full width. */ }
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                 <h2 className="text-2xl! font-bold m-0 leading-8 text-gray-900">
                     { __( 'Form Settings', 'wp-user-frontend' ) }
                 </h2>
-                { /* Cancel + Save buttons */ }
-                <div className="flex items-center gap-3">
-                    <Button variant="secondary" size="lg" href={ postFormsUrl }>
-                        { __( 'Cancel', 'wp-user-frontend' ) }
-                    </Button>
-                    <Button
-                        size="lg"
-                        onClick={ saveForm }
-                        busy={ isSaving }
-                        disabled={ ! isDirty }
-                        title={ isDirty || isSaving ? undefined : __( 'No changes to save', 'wp-user-frontend' ) }
-                    >
-                        { ! isSaving && <Save size={ 16 } strokeWidth={ 2 } aria-hidden="true" /> }
-                        { isSaving ? __( 'Saving…', 'wp-user-frontend' ) : __( 'Save Form', 'wp-user-frontend' ) }
-                    </Button>
-                </div>
             </div>
 
             { /* Settings that depend on each other, with a quick action each. */ }

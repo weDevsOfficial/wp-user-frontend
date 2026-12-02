@@ -117,6 +117,15 @@ export function buildPayload( schema, values, visible, fields, extra = {} ) {
 
         const value = values[ field.name ];
 
+        // A Hidden Field posts its configured value, as the classic
+        // `<input type="hidden" value="meta_value">` did; nobody types into it,
+        // and the form store starts it as '', so the configured value wins.
+        if ( 'custom_hidden_field' === field.template ) {
+            body[ field.name ] = field.meta_value ?? value ?? '';
+
+            return;
+        }
+
         if ( UPLOAD_TEMPLATES.includes( field.template ) ) {
             body.wpuf_files[ field.name ] = ( value || [] ).map( String );
 

@@ -62,6 +62,14 @@ describe( 'validateFieldMetaKeys', () => {
         ] ) ).toContain( 'Start (row 1), Text (row 2) use the same meta key' );
     } );
 
+    test( 'captcha fields (no stored value, no meta key by design) do not block the save', () => {
+        expect( validateFieldMetaKeys( [
+            { template: 'recaptcha', is_meta: 'yes', name: '', label: '' },
+            { template: 'cloudflare_turnstile', is_meta: 'yes', name: '', label: '' },
+            { template: 'text_field', is_meta: 'yes', name: 'phone', label: 'Phone' },
+        ] ) ).toBeNull();
+    } );
+
     test( 'the offending fields are reported, the later duplicate first', () => {
         const offending = [];
 

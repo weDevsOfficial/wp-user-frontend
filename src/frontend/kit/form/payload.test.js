@@ -3,6 +3,14 @@ import { afterSubmit, buildPayload } from './payload';
 const schema = { id: 7, page_id: 3, nonces: { submit: 'n' } };
 
 describe( 'buildPayload', () => {
+    test( 'a Hidden Field posts its configured value', () => {
+        const hidden = [ { template: 'custom_hidden_field', name: 'campaign', meta_value: 'spring' } ];
+
+        expect( buildPayload( { mode: 'create', form_type: 'post' }, {}, new Set( [ 'campaign' ] ), hidden ).campaign ).toBe( 'spring' );
+        // The form store starts every field as '': the configured value still posts.
+        expect( buildPayload( { mode: 'create', form_type: 'post' }, { campaign: '' }, new Set( [ 'campaign' ] ), hidden ).campaign ).toBe( 'spring' );
+    } );
+
     test( 'a visible server-rendered field posts nothing itself (its inputs post through the form)', () => {
         const fields = [
             { name: 'post_title', template: 'post_title' },

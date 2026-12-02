@@ -115,6 +115,9 @@ export function validatePaymentSettings( settings ) {
     return null;
 }
 
+// Field types that store no value (captchas): no meta key to check.
+const NO_VALUE_TEMPLATES = [ 'recaptcha', 'cloudflare_turnstile', 'really_simple_captcha', 'math_captcha' ];
+
 /**
  * Custom fields need a meta key, and two fields of one form must not share one
  * (the second overwrites the first's value; keys match without case). Fields of a repeat field are their
@@ -148,7 +151,9 @@ export function validateFieldMetaKeys( formFields, offending = [] ) {
                 inner.forEach( ( list ) => collect( list, innerGroup, row ) );
             }
 
-            if ( 'yes' !== field.is_meta ) {
+            // Captchas store no value: their definitions say is_meta "yes" with an empty
+            // name (as on develop, which saved such forms), so they need no meta key.
+            if ( 'yes' !== field.is_meta || NO_VALUE_TEMPLATES.includes( field.template ) ) {
                 return;
             }
 

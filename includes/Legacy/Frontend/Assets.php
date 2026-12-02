@@ -196,8 +196,14 @@ class Assets {
             'forms-list'           => [
                 'src' => WPUF_ASSET_URI . '/css/forms-list.min.css',
             ],
+            'elementor-user-directory' => [
+                'src' => WPUF_ASSET_URI . '/css/elementor-user-directory.css',
+            ],
             'account'              => [
                 'src' => WPUF_ASSET_URI . '/css/frontend/account.css',
+            ],
+            '2fa-login'            => [
+                'src' => WPUF_ASSET_URI . '/css/wpuf-2fa-login.css',
             ],
         ];
 
@@ -425,6 +431,15 @@ class Assets {
             ],
             'elementor-subscription-plans' => [
                 'src'       => WPUF_ASSET_URI . '/js/elementor-subscription-plans.js',
+                'in_footer' => true,
+            ],
+            '2fa-account'                  => [
+                'src'       => WPUF_ASSET_URI . '/js/wpuf-2fa-account.js',
+                'deps'      => [ 'jquery' ],
+                'in_footer' => true,
+            ],
+            '2fa-login'                    => [
+                'src'       => WPUF_ASSET_URI . '/js/wpuf-2fa-login.js',
                 'in_footer' => true,
             ],
         ];

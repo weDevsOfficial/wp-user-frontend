@@ -4,7 +4,6 @@ namespace WeDevs\Wpuf\Legacy\Frontend\Fields;
 
 // Classic UI (ADR 0010): develop's includes/Fields/Form_Field_Textarea.php (4.3.x) as it was; namespace moved. Removed with the classic UI.
 
-
 /**
   * Textarea Field Class
   */
@@ -208,6 +207,6 @@ class Form_Field_Textarea extends Field_Contract {
       * @return string
       */
     public function sanitize_field_data( $data, $field ) {
-        return strip_shortcodes( wp_kses_post( $data ) );
+        return wpuf_strip_shortcodes_fully( wp_kses_post( $data ) );
     }
 }

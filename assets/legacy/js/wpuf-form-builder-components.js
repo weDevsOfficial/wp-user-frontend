@@ -217,14 +217,23 @@ Vue.component('builder-stage-v4-1', {
         // bind jquery ui sortable
         $('#form-preview-stage, #form-preview-stage .wpuf-form.sortable-list').sortable({
             placeholder: 'form-preview-stage-dropzone',
+            // lets a stage field be dropped into a column field, see form-column_field receive
+            connectWith: '.wpuf-column-inner-fields .wpuf-column-fields-sortable-list',
+            // a column is entered when the pointer is over it, not when half of the dragged field is
+            forcePointerForContainers: true,
             items: '.field-items',
             handle: '.field-buttons .move',
             scroll: true,
+            start: function () {
+                // the lifted field changes the layout, re-read it so the drop targets match the screen
+                $(this).sortable('refreshPositions');
+            },
             over: function() {
                 in_column_field = false;
 
                 // if the field drop in column field, then stop field rendering in the builder stage
-                $(".wpuf-column-inner-fields" ).on( "drop", function(event) {
+                // (namespaced and unbound first, so each drag does not stack another handler)
+                $(".wpuf-column-inner-fields" ).off( "drop.wpuf" ).on( "drop.wpuf", function(event) {
                     var targetColumn = event.currentTarget.classList,
                         isColumnExist = $.inArray(".wpuf-column-inner-fields", targetColumn);
 
@@ -254,7 +263,7 @@ Vue.component('builder-stage-v4-1', {
                     // remove button from stage
                     $(this).find('.wpuf-field-button').remove();
 
-                } else if ('stage' === source) {
+                } else if ('stage' === source && ! $(item).closest('.wpuf-column-fields-sortable-list').length) {
                     payload.fromIndex = parseInt(data.index);
 
                     self.$store.commit('swap_form_field_elements', payload);
@@ -1282,6 +1291,9 @@ Vue.component('field-text', {
     }
 });
 
+// Ids of fields added in this builder session whose meta key still follows the label.
+window.wpuf_meta_key_follows_label = window.wpuf_meta_key_follows_label || {};
+
 Vue.component('field-text-meta', {
     template: '#tmpl-wpuf-field-text-meta',
 
@@ -1290,19 +1302,42 @@ Vue.component('field-text-meta', {
         wpuf_mixins.form_field_mixin
     ],
 
+    data: function () {
+        return {
+            // The key the field had when its options opened, so typing a key does not lock the input midway.
+            opened_key: this.editing_form_field[this.option_field.name]
+        };
+    },
+
+    watch: {
+        // Repeat field inner fields are opened without closing the panel, so this component can be reused for another field.
+        'editing_form_field.id': function () {
+            this.opened_key = this.editing_form_field[this.option_field.name];
+        }
+    },
+
     computed: {
+        // The Events Calendar reads these exact, case-sensitive keys, so a field already mapped to one stays locked.
+        is_integration_key: function () {
+            return 'string' === typeof this.opened_key && /^_(Event|Venue|Organizer)[A-Z]/.test(this.opened_key);
+        },
+
         value: {
             get: function () {
                 return this.editing_form_field[this.option_field.name];
             },
 
             set: function (value) {
-                // Meta keys must be valid identifiers: lowercase, no spaces or
-                // special characters (mirrors the auto-generated key). Prevents
-                // invalid keys like "radio button" that break the field wrapper
-                // CSS class and the input id / label "for" association.
+                // Meta keys must be valid identifiers: no spaces or special
+                // characters. Case is kept, because integrations rely on
+                // case-sensitive keys such as The Events Calendar's _EventCost.
                 if ('string' === typeof value) {
-                    value = value.replace(/\W/g, '_').toLowerCase();
+                    value = value.replace(/\W/g, '_');
+                }
+
+                // A key typed by hand stops following the label.
+                if (!this.setting_from_label) {
+                    delete window.wpuf_meta_key_follows_label[this.editing_form_field.id];
                 }
 
                 this.update_value(this.option_field.name, value);
@@ -1312,21 +1347,35 @@ Vue.component('field-text-meta', {
 
     created: function () {
         if ('yes' === this.editing_form_field.is_meta) {
+            // Only a field added in this session (or one without a key) follows its label.
+            // Saved and template fields keep their key when the label changes.
             if (!this.value) {
-                this.value = this.editing_form_field.label.replace(/\W/g, '_').toLowerCase();
+                window.wpuf_meta_key_follows_label[this.editing_form_field.id] = true;
+                this.set_from_label(this.editing_form_field.label);
             }
 
             wpuf_form_builder.event_hub.$on('field-text-keyup', this.meta_key_autocomplete);
         }
     },
 
+    beforeDestroy: function () {
+        wpuf_form_builder.event_hub.$off('field-text-keyup', this.meta_key_autocomplete);
+    },
+
     methods: {
+        set_from_label: function (label) {
+            this.setting_from_label = true;
+            this.value = String(label || '').replace(/\W/g, '_').toLowerCase();
+            this.setting_from_label = false;
+        },
+
         meta_key_autocomplete: function (e, label_vm) {
             if (
                 'label' === label_vm.option_field.name &&
-                parseInt(this.editing_form_field.id) === parseInt(label_vm.editing_form_field.id)
+                parseInt(this.editing_form_field.id) === parseInt(label_vm.editing_form_field.id) &&
+                window.wpuf_meta_key_follows_label[this.editing_form_field.id]
             ) {
-                this.value = label_vm.value.replace(/\W/g, '_').toLowerCase();
+                this.set_from_label(label_vm.value);
             }
         }
     }
@@ -1489,7 +1538,9 @@ Vue.component('form-column_field', {
             sortableFields = $(self.$el).find('.wpuf-column-inner-fields .wpuf-column-fields-sortable-list'),
             sortableTriggered = 1,
             columnFieldArea = $('.wpuf-field-columns'),
-            columnFields = $(self.$el).find(".wpuf-field-columns .wpuf-column-inner-fields");
+            columnFields = $(self.$el).find(".wpuf-field-columns .wpuf-column-inner-fields"),
+            stageList = $('#form-preview-stage .wpuf-form.sortable-list'),
+            connectedToStage = false;
 
         columnFieldArea.mouseenter(function() {
             self.resizeColumns(self.field.columns);
@@ -1504,9 +1555,27 @@ Vue.component('form-column_field', {
         $(sortableFields).sortable({
             placeholder: 'form-preview-stage-dropzone',
             connectWith: sortableFields,
+            forcePointerForContainers: true,
             items: '.column-field-items',
             handle: '.wpuf-column-field-control-buttons .move',
             scroll: true,
+            start: function () {
+                connectedToStage = false;
+                // the lifted field changes the layout, re-read it so the drop targets match the screen
+                $(this).sortable('refreshPositions');
+            },
+            // the stage is a drop target only while the pointer is outside this column field,
+            // otherwise the gaps between the columns would count as the stage
+            sort: function (e) {
+                var box     = self.$el.getBoundingClientRect(),
+                    outside = e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;
+
+                if (outside !== connectedToStage) {
+                    connectedToStage = outside;
+                    $(this).sortable('option', 'connectWith', outside ? sortableFields.add(stageList) : sortableFields);
+                    $(this).sortable('refresh');
+                }
+            },
             stop: function( event, ui ) {
                 var item        = ui.item[0];
                 var data        = item.dataset;
@@ -1525,6 +1594,56 @@ Vue.component('form-column_field', {
                     $(this).find('.wpuf-field-button').remove();
                 }
             },
+            // a field dragged in from the stage
+            receive: function (e, ui) {
+                var data = ui.item[0].dataset;
+
+                if ('stage' !== data.source) {
+                    return;
+                }
+
+                var fromIndex = parseInt(data.index),
+                    field     = self.$store.state.form_fields[fromIndex],
+                    payload   = {
+                        fromIndex: fromIndex,
+                        toWhichColumnField: self.field.id,
+                        toColumn: $(this).parent().data('column'),
+                        toIndex: parseInt($(ui.item).index())
+                    };
+
+                // put the DOM back and let Vue render the move from the store
+                $(ui.sender).sortable('cancel');
+
+                if (!field) {
+                    return;
+                }
+
+                if (self.isAllowedInColumnField(field.template)) {
+                    self.show_not_allowed_in_column_alert();
+                    return;
+                }
+
+                self.$store.commit('move_field_into_column', payload);
+            },
+            // an inner field dropped on the stage
+            remove: function (e, ui) {
+                var item = ui.item[0];
+
+                if ($(item).closest('.wpuf-column-fields-sortable-list').length) {
+                    return;
+                }
+
+                var payload = {
+                    field_id: self.field.id,
+                    fromColumn: item.attributes['in-column'].value,
+                    fromIndex: parseInt(item.attributes['column-field-index'].value),
+                    toIndex: parseInt($(ui.item).index())
+                };
+
+                $(this).sortable('cancel');
+
+                self.$store.commit('move_column_field_to_stage', payload);
+            },
             update: function (e, ui) {
                 var item    = ui.item[0],
                     data    = item.dataset,
@@ -1534,11 +1653,12 @@ Vue.component('form-column_field', {
                         toIndex: toIndex
                     };
 
-                if ( 'column-field-stage' === source) {
+                // a field that left the column field is handled in remove
+                if ( 'column-field-stage' === source && $(item).closest('.wpuf-column-fields-sortable-list').length ) {
                     payload.field_id   = self.field.id;
                     payload.fromIndex  = parseInt(item.attributes['column-field-index'].value);
                     payload.fromColumn = item.attributes['in-column'].value;
-                    payload.toColumn   = $(item).parent().parent().attr('class').split(' ')[0];
+                    payload.toColumn   = $(item).closest('[data-column]').data('column');
 
                     // when drag field one column to another column, sortable event trigger twice and try to swap field twice.
                     // So the following conditions are needed to check and run swap_column_field_elements commit only once
@@ -1643,6 +1763,21 @@ Vue.component('form-column_field', {
             return false;
         },
 
+        show_not_allowed_in_column_alert() {
+            Swal.fire({
+                title: '<span class="wpuf-text-primary">Oops...</span>',
+                html: '<p class="wpuf-text-gray-500 wpuf-text-xl wpuf-m-0 wpuf-p-0">You cannot add this field as inner column field</p>',
+                imageUrl: wpuf_form_builder.asset_url + '/images/oops.svg',
+                showCloseButton: true,
+                padding: '1rem',
+                width: '35rem',
+                customClass: {
+                    confirmButton: "!wpuf-flex focus:!wpuf-shadow-none !wpuf-bg-primary",
+                    closeButton: "wpuf-absolute"
+                },
+            });
+        },
+
         add_column_inner_field(data) {
             var payload = {
                 toWhichColumnField: this.field.id,
@@ -1652,18 +1787,7 @@ Vue.component('form-column_field', {
             };
 
             if (this.isAllowedInColumnField(data.field_template)) {
-                Swal.fire({
-                    title: '<span class="wpuf-text-primary">Oops...</span>',
-                    html: '<p class="wpuf-text-gray-500 wpuf-text-xl wpuf-m-0 wpuf-p-0">You cannot add this field as inner column field</p>',
-                    imageUrl: wpuf_form_builder.asset_url + '/images/oops.svg',
-                    showCloseButton: true,
-                    padding: '1rem',
-                    width: '35rem',
-                    customClass: {
-                        confirmButton: "!wpuf-flex focus:!wpuf-shadow-none !wpuf-bg-primary",
-                        closeButton: "wpuf-absolute"
-                    },
-                });
+                this.show_not_allowed_in_column_alert();
                 return;
             }
 
@@ -1698,6 +1822,11 @@ Vue.component('form-column_field', {
 
                 if (same_template_fields) {
                     field.name += '_' + this.get_random_id();
+                }
+                // The generated key keeps following the label until the user types one.
+                if (field.name) {
+                    window.wpuf_meta_key_follows_label = window.wpuf_meta_key_follows_label || {};
+                    window.wpuf_meta_key_follows_label[field.id] = true;
                 }
             }
 

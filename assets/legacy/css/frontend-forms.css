@@ -2028,3 +2028,33 @@ img.wpuf-eye {
   white-space: nowrap !important;
   border: 0 !important;
 }
+body ul.wpuf-form li .wpuf-fields.wpuf-fields-columns {
+  display: grid !important;
+  gap: 8px 16px;
+}
+body ul.wpuf-form li .wpuf-fields.wpuf-fields-columns > * {
+  grid-column: 1 / -1;
+}
+body ul.wpuf-form li .wpuf-fields.wpuf-fields-columns > label {
+  grid-column: auto;
+  margin: 0;
+}
+body ul.wpuf-form li .wpuf-fields.wpuf-fields-columns > label input {
+  flex-shrink: 0;
+}
+body ul.wpuf-form li .wpuf-fields.wpuf-fields-columns.wpuf-fields-columns-2 {
+  grid-template-columns: repeat(auto-fill, minmax(max(120px, calc((100% - 16px) / 2)), 1fr));
+}
+body ul.wpuf-form li .wpuf-fields.wpuf-fields-columns.wpuf-fields-columns-3 {
+  grid-template-columns: repeat(auto-fill, minmax(max(120px, calc((100% - 32px) / 3)), 1fr));
+}
+body ul.wpuf-form li .wpuf-fields.wpuf-fields-columns.wpuf-fields-columns-4 {
+  grid-template-columns: repeat(auto-fill, minmax(max(120px, calc((100% - 48px) / 4)), 1fr));
+}
+@media (max-width: 767px) {
+  body ul.wpuf-form li .wpuf-fields.wpuf-fields-columns.wpuf-fields-columns-2,
+  body ul.wpuf-form li .wpuf-fields.wpuf-fields-columns.wpuf-fields-columns-3,
+  body ul.wpuf-form li .wpuf-fields.wpuf-fields-columns.wpuf-fields-columns-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

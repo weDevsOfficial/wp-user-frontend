@@ -207,6 +207,14 @@ class List_Table_Transactions extends WP_List_Table {
 
                 return wpuf_format_price( (float) $item->subtotal - (float) $item->discount + (float) $item->tax );
 
+            case 'total':
+                // Amount paid. Built from the parts because older rows from some gateways stored cost with tax.
+                if ( '' === (string) $item->subtotal || null === $item->subtotal ) {
+                    return wpuf_format_price( $item->cost );
+                }
+
+                return wpuf_format_price( (float) $item->subtotal - (float) $item->discount + (float) $item->tax );
+
             case 'post_id':
                 return ! empty( $item->post_id ) ? sprintf( '<a href="%s">%s</a>', admin_url( 'post.php?post=' . $item->post_id . '&action=edit' ), $item->post_id ) : '-';
 

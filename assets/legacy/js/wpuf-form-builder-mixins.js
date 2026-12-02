@@ -49,6 +49,11 @@ wpuf_mixins.add_form_field = {
                 if (same_template_fields.length) {
                     field.name += '_' + same_template_fields.length;
                 }
+                // The generated key keeps following the label until the user types one.
+                if (field.name) {
+                    window.wpuf_meta_key_follows_label = window.wpuf_meta_key_follows_label || {};
+                    window.wpuf_meta_key_follows_label[field.id] = true;
+                }
             }
 
             payload.field = field;
@@ -253,7 +258,10 @@ Vue.mixin({
                             var columnFieldIndex = 0;
 
                             while (columnFieldIndex < innerColumnFields[columnFields].length) {
-                                if (innerColumnFields[columnFields][columnFieldIndex].template === field_name) {
+                                var innerField = innerColumnFields[columnFields][columnFieldIndex];
+
+                                // Fields keyed by meta key (e.g. the Events Calendar group) match on name.
+                                if (innerField.template === field_name || innerField.name === field_name) {
                                     return true;
                                 }
                                 columnFieldIndex++;

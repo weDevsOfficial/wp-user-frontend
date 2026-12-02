@@ -149,8 +149,8 @@ function wpuf_legacy_duplicate_form( $post_id ) {
 
     $form_id = wp_insert_post( $new_form );
 
-    foreach ( $contents as $content ) {
-        wpuf_legacy_insert_form_field( $form_id, $content );
+    foreach ( $contents as $order => $content ) {
+        wpuf_legacy_insert_form_field( $form_id, $content, null, $order );
     }
 
     // update the post title to remove confusion

@@ -69,6 +69,9 @@ import {
     FileVideoCamera,
     Phone,
     Users,
+    // User Directory (Pro): faceted filter, copy link.
+    Link,
+    ListFilter,
 } from 'lucide-react';
 
 export {
@@ -130,6 +133,8 @@ export {
     FileVideoCamera,
     Phone,
     Users,
+    Link,
+    ListFilter,
 };
 
 /** The kebab-case names the server sends (Account_Service::ICONS) and their icons. */

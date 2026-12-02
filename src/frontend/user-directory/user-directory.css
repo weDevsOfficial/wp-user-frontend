@@ -1609,3 +1609,304 @@
 .wpuf-frontend .wpuf-ud-files a {
     cursor: zoom-in;
 }
+
+/* Pro: A-Z index bar (classic az-index.php) */
+
+.wpuf-frontend .wpuf-ud-az {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 0 0 16px;
+}
+
+.wpuf-frontend .wpuf-ud-az__letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    color: #374151;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    cursor: pointer;
+}
+
+.wpuf-frontend .wpuf-ud-az__letter:hover {
+    background: #f3f4f6;
+}
+
+.wpuf-frontend .wpuf-ud-az__letter[aria-pressed="true"] {
+    background: var(--wpuf-ud-primary);
+    color: #fff;
+}
+
+.wpuf-frontend .wpuf-ud-az__letter:disabled {
+    background: #fff;
+    color: #d1d5db;
+    cursor: not-allowed;
+}
+
+/* Pro: faceted filter (classic facet-bar.php) */
+
+.wpuf-frontend .wpuf-ud-facets {
+    margin: 0 0 16px;
+}
+
+.wpuf-frontend .wpuf-ud-facets__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 8px 14px;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--wpuf-ud-muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.wpuf-frontend .wpuf-ud-facets__toggle:hover {
+    background: #f9fafb;
+}
+
+.wpuf-frontend .wpuf-ud-facets__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--wpuf-ud-primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.wpuf-frontend .wpuf-ud-facets__panel {
+    margin-top: 8px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    accent-color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-facets__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    padding: 16px;
+}
+
+.wpuf-frontend .wpuf-ud-facet {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-facet__label {
+    color: #374151;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.wpuf-frontend .wpuf-ud-facet .wpuf-select__trigger {
+    min-height: 40px;
+    font-size: 14px;
+}
+
+.wpuf-frontend .wpuf-ud-facet__range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #9ca3af;
+}
+
+.wpuf-frontend .wpuf-ud-facet__range input {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: none;
+    color: #374151;
+    font: inherit;
+    font-size: 14px;
+}
+
+.wpuf-frontend .wpuf-ud-facet__range input:focus {
+    border-color: var(--wpuf-ud-primary);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-facets__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    border-top: 1px solid #f3f4f6;
+}
+
+.wpuf-frontend .wpuf-ud-facets__actions .wpuf-ud-link {
+    color: var(--wpuf-ud-faint);
+    font-size: 14px;
+}
+
+.wpuf-frontend .wpuf-ud-facets__copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-ud-facets__spacer {
+    flex: 1 1 auto;
+}
+
+.wpuf-frontend .wpuf-ud-button--quiet,
+.wpuf-frontend .wpuf-ud-button--quiet:hover,
+.wpuf-frontend .wpuf-ud-button--quiet:focus-visible {
+    border: 1px solid var(--wpuf-ud-border);
+    background: #fff;
+    color: #374151;
+}
+
+.wpuf-frontend .wpuf-ud-facets__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--wpuf-ud-primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.wpuf-frontend .wpuf-ud-chip button {
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+/* Pro: the tag a list is filtered by (classic tag-active-banner.php) */
+
+.wpuf-frontend .wpuf-ud-tag-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: 8px;
+    background: #f9fafb;
+    color: var(--wpuf-ud-faint);
+    font-size: 13px;
+}
+
+.wpuf-frontend .wpuf-ud-tag-banner__kicker {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.wpuf-frontend .wpuf-ud-tag-banner strong {
+    color: var(--wpuf-ud-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.wpuf-frontend .wpuf-ud-tag-banner__clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--wpuf-ud-muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* Pro: member tags in the profile header (classic member-tags.php) */
+
+.wpuf-frontend .wpuf-ud-tags {
+    margin-top: 8px;
+}
+
+.wpuf-frontend .wpuf-ud-tags ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-profile--center .wpuf-ud-tags ul {
+    justify-content: center;
+}
+
+.wpuf-frontend .wpuf-ud-tags li {
+    margin: 0;
+}
+
+.wpuf-frontend .wpuf-ud-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--wpuf-ud-primary-wash);
+    color: var(--wpuf-ud-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 20px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.wpuf-frontend .wpuf-ud-tag:hover {
+    background: var(--wpuf-ud-primary);
+    color: #fff;
+}
+
+.wpuf-frontend .wpuf-ud-tag--more {
+    background: #f3f4f6;
+    color: #4b5563;
+}

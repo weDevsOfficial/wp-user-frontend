@@ -183,10 +183,23 @@ class Frontend_User_Directory {
         $key    = $this->profile_key();
         // phpcs:enable
 
+        /**
+         * Filters the visitor's list query read from the page URL (Pro: the
+         * A-Z letter, member tag and facets, validated as the members route
+         * validates its `wpuf_ud_member_query_params`).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param array $query    { search, search_by, orderby, order, page }
+         * @param array $settings Directory settings
+         * @param int   $id       Directory id
+         */
+        $query = (array) apply_filters( 'wpuf_ud_boot_query', $query, $settings, $id );
+
         $user = '' !== $key ? $members->member( $settings, $key ) : null;
         $base = get_permalink();
 
-        return [
+        $boot = [
             'id'            => $id,
             'layout'        => sanitize_key( (string) ( $settings['directory_layout'] ?? 'layout-3' ) ),
             'profileLayout' => sanitize_key( (string) ( $settings['profile_layout'] ?? 'layout-2' ) ),
@@ -204,6 +217,18 @@ class Frontend_User_Directory {
             'profile'       => $user ? $members->profile( $user, $settings, $id ) : null,
             'tab'           => $tab,
         ];
+
+        /**
+         * Filters a directory's boot data (Pro: the A-Z index, the faceted
+         * filter and copy link settings the list shows).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param array $boot     Boot data
+         * @param array $settings Directory settings
+         * @param int   $id       Directory id
+         */
+        return (array) apply_filters( 'wpuf_ud_boot', $boot, $settings, $id );
     }
 
     /**

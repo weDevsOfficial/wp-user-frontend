@@ -1,6 +1,8 @@
-import { uploadFile } from './api';
+import apiFetch from '@wordpress/api-fetch';
 
-jest.mock( '@wordpress/api-fetch', () => () => Promise.resolve( {} ) );
+import { getDirectoryMembers, uploadFile } from './api';
+
+jest.mock( '@wordpress/api-fetch', () => jest.fn( () => Promise.resolve( {} ) ) );
 
 /** A fake XMLHttpRequest that answers with the given status and body. */
 const fakeXhr = ( status, responseText ) => {
@@ -40,5 +42,15 @@ describe( 'uploadFile', () => {
         fakeXhr( 400, JSON.stringify( { code: 'wpuf_upload', message: 'Not allowed', data: { status: 400 } } ) );
 
         await expect( uploadFile( '/uploads', { name: 'a.jpg' } ) ).rejects.toMatchObject( { message: 'Not allowed', code: 'wpuf_upload' } );
+    } );
+} );
+
+describe( 'getDirectoryMembers', () => {
+    test( 'sends the A-Z letter, tag and facets as the classic directory does', async () => {
+        await getDirectoryMembers( 4, { page: 2, az_letter: 'M', wpuf_tag: 'php', facets: { gender: 'female', skills: [ 'php', 'js' ] } } );
+
+        expect( apiFetch ).toHaveBeenLastCalledWith( expect.objectContaining( {
+            path: '/wpuf/v1/user-directories/4/members?page=2&az_letter=M&wpuf_tag=php&facets%5Bgender%5D=female&facets%5Bskills%5D%5B%5D=php&facets%5Bskills%5D%5B%5D=js',
+        } ) );
     } );
 } );

@@ -1,7 +1,9 @@
 /**
  * The directory's URLs, the same ones the server reads on a reload
  * (Frontend_User_Directory::boot()): the list keeps the visitor's query
- * in `search`, `orderby`, `order`, `dir_page`; a profile is
+ * in `search`, `orderby`, `order`, `dir_page`, and Pro's `az_letter`,
+ * `wpuf_tag` and `facets[<field>]` (`facets[<field>][]` for several
+ * values), the classic directory's names; a profile is
  * `/<page>/<member>/` (pretty permalinks on a page) or `?wpuf_user=<id>`,
  * and carries the list query so "Back to Directory" restores it; a
  * profile tab other than the first adds `tab`.
@@ -9,7 +11,30 @@
  * @since WPUF_SINCE
  */
 
-const LIST_KEYS = [ 'search', 'search_by', 'orderby', 'order', 'dir_page' ];
+const LIST_KEYS = [ 'search', 'search_by', 'orderby', 'order', 'dir_page', 'az_letter', 'wpuf_tag' ];
+
+/**
+ * Facet selections as URL parameters: `facets[field]` for one value,
+ * `facets[field][]` (a list) for several.
+ *
+ * @param {Object} facets { field: value | value[] }
+ * @return {Object} Parameters.
+ */
+export function facetParams( facets = {} ) {
+    const params = {};
+
+    Object.entries( facets || {} ).forEach( ( [ field, value ] ) => {
+        if ( Array.isArray( value ) ) {
+            if ( value.length ) {
+                params[ `facets[${ field }][]` ] = value.map( String );
+            }
+        } else if ( '' !== value && undefined !== value && null !== value ) {
+            params[ `facets[${ field }]` ] = String( value );
+        }
+    } );
+
+    return params;
+}
 
 /**
  * The list query as URL parameters (defaults left out).
@@ -41,7 +66,15 @@ export function listParams( query = {}, browse = {} ) {
         params.dir_page = String( query.page );
     }
 
-    return params;
+    if ( query.az_letter ) {
+        params.az_letter = query.az_letter;
+    }
+
+    if ( query.wpuf_tag ) {
+        params.wpuf_tag = query.wpuf_tag;
+    }
+
+    return { ...params, ...facetParams( query.facets ) };
 }
 
 /**
@@ -54,8 +87,8 @@ export function listParams( query = {}, browse = {} ) {
 function withParams( base, params ) {
     const url = new URL( base, 'http://localhost' );
 
-    [ ...LIST_KEYS, 'tab', 'wpuf_user' ].forEach( ( key ) => url.searchParams.delete( key ) );
-    Object.entries( params ).forEach( ( [ key, value ] ) => url.searchParams.set( key, value ) );
+    [ ...LIST_KEYS, 'tab', 'wpuf_user', ...[ ...url.searchParams.keys() ].filter( ( key ) => key.startsWith( 'facets[' ) ) ].forEach( ( key ) => url.searchParams.delete( key ) );
+    Object.entries( params ).forEach( ( [ key, value ] ) => [].concat( value ).forEach( ( one ) => url.searchParams.append( key, one ) ) );
 
     return /^https?:/.test( base ) ? url.toString() : url.pathname + url.search;
 }
@@ -102,10 +135,19 @@ export function profileUrl( links, member, query, browse, tab = '' ) {
  * The list query in a URL's parameters.
  *
  * @param {string} search Location search (`?a=b`).
- * @return {Object} { search, search_by, orderby, order, page }
+ * @return {Object} { search, search_by, orderby, order, page, az_letter, wpuf_tag, facets }
  */
 export function queryFromSearch( search ) {
     const params = new URLSearchParams( search );
+    const facets = {};
+
+    params.forEach( ( value, key ) => {
+        const match = key.match( /^facets\[([^\]]+)\](\[\])?$/ );
+
+        if ( match ) {
+            facets[ match[ 1 ] ] = match[ 2 ] ? [ ...( facets[ match[ 1 ] ] || [] ), value ] : value;
+        }
+    } );
 
     return {
         search: params.get( 'search' ) || '',
@@ -113,5 +155,8 @@ export function queryFromSearch( search ) {
         orderby: params.get( 'orderby' ) || '',
         order: params.get( 'order' ) || '',
         page: Math.max( 1, parseInt( params.get( 'dir_page' ), 10 ) || 1 ),
+        az_letter: params.get( 'az_letter' ) || '',
+        wpuf_tag: params.get( 'wpuf_tag' ) || '',
+        facets,
     };
 }

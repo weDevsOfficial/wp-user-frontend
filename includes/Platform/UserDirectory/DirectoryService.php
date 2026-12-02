@@ -778,7 +778,19 @@ class DirectoryService {
             $out['about_tabs_content'] = $this->sanitize_about( $input['about_tabs_content'], wp_list_pluck( $options['roles'], 'value' ) );
         }
 
-        return $out;
+        /**
+         * Filters the directory settings the setup screen may write (Pro: the
+         * A-Z index, faceted filter, copy link and member tag settings). Only
+         * keys in the returned list are saved; the rest keep their stored value.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param array $out     Sanitized settings
+         * @param array $input   Settings from the screen (raw)
+         * @param array $stored  Stored settings
+         * @param array $options What the screen chooses from (options())
+         */
+        return (array) apply_filters( 'wpuf_ud_sanitize_settings', $out, $input, $stored, $options );
     }
 
     /**

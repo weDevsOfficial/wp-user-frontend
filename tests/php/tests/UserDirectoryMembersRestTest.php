@@ -121,7 +121,7 @@ class UserDirectoryMembersRestTest extends WP_UnitTestCase {
         // The table (Pro's layout-1) sends only the chosen columns: no username unless picked.
         $cells = new ReflectionMethod( \WeDevs\Wpuf\Platform\UserDirectory\MemberService::class, 'cells' );
         $cells->setAccessible( true );
-        $out = $cells->invoke( wpuf()->platform()->get( \WeDevs\Wpuf\Platform\UserDirectory\MemberService::class ), get_userdata( $user ), [ 'directory_layout' => 'layout-1', 'columns' => [ 'display_name', 'role' ] ], false );
+        $out = $cells->invoke( wpuf()->platform()->get( \WeDevs\Wpuf\Platform\UserDirectory\MemberService::class ), get_userdata( $user ), [ 'directory_layout' => 'layout-1', 'columns' => [ 'display_name', 'role' ] ], [] );
 
         $this->assertSame( [ 'role' ], array_keys( $out ) );
     }

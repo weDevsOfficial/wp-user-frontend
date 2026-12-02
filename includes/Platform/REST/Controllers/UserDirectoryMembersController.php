@@ -19,7 +19,8 @@ use WP_REST_Server;
  * `wpuf/v1/user-directories/{id}/members`: what a published directory
  * shows visitors, as JSON for the React directory and profile.
  *
- * - `GET members` (search, orderby, order, page): one page of members
+ * - `GET members` (search, orderby, order, page, and the parameters Pro adds
+ *   through `wpuf_ud_member_query_params`): one page of members
  * - `GET members/{user}`: a member's profile
  * - `GET members/{user}/(posts|comments|file)` (page): a profile tab
  *
@@ -120,7 +121,7 @@ class UserDirectoryMembersController extends RestController {
                     'default' => '',
                     'enum'    => [ '', 'asc', 'desc' ],
                 ],
-            ]
+            ] + $this->members->query_params()
         );
         $this->route( $base . '/(?P<user>\d+)', WP_REST_Server::READABLE, 'get_member', [ $this, 'can_read' ], $user );
         $this->route(
@@ -172,21 +173,23 @@ class UserDirectoryMembersController extends RestController {
             return $this->error( 'too_many_requests', __( 'Too many searches. Please wait a moment and try again.', 'wp-user-frontend' ), 429 );
         }
 
-        $id = (int) $request['id'];
+        $id    = (int) $request['id'];
+        $query = [
+            'search'    => $search,
+            'search_by' => (string) $request['search_by'],
+            'orderby'   => (string) $request['orderby'],
+            'order'     => (string) $request['order'],
+            'page'      => (int) $request['page'],
+        ];
 
-        return rest_ensure_response(
-            $this->members->members(
-                $id,
-                $this->members->settings( $id ),
-                [
-                    'search'    => $search,
-                    'search_by' => (string) $request['search_by'],
-                    'orderby'   => (string) $request['orderby'],
-                    'order'     => (string) $request['order'],
-                    'page'      => (int) $request['page'],
-                ]
-            )
-        );
+        // Pro's parameters (A-Z letter, tag, facets), sanitized by their own callbacks.
+        foreach ( array_keys( $this->members->query_params() ) as $key ) {
+            if ( null !== $request->get_param( $key ) && ! isset( $query[ $key ] ) ) {
+                $query[ $key ] = $request->get_param( $key );
+            }
+        }
+
+        return rest_ensure_response( $this->members->members( $id, $this->members->settings( $id ), $query ) );
     }
 
     /**

@@ -17,6 +17,7 @@ import { addRouteGuard } from '../../../app/client';
 import { store } from '../store';
 import { boot, goTo } from '../boot';
 import AboutBuilder, { TYPES } from './AboutBuilder';
+import DirectoryFeatures from './DirectoryFeatures';
 import SetupDone from './SetupDone';
 import Readiness from './Readiness';
 import { getMemberCount } from '../api';
@@ -537,6 +538,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                     } ) }
                                 </div>
                             </Row>
+                            { pro && <DirectoryFeatures draft={ draft } options={ options } onChange={ set } /> }
                             { ! pro && (
                                 <Row label={ __( 'More directory features', 'wp-user-frontend' ) } badge={ <ProBadge utm="wpuf-user-directory-features" size="sm" /> }>
                                     <ProPreview utm="wpuf-user-directory-features" className="max-w-md" bodyClassName="flex flex-col gap-3 p-1">

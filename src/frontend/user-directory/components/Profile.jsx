@@ -9,7 +9,7 @@
  * @since WPUF_SINCE
  */
 import { useEffect, useRef, useState } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { useDispatch } from '@wordpress/data';
 import { AvatarPhoto, CoverPhotoActions, Notice, Skeleton, SkeletonLines, icons } from '@wpuf/frontend-kit';
 
@@ -96,6 +96,50 @@ function Actions( { profile, variant } ) {
     );
 }
 
+const TAGS_SHOWN = 6;
+
+/**
+ * The member's tags (Pro Member Tags, the classic profile header): each
+ * opens the directory filtered to it; past six, "+N more" shows the rest.
+ *
+ * @param {Object}   props
+ * @param {Object[]} props.tags   { slug, name }
+ * @param {Function} props.hrefOf ( slug ) => filtered list URL.
+ * @param {Function} props.onTag  ( slug ) => void
+ */
+function Tags( { tags, hrefOf, onTag } ) {
+    const [ all, setAll ] = useState( false );
+
+    if ( ! tags?.length ) {
+        return null;
+    }
+
+    const more = tags.length - TAGS_SHOWN;
+
+    return (
+        <div className="wpuf-ud-tags">
+            <h2 className="wpuf-ud-side-title">{ __( 'Tags', 'wp-user-frontend' ) }</h2>
+            <ul>
+                { ( all ? tags : tags.slice( 0, TAGS_SHOWN ) ).map( ( tag ) => (
+                    <li key={ tag.slug }>
+                        <a className="wpuf-ud-tag" href={ hrefOf( tag.slug ) } onClick={ ( event ) => {
+                            event.preventDefault();
+                            onTag( tag.slug );
+                        } }>{ tag.name }</a>
+                    </li>
+                ) ) }
+                { ! all && more > 0 && (
+                    <li>
+                        <button type="button" className="wpuf-ud-tag wpuf-ud-tag--more" onClick={ () => setAll( true ) }>
+                            { /* translators: %d: number of more tags */ sprintf( _n( '+%d more', '+%d more', more, 'wp-user-frontend' ), more ) }
+                        </button>
+                    </li>
+                ) }
+            </ul>
+        </div>
+    );
+}
+
 function Bio( { bio, titled } ) {
     const [ full, setFull ] = useState( false );
     const words = ( bio || '' ).trim().split( /\s+/ ).filter( Boolean );
@@ -130,8 +174,10 @@ function Bio( { bio, titled } ) {
  * @param {Function} props.onBack    Back to the list in place.
  * @param {Function} props.onTab     ( tab ) => void
  * @param {Function} props.onPage    ( tab, page ) => void
+ * @param {Function} props.tagHref   ( slug ) => the list filtered to a tag.
+ * @param {Function} props.onTag     ( slug ) => open that list in place.
  */
-export default function Profile( { mountKey, slice, layoutKey, backHref, onBack, onTab, onPage } ) {
+export default function Profile( { mountKey, slice, layoutKey, backHref, onBack, onTab, onPage, tagHref, onTag } ) {
     const profile = slice.profile;
     const layout = profileLayoutOf( layoutKey );
     const heading = useRef( null );
@@ -146,6 +192,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
     const person = { photos_editable: !! profile.photosEditable, avatar: { url: profile.avatar, custom: !! profile.customPhoto }, cover: { url: profile.cover } };
     const onPhotos = ( fresh ) => fresh && patchProfile( mountKey, { avatar: fresh.avatar?.url || '', customPhoto: !! fresh.avatar?.custom, cover: fresh.cover?.url || '' } );
 
+    const tags = <Tags tags={ profile.tags } hrefOf={ tagHref } onTag={ onTag } />;
     const avatar = (
         <AvatarPhoto person={ person } onChange={ onPhotos }>
             <MemberAvatar key={ profile.avatar } member={ profile } size={ 128 } eager className="wpuf-ud-profile__avatar" />
@@ -169,6 +216,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
                     { avatar }
                     { name }
                     <Contact profile={ profile } variant={ layout.contact } />
+                    { tags }
                     <Actions profile={ profile } variant={ layout.actions } />
                     { 'list' === layout.socials && <SocialList socials={ profile.socials } /> }
                     <Bio bio={ profile.bio } titled={ layout.bioTitle } />
@@ -184,6 +232,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
                         { avatar }
                         { name }
                         <Contact profile={ profile } variant={ layout.contact } />
+                        { tags }
                     </div>
                     <div className="wpuf-ud-profile__aside">
                         <Actions profile={ profile } variant={ layout.actions } />
@@ -201,6 +250,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
                     { avatar }
                     { name }
                     <Contact profile={ profile } variant={ layout.contact } />
+                    { tags }
                     { 'icons' === layout.socials && <SocialIcons socials={ profile.socials } name={ profile.name } /> }
                     <Actions profile={ profile } variant={ layout.actions } />
                     <Bio bio={ profile.bio } titled={ layout.bioTitle } />

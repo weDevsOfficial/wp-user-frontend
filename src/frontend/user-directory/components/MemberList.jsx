@@ -1,5 +1,6 @@
 /**
- * The directory list: toolbar, the member cards, paging, and the empty,
+ * The directory list: toolbar, Pro's faceted filter, A-Z bar and tag
+ * banner (boot.filters, the page's tag), the member cards, paging, and the empty,
  * loading and error states. While a new page loads the current cards stay
  * (dimmed) so nothing jumps; the result count shows above the list and is
  * read out to screen readers.
@@ -9,11 +10,36 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { EmptyState, Notice, Pagination, icons } from '@wpuf/frontend-kit';
 
+import AzIndex from './AzIndex';
+import FacetFilter from './FacetFilter';
 import MemberCard from './MemberCard';
 import MemberTable from './MemberTable';
 import Toolbar from './Toolbar';
 
-const { Users } = icons;
+const { Tag, Users, X } = icons;
+
+/**
+ * The tag the list is filtered by (Pro Member Tags, the classic
+ * tag-active-banner.php), with a way back to the full list.
+ *
+ * @param {Object}   props
+ * @param {Object}   props.tag     { slug, name, description }
+ * @param {Function} props.onClear Drop the tag filter.
+ */
+function TagBanner( { tag, onClear } ) {
+    return (
+        <div className="wpuf-ud-tag-banner" data-tag={ tag.slug }>
+            <Tag size={ 15 } aria-hidden="true" />
+            <span className="wpuf-ud-tag-banner__kicker">{ __( 'Filtered by tag', 'wp-user-frontend' ) }</span>
+            <strong>{ tag.name }</strong>
+            { tag.description && <span className="wpuf-ud-tag-banner__desc">· { tag.description }</span> }
+            <button type="button" className="wpuf-ud-tag-banner__clear" onClick={ onClear }>
+                { __( 'Clear', 'wp-user-frontend' ) }
+                <X size={ 14 } aria-hidden="true" />
+            </button>
+        </div>
+    );
+}
 
 /**
  * @param {Object}   props
@@ -29,11 +55,19 @@ const { Users } = icons;
  */
 export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQuery, onReset, onOpen, onRetry } ) {
     const members = slice.members || { items: [], total: 0, pages: 0, page: 1 };
-    const searched = !! slice.query.search;
+    const filters = boot.filters || {};
+    const facets = slice.query.facets || {};
+    const searched = !! slice.query.search || !! slice.query.az_letter || !! slice.query.wpuf_tag || Object.keys( facets ).length > 0;
 
     return (
         <div className="wpuf-ud-list">
             <Toolbar browse={ boot.browse } query={ slice.query } onChange={ onQuery } onReset={ onReset } />
+
+            { ( filters.facets || [] ).length > 0 && (
+                <FacetFilter facets={ filters.facets } active={ facets } options={ members.facetOptions } expanded={ !! filters.expanded } copyLink={ !! filters.copyLink } onApply={ ( next ) => onQuery( { facets: next, page: 1 } ) } />
+            ) }
+            { filters.az && <AzIndex az={ filters.az } active={ slice.query.az_letter || '' } onPick={ ( letter ) => onQuery( { az_letter: letter, page: 1 } ) } /> }
+            { members.tag && <TagBanner tag={ members.tag } onClear={ () => onQuery( { wpuf_tag: '', page: 1 } ) } /> }
 
             { /* Visible result count (#1581), also read out when a search changes it. */ }
             <p className="wpuf-ud-result-count" aria-live="polite" data-total={ members.total }>
@@ -66,7 +100,7 @@ export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQ
                     icon={ Users }
                     title={ searched ? __( 'No users found matching your search criteria.', 'wp-user-frontend' ) : __( 'No users found.', 'wp-user-frontend' ) }
                     description={ searched ? __( "Try adjusting your search or filter to find what you're looking for.", 'wp-user-frontend' ) : '' }
-                    actions={ searched ? <button type="button" className="wpuf-ud-button" onClick={ onReset }>{ __( 'Clear search', 'wp-user-frontend' ) }</button> : null }
+                    actions={ slice.query.search ? <button type="button" className="wpuf-ud-button" onClick={ onReset }>{ __( 'Clear search', 'wp-user-frontend' ) }</button> : null }
                 />
             ) }
 

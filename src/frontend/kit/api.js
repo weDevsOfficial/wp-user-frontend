@@ -90,7 +90,20 @@ export const getSubscription = () => get( '/account/subscription' );
 export const getDashboardPosts = ( { atts, sig }, page = 1, { status = '', search = '', type = '', overview = '' } = {} ) => get( '/dashboard/posts', { atts, sig, page, status, search, type, overview } );
 export const deleteDashboardPost = ( { atts, sig }, postId ) => send( `/dashboard/posts/${ postId }` + query( { atts, sig } ), 'DELETE' );
 // User Directory (public): members, a member's profile, a profile tab.
-export const getDirectoryMembers = ( id, { search = '', search_by: searchBy = '', orderby = '', order = '', page = 1 } = {}, signal ) => apiFetch( { path: `${ BASE }/user-directories/${ id }/members` + query( { search, search_by: searchBy, orderby, order, page } ), signal } ).catch( fail );
+// Pro's facets go as the classic directory sends them: facets[field]=v, facets[field][]=v1&facets[field][]=v2.
+const facetQuery = ( facets ) => {
+    const search = new URLSearchParams();
+
+    Object.entries( facets || {} ).forEach( ( [ field, value ] ) => [].concat( value ).forEach( ( one ) => search.append( Array.isArray( value ) ? `facets[${ field }][]` : `facets[${ field }]`, one ) ) );
+
+    return search.toString();
+};
+export const getDirectoryMembers = ( id, { search = '', search_by: searchBy = '', orderby = '', order = '', page = 1, az_letter: azLetter = '', wpuf_tag: tag = '', facets = {} } = {}, signal ) => {
+    const path = `${ BASE }/user-directories/${ id }/members` + query( { search, search_by: searchBy, orderby, order, page, az_letter: azLetter, wpuf_tag: tag } );
+    const more = facetQuery( facets );
+
+    return apiFetch( { path: more ? path + ( path.includes( '?' ) ? '&' : '?' ) + more : path, signal } ).catch( fail );
+};
 export const getDirectoryMember = ( id, userId ) => get( `/user-directories/${ id }/members/${ userId }` );
 export const getDirectoryTab = ( id, userId, tab, page = 1 ) => get( `/user-directories/${ id }/members/${ userId }/${ tab }`, { page } );
 export const getSection = ( slug, pagenum = 1 ) => get( `/account/sections/${ encodeURIComponent( slug ) }`, { pagenum } );

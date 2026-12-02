@@ -302,8 +302,20 @@ class MemberService {
             $args['number'] = max( 0, $max - $args['offset'] );
         }
 
-        /** This filter is documented in modules/user-directory/Shortcode.php */
-        $args = apply_filters( 'wpuf_ud_free_user_query_args', $args, $settings, $id );
+        /**
+         * Filters the member query of a directory page (Pro: the A-Z letter,
+         * facets, pre-filters and tag filter). Also documented in
+         * modules/user-directory/Shortcode.php, which passes no visitor query.
+         *
+         * @since WPUF_SINCE `$query` added.
+         *
+         * @param array $args     WP_User_Query args
+         * @param array $settings Directory settings
+         * @param int   $id       Directory id
+         * @param array $query    The visitor's query (search, page, and the
+         *                        `wpuf_ud_member_query_params` keys)
+         */
+        $args = apply_filters( 'wpuf_ud_free_user_query_args', $args, $settings, $id, $query );
 
         if ( $args['number'] > 0 ) {
             $result = $this->users->members( $args );
@@ -337,12 +349,50 @@ class MemberService {
 
         $this->queue_gravatar_checks();
 
-        return [
-            'items' => $rows,
-            'total' => $total,
-            'pages' => (int) ceil( $total / $per_page ),
-            'page'  => $page,
-        ];
+        /**
+         * Filters a page of members (Pro: which facet options still match,
+         * the active member tag).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param array $page     { items, total, pages, page }
+         * @param array $settings Directory settings
+         * @param int   $id       Directory id
+         * @param array $query    The visitor's query
+         */
+        return (array) apply_filters(
+            'wpuf_ud_members_page',
+            [
+                'items' => $rows,
+                'total' => $total,
+                'pages' => (int) ceil( $total / $per_page ),
+                'page'  => $page,
+            ],
+            $settings,
+            $id,
+            $query
+        );
+    }
+
+    /**
+     * Extra list query parameters the members route accepts, as REST args
+     * (each with its own sanitize and validate callbacks). Free has none;
+     * Pro adds `az_letter`, `wpuf_tag` and `facets`, the classic directory's
+     * URL parameters, so shared links work on both UIs.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array Param name => REST arg schema
+     */
+    public function query_params() {
+        /**
+         * Filters the extra list query parameters of the members route.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param array $params Param name => REST arg schema
+         */
+        return (array) apply_filters( 'wpuf_ud_member_query_params', [] );
     }
 
     /**
@@ -415,8 +465,28 @@ class MemberService {
      * @return array
      */
     public function row( WP_User $user, array $settings, $id ) {
+        return $this->card( $user, $settings, $id, true );
+    }
+
+    /**
+     * A member's card data, for the list (the directory's Show Email / Show
+     * Phone settings apply, as the classic rows) or for the profile (they do
+     * not, as the classic profile).
+     *
+     * @param WP_User $user     Member
+     * @param array   $settings Settings
+     * @param int     $id       Directory id
+     * @param bool    $listed   For the list
+     *
+     * @return array
+     */
+    private function card( WP_User $user, array $settings, $id, $listed ) {
         /** This filter is documented in modules/user-directory/Helpers.php */
         $contact = (bool) apply_filters( 'wpuf_ud_show_contact_info', is_user_logged_in(), $user );
+        $shown   = [
+            'user_email'         => $contact && ( ! $listed || self::enabled( $settings, 'show_email' ) ),
+            'wpuf_profile_phone' => $contact && ( ! $listed || self::enabled( $settings, 'show_phone' ) ),
+        ];
         $first   = trim( (string) $user->first_name );
         $last    = trim( (string) $user->last_name );
         $name    = trim( $first . ' ' . $last );
@@ -427,14 +497,14 @@ class MemberService {
             'display'  => $user->display_name,
             'initials' => $this->initials( $user, $first, $last ),
             'avatar'   => $this->avatar( $user, $this->avatar_size( $settings ) ),
-            'email'    => $contact ? $user->user_email : '',
+            'email'    => $shown['user_email'] ? $user->user_email : '',
             'website'  => esc_url_raw( $user->user_url ),
-            'phone'    => $contact ? (string) get_user_meta( $user->ID, 'wpuf_profile_phone', true ) : '',
+            'phone'    => $shown['wpuf_profile_phone'] ? (string) get_user_meta( $user->ID, 'wpuf_profile_phone', true ) : '',
             'socials'  => $this->socials( $user, $settings ),
         ];
 
         if ( 'layout-1' === ( $settings['directory_layout'] ?? '' ) ) {
-            $row['cells'] = $this->cells( $user, $settings, $contact );
+            $row['cells'] = $this->cells( $user, $settings, $shown );
         }
 
         /**
@@ -526,11 +596,11 @@ class MemberService {
      *
      * @param WP_User $user     Member
      * @param array   $settings Settings
-     * @param bool    $contact  Email and phone may show
+     * @param array   $shown    Contact field => may show (user_email, wpuf_profile_phone)
      *
      * @return array Column key => text
      */
-    private function cells( WP_User $user, array $settings, $contact ) {
+    private function cells( WP_User $user, array $settings, array $shown ) {
         $names = wp_roles()->get_names();
         $roles = array_map(
             function ( $role ) use ( $names ) {
@@ -552,13 +622,28 @@ class MemberService {
             }
 
             // Email-like core fields follow the contact rule, as on the card.
-            $value = in_array( $key, [ 'user_email', 'wpuf_profile_phone' ], true ) && ! $contact ? '' : $user->get( $key );
+            $value = isset( $shown[ $key ] ) && ! $shown[ $key ] ? '' : $user->get( $key );
 
             $cells[ 'meta:' . $key ] = is_array( $value ) ? implode( ', ', array_map( 'strval', array_filter( $value, 'is_scalar' ) ) ) : wp_strip_all_tags( (string) $value );
         }
 
         // Only the columns the directory shows (the username stays private unless chosen).
         return array_intersect_key( $cells, array_flip( wp_list_pluck( $this->columns( $settings ), 'key' ) ) );
+    }
+
+    /**
+     * Whether an on/off directory setting is on (unset: on, as the classic
+     * directory reads Show Email / Show Phone).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array  $settings Settings
+     * @param string $key      Setting
+     *
+     * @return bool
+     */
+    public static function enabled( array $settings, $key ) {
+        return ! isset( $settings[ $key ] ) || in_array( $settings[ $key ], [ true, 1, '1', 'yes', 'on', 'true' ], true );
     }
 
     /**
@@ -617,7 +702,7 @@ class MemberService {
         $account = wpuf_get_option( 'account_page', 'wpuf_my_account' );
         $account = $account ? get_permalink( $account ) : '';
         $cover   = (int) get_user_meta( $user->ID, UserStore::COVER_PHOTO, true );
-        $profile = $this->row( $user, $settings, $id ) + [
+        $profile = $this->card( $user, $settings, $id, false ) + [
             'cover'      => $cover ? (string) wp_get_attachment_image_url( $cover, 'full' ) : '',
             'bio'        => (string) $user->description,
             'address'    => $this->address( $user ),

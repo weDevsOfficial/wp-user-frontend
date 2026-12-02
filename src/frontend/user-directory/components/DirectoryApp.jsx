@@ -16,7 +16,7 @@ import { listUrl, profileUrl } from '../urls';
 import MemberList from './MemberList';
 import Profile from './Profile';
 
-const NO_QUERY = { search: '', search_by: '', orderby: '', order: '', page: 1 };
+const NO_QUERY = { search: '', search_by: '', orderby: '', order: '', page: 1, az_letter: '', wpuf_tag: '', facets: {} };
 
 /**
  * @param {Object} props
@@ -41,6 +41,12 @@ export default function DirectoryApp( { mountKey, boot } ) {
         link?.focus( { preventScroll: true } );
     }, [ slice.profile, slice.members ] );
     const query = { ...NO_QUERY, ...slice.query };
+
+    // PHP sends an empty facets map as a list.
+    if ( Array.isArray( query.facets ) ) {
+        query.facets = {};
+    }
+
     const { links, browse } = boot;
     const layout = layoutOf( boot.layout, boot.pro );
 
@@ -133,10 +139,21 @@ export default function DirectoryApp( { mountKey, boot } ) {
 
     const onPage = useCallback( ( tab, page ) => loadTab( mountKey, tab, page ), [ mountKey, loadTab ] );
 
+    // A profile's tag chip: the directory filtered to that tag (the classic tag link).
+    const tagQuery = ( slug ) => ( { ...NO_QUERY, wpuf_tag: slug } );
+    const onTag = ( slug ) => {
+        const next = tagQuery( slug );
+
+        closeProfile( mountKey );
+        loadMembers( mountKey, next );
+        window.history.pushState( { wpufUd: mountKey, view: 'list', query: next }, '', listUrl( links, next, browse ) );
+        toTop();
+    };
+
     return (
         <div ref={ root } className={ `wpuf-ud ${ layoutClasses( layout ) } wpuf-ud--profile-${ boot.profileLayout }` }>
             { slice.profile ? (
-                <Profile mountKey={ mountKey } slice={ slice } layoutKey={ boot.profileLayout } backHref={ listUrl( links, query, browse ) } onBack={ onBack } onTab={ onTab } onPage={ onPage } />
+                <Profile mountKey={ mountKey } slice={ slice } layoutKey={ boot.profileLayout } backHref={ listUrl( links, query, browse ) } onBack={ onBack } onTab={ onTab } onPage={ onPage } tagHref={ ( slug ) => listUrl( links, tagQuery( slug ), browse ) } onTag={ onTag } />
             ) : (
                 <MemberList
                     boot={ boot }

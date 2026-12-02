@@ -214,6 +214,9 @@ export function MultiSelectField( { field, value, onChange, onBlur, formId, erro
     );
 }
 
+/** Checkbox / radio "Columns" setting (#1797): extra classes on `div.wpuf-fields`, as Form_Field_Checkbox::get_options_wrap_class() adds. */
+const columnsClass = ( field ) => ( [ '2', '3', '4' ].includes( String( field.columns ?? '' ) ) ? `wpuf-fields-columns wpuf-fields-columns-${ field.columns }` : '' );
+
 /** Radio and checkbox labels: `label.wpuf-radio-block|wpuf-radio-inline > input + text`, as Form_Field_Radio prints them. */
 function Choices( { field, formId, type, isChecked, onToggle, onBlur, name, onDoubleClick } ) {
     const inline = 'yes' === field.inline;
@@ -242,7 +245,7 @@ export function RadioField( { field, value, onChange, onBlur, formId, error } ) 
     const current = String( value ?? '' );
 
     return (
-        <Field field={ field } id={ `${ field.name }_${ formId }_0` } error={ error } role="radiogroup" aria-label={ field.label }>
+        <Field field={ field } id={ `${ field.name }_${ formId }_0` } error={ error } fieldsClass={ columnsClass( field ) } role="radiogroup" aria-label={ field.label }>
             <Choices
                 field={ field }
                 formId={ formId }
@@ -262,7 +265,7 @@ export function CheckboxField( { field, value, onChange, onBlur, formId, error }
     const selected = Array.isArray( value ) ? value.map( String ) : [];
 
     return (
-        <Field field={ field } id={ `${ field.name }_${ formId }_0` } error={ error } role="group" aria-label={ field.label }>
+        <Field field={ field } id={ `${ field.name }_${ formId }_0` } error={ error } fieldsClass={ columnsClass( field ) } role="group" aria-label={ field.label }>
             <Choices
                 field={ field }
                 formId={ formId }
@@ -298,7 +301,7 @@ export function HtmlField( { field, formId } ) {
 export function SectionBreakField( { field, formId } ) {
     return (
         <li className={ `wpuf-el ${ field.name || '' } ${ field.css || '' }`.trim() } data-label={ field.label }>
-            <div className={ `wpuf-section-wrap wpuf-fields section_${ formId } ${ fieldClass( field, formId ) }` } style={ { width: '100%', textAlign: 'center' } }>
+            <div className={ `wpuf-section-wrap wpuf-fields section_${ formId } ${ fieldClass( field, formId ) }` } style={ { width: '100%', textAlign: [ 'left', 'right' ].includes( field.title_alignment ) ? field.title_alignment : 'center' } }>
                 <h2 className="wpuf-section-title">{ field.label }</h2>
                 <div className="wpuf-section-details">{ field.description }</div>
             </div>

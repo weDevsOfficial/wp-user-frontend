@@ -11,11 +11,12 @@ import FieldItem from './FieldItem';
 import { builderData } from '../../utils/boot';
 
 export default function FieldPanel() {
-    const { panelSections, fieldSettings } = useSelect( ( select ) => {
+    const { panelSections, fieldSettings, postType } = useSelect( ( select ) => {
         const store = select( STORE_NAME );
         return {
             panelSections: store.getPanelSections(),
             fieldSettings: store.getFieldSettings(),
+            postType: ( store.getSettings() || {} ).post_type || 'post',
         };
     }, [] );
 
@@ -25,7 +26,12 @@ export default function FieldPanel() {
 
     // Filter sections by search term
     const filteredSections = useMemo( () => {
-        let sections = filterPanelSections( panelSections );
+        // The Events Calendar field group is only offered on event forms (#1807).
+        let sections = filterPanelSections( panelSections ).map( ( section ) => (
+            'events-calendar' === section.id
+                ? { ...section, fields: 'tribe_events' === postType ? data.tec_fields || [] : [] }
+                : section
+        ) );
 
         if ( ! searchTerm ) {
             return sections;
@@ -40,7 +46,7 @@ export default function FieldPanel() {
             ...section,
             fields: section.fields.filter( ( field ) => matchedFields.includes( field ) ),
         } ) );
-    }, [ panelSections, fieldSettings, searchTerm ] );
+    }, [ panelSections, fieldSettings, searchTerm, postType ] );
 
     const handleAddField = useAddField();
 

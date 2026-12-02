@@ -286,6 +286,8 @@ class Form_Schema implements Form_Schema_Provider {
             'guest'    => $this->guest_facts( $settings ),
             'featured' => $this->featured_facts( $settings, $post_id ),
             'fields'   => $fields,
+            // Every field saved on the form: a conditional rule on a field deleted from it is not met.
+            'saved_names' => $this->saved_names(),
             'needs'    => $this->needs( $fields ),
             'assets'   => untrailingslashit( WPUF_ASSET_URI ),
             'image_caption' => wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_frontend_posting', 'image_caption', 'off' ) ),
@@ -411,6 +413,7 @@ class Form_Schema implements Form_Schema_Provider {
             'guest'        => [ 'enabled' => false, 'fields' => false ],
             'featured'     => [ 'enabled' => false ],
             'fields'       => $fields,
+            'saved_names'  => $this->saved_names(),
             'needs'        => $this->needs( $fields ),
             'assets'       => untrailingslashit( WPUF_ASSET_URI ),
             'image_caption' => wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_frontend_posting', 'image_caption', 'off' ) ),
@@ -850,6 +853,35 @@ class Form_Schema implements Form_Schema_Provider {
     }
 
     /**
+     * The names of every field saved on the form, inner column and repeat
+     * fields included (Pro Frontend::add_conditional_field_names()).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return string[]
+     */
+    private function saved_names() {
+        $names   = [];
+        $collect = function ( $list ) use ( &$collect, &$names ) {
+            foreach ( (array) $list as $item ) {
+                if ( ! is_array( $item ) ) {
+                    continue;
+                }
+
+                if ( isset( $item['template'], $item['name'] ) ) {
+                    $names[] = (string) $item['name'];
+                }
+
+                $collect( $item );
+            }
+        };
+
+        $collect( $this->form_fields );
+
+        return array_values( array_unique( $names ) );
+    }
+
+    /**
      * The fields as the renderer sees them: visibility applied, unknown
      * templates dropped, values filled in edit mode, column fields recursed.
      *
@@ -891,11 +923,17 @@ class Form_Schema implements Form_Schema_Provider {
 
             if ( 'taxonomy' === $field['template'] ) {
                 $field['choices'] = $this->term_choices( $field );
+
+                // "Most Used Terms" under a Text Input or Multi Select taxonomy field (#1798).
+                if ( isset( $field['show_term_list'] ) && 'yes' === $field['show_term_list'] && in_array( isset( $field['type'] ) ? $field['type'] : '', [ 'text', 'multiselect' ], true ) ) {
+                    $field['most_used'] = $this->most_used_terms( $field );
+                }
             }
 
             // The Events Calendar venue / organizer lists: the classic dropdown swaps its
             // options for the published venues / organizers when it renders.
-            if ( 'dropdown_field' === $field['template'] && isset( $field['name'] ) && method_exists( $object, 'get_posts' ) ) {
+            // A Multi Select organizer field lists the organizers too (one meta row each).
+            if ( in_array( $field['template'], [ 'dropdown_field', 'multiple_select' ], true ) && isset( $field['name'] ) && method_exists( $object, 'get_posts' ) ) {
                 $event_lists = [
                     '_EventVenueID'     => 'tribe_venue',
                     '_EventOrganizerID' => 'tribe_organizer',
@@ -980,13 +1018,43 @@ class Form_Schema implements Form_Schema_Provider {
             return [];
         }
 
-        $args = [
-            'taxonomy'   => $taxonomy,
-            'hide_empty' => false,
-            'orderby'    => ! empty( $field['orderby'] ) ? $field['orderby'] : 'name',
-            'order'      => ! empty( $field['order'] ) && 'DESC' === strtoupper( $field['order'] ) ? 'DESC' : 'ASC',
-        ];
+        $args = $this->term_exclusion_args(
+            $field,
+            [
+                'taxonomy'   => $taxonomy,
+                'hide_empty' => false,
+                'orderby'    => ! empty( $field['orderby'] ) ? $field['orderby'] : 'name',
+                'order'      => ! empty( $field['order'] ) && 'DESC' === strtoupper( $field['order'] ) ? 'DESC' : 'ASC',
+            ]
+        );
 
+        /** This filter is documented in includes/Fields/Form_Field_Post_Taxonomy.php */
+        $args  = apply_filters( 'wpuf_taxonomy_checklist_args', $args );
+        $terms = get_terms( $args );
+        $out   = [];
+
+        foreach ( is_wp_error( $terms ) ? [] : $terms as $term ) {
+            $out[] = [
+                'id'     => (int) $term->term_id,
+                'name'   => (string) $term->name,
+                'parent' => (int) $term->parent,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The field's Exclude / Include / Child of setting as get_terms() arguments.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field Field settings
+     * @param array $args  get_terms() arguments to add to
+     *
+     * @return array
+     */
+    private function term_exclusion_args( array $field, array $args ) {
         $exclude = ! empty( $field['exclude'] ) ? array_filter( array_map( 'intval', (array) $field['exclude'] ) ) : [];
 
         if ( $exclude ) {
@@ -999,16 +1067,40 @@ class Form_Schema implements Form_Schema_Provider {
             }
         }
 
-        /** This filter is documented in includes/Fields/Form_Field_Post_Taxonomy.php */
-        $args  = apply_filters( 'wpuf_taxonomy_checklist_args', $args );
-        $terms = get_terms( $args );
+        return $args;
+    }
+
+    /**
+     * The most used terms a Text Input or Multi Select taxonomy field lists
+     * under it (Form_Field_Post_Taxonomy::most_used_terms()): only terms the
+     * field offers, by post count, `term_list_limit` of them (default 10, at most 50).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field Field settings
+     *
+     * @return array [ [ 'id', 'name' ], ... ]
+     */
+    private function most_used_terms( array $field ) {
+        $limit = isset( $field['term_list_limit'] ) ? absint( $field['term_list_limit'] ) : 0;
+        $terms = get_terms(
+            $this->term_exclusion_args(
+                $field,
+                [
+                    'taxonomy'   => $field['name'],
+                    'orderby'    => 'count',
+                    'order'      => 'DESC',
+                    'hide_empty' => true,
+                    'number'     => $limit ? min( $limit, 50 ) : 10,
+                ]
+            )
+        );
         $out   = [];
 
         foreach ( is_wp_error( $terms ) ? [] : $terms as $term ) {
             $out[] = [
-                'id'     => (int) $term->term_id,
-                'name'   => (string) $term->name,
-                'parent' => (int) $term->parent,
+                'id'   => (int) $term->term_id,
+                'name' => (string) $term->name,
             ];
         }
 
@@ -1081,6 +1173,11 @@ class Form_Schema implements Form_Schema_Provider {
 
         if ( $name && in_array( $field['template'], [ 'image_upload', 'file_upload' ], true ) && method_exists( $object, 'is_meta' ) && $object->is_meta( $field ) ) {
             return $this->upload_ids( get_post_meta( $post_id, $name, false ) );
+        }
+
+        // The Events Calendar keeps one _EventOrganizerID meta row per organizer.
+        if ( '_EventOrganizerID' === $name && 'multiple_select' === $field['template'] ) {
+            return array_map( 'strval', get_post_meta( $post_id, $name, false ) );
         }
 
         if ( $name && method_exists( $object, 'is_meta' ) && $object->is_meta( $field ) ) {
@@ -1342,10 +1439,22 @@ class Form_Schema implements Form_Schema_Provider {
         $layout = isset( $this->form_settings['form_layout'] ) ? $this->form_settings['form_layout'] : 'layout1';
         $theme  = isset( $this->form_settings['use_theme_css'] ) ? $this->form_settings['use_theme_css'] : '';
 
-        if ( 'wpuf-theme-style' !== wpuf_form_style_class( $theme ) && in_array( $layout, [ 'layout2', 'layout5' ], true ) ) {
-            $background               = 'layout2' === $layout ? '#222C3C' : '#394141';
-            $style                    = sprintf( 'body.mceContentBody { background: %s; color: #ffffff; caret-color: #ffffff; }', $background );
-            $tinymce['content_style'] = isset( $tinymce['content_style'] ) ? $tinymce['content_style'] . ' ' . $style : $style;
+        // The TinyMCE iframe loads only its own stylesheets: the layout font (post forms only,
+        // registration layouts inherit the theme font, #1794) and the dark palette are injected,
+        // the font first so a content_style set through wpuf_textarea_editor_args still wins.
+        if ( 'wpuf-theme-style' !== wpuf_form_style_class( $theme ) ) {
+            $font_style = 'wpuf_profile' !== get_post_type( $form_id )
+                ? "body.mceContentBody { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }"
+                : '';
+            $dark_style = in_array( $layout, [ 'layout2', 'layout5' ], true )
+                ? sprintf( 'body.mceContentBody { background: %s; color: #ffffff; caret-color: #ffffff; }', 'layout2' === $layout ? '#222C3C' : '#394141' )
+                : '';
+            $existing   = isset( $tinymce['content_style'] ) ? $tinymce['content_style'] : '';
+            $content    = trim( $font_style . ' ' . $existing . ' ' . $dark_style );
+
+            if ( '' !== $content ) {
+                $tinymce['content_style'] = $content;
+            }
         }
 
         // Only scalar TinyMCE settings travel as JSON (callbacks cannot).

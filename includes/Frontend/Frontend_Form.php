@@ -29,13 +29,41 @@ class Frontend_Form extends Frontend_Render_Form {
      */
     public static $guest_verify_id = '_wpuf_guest_email_verify';
 
+    /**
+     * Meta key holding the SHA-256 hash of the guest verification link's random token
+     *
+     * @since WPUF_SINCE
+     *
+     * @var string
+     */
+    public static $guest_verify_token_id = '_wpuf_guest_verify_token';
+
+    /**
+     * Create the random single-use token for a guest verification link
+     *
+     * Only its hash is stored; the plain token goes into the e-mailed link. The
+     * encrypted p_id / f_id values are not secret enough on their own to prove
+     * the visitor received the e-mail.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $post_id the guest submission
+     *
+     * @return string the token to put in the link
+     */
+    public static function create_guest_verify_token( $post_id ) {
+        $token = bin2hex( random_bytes( 32 ) );
+
+        update_post_meta( $post_id, self::$guest_verify_token_id, hash( 'sha256', $token ) );
+
+        return $token;
+    }
+
     public function __construct() {
         // // guest post hook
         add_action( 'init', [ $this, 'publish_guest_post' ] );
         // notification and other tasks after the guest verified the email
         add_action( 'wpuf_guest_post_email_verified', [ $this, 'send_mail_to_admin_after_guest_mail_verified' ] );
-
-        $this->set_wp_post_types();
 
         // Enable post edit link for post authors in frontend
         if ( ! is_admin() ) {
@@ -238,7 +266,13 @@ class Frontend_Form extends Frontend_Render_Form {
         }
 
         $content = isset( $_POST['content'] ) ? sanitize_text_field( wp_unslash( $_POST['content'] ) ) : '';
-        $embed_code = wp_oembed_get( $content );
+        // Resolve the URL only against the registered oEmbed providers. oEmbed
+        // auto discovery performs a server side request to whatever URL is
+        // supplied, which would let an unauthenticated caller use this endpoint
+        // to reach internal or arbitrary third party hosts, so it is disabled.
+        $embed_code = ( ! empty( $content ) && wp_http_validate_url( $content ) )
+            ? wp_oembed_get( $content, [ 'discover' => false ] )
+            : false;
 
         if ( $embed_code ) {
             echo esc_html( $embed_code );
@@ -328,7 +362,7 @@ class Frontend_Form extends Frontend_Render_Form {
         if ( $user_can_post === 'yes' ) {
             $this->render_form( $id, null, $atts, $form );
         } else {
-            echo wp_kses_post( '<div class="wpuf-info">' . $info . '</div>' );
+            echo wp_kses_post( \WeDevs\Wpuf\Free\Simple_Login::detect_login_message( '<div class="wpuf-info">' . $info . '</div>' ) );
         }
         $content = ob_get_contents();
         ob_end_clean();
@@ -368,6 +402,7 @@ class Frontend_Form extends Frontend_Render_Form {
         $post_msg = isset( $_GET['post_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['post_msg'] ) ) : '';
         $pid      = isset( $_GET['p_id'] ) ? sanitize_text_field( wp_unslash( $_GET['p_id'] ) ) : '';
         $fid      = isset( $_GET['f_id'] ) ? sanitize_text_field( wp_unslash( $_GET['f_id'] ) ) : '';
+        $token    = isset( $_GET['t'] ) ? sanitize_text_field( wp_unslash( $_GET['t'] ) ) : '';
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         if ( $post_msg !== 'verified' ) {
@@ -431,6 +466,15 @@ class Frontend_Form extends Frontend_Render_Form {
             wp_die( esc_html__( 'This post has already been published.', 'wp-user-frontend' ) );
         }
 
+        // The link must carry the random token stored for this post. Links sent
+        // before the token existed are refused: they can not prove the visitor
+        // received the e-mail.
+        $stored_token = (string) get_post_meta( $post_id, self::$guest_verify_token_id, true );
+
+        if ( '' === $token || '' === $stored_token || ! hash_equals( $stored_token, hash( 'sha256', $token ) ) ) {
+            wp_die( esc_html__( 'This verification link is invalid or has expired. Please contact the site administrator.', 'wp-user-frontend' ) );
+        }
+
         $payment_status = wpuf()->subscription;
         $form           = new Form( $real_form_id );
         $pay_per_post   = $form->is_enabled_pay_per_post();
@@ -452,8 +496,23 @@ class Frontend_Form extends Frontend_Render_Form {
                 wpuf_clear_buffer();
                 wp_send_json_error( $response );
             }
+
+            // Already paid: use the token up, so the same link can not fire the
+            // verified hook again. While payment is pending the link stays usable
+            // to reach the payment page.
+            if ( ! delete_post_meta( $post_id, self::$guest_verify_token_id, $stored_token ) ) {
+                wp_die( esc_html__( 'This post has already been published.', 'wp-user-frontend' ) );
+            }
+
+            update_post_meta( $post_id, self::$guest_verify_id, 'no' );
         } else {
             $p_status = get_post_status( $post_id );
+
+            // Use the token up before publishing, so two requests with the same link
+            // can not both get through.
+            if ( ! delete_post_meta( $post_id, self::$guest_verify_token_id, $stored_token ) ) {
+                wp_die( esc_html__( 'This post has already been published.', 'wp-user-frontend' ) );
+            }
 
             if ( $p_status ) {
                 wp_update_post(
@@ -681,7 +740,7 @@ class Frontend_Form extends Frontend_Render_Form {
         // update the information for future to check if the email is already verified
         update_user_meta( $author_id, 'wpuf_guest_email_verified', 1 );
         if ( ! empty( $to ) ) {
-            wp_mail( $to, $subject, $mail_body, $headers );
+            wp_mail( $to, wp_specialchars_decode( $subject, ENT_QUOTES ), $mail_body, $headers ); // Decode only for the plain-text header; the HTML template keeps the encoded subject.
         }
     }
 
@@ -738,6 +797,7 @@ class Frontend_Form extends Frontend_Render_Form {
         }
 
         $content = str_replace( $post_field_search, $post_field_replace, $content );
+        $content = wpuf_replace_notification_placeholders( $content, $user_id, $post_id );
 
         // custom fields
         preg_match_all( '/{custom_([\w-]*)\b}/', $content, $matches );

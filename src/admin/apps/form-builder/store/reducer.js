@@ -34,6 +34,7 @@ import {
     MARK_DIRTY,
     MARK_CLEAN,
 } from './constants';
+import { metaKeyFollowsLabel } from '../utils/metaKeyFollowsLabel';
 import { moveField as moveInTree } from '../utils/dndTree';
 
 export const DEFAULT_STATE = {
@@ -192,9 +193,9 @@ function applyMutualExclusivity( field, fieldName, value ) {
 }
 
 /**
- * Apply one field edit. Typing a label on a new meta field also rewrites its
- * meta key from the label, as develop's field-text-meta followed the label
- * (saved fields keep their key).
+ * Apply one field edit. Typing a label on a meta field added in this session
+ * also rewrites its meta key from the label, as develop's field-text-meta
+ * followed the label (saved and template fields keep their key, #1802).
  *
  * @param {Object} field
  * @param {string} fieldName
@@ -204,7 +205,12 @@ function applyMutualExclusivity( field, fieldName, value ) {
 function applyFieldUpdate( field, fieldName, value ) {
     const updated = applyMutualExclusivity( field, fieldName, value );
 
-    if ( 'label' === fieldName && field.is_new && 'yes' === field.is_meta && 'string' === typeof value ) {
+    // A key typed by hand stops following the label (#1802).
+    if ( 'name' === fieldName ) {
+        metaKeyFollowsLabel.delete( field.id );
+    }
+
+    if ( 'label' === fieldName && field.is_new && metaKeyFollowsLabel.has( field.id ) && 'yes' === field.is_meta && 'string' === typeof value ) {
         return { ...updated, name: value.replace( /\W/g, '_' ).toLowerCase() };
     }
 

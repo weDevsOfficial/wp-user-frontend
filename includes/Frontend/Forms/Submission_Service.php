@@ -155,15 +155,15 @@ class Submission_Service {
         [ $post_vars, $taxonomy_vars, $meta_vars ] = $this->get_input_fields( $this->form_fields );
 
         $allowed_tags = wp_kses_allowed_html( 'post' );
-        $post_content = isset( $input['post_content'] ) ? wp_kses( $input['post_content'], $allowed_tags ) : '';
+        $post_content = isset( $input['post_content'] ) ? wpuf_strip_shortcodes_fully( wp_kses( $input['post_content'], $allowed_tags ) ) : '';
 
         $postarr = [
             'post_type'    => $this->form_settings['post_type'],
             'post_status'  => wpuf_get_draft_post_status( $this->form_settings ),
             'post_author'  => $current_user_id,
-            'post_title'   => isset( $input['post_title'] ) ? sanitize_text_field( $input['post_title'] ) : '',
+            'post_title'   => isset( $input['post_title'] ) ? wpuf_strip_shortcodes_fully( sanitize_text_field( $input['post_title'] ) ) : '',
             'post_content' => $post_content,
-            'post_excerpt' => isset( $input['post_excerpt'] ) ? wp_kses( $input['post_excerpt'], $allowed_tags ) : '',
+            'post_excerpt' => isset( $input['post_excerpt'] ) ? wpuf_strip_shortcodes_fully( wp_kses( $input['post_excerpt'], $allowed_tags ) ) : '',
         ];
 
         // A draft is stored with wp_insert_post() just like a submission, so it has to
@@ -235,14 +235,20 @@ class Submission_Service {
         }
 
         $postarr = $this->adjust_thumbnail_id( $postarr );
-        $post_id = wp_insert_post( $postarr );
+        // wp_insert_post() expects slashed data; slashing keeps the stored text identical to the checked text.
+        $post_id = wp_insert_post( wp_slash( $postarr ) );
 
         wpuf_frontend_post_revision( $post_id, $this->form_settings );
 
         if ( $post_id ) {
             self::update_post_meta( $meta_vars, $post_id );
             Stores::submissions()->set_form_id( $post_id, $form_id );
-            Stores::submissions()->set_draft_pending( $post_id );
+
+            // Only a newly created draft is flagged: Save Draft on an existing post keeps it an edit,
+            // and a draft that is already flagged keeps its flag until it is submitted.
+            if ( ! isset( $input['post_id'] ) ) {
+                Stores::submissions()->set_draft_pending( $post_id );
+            }
 
             if ( isset( $this->form_settings['post_format'] ) && '0' !== $this->form_settings['post_format'] && post_type_supports( $this->form_settings['post_type'], 'post-formats' ) ) {
                 set_post_format( $post_id, $this->form_settings['post_format'] );

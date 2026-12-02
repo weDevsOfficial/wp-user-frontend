@@ -1901,3 +1901,78 @@
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-fields input[type="checkbox"]:not(:checked) {
     background: #fafafa !important;
 }
+
+/* Checkbox and radio options shown in columns (field setting "Columns", #1797), as the classic frontend-forms.less. */
+.wpuf-frontend.wpuf-form-root ul.wpuf-form li .wpuf-fields.wpuf-fields-columns {
+    display: grid !important;
+    gap: 8px 16px;
+}
+
+/* Help text and any other non-option element spans the full row. */
+.wpuf-frontend.wpuf-form-root ul.wpuf-form li .wpuf-fields.wpuf-fields-columns > * {
+    grid-column: 1 / -1;
+}
+
+/* Beats the label margins above (10 classes against 9). */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add ul.wpuf-form.wpuf-form li .wpuf-fields.wpuf-fields.wpuf-fields-columns.wpuf-fields-columns > label {
+    grid-column: auto;
+    margin: 0 !important;
+}
+
+/* Up to N columns: a cell never gets narrower than 120px, so long labels drop to fewer columns instead of overlapping. */
+.wpuf-frontend.wpuf-form-root ul.wpuf-form li .wpuf-fields.wpuf-fields-columns-2 {
+    grid-template-columns: repeat(auto-fill, minmax(max(120px, calc((100% - 16px) / 2)), 1fr));
+}
+
+.wpuf-frontend.wpuf-form-root ul.wpuf-form li .wpuf-fields.wpuf-fields-columns-3 {
+    grid-template-columns: repeat(auto-fill, minmax(max(120px, calc((100% - 32px) / 3)), 1fr));
+}
+
+.wpuf-frontend.wpuf-form-root ul.wpuf-form li .wpuf-fields.wpuf-fields-columns-4 {
+    grid-template-columns: repeat(auto-fill, minmax(max(120px, calc((100% - 48px) / 4)), 1fr));
+}
+
+@media (max-width: 767px) {
+    .wpuf-frontend.wpuf-form-root ul.wpuf-form li .wpuf-fields.wpuf-fields-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* "Most used" terms under a Text Input or Multi Select taxonomy field (#1798), as Form_Field_Post_Taxonomy prints them. */
+.wpuf-frontend.wpuf-form-root .wpuf-term-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.wpuf-frontend.wpuf-form-root .wpuf-term-list .wpuf-term-list-title {
+    margin-right: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    opacity: .7;
+}
+
+.wpuf-frontend.wpuf-form-root .wpuf-term-list .wpuf-term-list-item {
+    margin: 0;
+    padding: 2px 10px;
+    border: 1px solid var(--wpuf-m-border, #d1d5db);
+    border-radius: 999px;
+    /* Transparent, not white: on the dark templates the inherited text colour is light. */
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+    line-height: 1.6;
+    text-transform: none;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.wpuf-frontend.wpuf-form-root .wpuf-term-list .wpuf-term-list-item:hover,
+.wpuf-frontend.wpuf-form-root .wpuf-term-list .wpuf-term-list-item:focus {
+    border-color: currentColor;
+    background: rgba(127, 127, 127, .15);
+    color: inherit;
+}

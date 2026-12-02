@@ -56,6 +56,13 @@ class FrontendEditorEngineTest extends WP_UnitTestCase {
         return self::factory()->post->create( [ 'post_author' => $user, 'post_content' => $content ] );
     }
 
+    public function test_tinymce_content_area_gets_the_post_form_font() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+
+        // #1794: the iframe would otherwise show the browser default (Georgia).
+        $this->assertStringContainsString( 'font-family: Inter', $this->content_field( $this->schema() )['editor']['tinymce']['content_style'] );
+    }
+
     public function test_known_toolbar_and_empty_post_get_tiptap_without_tinymce() {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
         $schema = $this->schema();

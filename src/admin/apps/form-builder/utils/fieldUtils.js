@@ -1,4 +1,5 @@
 import { generateFieldId } from '../store/reducer';
+import { metaKeyFollowsLabel } from './metaKeyFollowsLabel';
 
 /**
  * Create a new field from a template definition.
@@ -18,6 +19,7 @@ export function createField( template, fieldSettings, existingFields = [], optio
     }
 
     const field = JSON.parse( JSON.stringify( definition.field_props ) );
+    const presetName = !! field.name;
     field.id = generateFieldId();
     field.is_new = true;
 
@@ -37,6 +39,12 @@ export function createField( template, fieldSettings, existingFields = [], optio
         if ( sameTemplateCount > 0 ) {
             field.name += '_' + sameTemplateCount;
         }
+    }
+
+    // The generated key keeps following the label until the user types one (#1802);
+    // a preset key (e.g. the Events Calendar group's _EventCost) never does.
+    if ( field.name && ! presetName ) {
+        metaKeyFollowsLabel.add( field.id );
     }
 
     return field;
@@ -77,7 +85,8 @@ export function containsField( fields, fieldName ) {
                     continue;
                 }
                 for ( const innerField of field.inner_fields[ col ] ) {
-                    if ( innerField.template === fieldName ) {
+                    // Fields keyed by meta key (e.g. the Events Calendar group) match on name.
+                    if ( innerField.template === fieldName || innerField.name === fieldName ) {
                         return true;
                     }
                 }

@@ -64,6 +64,48 @@ function Checklist( { choices, parent, field, formId, chosen, toggle, onBlur } )
     } );
 }
 
+/**
+ * "Most used" terms under a Text Input or Multi Select field (#1798), as
+ * Form_Field_Post_Taxonomy::most_used_terms() prints them: a click adds the
+ * term; picked terms (and, for Multi Select, terms the field does not offer) hide.
+ */
+function MostUsed( { field, type, value, chosen, onChange } ) {
+    const offered = ( field.choices || [] ).map( ( term ) => String( term.id ) );
+    const names = String( Array.isArray( value ) ? value.join( ', ' ) : ( value ?? '' ) ).split( ',' ).map( ( name ) => name.trim().toLowerCase() ).filter( Boolean );
+    const terms = ( field.most_used || [] ).filter( ( term ) => (
+        'multiselect' === type
+            ? offered.includes( String( term.id ) ) && ! chosen.includes( String( term.id ) )
+            : ! names.includes( term.name.toLowerCase() )
+    ) );
+
+    if ( ! terms.length ) {
+        return null;
+    }
+
+    const add = ( term ) => {
+        if ( 'multiselect' === type ) {
+            onChange( [ ...chosen, String( term.id ) ] );
+
+            return;
+        }
+
+        const current = String( Array.isArray( value ) ? value.join( ', ' ) : ( value ?? '' ) ).trim().replace( /,\s*$/, '' );
+
+        onChange( current ? `${ current }, ${ term.name }` : term.name );
+    };
+
+    return (
+        <div className="wpuf-term-list" data-type={ type }>
+            <span className="wpuf-term-list-title">{ __( 'Most used', 'wp-user-frontend' ) }</span>
+            { terms.map( ( term ) => (
+                <button key={ term.id } type="button" className="wpuf-term-list-item" data-term-id={ term.id } data-term-name={ term.name } onClick={ () => add( term ) }>
+                    { term.name }
+                </button>
+            ) ) }
+        </div>
+    );
+}
+
 export default function TaxonomyField( { field, value, onChange, onBlur, formId, error } ) {
     const id = `${ field.name }_${ formId }`;
     const type = field.type || 'select';
@@ -128,6 +170,7 @@ export default function TaxonomyField( { field, value, onChange, onBlur, formId,
         // Classic prints data-type / data-required on div.wpuf-fields for the checkbox list.
         <Field field={ field } id={ id } error={ error } fieldsClass={ fieldsClass } fieldsAttrs={ 'checkbox' === type ? { 'data-type': 'tax-checkbox', 'data-required': field.required } : {} }>
             { control }
+            { ( 'text' === type || 'multiselect' === type ) && field.most_used && <MostUsed field={ field } type={ type } value={ value } chosen={ chosen } onChange={ onChange } /> }
             <span className="wpuf-wordlimit-message wpuf-help" />
         </Field>
     );

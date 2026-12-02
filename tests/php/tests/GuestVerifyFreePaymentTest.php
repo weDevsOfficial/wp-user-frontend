@@ -40,6 +40,7 @@ class GuestVerifyFreePaymentTest extends WP_UnitTestCase {
         $_GET['post_msg'] = 'verified';
         $_GET['p_id']     = wpuf_encryption( $post );
         $_GET['f_id']     = wpuf_encryption( $form );
+        $_GET['t']        = Frontend_Form::create_guest_verify_token( $post );
 
         ob_start();
         ( new Frontend_Form() )->publish_guest_post();
@@ -48,5 +49,21 @@ class GuestVerifyFreePaymentTest extends WP_UnitTestCase {
         $this->assertSame( 'publish', get_post_status( $post ) );
         $this->assertSame( '', (string) Stores::submissions()->payment_status( $post ), 'a free post is not waiting for payment' );
         $this->assertSame( 'no', get_post_meta( $post, Frontend_Form::$guest_verify_id, true ) );
+        $this->assertSame( '', get_post_meta( $post, Frontend_Form::$guest_verify_token_id, true ), 'the link is single use' );
+    }
+
+    public function test_link_without_the_token_is_refused() {
+        $post = self::factory()->post->create( [ 'post_status' => 'draft' ] );
+
+        update_post_meta( $post, Frontend_Form::$guest_verify_id, 'yes' );
+        Frontend_Form::create_guest_verify_token( $post );
+
+        $_GET['post_msg'] = 'verified';
+        $_GET['p_id']     = wpuf_encryption( $post );
+        $_GET['f_id']     = wpuf_encryption( self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish' ] ) );
+        $_GET['t']        = 'wrong';
+
+        $this->expectException( 'WPDieException' );
+        ( new Frontend_Form() )->publish_guest_post();
     }
 }

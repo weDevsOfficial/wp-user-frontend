@@ -1,4 +1,5 @@
 import reducer, { DEFAULT_STATE, generateFieldId, stripSessionIds, withInnerFieldIds } from './reducer';
+import { metaKeyFollowsLabel } from '../utils/metaKeyFollowsLabel';
 import {
     SET_FORM_FIELDS,
     ADD_FIELD,
@@ -223,18 +224,34 @@ describe( 'reducer', () => {
             expect( state.isDirty ).toBe( true );
         } );
 
-        it( 'label edits rewrite the meta key of new meta fields only', () => {
+        it( 'label edits rewrite the meta key of meta fields added in this session only', () => {
             const fresh = makeField( { id: 1, name: 'text', is_meta: 'yes', is_new: true } );
             const saved = makeField( { id: 2, name: 'text_2', is_meta: 'yes' } );
             delete saved.is_new;
             const plain = makeField( { id: 3, name: '', is_meta: 'no', is_new: true } );
-            let state = { ...DEFAULT_STATE, formFields: [ fresh, saved, plain ] };
+            // A template field is stored with is_new but was not added in this session (#1802).
+            const template = makeField( { id: 4, name: '_EventCost', is_meta: 'yes', is_new: true } );
+            let state = { ...DEFAULT_STATE, formFields: [ fresh, saved, plain, template ] };
 
-            for ( const fieldId of [ 1, 2, 3 ] ) {
+            metaKeyFollowsLabel.add( 1 );
+            metaKeyFollowsLabel.add( 3 );
+
+            for ( const fieldId of [ 1, 2, 3, 4 ] ) {
                 state = reducer( state, { type: UPDATE_FIELD, fieldId, fieldName: 'label', value: 'Phone No.' } );
             }
 
-            expect( state.formFields.map( ( f ) => f.name ) ).toEqual( [ 'phone_no_', 'text_2', '' ] );
+            expect( state.formFields.map( ( f ) => f.name ) ).toEqual( [ 'phone_no_', 'text_2', '', '_EventCost' ] );
+        } );
+
+        it( 'a meta key typed by hand stops following the label (#1802)', () => {
+            const fresh = makeField( { id: 5, name: 'text', is_meta: 'yes', is_new: true } );
+            let state = { ...DEFAULT_STATE, formFields: [ fresh ] };
+
+            metaKeyFollowsLabel.add( 5 );
+            state = reducer( state, { type: UPDATE_FIELD, fieldId: 5, fieldName: 'name', value: 'My_Key' } );
+            state = reducer( state, { type: UPDATE_FIELD, fieldId: 5, fieldName: 'label', value: 'Other' } );
+
+            expect( state.formFields[ 0 ].name ).toBe( 'My_Key' );
         } );
 
         it( 'does not update name on existing fields (no is_new flag)', () => {

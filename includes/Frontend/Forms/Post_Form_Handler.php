@@ -203,9 +203,14 @@ class Post_Form_Handler {
         // it with _wpuf_draft_pending and that flag is cleared once the submission goes
         // through, so finishing a draft is gated exactly once. Posts without the flag are
         // genuine edits (including everything created before this flag existed) and are
-        // not re-gated, matching [wpuf_edit], which the renderer never gates.
+        // not re-gated, matching [wpuf_edit], which the renderer never gates. A published,
+        // scheduled or private post has a GMT date (drafts and pending posts do not), so a
+        // flag left over on it from an earlier Save Draft does not make it new again.
         $posted_post_id    = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-        $is_new_submission = ! $posted_post_id || (bool) get_post_meta( $posted_post_id, '_wpuf_draft_pending', true );
+        $is_new_submission = ! $posted_post_id || (
+            get_post_meta( $posted_post_id, '_wpuf_draft_pending', true )
+            && '0000-00-00 00:00:00' === get_post_field( 'post_date_gmt', $posted_post_id )
+        );
 
         if ( $is_new_submission ) {
             [ $user_can_post, $submission_info ] = $form->is_submission_open( $form, $this->form_settings );
@@ -223,7 +228,8 @@ class Post_Form_Handler {
 
         [ $post_vars, $taxonomy_vars, $meta_vars ] = $this->get_input_fields( $this->form_fields );
 
-        if ( ! isset( $_POST['post_id'] ) ) {
+        // The entry limit applies to every new submission, including the first Submit of a saved draft.
+        if ( $is_new_submission ) {
             $has_limit = isset( $this->form_settings['limit_entries'] ) && ( 'true' === $this->form_settings['limit_entries'] || 'on' === $this->form_settings['limit_entries'] );
 
             if ( $has_limit ) {
@@ -234,6 +240,9 @@ class Post_Form_Handler {
                     wpuf()->ajax->send_error( $this->form_settings['limit_message'] ?? null );
                 }
             }
+        }
+
+        if ( ! isset( $_POST['post_id'] ) ) {
             $this->on_edit_no_check_recaptcha( $post_vars );
         }
 
@@ -246,9 +255,9 @@ class Post_Form_Handler {
             'post_type'    => ! empty( $this->form_settings['post_type'] ) ? $this->form_settings['post_type'] : 'post',
             'post_status'  => isset( $this->form_settings['post_status'] ) ? $this->form_settings['post_status'] : 'publish',
             'post_author'  => $post_author,
-            'post_title'   => isset( $_POST['post_title'] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $_POST['post_title'] ) ) ) : '',
-            'post_content' => isset( $_POST['post_content'] ) ? strip_shortcodes( wp_kses( wp_unslash( $_POST['post_content'] ), $allowed_tags ) ) : '',
-            'post_excerpt' => isset( $_POST['post_excerpt'] ) ? strip_shortcodes( wp_kses( wp_unslash( $_POST['post_excerpt'] ), $allowed_tags ) ) : '',
+            'post_title'   => isset( $_POST['post_title'] ) ? wpuf_strip_shortcodes_fully( sanitize_text_field( wp_unslash( $_POST['post_title'] ) ) ) : '',
+            'post_content' => isset( $_POST['post_content'] ) ? wpuf_strip_shortcodes_fully( wp_kses( wp_unslash( $_POST['post_content'] ), $allowed_tags ) ) : '',
+            'post_excerpt' => isset( $_POST['post_excerpt'] ) ? wpuf_strip_shortcodes_fully( wp_kses( wp_unslash( $_POST['post_excerpt'] ), $allowed_tags ) ) : '',
         ];
 
         // $charging_enabled = wpuf_get_option( 'charge_posting', 'wpuf_payment' );
@@ -312,6 +321,10 @@ class Post_Form_Handler {
             $postarr['tags_input'] = explode( ',', sanitize_text_field( wp_unslash( $_POST['tags'] ) ) );
         }
 
+        // What the new-post path stores, kept for a saved draft that is being submitted for the first time.
+        $new_post_status = $postarr['post_status'];
+        $new_post_date   = $postarr['post_date'] ?? '';
+
         if ( isset( $_POST['post_id'] ) ) {
             $post_id = intval( wp_unslash( $_POST['post_id'] ) );
 
@@ -367,6 +380,20 @@ class Post_Form_Handler {
             $is_update = false;
         }
 
+        // A draft made with Save Draft and never submitted still carries _wpuf_draft_pending
+        // (server state, see $is_new_submission above). Its first Submit, in the same session
+        // or later from the edit link, is a new submission: it gets the form's post status
+        // (so moderation still applies), the new-post notification and the add-post hooks.
+        if ( $posted_post_id && $is_new_submission ) {
+            $is_update              = false;
+            $postarr['post_status'] = $new_post_status;
+            $postarr['post_date']   = $new_post_date;
+
+            if ( isset( $this->form_settings['comment_status'] ) ) {
+                $postarr['comment_status'] = $this->form_settings['comment_status'];
+            }
+        }
+
         // set default post category if it's not been set yet and if post type supports
         if ( ! isset( $postarr['post_category'] ) && isset( $this->form_settings['default_cat'] ) && is_object_in_taxonomy( $this->form_settings['post_type'], 'category' ) ) {
             if ( is_array( $this->form_settings['default_cat'] ) ) {
@@ -412,7 +439,8 @@ class Post_Form_Handler {
 
         // Use standard post creation if no post_id was created or not an event
         if ( ! $post_id ) {
-            $post_id = wp_insert_post( $postarr );
+            // wp_insert_post() expects slashed data; slashing keeps the stored text identical to the checked text.
+            $post_id = wp_insert_post( wp_slash( $postarr ) );
         }
 
         // Hook for post type specific processing after post creation
@@ -560,7 +588,8 @@ class Post_Form_Handler {
             'success'      => true,
             'redirect_to'  => $redirect_to,
             'show_message' => $show_message,
-            'message'      => isset( $this->form_settings['message'] ) ? $this->form_settings['message'] : '',
+            // Template forms ship without a success message; fall back to the default text.
+            'message'      => ! empty( $this->form_settings['message'] ) ? $this->form_settings['message'] : __( 'Post saved', 'wp-user-frontend' ),
         ];
 
         $guest_mode     = isset( $this->form_settings['post_permission'] ) && 'guest_post' === $this->form_settings['post_permission'] ? $this->form_settings['post_permission'] : '';
@@ -574,7 +603,7 @@ class Post_Form_Handler {
             // can tell a guest submission from any other draft on the same form.
             update_post_meta( $post_id, Frontend_Form::$guest_verify_id, 'yes' );
 
-            wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, 'yes', 1 );
+            wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, 'yes', 1, Frontend_Form::create_guest_verify_token( $post_id ) );
 
             $response['show_message'] = true;
             $response['redirect_to']  = add_query_arg( $wp->query_string, '', home_url( $wp->request ) );
@@ -588,7 +617,7 @@ class Post_Form_Handler {
 
             // Nothing to pay: only the verification link is awaited (the marker).
             update_post_meta( $post_id, Frontend_Form::$guest_verify_id, 'yes' );
-            wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, 'no', 2 );
+            wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, 'no', 2, Frontend_Form::create_guest_verify_token( $post_id ) );
         }
 
         if ( wpuf_is_checkbox_or_toggle_on( $guest_mode ) && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() ) {
@@ -626,7 +655,7 @@ class Post_Form_Handler {
                     $mail_body = get_formatted_mail_body( $mail_body, $subject );
                     $headers   = [ 'Content-Type: text/html; charset=UTF-8' ];
 
-                    wp_mail( $to, $subject, $mail_body, $headers );
+                    wp_mail( $to, wp_specialchars_decode( $subject, ENT_QUOTES ), $mail_body, $headers ); // Decode only for the plain-text header; the HTML template keeps the encoded subject.
                 }
             }
 
@@ -657,7 +686,7 @@ class Post_Form_Handler {
                     $mail_body = get_formatted_mail_body( $mail_body, $subject );
                     $headers   = [ 'Content-Type: text/html; charset=UTF-8' ];
 
-                    wp_mail( $to, $subject, $mail_body, $headers );
+                    wp_mail( $to, wp_specialchars_decode( $subject, ENT_QUOTES ), $mail_body, $headers ); // Decode only for the plain-text header; the HTML template keeps the encoded subject.
                 }
             }
 
@@ -991,6 +1020,7 @@ class Post_Form_Handler {
         }
 
         $content = str_replace( $post_field_search, $post_field_replace, $content );
+        $content = wpuf_replace_notification_placeholders( $content, $user_id, $post_id );
         // replace line breaks with proper html tags
         $content = str_replace( [ "\r\n", "\n", "\r" ], '<br />', $content );
 

@@ -106,7 +106,10 @@ class UserDirectoryExtensionPointsTest extends WP_UnitTestCase {
             10,
             4
         );
-        do_action( 'rest_api_init' );
+        // A fresh server, so the routes register again with the params added above
+        // (an earlier test may have built the server already).
+        $GLOBALS['wp_rest_server'] = null;
+        rest_get_server();
 
         $directory = $this->directory();
         $request   = new WP_REST_Request( 'GET', "/wpuf/v1/user-directories/{$directory}/members" );

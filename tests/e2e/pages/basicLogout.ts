@@ -24,6 +24,11 @@ export class BasicLogoutPage extends Base {
             await this.page.locator('a[href*="action=logout"]').first().click();
         } else {
             await expect(async () => {
+                // A click whose logout redirect outlasts the 3 s click timeout still logged
+                // out: the next try must not look for an admin bar that is gone.
+                if (/[?&]loggedout=true/.test(this.page.url())) {
+                    return;
+                }
                 await this.page.hover(Selectors.logout.basicLogout.logoutHoverUsername);
                 await this.page.locator(Selectors.logout.basicLogout.logoutButton).first().click({ timeout: 3000 });
             }).toPass({ timeout: 30000 });

@@ -50,6 +50,28 @@ class VersionGuardOldProTest extends WP_UnitTestCase {
         $notice = ob_get_clean();
 
         $this->assertStringContainsString( 'needs WP User Frontend Pro ' . VersionGuard::REQUIRED_PRO_VERSION . ' or newer', $notice );
+        $this->assertStringContainsString( 'Your data is safe', $notice );
+
+        // WordPress updates the older Pro on its own; other plugins keep their own choice.
+        $guard = new VersionGuard();
+        $pro   = (object) [ 'plugin' => VersionGuard::pro_basename() ];
+        $other = (object) [ 'plugin' => 'akismet/akismet.php' ];
+
+        $this->assertNotSame( '', VersionGuard::pro_basename() );
+        $this->assertTrue( $guard->auto_update_pro( null, $pro ) );
+        $this->assertFalse( $guard->auto_update_pro( false, $other ) );
+        $this->assertNull( $guard->auto_update_pro( null, $other ) );
+
+        // The automatic updater runs soon, once an hour at most.
+        delete_transient( 'wpuf_pro_auto_update' );
+        wp_clear_scheduled_hook( 'wp_maybe_auto_update' );
+        $guard->schedule_pro_update();
+        $this->assertNotFalse( wp_next_scheduled( 'wp_maybe_auto_update' ) );
+        $this->assertSame( 1, get_transient( 'wpuf_pro_auto_update' ) );
+
+        wp_clear_scheduled_hook( 'wp_maybe_auto_update' );
+        $guard->schedule_pro_update();
+        $this->assertFalse( wp_next_scheduled( 'wp_maybe_auto_update' ), 'throttled: no second run within the hour' );
 
         unset( $_GET['page'] );
     }

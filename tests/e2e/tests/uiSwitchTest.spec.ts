@@ -188,7 +188,9 @@ test.describe( 'UI switch: classic and new', () => {
 
         await ui.doSaveClassicSettings();
 
-        expect( storedOptions() ).toEqual( before );
+        // develop's form also stores defaults for fields missing so far (custom_css: ''):
+        // every stored value stays, new keys may appear (settingsSwitchTest checks each section).
+        expect( storedOptions() ).toMatchObject( before as Record<string, unknown> );
     } );
 
     test( 'UIS0006 : An untouched classic registration form builder save keeps its fields', { tag: [ '@Pro', '@Test_UIS0006' ] }, async () => {

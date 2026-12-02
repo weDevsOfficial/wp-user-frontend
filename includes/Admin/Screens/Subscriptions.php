@@ -72,6 +72,7 @@ class Subscriptions extends Screen {
                 'menuLink'       => true,
                 'container'      => 'wpuf-subscription-page',
                 'containerClass' => 'px-[20px]',
+                'notices'        => true,
                 'page'           => 'admin.php?page=wpuf_subscription',
             ],
         ];

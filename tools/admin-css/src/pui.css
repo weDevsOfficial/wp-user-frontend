@@ -552,13 +552,32 @@ body:not(.wpuf-builder-screen) #wpuf-admin-app:not([data-wpuf-app="form-builder"
 .wpuf-admin-notices .wpuf-own-notice #wpuf-review-notice .wpuf-review-ul a:hover {
     text-decoration: underline;
 }
-.wpuf-admin-notices .wpuf-own-notice #wpuf-bfcm-notice .button-primary {
+/* Every WPUF notice's buttons (also Appsero's bare .button-primary / .button-secondary
+   links): one row, rounded like the app; the primary action in the brand green, the
+   others neutral (not WordPress's blue). */
+.wpuf-admin-notices .wpuf-own-notice :is(.button, .button-primary, .button-secondary) {
     margin-top: 8px;
-    border-color: #059669;
+    margin-right: 8px;
     border-radius: 6px;
+    vertical-align: middle;
+}
+.wpuf-admin-notices .wpuf-own-notice :is(.button, .button-secondary):not(.button-primary) {
+    border-color: #d1d5db;
+    background: #fff;
+    color: #374151;
+}
+.wpuf-admin-notices .wpuf-own-notice :is(.button, .button-secondary):not(.button-primary):hover,
+.wpuf-admin-notices .wpuf-own-notice :is(.button, .button-secondary):not(.button-primary):focus {
+    border-color: #9ca3af;
+    background: #f9fafb;
+    color: #111827;
+}
+.wpuf-admin-notices .wpuf-own-notice .button-primary {
+    border-color: #059669;
     background: #059669;
 }
-.wpuf-admin-notices .wpuf-own-notice #wpuf-bfcm-notice .button-primary:hover {
+.wpuf-admin-notices .wpuf-own-notice .button-primary:hover,
+.wpuf-admin-notices .wpuf-own-notice .button-primary:focus {
     border-color: #047857;
     background: #047857;
 }

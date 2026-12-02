@@ -54,6 +54,80 @@ class VersionGuard implements Hookable {
     public function register_hooks() {
         add_action( 'admin_enqueue_scripts', [ $this, 'skip_legacy_pro_builder' ], 999 );
         add_action( 'admin_notices', [ $this, 'pro_update_notice' ] );
+        add_filter( 'auto_update_plugin', [ $this, 'auto_update_pro' ], 10, 2 );
+        add_action( 'admin_init', [ $this, 'schedule_pro_update' ] );
+    }
+
+    /**
+     * The plugin file (folder/file.php) of the installed Pro, also when it is a
+     * stopped older Pro, or '' when Pro is not loaded.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return string
+     */
+    public static function pro_basename() {
+        if ( ! class_exists( 'WP_User_Frontend_Pro', false ) ) {
+            return '';
+        }
+
+        return plugin_basename( ( new \ReflectionClass( 'WP_User_Frontend_Pro' ) )->getFileName() );
+    }
+
+    /**
+     * While Pro is older than this version needs, WordPress updates it on its
+     * own (the update comes from Pro's Appsero updater, so a valid license is
+     * needed). Sites that turned automatic updates off keep them off: WordPress
+     * checks that before it asks this filter.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param bool|null $update Whether to update
+     * @param object    $item   The plugin update offer
+     *
+     * @return bool|null
+     */
+    public function auto_update_pro( $update, $item ) {
+        if ( isset( $item->plugin ) && self::pro_needs_update() && self::pro_basename() === $item->plugin ) {
+            return true;
+        }
+
+        return $update;
+    }
+
+    /**
+     * Run WordPress's automatic updater soon (it runs twice a day otherwise),
+     * at most once an hour, so Pro catches up minutes after free updated.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function schedule_pro_update() {
+        if ( ! self::pro_needs_update() || get_transient( 'wpuf_pro_auto_update' ) ) {
+            return;
+        }
+
+        set_transient( 'wpuf_pro_auto_update', 1, HOUR_IN_SECONDS );
+        wp_schedule_single_event( time() + MINUTE_IN_SECONDS, 'wp_maybe_auto_update' );
+    }
+
+    /**
+     * The one-click "Update now" URL for Pro when WordPress has an update for it.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return string
+     */
+    private function pro_update_url() {
+        $plugin  = self::pro_basename();
+        $updates = get_site_transient( 'update_plugins' );
+
+        if ( '' === $plugin || ! current_user_can( 'update_plugins' ) || empty( $updates->response[ $plugin ] ) ) {
+            return '';
+        }
+
+        return wp_nonce_url( self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . rawurlencode( $plugin ) ), 'upgrade-plugin_' . $plugin );
     }
 
     /**
@@ -210,16 +284,20 @@ class VersionGuard implements Hookable {
             return;
         }
 
+        $url = $this->pro_update_url();
+
         printf(
-            '<div class="notice notice-warning"><p>%s</p></div>',
+            '<div class="notice notice-warning"><p><strong>%s</strong></p><p>%s</p>%s</div>',
+            esc_html__( 'WP User Frontend Pro needs an update', 'wp-user-frontend' ),
             esc_html(
                 sprintf(
                     /* translators: 1: WP User Frontend version, 2: required WP User Frontend Pro version */
-                    __( 'WP User Frontend %1$s needs WP User Frontend Pro %2$s or newer. Pro features are off until you update WP User Frontend Pro.', 'wp-user-frontend' ),
+                    __( 'WP User Frontend %1$s needs WP User Frontend Pro %2$s or newer. Pro features are paused until WP User Frontend Pro is updated; WordPress updates it automatically when your license allows. Your data is safe.', 'wp-user-frontend' ),
                     WPUF_VERSION,
                     self::REQUIRED_PRO_VERSION
                 )
-            )
+            ),
+            $url ? sprintf( '<p><a class="button button-primary" href="%s">%s</a></p>', esc_url( $url ), esc_html__( 'Update WP User Frontend Pro now', 'wp-user-frontend' ) ) : '' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_url() / esc_html__().
         );
     }
 }

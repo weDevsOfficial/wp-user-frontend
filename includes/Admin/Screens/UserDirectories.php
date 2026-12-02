@@ -58,10 +58,11 @@ class UserDirectories extends Screen {
         // sending the request to the removed page (403).
         if ( ! $in_app ) {
             $state = [
-                'app'    => 'state',
-                'in_app' => true,
-                'page'   => 'admin.php?page=wpuf_userlisting',
-                'state'  => [
+                'app'     => 'state',
+                'in_app'  => true,
+                'notices' => true,
+                'page'    => 'admin.php?page=wpuf_userlisting',
+                'state'   => [
                     'title'   => __( 'User Directory is turned off', 'wp-user-frontend' ),
                     'text'    => __( 'Turn on the User Directory module to list your members on a page.', 'wp-user-frontend' ),
                     'actions' => [

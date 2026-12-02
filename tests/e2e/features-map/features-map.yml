@@ -1250,6 +1250,22 @@ features:
   - id: UDV0005
     name: Bulk trash, restore and delete permanently
 
+  # uiSwitchTest.spec.ts
+  - id: UIS0001
+    name: The new UI footer switches the whole site to the classic screens
+  - id: UIS0002
+    name: Every switchable screen opens its classic page without errors
+  - id: UIS0003
+    name: A classic site renders the classic post form on the frontend
+  - id: UIS0004
+    name: An untouched classic builder save keeps the form fields
+  - id: UIS0005
+    name: An untouched classic Settings save keeps the stored settings
+  - id: UIS0006
+    name: Try the new design switches the site back to the new UI
+  - id: UIS0007
+    name: A new site renders the same post form through React
+
   # api/aiModelsApi.spec.ts
   - id: AM0001
     name: refresh-models is blocked for visitors and non-admins

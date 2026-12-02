@@ -68,7 +68,11 @@ const scopeSelector = ( selector ) => {
         return SCOPE;
     }
 
-    const renamed = selector.replace( /\.wpuf-account-container(?![\w-])/g, '.wpuf-account-html' );
+    const renamed = selector
+        .replace( /\.wpuf-account-container(?![\w-])/g, '.wpuf-account-html' )
+        // daisyUI's select look is for <select>: the forms app's `div.wpuf-select` wrapper
+        // (Submit Post / Edit Profile inside the account) drew a second caret.
+        .replace( /(^|[\s>+~])\.wpuf-select(?![\w-])/g, '$1select.wpuf-select' );
 
     if ( renamed.startsWith( '.wpuf-account-html' ) ) {
         return ':where(.wpuf-frontend) ' + renamed;

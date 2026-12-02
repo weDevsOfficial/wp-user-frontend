@@ -201,6 +201,28 @@ class CheckoutServiceTest extends WP_UnitTestCase {
         $this->assertSame( [ 'paypal', 'bank' ], array_keys( $this->resolve()['gateways'] ) );
     }
 
+    public function test_tax_row_has_the_rate_and_the_amount_of_the_discounted_subtotal() {
+        if ( ! function_exists( 'wpuf_pro' ) || ! is_object( wpuf_pro()->coupons ) ) {
+            $this->markTestSkipped( 'Tax is Pro' );
+        }
+
+        $backup = get_option( 'wpuf_payment_tax' );
+        update_option( 'wpuf_payment_tax', [ 'enable_tax' => 'on', 'fallback_tax_rate' => '10' ] );
+        $service = $this->service();
+
+        $tax        = $service->tax( [ 'subtotal' => 19 ] );
+        $discounted = $service->tax( [ 'subtotal' => 19, 'discounted_subtotal' => 14 ] );
+
+        update_option( 'wpuf_payment_tax', [ 'enable_tax' => 'off' ] );
+        $off = $service->tax( [ 'subtotal' => 19 ] );
+        update_option( 'wpuf_payment_tax', $backup );
+
+        $this->assertSame( '10%', $tax['rate'] );
+        $this->assertStringContainsString( '1.90', $tax['amount'] );
+        $this->assertStringContainsString( '1.40', $discounted['amount'], 'the tax of the price after the coupon' );
+        $this->assertNull( $off );
+    }
+
     public function test_schema_fires_every_checkout_hook_in_order_with_its_arguments() {
         $pack  = $this->pack( 5 );
         $fired = [];

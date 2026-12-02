@@ -23,7 +23,7 @@ export default function Checkout( { data } ) {
     const [ errors, setErrors ] = useState( {} );
     const [ formError, setFormError ] = useState( '' );
     const [ busy, setBusy ] = useState( false );
-    const [ totals, setTotals ] = useState( { total: data.order.total, tax: data.tax ? data.tax.rate : '' } );
+    const [ totals, setTotals ] = useState( { total: data.order.total, tax: data.tax ? data.tax.rate : '', amount: data.tax ? data.tax.amount : '' } );
     const [ coupon, setCoupon ] = useState( null );
     const [ updating, setUpdating ] = useState( false );
     const [ focusError, setFocusError ] = useState( 0 );
@@ -97,13 +97,13 @@ export default function Checkout( { data } ) {
                     return null;
                 }
 
-                setTotals( { total: response.cost, tax: response.tax } );
+                setTotals( { total: response.cost, tax: response.tax, amount: response.amount || '' } );
 
                 return current ? api.applyCoupon( data.id, current.code, data.restNonce, data.type ) : null;
             } )
             .then( ( applied ) => {
                 if ( applied && call === latest.current ) {
-                    setCoupon( ( previous ) => ( previous ? { ...previous, total: applied.total_formatted || previous.total, discount: applied.discount || previous.discount } : previous ) );
+                    setCoupon( ( previous ) => ( previous ? { ...previous, total: applied.total_formatted || previous.total, discount: applied.discount || previous.discount, tax: applied.tax || previous.tax } : previous ) );
                 }
             } )
             .catch( () => {} )

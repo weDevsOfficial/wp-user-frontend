@@ -488,9 +488,12 @@ class Checkout_Service {
      *
      * @since WPUF_SINCE
      *
-     * @return array|null `rate` (e.g. "10%"), null when tax is off
+     * @param array $billing billing_data(): the amount is the tax of its
+     *                       subtotal (after a coupon), as Pro's classic row
+     *
+     * @return array|null `rate` (e.g. "10%") and `amount`, null when tax is off
      */
-    public function tax() {
+    public function tax( array $billing = [] ) {
         if ( ! wpuf_is_pro_active() || ! class_exists( 'WeDevs\Wpuf\Pro\Coupons' ) || ! function_exists( 'wpuf_pro' ) ) {
             return null;
         }
@@ -506,7 +509,13 @@ class Checkout_Service {
             return null;
         }
 
-        return [ 'rate' => $coupons->wpuf_current_tax_rate() . '%' ];
+        $rate = (float) $coupons->wpuf_current_tax_rate();
+        $base = isset( $billing['discounted_subtotal'] ) ? $billing['discounted_subtotal'] : ( isset( $billing['subtotal'] ) ? $billing['subtotal'] : 0 );
+
+        return [
+            'rate'   => $coupons->wpuf_current_tax_rate() . '%',
+            'amount' => $this->price( ( (float) $base * $rate ) / 100 ),
+        ];
     }
 
     /**
@@ -637,7 +646,7 @@ class Checkout_Service {
         }
 
         $recurring = $pack ? $this->recurring_pay( $pack ) : '';
-        $tax       = $this->tax();
+        $tax       = $this->tax( (array) $billing );
 
         return [
             'id'        => $request['pack_id'] ? $request['pack_id'] : $request['post_id'],

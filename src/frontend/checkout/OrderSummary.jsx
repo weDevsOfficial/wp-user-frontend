@@ -1,5 +1,5 @@
 /**
- * The order summary: the item, Pro's tax rate, an applied coupon, the total
+ * The order summary: the item, Pro's tax (rate and amount), an applied coupon, the total
  * (the classic ids `wpuf_pay_page_cost|tax|total`), the summary hooks'
  * output in the classic order, and the coupon field (Pro: packs, and posts when Pro prices them) over
  * Pro's REST routes `coupons/apply|cancel`; the coupon id posts with the form.
@@ -39,6 +39,7 @@ function Coupon( { data, coupon, onCoupon } ) {
                     code: value,
                     total: response.total_formatted || '',
                     discount: response.discount || '',
+                    tax: response.tax || '',
                     message: response.message || '',
                 } );
                 setOpen( false );
@@ -170,8 +171,13 @@ export default function OrderSummary( { data, totals, coupon, onCoupon, updating
 
                 { data.tax && (
                     <div className="wpuf-order-row wpuf-order-tax">
-                        <span className="wpuf-order-label">{ __( 'Tax', 'wp-user-frontend' ) }</span>
-                        <span className="wpuf-order-value" id="wpuf_pay_page_tax">{ totals.tax }</span>
+                        <span className="wpuf-order-label">{ sprintf(
+                            /* translators: %s: tax rate, e.g. 10% */
+                            __( 'Tax %s', 'wp-user-frontend' ),
+                            totals.tax
+                        ) }</span>
+                        { /* The tax amount (of the discounted price), as the classic row; the rate alone when the server sent no amount. */ }
+                        <span className="wpuf-order-value" id="wpuf_pay_page_tax">{ ( coupon && coupon.tax ) || totals.amount || totals.tax }</span>
                     </div>
                 ) }
 

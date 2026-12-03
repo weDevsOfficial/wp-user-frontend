@@ -209,28 +209,34 @@ function wpuf_get_client_ip() {
 /**
  * Encryption function for various usage
  *
+ * Every token gets a fresh random nonce and carries it in the "v2." format.
+ * Reusing one nonce under the same key lets tokens be forged.
+ *
  * @since 2.5.8
  * @since 2.5.29 param $nonce added
+ * @since WPUF_SINCE $nonce is ignored: a fresh nonce is made for every token
  *
  * @param string $id
- * @param string $nonce
+ * @param string $nonce Kept for backward compatibility, not used.
  *
  * @return string|bool encoded string or false if encryption failed
  */
-function wpuf_encryption( $id, $nonce = null ) {
-    $auth_keys  = WeDevs\Wpuf\Encryption_Helper::get_encryption_auth_keys();
+function wpuf_encryption( $id, $nonce = null ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+    $auth_keys  = Encryption_Helper::get_encryption_auth_keys();
     $secret_key = $auth_keys['auth_key'];
-    $secret_iv  = ! empty( $nonce ) ? base64_decode( $nonce ) : $auth_keys['auth_salt'];
 
     if ( function_exists( 'sodium_crypto_secretbox' ) ) {
         try {
-            return base64_encode( sodium_crypto_secretbox( $id, $secret_iv, $secret_key ) );
+            $secret_iv = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+
+            return 'v2.' . base64_encode( $secret_iv . sodium_crypto_secretbox( (string) $id, $secret_iv, $secret_key ) );
         } catch ( Exception $e ) {
             // Never reset the site keys here: that voids every outstanding link and stored value.
             return false;
         }
     }
 
+    $secret_iv      = random_bytes( openssl_cipher_iv_length( Encryption_Helper::get_encryption_method() ) );
     $ciphertext_raw = openssl_encrypt( $id, Encryption_Helper::get_encryption_method(), $secret_key, OPENSSL_RAW_DATA, $secret_iv );
     // Authenticate the IV together with the ciphertext so a tampered IV is
     // rejected on the way back in (see wpuf_decryption()).
@@ -242,11 +248,15 @@ function wpuf_encryption( $id, $nonce = null ) {
 /**
  * Decryption function for various usage
  *
+ * Reads the "v2." format. The old format (one fixed nonce, or the nonce sent
+ * with the registration form) is accepted only during the grace window, see
+ * wpuf_legacy_tokens_allowed().
+ *
  * @since 2.5.8
  * @since 2.5.29 param $nonce added
  *
  * @param string $id
- * @param string $nonce
+ * @param string $nonce Nonce of an old-format token, if it had its own.
  *
  * @return string|bool decrypted string or false if decryption failed
  */
@@ -263,11 +273,19 @@ function wpuf_decryption( $id, $nonce = null ) {
     }
 
     $secret_key = $auth_keys['auth_key'];
-    $secret_iv  = ! empty( $nonce ) ? base64_decode( $nonce ) : $auth_keys['auth_salt'];
 
     // should we use sodium_crypto_secretbox_open
     if ( function_exists( 'sodium_crypto_secretbox_open' ) ) {
-        $ciphertext = base64_decode( $id );
+        if ( 0 === strpos( $id, 'v2.' ) ) {
+            $raw        = base64_decode( substr( $id, 3 ) );
+            $secret_iv  = (string) substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+            $ciphertext = (string) substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+        } elseif ( wpuf_legacy_tokens_allowed() ) {
+            $secret_iv  = ! empty( $nonce ) ? base64_decode( $nonce ) : $auth_keys['auth_salt'];
+            $ciphertext = base64_decode( $id );
+        } else {
+            return false;
+        }
 
         // Check the shape before Sodium sees it, so a malformed value is plain invalid input.
         if ( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES !== strlen( $secret_iv ) || strlen( $ciphertext ) < SODIUM_CRYPTO_SECRETBOX_MACBYTES ) {
@@ -301,6 +319,41 @@ function wpuf_decryption( $id, $nonce = null ) {
     }
 
     return openssl_decrypt( $ciphertext_raw, Encryption_Helper::get_encryption_method(), $secret_key, OPENSSL_RAW_DATA, $secret_iv );
+}
+
+/**
+ * Start of the grace window for old-format tokens: the first request after
+ * the update. Set once, never moved.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return int Unix time.
+ */
+function wpuf_legacy_token_window_start() {
+    $start = (int) get_option( 'wpuf_legacy_token_start', 0 );
+
+    if ( ! $start ) {
+        $start = time();
+        add_option( 'wpuf_legacy_token_start', $start, '', 'no' );
+    }
+
+    return $start;
+}
+
+add_action( 'init', 'wpuf_legacy_token_window_start' );
+
+/**
+ * Whether old-format tokens (links and forms issued before the update) are
+ * still accepted.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return bool
+ */
+function wpuf_legacy_tokens_allowed() {
+    $days = (int) apply_filters( 'wpuf_legacy_token_grace_days', 30 );
+
+    return time() < wpuf_legacy_token_window_start() + $days * DAY_IN_SECONDS;
 }
 
 function wpuf_clean( $var ) {

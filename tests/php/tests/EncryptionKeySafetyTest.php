@@ -35,7 +35,6 @@ class EncryptionKeySafetyTest extends WP_UnitTestCase {
         $this->assertFalse( wpuf_decryption( 'AA==' ) );
         $this->assertFalse( wpuf_decryption( [ 'x' ], $good_nonce ) );
         $this->assertFalse( wpuf_decryption( 'AA==', [ 'x' ] ) );
-        $this->assertFalse( wpuf_encryption( 'editor', 'AA==' ) );
 
         $this->assertSame( $this->keys, get_option( 'wpuf_auth_keys' ) );
     }

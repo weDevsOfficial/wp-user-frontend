@@ -313,6 +313,7 @@ class WPUF_Uninstaller {
             'wpuf_free_active_modules',
             'wpuf_guest_mails',
             'wpuf_installed',
+            'wpuf_legacy_token_start',
             'wpuf_migrate_acf',
             'wpuf_paypal_settings_notice_dismissed',
             'wpuf_paypal_webhook_flushed',

@@ -44,6 +44,11 @@ class Form_Field_Image extends Field_Contract {
                     $images = $images[0];
                 }
 
+                // Older posts store one comma list ("12,34").
+                if ( 1 === count( $images ) && is_string( $images[0] ) && false !== strpos( $images[0], ',' ) ) {
+                    $images = array_filter( array_map( 'intval', explode( ',', $images[0] ) ) );
+                }
+
                 $has_images = true;
             }
         }

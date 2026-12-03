@@ -114,7 +114,7 @@ class Settings_Preview extends Pro_Prompt {
                 'Comments Per Page',
                 'wp-user-frontend'
             ) . '<span class="pro-icon"> <img src="' . WPUF_ASSET_URI . '/images/pro-badge.svg" alt="PRO"></span>',
-            'desc'           => __( 'Show how many comments per page in comments add-on', 'wp-user-frontend' ),
+            'desc'           => __( 'Number of comments on each page of the comments list.', 'wp-user-frontend' ),
             'type'           => 'number',
             'default'        => '20',
             'class'          => 'pro-preview',
@@ -169,7 +169,7 @@ class Settings_Preview extends Pro_Prompt {
                 'wp-user-frontend'
             ) . '<span class="pro-icon"> <img src="' . WPUF_ASSET_URI . '/images/pro-badge.svg" alt="PRO"></span>',
             'desc'           => __(
-                'User will use this form to update their information from the account page,',
+                'The profile form users fill in to update their details from the account page.',
                 'wp-user-frontend'
             ),
             'type'           => 'select',
@@ -364,22 +364,22 @@ class Settings_Preview extends Pro_Prompt {
             ],
             [
                 'name'           => 'twillo_number',
-                'label'          => __( 'Twillo From Number', 'wp-user-frontend' ),
-                'desc'           => __( 'Twillo From Number', 'wp-user-frontend' ),
+                'label'          => __( 'Twilio From Number', 'wp-user-frontend' ),
+                'desc'           => __( 'The Twilio phone number the messages are sent from.', 'wp-user-frontend' ),
                 'type'           => 'text',
                 'is_pro_preview' => true,
             ],
             [
                 'name'           => 'twillo_sid',
-                'label'          => __( 'Twillo Account SID', 'wp-user-frontend' ),
-                'desc'           => __( 'Twillo Account SID', 'wp-user-frontend' ),
+                'label'          => __( 'Twilio Account SID', 'wp-user-frontend' ),
+                'desc'           => __( 'Your Account SID from the Twilio console.', 'wp-user-frontend' ),
                 'type'           => 'text',
                 'is_pro_preview' => true,
             ],
             [
                 'name'           => 'twillo_token',
-                'label'          => __( 'Twillo Authro Token', 'wp-user-frontend' ),
-                'desc'           => __( 'Twillo Authro Token', 'wp-user-frontend' ),
+                'label'          => __( 'Twilio Auth Token', 'wp-user-frontend' ),
+                'desc'           => __( 'Your Auth Token from the Twilio console.', 'wp-user-frontend' ),
                 'type'           => 'text',
                 'is_pro_preview' => true,
             ],

@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     printf(
         wp_kses(
             // translators: %1$s Opening paragraph tag %2$s Opening anchor tag for Registration Forms link %3$s Closing anchor tag %$4s Closing paragraph tag %5$s Opening paragraph tag for the second sentence %6$s Closing paragraph tag for the second sentence.
-            __( '%1$sYou can create as many registration forms as you want and assign them to different user roles. Creating Registration forms are easy. Navigate to %2$sRegistration Forms%3$s.%4$s%5$sYou can create new forms just you would create posts in WordPress.%6$s', 'wp-user-frontend' ),
+            __( '%1$sYou can create as many registration forms as you want and assign them to different user roles. To create one, go to %2$sRegistration Forms%3$s.%4$s%5$sYou build a form the same way you create a post in WordPress.%6$s', 'wp-user-frontend' ),
             array(
                 'p'      => array(),
                 'a'      => array(
@@ -49,6 +49,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 <h3><?php esc_html_e( 'Showing Registration Form', 'wp-user-frontend' ); ?></h3>
 
 <ul>
-    <li><?php esc_html_e( 'By using short-code you can show your registration form into any page or post.', 'wp-user-frontend' ); ?></li>
-    <li><?php esc_html_e( 'You will get different short-codes for each registration forms separately.', 'wp-user-frontend' ); ?></li>
+    <li><?php esc_html_e( 'Show a registration form on any page or post with its shortcode.', 'wp-user-frontend' ); ?></li>
+    <li><?php esc_html_e( 'Each registration form has its own shortcode.', 'wp-user-frontend' ); ?></li>
 </ul>

@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings > General > Custom CSS codes reaches the page head.
+ * Settings > General > Custom CSS reaches the page head.
  *
  * @package WP_User_Frontend
  */

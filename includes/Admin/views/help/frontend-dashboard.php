@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     printf(
         wp_kses(
             // translators: %1$s. Opening paragraph tag. %2$s Opening strong tag for "Frontend Dashboard". %3$s Closing strong tag. %4$s Opening strong tag for "My Account". %5$s Closing strong tag. %6$s Closing paragraph tag.
-            __( '%1$sWP User Frontend generates %2$sFrontend Dashboard%3$s and %4$sMy Account%5$s page for all your users. Using these pages, they can get a list of their posts and subscriptions directly at frontend. They can also customize the details of their profile. You don\'t need to give them access to the backend at all!%6$s', 'wp-user-frontend' ),
+            __( '%1$sWP User Frontend generates %2$sFrontend Dashboard%3$s and %4$sMy Account%5$s pages for your users. There they see their posts and subscriptions and edit their profile, without access to the WordPress admin.%6$s', 'wp-user-frontend' ),
             array(
                 'p'      => array(),
                 'strong' => array(),

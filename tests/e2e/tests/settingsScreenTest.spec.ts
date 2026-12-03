@@ -114,7 +114,7 @@ test.describe('React Settings Screen Tests', () => {
     test('@Test_SR0008 : Editing a field marks dirty', async () => {
         await settings.goto();
         await settings.openTab('General');
-        await settings.fillByLabel('Custom CSS codes', `/* ${faker.string.uuid()} */`).catch(() => {});
+        await settings.fillByLabel('Custom CSS', `/* ${faker.string.uuid()} */`).catch(() => {});
         await expect(page.getByText('Unsaved changes', { exact: false })).toBeVisible();
     });
 
@@ -122,35 +122,35 @@ test.describe('React Settings Screen Tests', () => {
         const css = `/* qa-${faker.string.alphanumeric(8)} */`;
         await settings.goto();
         await settings.openTab('General');
-        await settings.fillByLabel('Custom CSS codes', css);
+        await settings.fillByLabel('Custom CSS', css);
         await settings.save();
         await settings.goto();
         await settings.openTab('General');
-        expect(await settings.valueByLabel('Custom CSS codes')).toContain(css.replace('/* ', '').slice(0, 6));
+        expect(await settings.valueByLabel('Custom CSS')).toContain(css.replace('/* ', '').slice(0, 6));
     });
 
     test('@Test_SR0011 : No-op save keeps value identical', async () => {
         await settings.goto();
         await settings.openTab('General');
-        const before = await settings.valueByLabel('Custom CSS codes');
+        const before = await settings.valueByLabel('Custom CSS');
         // Touch dirty state minimally then restore, or just re-save unchanged via a benign edit.
-        await settings.fillByLabel('Custom CSS codes', before + ' ');
-        await settings.fillByLabel('Custom CSS codes', before);
+        await settings.fillByLabel('Custom CSS', before + ' ');
+        await settings.fillByLabel('Custom CSS', before);
         // If still dirty, save and confirm the value is unchanged on reload.
         await settings.save().catch(() => {});
         await settings.goto();
         await settings.openTab('General');
-        expect(await settings.valueByLabel('Custom CSS codes')).toBe(before);
+        expect(await settings.valueByLabel('Custom CSS')).toBe(before);
     });
 
     test('@Test_SR0012 : Cancel reverts unsaved edits', async () => {
         await settings.goto();
         await settings.openTab('General');
-        const orig = await settings.valueByLabel('Custom CSS codes');
-        await settings.fillByLabel('Custom CSS codes', orig + '/* sr0012 */');
+        const orig = await settings.valueByLabel('Custom CSS');
+        await settings.fillByLabel('Custom CSS', orig + '/* sr0012 */');
         await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
         await settings.cancel();
-        expect(await settings.valueByLabel('Custom CSS codes')).toBe(orig);
+        expect(await settings.valueByLabel('Custom CSS')).toBe(orig);
     });
 
     // NOTE: depends_on (SR0020) is exercised by the SettingsSection `valueMatches`
@@ -160,7 +160,7 @@ test.describe('React Settings Screen Tests', () => {
     test('@Test_SR0013 + @Test_SR0014 : Unsaved-changes modal on tab switch', async () => {
         await settings.goto();
         await settings.openTab('General');
-        await settings.fillByLabel('Custom CSS codes', `/* ${faker.string.uuid()} */`);
+        await settings.fillByLabel('Custom CSS', `/* ${faker.string.uuid()} */`);
         await settings.openTab('Email');
         await settings.expectUnsavedModal();
         await settings.continueEditing();

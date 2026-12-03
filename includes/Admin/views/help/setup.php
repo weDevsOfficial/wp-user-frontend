@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<p><?php esc_html_e( 'Setting up WP User Frontend is very easy. Here are few things that you should consider.', 'wp-user-frontend' ); ?></p>
+<p><?php esc_html_e( 'Setting up WP User Frontend takes a few steps:', 'wp-user-frontend' ); ?></p>
 
 <ol>
     <li>
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         printf(
             // translators: %1$s and %2$s are HTML tags
             esc_html__(
-                '%1$sInstall WPUF Pages%2$s with a single click. Check your admin dashboard for a message to install WPUF required pages.',
+                '%1$sInstall the WPUF pages%2$s with one click: look for the notice on your admin dashboard.',
                 'wp-user-frontend'
             ),
             '<strong>',
@@ -29,14 +29,14 @@ if ( ! defined( 'ABSPATH' ) ) {
         ?>
     </li>
     <li>
-        <?php esc_html_e( 'You can create amazing frontend posting forms with more than 20 useful form fields.', 'wp-user-frontend' ); ?>
+        <?php esc_html_e( 'Build frontend post forms with more than 20 field types.', 'wp-user-frontend' ); ?>
     </li>
     <li>
         <?php
         printf(
             // translators: %1$s and %2$s are HTML tags
             esc_html__(
-                'Posting the forms in the frontend is also very easy. All you have to do is %1$sput the shortcode%2$s of your form to a page.',
+                'Show a form on your site: %1$sadd its shortcode%2$s to a page.',
                 'wp-user-frontend'
             ),
             '<strong>',
@@ -49,7 +49,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         printf(
             // translators: %1$s and %2$s are HTML tags
             esc_html__(
-                'Building registration &amp; profile editing forms has never been easier, thanks to WP User Frontend. %1$sBuild registration &amp; profile forms%2$s on the go with simple steps.',
+                '%1$sBuild registration &amp; profile forms%2$s so users can sign up and edit their profiles.',
                 'wp-user-frontend'
             ),
             '<a href="' . esc_url( admin_url( 'admin.php?page=wpuf-profile-forms' ) ) . '" target="_blank">',
@@ -62,7 +62,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             printf(
                 // translators: %1$s: {login_forms}, %2$s: {subscription_forms}, %3$s: {guest_posting}
                 esc_html__(
-                    'Add customized %1$slogin forms%2$s using simple shortcodes and override default WordPress login and registration.', 'wp-user-frontend'
+                    'Add your own %1$slogin forms%2$s with a shortcode and replace the default WordPress login and registration.', 'wp-user-frontend'
                 ),
                 '<strong>',
                 '</strong>'
@@ -74,7 +74,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         printf(
         // translators: %1$s: {login_forms}, %2$s: {subscription_forms}, %3$s: {guest_posting}
             esc_html__(
-                'Create %1$ssubscription packs%2$s and charge users for posting.',
+                'Create %1$ssubscription packs%2$s to charge users for posting.',
                 'wp-user-frontend'
             ),
             '<strong>',
@@ -87,7 +87,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         printf(
         // translators: %1$s: {login_forms}, %2$s: {subscription_forms}, %3$s: {guest_posting}
             esc_html__(
-                'Enable %1$sguest posting%2$s and earn from each posts without any difficulties.',
+                'Turn on %1$sguest posting%2$s so visitors can post without an account, and charge per post if you like.',
                 'wp-user-frontend'
             ), '<strong>', '</strong>'
         );

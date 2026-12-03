@@ -47,7 +47,7 @@ function wpuf_settings_sections() {
         ],
         [
             'id'    => 'wpuf_mails',
-            'title' => __( 'E-Mails', 'wp-user-frontend' ),
+            'title' => __( 'Email', 'wp-user-frontend' ),
             'icon'  => 'dashicons-email-alt',
         ],
         [
@@ -98,7 +98,7 @@ function wpuf_settings_fields() {
                 [
                     'name'     => 'show_admin_bar',
                     'label'    => __( 'Show Admin Bar', 'wp-user-frontend' ),
-                    'desc'     => __( 'Select user by roles, who can view admin bar in frontend.', 'wp-user-frontend' ),
+                    'desc'     => __( 'Roles that see the WordPress admin bar on the frontend.', 'wp-user-frontend' ),
                     'callback' => 'wpuf_settings_multiselect',
                     'options'  => $user_roles,
                     'default'  => [
@@ -123,7 +123,7 @@ function wpuf_settings_fields() {
                     'name'    => 'admin_access',
                     'label'   => __( 'Admin area access', 'wp-user-frontend' ),
                     'desc'    => __(
-                        'Allow you to block specific user role to Ajax request and Media upload.',
+                        'Roles that can open the WordPress admin. Others are kept out, but forms can still upload files and send requests.',
                         'wp-user-frontend'
                     ),
                     'type'    => 'select',
@@ -140,7 +140,7 @@ function wpuf_settings_fields() {
                     'name'    => 'override_editlink',
                     'label'   => __( 'Override the post edit link', 'wp-user-frontend' ),
                     'desc'    => __(
-                        'Users see the edit link in post if s/he is capable to edit the post/page. Selecting <strong>Yes</strong> will override the default WordPress edit post link in frontend',
+                        'Users who can edit a post see an edit link on it. Choose <strong>Yes</strong> to send that link to the frontend edit page instead of the WordPress editor.',
                         'wp-user-frontend'
                     ),
                     'type'    => 'select',
@@ -156,7 +156,7 @@ function wpuf_settings_fields() {
                     'desc' => sprintf(
                         // translators: %1$s and %2$s are strong tags
                         __(
-                            'Select %1$sYes%2$s if you want to make compatible WPUF custom fields data with advanced custom fields.',
+                            'Choose %1$sYes%2$s to store custom field data in a format Advanced Custom Fields can read.',
                             'wp-user-frontend'
                         ),
                         '<strong>',
@@ -205,9 +205,9 @@ function wpuf_settings_fields() {
                 ],
                 [
                     'name'  => 'custom_css',
-                    'label' => __( 'Custom CSS codes', 'wp-user-frontend' ),
+                    'label' => __( 'Custom CSS', 'wp-user-frontend' ),
                     'desc'  => __(
-                        'If you want to add your custom CSS code, it will be added on page header wrapped with style tag',
+                        'CSS added to the head of every page, inside a style tag.',
                         'wp-user-frontend'
                     ),
                     'type'  => 'textarea',
@@ -219,7 +219,7 @@ function wpuf_settings_fields() {
                 [
                     'name'    => 'edit_page_id',
                     'label'   => __( 'Edit Page', 'wp-user-frontend' ),
-                    'desc'    => __( 'Select the page where <code>[wpuf_edit]</code> is located', 'wp-user-frontend' ),
+                    'desc'    => __( 'The page that holds the <code>[wpuf_edit]</code> shortcode.', 'wp-user-frontend' ),
                     'type'    => 'select',
                     'options' => $pages,
                 ],
@@ -227,7 +227,7 @@ function wpuf_settings_fields() {
                     'name'    => 'default_post_owner',
                     'label'   => __( 'Default Post Owner', 'wp-user-frontend' ),
                     'desc'    => __(
-                        'If guest post is enabled and user details are OFF, the posts are assigned to this user',
+                        'Guest posts are assigned to this user when guest posting is on and the form does not ask for the guest\'s name and email.',
                         'wp-user-frontend'
                     ),
                     'type'    => 'select',
@@ -245,7 +245,7 @@ function wpuf_settings_fields() {
                     'name'    => 'insert_photo_size',
                     'label'   => __( 'Insert Photo image size', 'wp-user-frontend' ),
                     'desc'    => __(
-                        'Default image size of "<strong>Insert Photo</strong>" button in post content area',
+                        'Image size the "<strong>Insert Photo</strong>" button adds to the post content.',
                         'wp-user-frontend'
                     ),
                     'type'    => 'select',
@@ -256,7 +256,7 @@ function wpuf_settings_fields() {
                     'name'    => 'insert_photo_type',
                     'label'   => __( 'Insert Photo image type', 'wp-user-frontend' ),
                     'desc'    => __(
-                        'Default image type of "<strong>Insert Photo</strong>" button in post content area',
+                        'Image type the "<strong>Insert Photo</strong>" button adds to the post content.',
                         'wp-user-frontend'
                     ),
                     'type'    => 'select',
@@ -279,7 +279,7 @@ function wpuf_settings_fields() {
                 [
                     'name'    => 'default_post_form',
                     'label'   => __( 'Default Post Form', 'wp-user-frontend' ),
-                    'desc'    => __( 'Fallback form for post editing if no associated form found', 'wp-user-frontend' ),
+                    'desc'    => __( 'Form used to edit a post that was not created with a form.', 'wp-user-frontend' ),
                     'type'    => 'select',
                     'options' => wpuf_get_pages( 'wpuf_forms' ),
                 ],
@@ -289,8 +289,8 @@ function wpuf_settings_fields() {
             'wpuf_options_dashboard', [
                 [
                     'name'    => 'enable_post_edit',
-                    'label'   => __( 'Users can edit post?', 'wp-user-frontend' ),
-                    'desc'    => __( 'Users will be able to edit their own posts', 'wp-user-frontend' ),
+                    'label'   => __( 'Users can edit posts', 'wp-user-frontend' ),
+                    'desc'    => __( 'Users can edit their own posts.', 'wp-user-frontend' ),
                     'type'    => 'select',
                     'default' => 'yes',
                     'options' => [
@@ -300,8 +300,8 @@ function wpuf_settings_fields() {
                 ],
                 [
                     'name'    => 'enable_post_del',
-                    'label'   => __( 'User can delete post?', 'wp-user-frontend' ),
-                    'desc'    => __( 'Users will be able to delete their own posts', 'wp-user-frontend' ),
+                    'label'   => __( 'Users can delete posts', 'wp-user-frontend' ),
+                    'desc'    => __( 'Users can delete their own posts.', 'wp-user-frontend' ),
                     'type'    => 'select',
                     'default' => 'yes',
                     'options' => [
@@ -326,7 +326,7 @@ function wpuf_settings_fields() {
                 [
                     'name'    => 'per_page',
                     'label'   => __( 'Posts per page', 'wp-user-frontend' ),
-                    'desc'    => __( 'How many posts will be listed in a page', 'wp-user-frontend' ),
+                    'desc'    => __( 'Number of posts on each page.', 'wp-user-frontend' ),
                     'type'    => 'text',
                     'default' => '10',
                 ],
@@ -366,7 +366,7 @@ function wpuf_settings_fields() {
                 [
                     'name'  => 'un_auth_msg',
                     'label' => __( 'Unauthorized Message', 'wp-user-frontend' ),
-                    'desc'  => __( 'Not logged in users will see this message', 'wp-user-frontend' ),
+                    'desc'  => __( 'Message shown to visitors who are not logged in.', 'wp-user-frontend' ),
                     'type'  => 'textarea',
                 ],
                 [
@@ -439,7 +439,7 @@ function wpuf_settings_fields() {
                     'name'    => 'account_page',
                     'label'   => __( 'Account Page', 'wp-user-frontend' ),
                     'desc'    => __(
-                        'Select the page which contains <code>[wpuf_account]</code> shortcode',
+                        'The page that holds the <code>[wpuf_account]</code> shortcode.',
                         'wp-user-frontend'
                     ),
                     'type'    => 'select',
@@ -447,7 +447,7 @@ function wpuf_settings_fields() {
                 ],
                 [
                     'name'     => 'cp_on_acc_page',
-                    'label'    => __( 'Select Custom Post For Account Page', 'wp-user-frontend' ),
+                    'label'    => __( 'Post types on the account page', 'wp-user-frontend' ),
                     'desc'     => __( 'Select the post types you want to show on user dashboard.', 'wp-user-frontend' ),
                     'callback' => 'wpuf_settings_multiselect',
                     'options'  => $post_types,
@@ -456,7 +456,7 @@ function wpuf_settings_fields() {
                     'name'    => 'account_page_active_tab',
                     'label'   => __( 'Active Tab', 'wp-user-frontend' ),
                     'desc'    => __(
-                        'Which tab should be set as active by default when opening the account page',
+                        'The tab that opens first on the account page.',
                         'wp-user-frontend'
                     ),
                     'type'    => 'select',
@@ -466,7 +466,7 @@ function wpuf_settings_fields() {
                     'name'    => 'show_subscriptions',
                     'label'   => __( 'Show Subscriptions', 'wp-user-frontend' ),
                     'desc'    => __(
-                        'Show Subscriptions tab in "my account" page where <code>[wpuf_account]</code> is located',
+                        'Show a Subscriptions tab on the <code>[wpuf_account]</code> page.',
                         'wp-user-frontend'
                     ),
                     'type'    => 'checkbox',
@@ -492,7 +492,7 @@ function wpuf_settings_fields() {
                 [
                     'name'    => 'post_submission_label',
                     'label'   => __( 'Submission Menu Label', 'wp-user-frontend' ),
-                    'desc'    => __( 'Label for post submission menu', 'wp-user-frontend' ),
+                    'desc'    => __( 'Label of the post submission tab.', 'wp-user-frontend' ),
                     'type'    => 'text',
                     'default' => __( 'Submit Post', 'wp-user-frontend' ),
                 ],
@@ -500,7 +500,7 @@ function wpuf_settings_fields() {
                     'name'    => 'post_submission_form',
                     'label'   => __( 'Submission Form', 'wp-user-frontend' ),
                     'desc'    => __(
-                        'Select a post form that will use to submit post by the users from their account page.',
+                        'The post form users fill in from their account page.',
                         'wp-user-frontend'
                     ),
                     'type'    => 'select',
@@ -544,7 +544,7 @@ function wpuf_settings_fields() {
                     'name'    => 'login_page',
                     'label'   => __( 'Login Page', 'wp-user-frontend' ),
                     'desc'    => __(
-                        'Select the page which contains <code>[wpuf-login]</code> shortcode',
+                        'The page that holds the <code>[wpuf-login]</code> shortcode.',
                         'wp-user-frontend'
                     ),
                     'type'    => 'select',
@@ -828,7 +828,7 @@ function wpuf_settings_fields() {
                 [
                     'name'    => 'subscription_page',
                     'label'   => __( 'Subscription Pack Page', 'wp-user-frontend' ),
-                    'desc'    => __( 'Select the page where <code>[wpuf_sub_pack]</code> located.', 'wp-user-frontend' ),
+                    'desc'    => __( 'The page that holds the <code>[wpuf_sub_pack]</code> shortcode.', 'wp-user-frontend' ),
                     'type'    => 'select',
                     'options' => $pages,
                 ],
@@ -919,14 +919,14 @@ function wpuf_settings_fields() {
                 [
                     'name'    => 'payment_page',
                     'label'   => __( 'Payment Page', 'wp-user-frontend' ),
-                    'desc'    => __( 'This page will be used to process payment options', 'wp-user-frontend' ),
+                    'desc'    => __( 'The page where users pay.', 'wp-user-frontend' ),
                     'type'    => 'select',
                     'options' => $pages,
                 ],
                 [
                     'name'    => 'payment_success',
                     'label'   => __( 'Payment Success Page', 'wp-user-frontend' ),
-                    'desc'    => __( 'After payment users will be redirected here', 'wp-user-frontend' ),
+                    'desc'    => __( 'Users land on this page after paying.', 'wp-user-frontend' ),
                     'type'    => 'select',
                     'options' => $pages,
                 ],
@@ -941,7 +941,7 @@ function wpuf_settings_fields() {
                     'name'              => 'failed_retry',
                     'label'             => __( 'Retry Failed Payment', 'wp-user-frontend' ),
                     'desc'              => __(
-                        'How many times should retry for failed payment max is 4',
+                        'How many times a failed payment is retried, up to 4.',
                         'wp-user-frontend'
                     ),
                     'default'           => '2',
@@ -985,7 +985,7 @@ function wpuf_settings_fields() {
                     'name'    => 'guest_email_body',
                     'label'   => __( 'Guest mail body', 'wp-user-frontend' ),
                     'desc'    => __(
-                        "This sets the body of the emails sent to guest users. Please DON'T edit the <code>{activation_link}</code> part, you can use {sitename} too.",
+                        'The body of the email sent to guest users. Keep the <code>{activation_link}</code> placeholder; you can also use {sitename}.',
                         'wp-user-frontend'
                     ),
                     'default' => 'Hey There,
@@ -1007,7 +1007,7 @@ function wpuf_settings_fields() {
                 [
                     'name'     => 'export_post_types',
                     'label'    => __( 'Post Types', 'wp-user-frontend' ),
-                    'desc'     => __( 'Select the post types you will allow users to export.', 'wp-user-frontend' ),
+                    'desc'     => __( 'Post types users can export.', 'wp-user-frontend' ),
                     'callback' => 'wpuf_settings_multiselect',
                     'options'  => $post_types,
                 ],

@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<p><?php esc_html_e( 'WP User Frontend Automatically creates important pages when you install it for the first time. You can also create login forms manually.', 'wp-user-frontend' ); ?></p>
+<p><?php esc_html_e( 'WP User Frontend creates the pages it needs when you first install it. You can also create login pages yourself.', 'wp-user-frontend' ); ?></p>
 
 <?php
     printf(

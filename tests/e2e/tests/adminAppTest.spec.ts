@@ -118,7 +118,7 @@ test.describe('Admin app', () => {
         await page.goto(`${APP}#/settings?tab=general`);
         await settings.root.waitFor({ state: 'visible' });
         await settings.openTab('General');
-        await settings.fillByLabel('Custom CSS codes', `/* ${faker.string.uuid()} */`);
+        await settings.fillByLabel('Custom CSS', `/* ${faker.string.uuid()} */`);
         await expect(page.getByText('Unsaved changes', { exact: false })).toBeVisible();
 
         // Leave to another route: the screen asks, Continue keeps the route.

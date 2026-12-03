@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<p><?php esc_html_e( 'WP User Frontend allows you to create as many subscription packs you want. Simply, navigate to - WP-Admin → User Frontend → Subscription → Add Subscription', 'wp-user-frontend' ); ?></p>
+<p><?php esc_html_e( 'Create as many subscription packs as you need: go to User Frontend → Subscriptions → Add Subscription.', 'wp-user-frontend' ); ?></p>
 
 <ol>
     <li><?php esc_html_e( 'Enter your subscription name and pack description.', 'wp-user-frontend' ); ?></li>
@@ -78,8 +78,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 <h2><?php esc_html_e( 'Subscription Pack', 'wp-user-frontend' ); ?></h2>
 
-<p><?php esc_html_e( 'There is an another option for charged posting. With this feature, you can create unlimited subscription pack. In each pack, you can configure the number of posts, validity date and the cost.', 'wp-user-frontend' ); ?></p>
-<p><?php esc_html_e( 'When a user buys a subscription package, he gets to create some posts (e.g. 10) in X days (e.g: 30 days). If he crosses the number of posts or the validity date, he can\'t post again. You can force the user to buy a pack before posting "Settings → Payments → Force pack purchase".', 'wp-user-frontend' ); ?></p>
+<p><?php esc_html_e( 'Subscription packs are the other way to charge for posting. Create as many packs as you like, each with its own number of posts, validity and price.', 'wp-user-frontend' ); ?></p>
+<p><?php esc_html_e( 'A user who buys a pack can create a set number of posts (for example 10) within a set time (for example 30 days). Once they reach the limit or the pack expires, they can not post again until they buy another pack. To require a pack before posting, turn on Settings → Payments → Force pack purchase.', 'wp-user-frontend' ); ?></p>
 <p></p>
 <p>
     <?php

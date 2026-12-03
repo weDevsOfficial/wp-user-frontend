@@ -73,19 +73,19 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
                     { __( 'Hi, we have received your order. We will validate the order and will take necessary steps to move forward.', 'wp-user-frontend' ) }
                 </Notice>
             ) }
-            { /* The classic dashboard's greeting. */ }
-            <p className="wpuf-overview__greeting">
-                { __( 'Hello', 'wp-user-frontend' ) } <strong>{ profile.display_name }</strong>
+            { /* The classic dashboard's greeting, in a hero card like the admin dashboard's. */ }
+            <section className="wpuf-overview__greeting">
+                <h2 className="wpuf-overview__greeting-title">
+                    { __( 'Hello', 'wp-user-frontend' ) } <strong>{ profile.display_name }</strong>
+                </h2>
                 { profile.logout_url && (
-                    <>
-                        { ' (' }
+                    <p className="wpuf-overview__greeting-sub">
                         { /* translators: %s: display name */ }
                         { sprintf( __( 'not %s?', 'wp-user-frontend' ), profile.display_name ) }{ ' ' }
                         <a href={ profile.logout_url }>{ __( 'Sign out', 'wp-user-frontend' ) }</a>
-                        { ')' }
-                    </>
+                    </p>
                 ) }
-            </p>
+            </section>
             { strip.length > 0 && (
                 <div className="wpuf-overview__stats">
                     { strip.map( ( stat, index ) => (

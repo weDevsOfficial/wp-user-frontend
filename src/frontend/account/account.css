@@ -197,18 +197,47 @@
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
 
+/* Greeting hero: the admin dashboard's "Welcome back" card, in the account colour. */
 .wpuf-frontend .wpuf-overview__greeting {
+    position: relative;
+    overflow: hidden;
     margin: 0;
-    color: var(--wpuf-fe-muted);
+    padding: 28px 32px;
+    border-radius: var(--wpuf-fe-radius-lg);
+    background-color: var(--wpuf-fe-primary);
+    background-image:
+        radial-gradient(circle at 100% 0%, rgba(255, 255, 255, 0.16), transparent 45%),
+        radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: auto, 14px 14px;
+    color: var(--wpuf-fe-primary-text);
+    box-shadow: var(--wpuf-fe-shadow);
 }
 
-.wpuf-frontend .wpuf-overview__greeting strong {
-    color: var(--wpuf-fe-text);
+.wpuf-frontend .wpuf-overview__greeting-title {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.wpuf-frontend .wpuf-overview__greeting-title strong {
+    color: inherit;
+    font-weight: 700;
+}
+
+.wpuf-frontend .wpuf-overview__greeting-sub {
+    margin: 6px 0 0;
+    color: inherit;
+    opacity: 0.8;
+}
+
+.wpuf-frontend .wpuf-overview__greeting-sub a,
+.wpuf-frontend .wpuf-overview__greeting-sub a:hover,
+.wpuf-frontend .wpuf-overview__greeting-sub a:focus {
+    color: inherit;
     font-weight: 600;
-}
-
-.wpuf-frontend .wpuf-overview__greeting a {
-    color: var(--wpuf-fe-text);
     text-decoration: underline;
 }
 

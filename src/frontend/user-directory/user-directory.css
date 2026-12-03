@@ -14,12 +14,10 @@
 }
 
 .wpuf-frontend .wpuf-ud {
-    /* The site's one frontend accent (kit tokens, #1939), not a colour per layout. */
-    --wpuf-ud-primary: var(--wpuf-fe-primary);
-    --wpuf-ud-primary-hover: var(--wpuf-fe-primary-hover);
-    --wpuf-ud-primary-text: var(--wpuf-fe-primary-text);
-    --wpuf-ud-primary-soft: color-mix(in srgb, var(--wpuf-fe-primary) 12%, #fff);
-    --wpuf-ud-primary-wash: color-mix(in srgb, var(--wpuf-fe-primary) 5%, #fff);
+    --wpuf-ud-primary: #047857;
+    --wpuf-ud-primary-hover: #065f46;
+    --wpuf-ud-primary-soft: #d1fae5;
+    --wpuf-ud-primary-wash: #ecfdf5;
     --wpuf-ud-border: #d1d5db;
     --wpuf-ud-line: #e5e7eb;
     --wpuf-ud-text: #111827;
@@ -84,7 +82,7 @@
     border: 0;
     border-radius: 6px;
     background: var(--wpuf-ud-primary);
-    color: var(--wpuf-ud-primary-text);
+    color: #fff;
     font: inherit;
     font-size: 14px;
     font-weight: 500;
@@ -97,7 +95,7 @@
 .wpuf-frontend .wpuf-ud-button:hover,
 .wpuf-frontend .wpuf-ud-button:focus-visible {
     background: var(--wpuf-ud-primary-hover);
-    color: var(--wpuf-ud-primary-text);
+    color: #fff;
 }
 
 .wpuf-frontend .wpuf-ud-button:focus-visible,
@@ -254,6 +252,44 @@
 .wpuf-frontend .wpuf-ud-sort .wpuf-ud-button {
     min-height: 42px;
     padding-inline: 24px;
+}
+
+/* Tones (develop's colour per layout: free layout-3 emerald, Pro's map), one shade
+   deeper where white button text was under WCAG AA (#1939): emerald, blue, green. */
+
+.wpuf-frontend .wpuf-ud--tone-emerald {
+    --wpuf-ud-primary: #047857;
+    --wpuf-ud-primary-hover: #065f46;
+    --wpuf-ud-primary-soft: #d1fae5;
+    --wpuf-ud-primary-wash: #ecfdf5;
+}
+
+.wpuf-frontend .wpuf-ud--tone-purple {
+    --wpuf-ud-primary: #9333ea;
+    --wpuf-ud-primary-hover: #7e22ce;
+    --wpuf-ud-primary-soft: #f3e8ff;
+    --wpuf-ud-primary-wash: #faf5ff;
+}
+
+.wpuf-frontend .wpuf-ud--tone-blue {
+    --wpuf-ud-primary: #2563eb;
+    --wpuf-ud-primary-hover: #1d4ed8;
+    --wpuf-ud-primary-soft: #dbeafe;
+    --wpuf-ud-primary-wash: #eff6ff;
+}
+
+.wpuf-frontend .wpuf-ud--tone-green {
+    --wpuf-ud-primary: #15803d;
+    --wpuf-ud-primary-hover: #166534;
+    --wpuf-ud-primary-soft: #dcfce7;
+    --wpuf-ud-primary-wash: #f0fdf4;
+}
+
+.wpuf-frontend .wpuf-ud--tone-dark {
+    --wpuf-ud-primary: #1f2937;
+    --wpuf-ud-primary-hover: #374151;
+    --wpuf-ud-primary-soft: #f3f4f6;
+    --wpuf-ud-primary-wash: #f9fafb;
 }
 
 /* The grid: 1 column on phones, the layout's columns at full width */
@@ -615,7 +651,7 @@
 .wpuf-frontend .wpuf-ud .wpuf-pagination__link.is-current {
     border-color: var(--wpuf-ud-primary);
     background: var(--wpuf-ud-primary);
-    color: var(--wpuf-ud-primary-text);
+    color: #fff;
 }
 
 /* Profile: shared pieces */
@@ -781,6 +817,10 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+
+.wpuf-frontend .wpuf-ud--tone-purple .wpuf-ud-contact--list .wpuf-ud-contact__icon {
+    color: #c084fc;
 }
 
 .wpuf-frontend .wpuf-ud-contact--inline {
@@ -1255,7 +1295,7 @@
     justify-content: center;
     gap: 8px;
     background: var(--wpuf-ud-primary);
-    color: var(--wpuf-ud-primary-text);
+    color: #fff;
     font-size: 12px;
     font-weight: 600;
 }
@@ -1631,7 +1671,7 @@
 
 .wpuf-frontend .wpuf-ud-az__letter[aria-pressed="true"] {
     background: var(--wpuf-ud-primary);
-    color: var(--wpuf-ud-primary-text);
+    color: #fff;
 }
 
 .wpuf-frontend .wpuf-ud-az__letter:disabled {
@@ -1697,7 +1737,7 @@
 
 .wpuf-frontend .wpuf-ud-view-switch button[aria-pressed="true"] {
     background: var(--wpuf-ud-primary);
-    color: var(--wpuf-ud-primary-text);
+    color: #fff;
 }
 
 .wpuf-frontend .wpuf-ud-view-switch button:focus-visible {
@@ -1739,7 +1779,7 @@
     padding: 0 4px;
     border-radius: 999px;
     background: var(--wpuf-ud-primary);
-    color: var(--wpuf-ud-primary-text);
+    color: #fff;
     font-size: 11px;
     font-weight: 600;
 }
@@ -1856,7 +1896,7 @@
     padding: 4px 8px;
     border-radius: 4px;
     background: var(--wpuf-ud-primary);
-    color: var(--wpuf-ud-primary-text);
+    color: #fff;
     font-size: 12px;
     font-weight: 500;
 }
@@ -1955,7 +1995,7 @@
 
 .wpuf-frontend .wpuf-ud-tag:hover {
     background: var(--wpuf-ud-primary);
-    color: var(--wpuf-ud-primary-text);
+    color: #fff;
 }
 
 .wpuf-frontend .wpuf-ud-tag--more {

@@ -29,6 +29,9 @@ class SubscriptionPlanValuesTest extends WP_UnitTestCase {
             [ 'Neg', [ '_billing_amount' => '-5' ], 'Enter a price of 0 or more.' ],
             [ 'Rec free', [ '_billing_amount' => '0', '_recurring_pay' => 'on', '_billing_cycle_number' => '1' ], 'A recurring plan needs a price above 0.' ],
             [ 'Rec cycle', [ '_billing_amount' => '9', '_recurring_pay' => true, '_billing_cycle_number' => '-1' ], 'Enter a billing cycle of 1 or more.' ],
+            [ 'Expiry', [ '_billing_amount' => '9', '_expiration_number' => '-5' ], 'Enter an expiry of 1 or more, or -1 for no expiry.' ],
+            [ 'Limit', [ '_billing_amount' => '9', '_recurring_pay' => 'on', '_billing_cycle_number' => '1', '_enable_billing_limit' => 'on', '_billing_limit' => '0' ], 'Enter a billing limit of 1 or more.' ],
+            [ 'Trial', [ '_billing_amount' => '9', '_recurring_pay' => 'on', '_billing_cycle_number' => '1', '_trial_status' => 'yes', '_trial_duration' => 'abc' ], 'Enter a trial length of 1 or more.' ],
         ];
 
         foreach ( $cases as $case ) {
@@ -42,5 +45,6 @@ class SubscriptionPlanValuesTest extends WP_UnitTestCase {
     public function test_valid_plans_still_save() {
         $this->assertNotSame( false, $this->save( 'One time', [ '_billing_amount' => '10', '_recurring_pay' => 'no', '_billing_cycle_number' => '-1' ] )['success'] ?? null );
         $this->assertNotSame( false, $this->save( 'Monthly', [ '_billing_amount' => '9', '_recurring_pay' => 'on', '_billing_cycle_number' => '1' ] )['success'] ?? null );
+        $this->assertNotSame( false, $this->save( 'Forever', [ '_billing_amount' => '9', '_expiration_number' => '-1', '_recurring_pay' => 'on', '_billing_cycle_number' => '1', '_enable_billing_limit' => 'off', '_billing_limit' => '0', '_trial_status' => 'on', '_trial_duration' => '7' ] )['success'] ?? null );
     }
 }

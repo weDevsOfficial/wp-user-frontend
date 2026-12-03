@@ -624,8 +624,26 @@ class SubscriptionController extends RestController {
             return __( 'A recurring plan needs a price above 0.', 'wp-user-frontend' );
         }
 
-        if ( $recurring && (int) $get( 'billing_cycle_number' ) < 1 ) {
+        $on         = function ( $value ) {
+            return in_array( $value, [ true, 1, 'on', 'yes', 'true', '1' ], true );
+        };
+        $expiration = $get( 'expiration_number' );
+
+        // -1 is "no expiry" (0 on older plans); any other negative number is a typo.
+        if ( is_numeric( $expiration ) && (float) $expiration < 0 && -1.0 !== (float) $expiration ) {
+            return __( 'Enter an expiry of 1 or more, or -1 for no expiry.', 'wp-user-frontend' );
+        }
+
+        if ( $recurring && ( ! is_numeric( $get( 'billing_cycle_number' ) ) || (float) $get( 'billing_cycle_number' ) < 1 ) ) {
             return __( 'Enter a billing cycle of 1 or more.', 'wp-user-frontend' );
+        }
+
+        if ( $recurring && $on( $get( 'enable_billing_limit' ) ) && ( ! is_numeric( $get( 'billing_limit' ) ) || (float) $get( 'billing_limit' ) < 1 ) ) {
+            return __( 'Enter a billing limit of 1 or more.', 'wp-user-frontend' );
+        }
+
+        if ( $recurring && $on( $get( 'trial_status' ) ) && ( ! is_numeric( $get( 'trial_duration' ) ) || (float) $get( 'trial_duration' ) < 1 ) ) {
+            return __( 'Enter a trial length of 1 or more.', 'wp-user-frontend' );
         }
 
         return '';

@@ -924,6 +924,7 @@ class Form_Schema implements Form_Schema_Provider {
 
             if ( $post_id ) {
                 $field['value'] = 'user' === $type ? $this->user_value_of( $object, $field, $post_id ) : $this->value_of( $object, $field, $post_id );
+                $field['value'] = $this->choice_list( $field['template'], $field['value'] );
             }
 
             if ( 'taxonomy' === $field['template'] ) {
@@ -1206,6 +1207,34 @@ class Form_Schema implements Form_Schema_Provider {
         }
 
         return null;
+    }
+
+    /**
+     * A saved checkbox / multiselect value as the list of picked options. The
+     * meta keeps them joined ("a | b") or serialized; the classic fields split
+     * them the same way (Form_Field_Checkbox::get_formatted_value(),
+     * Form_Field_MultiDropdown::render()). Sent as one string, no option of a
+     * multi-pick showed as picked on edit.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $template Field template
+     * @param mixed  $value    Stored value
+     *
+     * @return mixed
+     */
+    private function choice_list( $template, $value ) {
+        if ( ! in_array( $template, [ 'checkbox_field', 'multiple_select' ], true ) || ! is_string( $value ) || '' === $value ) {
+            return $value;
+        }
+
+        if ( is_serialized( $value ) ) {
+            $list = wpuf_safe_unserialize( $value );
+
+            return is_array( $list ) ? array_values( array_map( 'strval', $list ) ) : $value;
+        }
+
+        return array_map( 'trim', explode( 'checkbox_field' === $template ? '|' : ' | ', $value ) );
     }
 
     /**

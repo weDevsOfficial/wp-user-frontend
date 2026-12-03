@@ -512,9 +512,16 @@ const FormsList = ( {
 
             { /* Page title and action buttons */ }
             <div className="flex flex-wrap justify-between items-center gap-3 mt-6">
-                <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">
-                    { filteredPageTitle }
-                </h1>
+                <div className="min-w-0">
+                    <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">
+                        { filteredPageTitle }
+                    </h1>
+                    <p className="m-0 mt-1 text-sm text-gray-500">
+                        { 'profile' === formType
+                            ? __( 'Forms people use to sign up and to edit their profile.', 'wp-user-frontend' )
+                            : __( 'Forms your users fill in to submit posts from the frontend.', 'wp-user-frontend' ) }
+                    </p>
+                </div>
                 <CreateButtons onAddNew={ openModal } onAIFormBuilder={ aiHandler } />
             </div>
 

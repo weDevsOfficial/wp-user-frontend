@@ -207,4 +207,11 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $this->assertSame( '', $validator->validate( [ $this->field( 'note', 'text_field' ) ], [ 'note' => '-1' ] ) );
         $this->assertSame( 'Size is required.', $validator->validate( [ $this->field( 'size', 'dropdown_field', [ 'input_type' => 'select' ] ) ], [ 'size' => '-1' ] ) );
     }
+    public function test_a_list_posted_to_a_one_value_field_is_refused() {
+        $validator = new Submission_Validator();
+
+        $this->assertSame( 'Post title is not valid', $validator->validate( [ $this->field( 'post_title', 'post_title' ) ], [ 'post_title' => [ 'Hello' ] ] ) );
+        $this->assertSame( 'Contact is not valid', $validator->validate( [ $this->field( 'contact', 'email_address', [ 'input_type' => 'email' ] ) ], [ 'contact' => [ 'x@' ] ] ) );
+        $this->assertSame( '', $validator->validate( [ $this->field( 'colors', 'checkbox_field', [ 'input_type' => 'checkbox' ] ) ], [ 'colors' => [ 'red', 'blue' ] ] ) );
+    }
 }

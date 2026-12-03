@@ -62,6 +62,28 @@ class Submission_Validator {
     const SELECTS = [ 'dropdown_field', 'multiple_select', 'taxonomy', 'country_list_field', 'time_field', 'gender_field', 'pricing_dropdown', 'qr_code' ];
 
     /**
+     * Templates whose input posts one text value, never a list.
+     */
+    const SCALARS = [
+        'post_title',
+        'post_content',
+        'post_excerpt',
+        'text_field',
+        'textarea_field',
+        'email_address',
+        'website_url',
+        'numeric_text_field',
+        'user_login',
+        'user_email',
+        'first_name',
+        'last_name',
+        'nickname',
+        'display_name',
+        'user_url',
+        'user_bio',
+    ];
+
+    /**
      * Templates that post attachment ids under `wpuf_files[ name ]`.
      */
     const UPLOADS = [ 'image_upload', 'file_upload', 'featured_image', 'profile_photo', 'cover_photo', 'avatar' ];
@@ -196,7 +218,8 @@ class Submission_Validator {
         }
 
         if ( is_array( $value ) ) {
-            return '';
+            // The form posts one value here; a list would be stored as nothing.
+            return in_array( $template, self::SCALARS, true ) || in_array( $type, [ 'email', 'url', 'numeric_text' ], true ) ? $this->invalid_message( $label ) : '';
         }
 
         $value = trim( (string) $value );
@@ -334,6 +357,18 @@ class Submission_Validator {
      */
     private function is_conditional( array $field ) {
         return isset( $field['wpuf_cond']['condition_status'] ) && 'yes' === $field['wpuf_cond']['condition_status'];
+    }
+
+    /**
+     * The "not valid" message (the React form's own).
+     *
+     * @param string $label Field label
+     *
+     * @return string
+     */
+    private function invalid_message( $label ) {
+        /* translators: %s: field label */
+        return sprintf( __( '%s is not valid', 'wp-user-frontend' ), $label );
     }
 
     /**

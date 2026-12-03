@@ -185,9 +185,9 @@ export default function useFormSave() {
         const shortcodeFields = [];
         const shortcodeError = validateShortcodeFields( formFields, shortcodeFields );
 
+        // A warning, not a block: older forms still carry the sample shortcode and must re-save.
         if ( shortcodeError ) {
-            openSaveValidationError( shortcodeError, formType ).then( () => revealProblem( { fieldId: shortcodeFields[ 0 ], inputId: 'shortcode' } ) );
-            return;
+            showToast( shortcodeError, 'warning' );
         }
 
         // Selects shown with develop's first option are stored (and validated) with

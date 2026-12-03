@@ -258,16 +258,13 @@ class FormsRestTest extends WP_UnitTestCase {
         $this->assertSame( 200, $this->post( $form_id, $this->payload( $form_id ) )->get_status() );
         $this->assertSame( 'publish', get_post_status( $form_id ), 'the first save publishes it' );
 
-        // A template form left unsaved: WordPress deletes old auto drafts, the fields go with it.
+        // A form from a template is published at once, as develop's template link did.
         $request = new WP_REST_Request( 'POST', '/wpuf/v1/admin/forms' );
         $request->set_body_params( [ 'type' => 'wpuf_forms', 'template' => 'post_form_template_post' ] );
-        $left = $this->server->dispatch( $request )->get_data()['data']['id'];
+        $templated = $this->server->dispatch( $request )->get_data()['data']['id'];
 
-        $this->assertSame( 'auto-draft', get_post_status( $left ) );
-        $this->assertNotEmpty( wpuf_get_form_fields( $left ) );
-
-        wp_delete_post( $left, true );
-        $this->assertSame( [], get_posts( [ 'post_type' => 'wpuf_input', 'post_parent' => $left, 'post_status' => 'any', 'fields' => 'ids' ] ) );
+        $this->assertSame( 'publish', get_post_status( $templated ) );
+        $this->assertNotEmpty( wpuf_get_form_fields( $templated ) );
     }
 
     public function test_create_from_template_matches_the_template_link() {

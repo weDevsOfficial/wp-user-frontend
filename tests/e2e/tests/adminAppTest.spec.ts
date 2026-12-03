@@ -191,7 +191,7 @@ test.describe('Admin app', () => {
         const listType = () => page.evaluate(() => ((window as unknown as { wpuf_forms_list?: { post_type?: string } }).wpuf_forms_list || {}).post_type || 'wpuf_forms');
 
         await page.goto(`${APP}#/post-forms`);
-        await expect(page.locator('#wpuf-post-forms-list-table-view h3', { hasText: 'Post Forms' }).first()).toBeVisible({ timeout: 30000 });
+        await expect(page.locator('#wpuf-post-forms-list-table-view h1', { hasText: 'Post Forms' }).first()).toBeVisible({ timeout: 30000 });
         await expect(page.locator('button:has-text("AI Form Builder")').first()).toBeVisible();
         await page.evaluate(() => { (window as unknown as { wpufNoReload: boolean }).wpufNoReload = true; });
         expect(await listType()).toBe('wpuf_forms');

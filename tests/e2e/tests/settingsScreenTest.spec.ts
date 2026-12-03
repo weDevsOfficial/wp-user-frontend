@@ -108,7 +108,7 @@ test.describe('React Settings Screen Tests', () => {
         await settings.navigateToURL(settings.wpufSettingsPage + '&tab=payments&sub=bogus_section');
         await expect(settings.root).toBeVisible();
         // A panel heading still renders (no empty content area).
-        await expect(page.locator('#wpuf-settings-root h2').first()).toBeVisible();
+        await expect(page.locator('#wpuf-settings-root :is(h2, h3)').first()).toBeVisible();
     });
 
     test('@Test_SR0008 : Editing a field marks dirty', async () => {

@@ -332,7 +332,7 @@ class Directory extends WP_REST_Controller {
             'post_title'   => $post_title,
             'post_type'    => User_Directory::POST_TYPE,
             'post_status'  => 'publish',
-            'post_content' => wp_json_encode( $settings ),
+            'post_content' => wp_slash( wp_json_encode( $settings ) ),
         ] );
 
         if ( is_wp_error( $post_id ) ) {
@@ -399,7 +399,7 @@ class Directory extends WP_REST_Controller {
         $updated = wp_update_post( [
             'ID'           => $id,
             'post_title'   => $post_title,
-            'post_content' => wp_json_encode( $settings ),
+            'post_content' => wp_slash( wp_json_encode( $settings ) ),
         ] );
 
         if ( is_wp_error( $updated ) ) {

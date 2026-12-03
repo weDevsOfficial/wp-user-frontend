@@ -1,6 +1,7 @@
 import apiFetch from '@wordpress/api-fetch';
 
 import { getDirectoryMembers, saveDraft, submitForm, uploadFile } from './api';
+import { alertDialog } from './components/confirm';
 
 jest.mock( '@wordpress/api-fetch', () => jest.fn( () => Promise.resolve( {} ) ) );
 
@@ -134,5 +135,44 @@ describe( 'submitForm', () => {
 
         await expect( submitForm( 5, { wpuf_nonce: 'old' } ) ).rejects.toMatchObject( { code: 'wpuf_invalid' } );
         expect( apiFetch ).toHaveBeenCalledTimes( 1 );
+    } );
+} );
+
+describe( 'session ended', () => {
+    test( 'WordPress\' "Cookie check failed" becomes the WPUF message, with one log-in dialog', async () => {
+        let answer;
+        const confirm = jest.fn( () => new Promise( ( resolve ) => {
+            answer = resolve;
+        } ) );
+        const alert = jest.fn( () => Promise.resolve() );
+
+        global.window.wpufDialog = { confirm, alert };
+        global.window.URL = URL;
+        global.window.DOMParser = class {
+            parseFromString( html ) {
+                return { body: { textContent: html } };
+            }
+        };
+        global.window.location = { href: 'http://site.test/account/?section=post', assign: jest.fn() };
+        global.window.wpufFrontendKit = { loginUrl: 'http://site.test/login/' };
+        apiFetch.mockImplementation( () => Promise.reject( { code: 'rest_cookie_invalid_nonce', message: 'Cookie check failed', data: { status: 403 } } ) );
+
+        await expect( submitForm( 5, {} ) ).rejects.toMatchObject( { code: 'rest_cookie_invalid_nonce', message: 'Your session has ended. Please log in again.', status: 403 } );
+        await expect( saveDraft( 5, {} ) ).rejects.toMatchObject( { message: 'Your session has ended. Please log in again.' } );
+
+        // One dialog while it is open; a caller's own alert of the same text is not stacked on it.
+        alertDialog( { html: 'Your session has ended. Please log in again.' } );
+        expect( confirm ).toHaveBeenCalledTimes( 1 );
+        expect( confirm.mock.calls[ 0 ][ 0 ] ).toMatchObject( { text: 'Your session has ended. Please log in again.', confirmText: 'Log in' } );
+        expect( alert ).not.toHaveBeenCalled();
+
+        answer( true );
+        await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+        expect( global.window.location.assign ).toHaveBeenCalledWith( 'http://site.test/login/?redirect_to=http%3A%2F%2Fsite.test%2Faccount%2F%3Fsection%3Dpost' );
+
+        apiFetch.mockReset();
+        apiFetch.mockImplementation( () => Promise.resolve( {} ) );
+        delete global.window.wpufDialog;
+        delete global.window.wpufFrontendKit;
     } );
 } );

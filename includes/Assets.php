@@ -131,6 +131,9 @@ class Assets {
             ]
         );
 
+        // The frontend apps' "session ended" dialog links here.
+        wp_localize_script( 'wpuf-frontend-runtime', 'wpufFrontendKit', [ 'loginUrl' => wp_login_url() ] );
+
         do_action( 'wpuf_after_register_scripts', $scripts, $styles );
     }
 

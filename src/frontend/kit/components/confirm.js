@@ -41,6 +41,11 @@ export function alertDialog( { html, root } ) {
     // An inert document: markup in the message never loads or runs (a created div would fetch <img onerror>).
     const text = new window.DOMParser().parseFromString( String( html || '' ), 'text/html' ).body.textContent;
 
+    // The session dialog already says it, with its log-in button.
+    if ( session && sessionEndedText() === text ) {
+        return session;
+    }
+
     if ( shared() ) {
         return shared().alert( { text, root, tone: 'warning', okText: __( 'OK', 'wp-user-frontend' ) } );
     }
@@ -64,4 +69,41 @@ export function loginDialog( { text, root } ) {
     }
 
     return Promise.resolve( window.confirm( text ) ); // eslint-disable-line no-alert
+}
+
+let session = null;
+
+/**
+ * The text of the session dialog.
+ *
+ * @return {string} Text
+ */
+export const sessionEndedText = () => __( 'Your session has ended. Please log in again.', 'wp-user-frontend' );
+
+/**
+ * The session ended (logged out in another tab): one dialog at a time, its
+ * "Log in" button opens the login page, which comes back to this page.
+ *
+ * @return {Promise<void>} Resolves when closed
+ */
+export function sessionEndedDialog() {
+    if ( ! session ) {
+        const login = new window.URL( window.wpufFrontendKit?.loginUrl || '/wp-login.php', window.location.href );
+
+        login.searchParams.set( 'redirect_to', window.location.href );
+
+        const ask = shared()
+            ? shared().confirm( { text: sessionEndedText(), tone: 'warning', confirmText: __( 'Log in', 'wp-user-frontend' ), cancelText: __( 'Cancel', 'wp-user-frontend' ) } )
+            : Promise.resolve( window.confirm( sessionEndedText() ) ); // eslint-disable-line no-alert
+
+        session = ask.then( ( ok ) => {
+            session = null;
+
+            if ( ok ) {
+                window.location.assign( login.toString() );
+            }
+        } );
+    }
+
+    return session;
 }

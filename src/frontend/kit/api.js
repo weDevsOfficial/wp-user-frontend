@@ -8,9 +8,18 @@
 import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
 
+import { sessionEndedDialog, sessionEndedText } from './components/confirm';
+
 const BASE = '/wpuf/v1';
 
 export const fail = ( error ) => {
+    // Logged out in another tab: WordPress answers "Cookie check failed" (apiFetch
+    // has already tried a fresh nonce). Say it in plain words, with a way back in.
+    if ( 'rest_cookie_invalid_nonce' === error?.code ) {
+        sessionEndedDialog();
+        error = { ...error, message: sessionEndedText() };
+    }
+
     const message = error?.message || __( 'Something went wrong. Check your connection and try again.', 'wp-user-frontend' );
 
     throw Object.assign( new Error( message ), {

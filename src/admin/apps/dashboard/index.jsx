@@ -345,6 +345,8 @@ function RecentForms( { data } ) {
     );
 }
 
+const CHECKLIST = [ 'pages', 'form', 'placed', 'payments', 'submission' ];
+
 function GettingStarted( { data } ) {
     const done = data ? data.checklist : {};
     const items = [
@@ -407,6 +409,8 @@ function Dashboard() {
 
     useEffect( load, [ load ] );
 
+    const setupDone = !! data && CHECKLIST.every( ( key ) => data.checklist && data.checklist[ key ] );
+
     return (
         <PageShell>
             <PageHeader utm="wpuf-dashboard" />
@@ -418,9 +422,10 @@ function Dashboard() {
                     <>
                         <StatTiles data={ data } />
                         <StartBuilding data={ data } />
-                        <div className="grid gap-6 lg:grid-cols-3">
+                        { /* Every step done: the checklist goes away and Recent forms takes the row. */ }
+                        <div className={ `grid gap-6 ${ setupDone ? 'lg:grid-cols-2' : 'lg:grid-cols-3' }` }>
                             <RecentForms data={ data } />
-                            <GettingStarted data={ data } />
+                            { ! setupDone && <GettingStarted data={ data } /> }
                         </div>
                     </>
                 ) }

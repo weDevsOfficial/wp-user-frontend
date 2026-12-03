@@ -915,10 +915,11 @@ function wpuf_tag_suggestions( $taxonomy, $search, array $term_ids = [] ) {
         $s = $s[ count( $s ) - 1 ];
     }
 
-    $s = trim( $s );
+    $s   = trim( $s );
+    $tax = get_taxonomy( $taxonomy );
 
-    // require 2 chars for matching
-    if ( strlen( $s ) < 2 || ! get_taxonomy( $taxonomy ) ) {
+    // require 2 chars for matching; an internal taxonomy (not public, no admin UI) only for who may assign its terms
+    if ( strlen( $s ) < 2 || ! $tax || ! ( $tax->public || $tax->show_ui || current_user_can( $tax->cap->assign_terms ) ) ) {
         return [];
     }
 

@@ -62,6 +62,22 @@ class UserDirectoryPrivacyScopeTest extends WP_UnitTestCase {
         $this->assertTrue( MemberService::shows_login( [ 'profile_base' => 'user_id', 'name_format' => 'user_login' ] ) );
     }
 
+    public function test_tag_suggest_skips_internal_taxonomies() {
+        register_taxonomy( 'wpuf_internal_tax', 'post', [ 'public' => false, 'show_ui' => false ] );
+        register_taxonomy( 'wpuf_open_tax', 'post', [ 'public' => true ] );
+        self::factory()->term->create( [ 'taxonomy' => 'wpuf_internal_tax', 'name' => 'Secret Term' ] );
+        self::factory()->term->create( [ 'taxonomy' => 'wpuf_open_tax', 'name' => 'Secret Open' ] );
+
+        wp_set_current_user( 0 );
+
+        $this->assertSame( [], wpuf_tag_suggestions( 'wpuf_internal_tax', 'Secret' ) );
+        $this->assertSame( [ 'Secret Open' ], wpuf_tag_suggestions( 'wpuf_open_tax', 'Secret' ) );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+
+        $this->assertSame( [ 'Secret Term' ], wpuf_tag_suggestions( 'wpuf_internal_tax', 'Secret' ) );
+    }
+
     public function test_classic_search_is_rate_limited() {
         $controller = new \WeDevs\Wpuf\Modules\User_Directory\Api\Directory();
 

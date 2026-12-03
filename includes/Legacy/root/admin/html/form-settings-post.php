@@ -177,7 +177,7 @@ $draft_post            = isset( $form_settings['draft_post'] ) ? $form_settings[
                     $pages = get_posts(  [ 'numberposts' => -1, 'post_type' => 'page'] );
 
                     foreach ( $pages as $page ) {
-                        printf( '<option value="%s"%s>%s</option>', esc_attr( $page->ID ), esc_attr( selected( $page_id, $page->ID, false ) ), esc_attr( $page->post_title ) );
+                        printf( '<option value="%s"%s>%s</option>', esc_attr( $page->ID ), esc_attr( selected( $page_id, $page->ID, false ) ), esc_attr( wpuf_neutralize_template_delimiters( $page->post_title ) ) );
                     }
                     ?>
                 </select>

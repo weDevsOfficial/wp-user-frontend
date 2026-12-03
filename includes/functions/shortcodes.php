@@ -47,6 +47,14 @@ function wpuf_shortcode_map( $location, $post_id = null, $args = [], $meta_key =
         $def_lat                    = $def_lat ? $def_lat : 0;
         $def_long                   = $def_long ? $def_long : 0;
     }
+
+    // The values are printed into a script: anything but a number (stored by a post author
+    // or typed into the shortcode) would run as code there.
+    $def_lat        = is_numeric( $def_lat ) ? $def_lat : 0;
+    $def_long       = is_numeric( $def_long ) ? $def_long : 0;
+    $args['zoom']   = absint( $args['zoom'] );
+    $args['width']  = absint( $args['width'] );
+    $args['height'] = absint( $args['height'] );
     ?>
 
     <div class="google-map" style="margin: 10px 0; height: <?php echo esc_attr( $args['height'] ); ?>px; width: <?php echo esc_attr( $args['width'] ); ?>px;" id="wpuf-map-<?php echo esc_attr( $meta_key . $post->ID ); ?>"></div>

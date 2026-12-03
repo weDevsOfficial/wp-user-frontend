@@ -896,35 +896,11 @@ class Paypal {
                     // Get access token
                     $access_token = $this->get_access_token();
 
-                    $plan_id_url = ( $this->test_mode ?
-                        'https://api-m.sandbox.paypal.com' :
-                        'https://api-m.paypal.com' ) . '/v1/billing/subscriptions/' . $subscription_id;
-                    $plan_id_response = wp_remote_get(
-                        $plan_id_url, [
-							'headers' => [
-								'Authorization' => 'Bearer ' . $access_token,
-							],
-						]
-                    );
-                    if ( is_wp_error( $plan_id_response ) ) {
-                        throw new \Exception( 'Failed to get plan ID from PayPal: ' . $plan_id_response->get_error_message() );
-                    }
-
-                    $plan_response_body = json_decode( wp_remote_retrieve_body( $plan_id_response ), true );
-                    if ( ! $plan_response_body || ! isset( $plan_response_body['plan_id'] ) ) {
-                        throw new \Exception( 'Invalid plan response from PayPal' );
-                    }
-
-                    $plan_id = $plan_response_body['plan_id'];
-
-                    if ( empty( $plan_id ) ) {
-                        throw new \Exception( 'Plan ID not found for subscription: ' . $subscription_id );
-                    }
-
-                    // Cancel the subscription in PayPal
+                    // Cancel this buyer's subscription only. The billing plan is shared by every
+                    // buyer of the pack, so deactivating it would stop the other subscribers too.
                     $cancel_url = ( $this->test_mode ?
                         'https://api-m.sandbox.paypal.com' :
-                        'https://api-m.paypal.com' ) . '/v1/billing/plans/' . $plan_id . '/deactivate';
+                        'https://api-m.paypal.com' ) . '/v1/billing/subscriptions/' . rawurlencode( $subscription_id ) . '/cancel';
 
                     $response = wp_remote_post(
                         $cancel_url, [

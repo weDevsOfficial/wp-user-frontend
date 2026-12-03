@@ -205,6 +205,11 @@ trait FieldableTrait {
                                 continue;
                             }
 
+                            // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
+                            if ( ! wpuf()->fields->check_field_visibility( $column_field ) ) {
+                                continue;
+                            }
+
                             //separate the post and custom fields
                             if ( isset( $column_field['is_meta'] ) && $column_field['is_meta'] == 'yes' ) {
                                 $meta_vars[] = $column_field;
@@ -230,6 +235,11 @@ trait FieldableTrait {
 
             // ignore section break and HTML input type
             if ( in_array( $value['input_type'], $ignore_lists, true ) ) {
+                continue;
+            }
+
+            // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
+            if ( ! wpuf()->fields->check_field_visibility( $value ) ) {
                 continue;
             }
 

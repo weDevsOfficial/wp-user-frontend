@@ -14,8 +14,8 @@
 }
 
 .wpuf-frontend .wpuf-ud {
-    --wpuf-ud-primary: #059669;
-    --wpuf-ud-primary-hover: #047857;
+    --wpuf-ud-primary: #047857;
+    --wpuf-ud-primary-hover: #065f46;
     --wpuf-ud-primary-soft: #d1fae5;
     --wpuf-ud-primary-wash: #ecfdf5;
     --wpuf-ud-border: #d1d5db;
@@ -233,11 +233,12 @@
     padding-inline: 24px;
 }
 
-/* Tones (develop's colour per layout: free layout-3 emerald, Pro's map) */
+/* Tones (develop's colour per layout: free layout-3 emerald, Pro's map), one shade
+   deeper where white button text was under WCAG AA (#1939): emerald, blue, green. */
 
 .wpuf-frontend .wpuf-ud--tone-emerald {
-    --wpuf-ud-primary: #059669;
-    --wpuf-ud-primary-hover: #047857;
+    --wpuf-ud-primary: #047857;
+    --wpuf-ud-primary-hover: #065f46;
     --wpuf-ud-primary-soft: #d1fae5;
     --wpuf-ud-primary-wash: #ecfdf5;
 }
@@ -250,15 +251,15 @@
 }
 
 .wpuf-frontend .wpuf-ud--tone-blue {
-    --wpuf-ud-primary: #3b82f6;
-    --wpuf-ud-primary-hover: #2563eb;
+    --wpuf-ud-primary: #2563eb;
+    --wpuf-ud-primary-hover: #1d4ed8;
     --wpuf-ud-primary-soft: #dbeafe;
     --wpuf-ud-primary-wash: #eff6ff;
 }
 
 .wpuf-frontend .wpuf-ud--tone-green {
-    --wpuf-ud-primary: #16a34a;
-    --wpuf-ud-primary-hover: #15803d;
+    --wpuf-ud-primary: #15803d;
+    --wpuf-ud-primary-hover: #166534;
     --wpuf-ud-primary-soft: #dcfce7;
     --wpuf-ud-primary-wash: #f0fdf4;
 }

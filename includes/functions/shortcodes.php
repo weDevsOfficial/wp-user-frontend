@@ -521,7 +521,7 @@ function wpuf_escape_shortcode_brackets( $text ) {
 /**
  * Remove every registered shortcode from user input, until none is left
  *
- * strip_shortcodes() makes a single pass, so a shortcode split by another one
+ * The core strip_shortcodes() makes a single pass, so a shortcode split by another one
  * ("[gall[caption]ery]") comes back whole once the inner one is removed. The
  * passes are capped so crafted nesting can not burn CPU; whatever still
  * changes after the cap gets its brackets escaped instead. Brackets inside HTML

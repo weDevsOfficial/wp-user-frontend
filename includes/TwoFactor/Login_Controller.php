@@ -177,7 +177,7 @@ class Login_Controller {
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        $token = sanitize_text_field( wp_unslash( $_POST['wpuf_2fa_token'] ) );
+        $token = isset( $_POST['wpuf_2fa_token'] ) ? sanitize_text_field( wp_unslash( $_POST['wpuf_2fa_token'] ) ) : '';
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $code = isset( $_POST['wpuf_2fa_code'] ) ? sanitize_text_field( wp_unslash( $_POST['wpuf_2fa_code'] ) ) : '';
 

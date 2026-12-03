@@ -6,7 +6,7 @@
  * PHP 8.4 deprecation (bacon/bacon-qr-code 2.x: its 3.x needs PHP 8.1).
  * Same meaning on every PHP version; safe to run again.
  *
- * shortcut: a regex patch, drop it once the minimum PHP is 8.1 and the
+ * Shortcut: a regex patch, drop it once the minimum PHP is 8.1 and the
  * library moves to a release that declares its nullable types.
  */
 
@@ -26,12 +26,12 @@ foreach ( $files as $file ) {
         continue;
     }
 
-    $path = $file->getPathname();
-    $code = file_get_contents( $path );
+    $file_path = $file->getPathname();
+    $code = file_get_contents( $file_path );
     $new  = preg_replace( '/([(,]\s*)(?<![?|])\b([A-Za-z_\\\\][\w\\\\]*)(\s+\$\w+\s*=\s*null\b)/', '$1?$2$3', $code );
 
     if ( null !== $new && $new !== $code ) {
-        file_put_contents( $path, $new );
+        file_put_contents( $file_path, $new );
         ++$changed;
     }
 }

@@ -234,9 +234,9 @@ function wpuf_encryption( $id, $nonce = null ) {
     $ciphertext_raw = openssl_encrypt( $id, Encryption_Helper::get_encryption_method(), $secret_key, OPENSSL_RAW_DATA, $secret_iv );
     // Authenticate the IV together with the ciphertext so a tampered IV is
     // rejected on the way back in (see wpuf_decryption()).
-    $hmac           = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
+    $hmac = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
 
-    return base64_encode( $secret_iv.$hmac.$ciphertext_raw );
+    return base64_encode( $secret_iv . $hmac . $ciphertext_raw );
 }
 
 /**
@@ -261,7 +261,7 @@ function wpuf_decryption( $id, $nonce = null ) {
     $secret_iv  = ! empty( $nonce ) ? base64_decode( $nonce ) : $auth_keys['auth_salt'];
 
     // should we use sodium_crypto_secretbox_open
-    if ( function_exists( 'sodium_crypto_secretbox_open') ) {
+    if ( function_exists( 'sodium_crypto_secretbox_open' ) ) {
         try {
             return sodium_crypto_secretbox_open( base64_decode( $id ), $secret_iv, $secret_key );
         } catch ( Exception $e ) {
@@ -281,7 +281,7 @@ function wpuf_decryption( $id, $nonce = null ) {
     // forge a different value under the unchanged ciphertext/HMAC (e.g. a higher
     // role in registration). Cover IV + ciphertext and verify BEFORE decrypting.
     // Reported by Murad Akhmedov (WPScan).
-    $calcmac        = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
+    $calcmac = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
 
     // timing attack safe comparison
     if ( ! hash_equals( $hmac, $calcmac ) ) {

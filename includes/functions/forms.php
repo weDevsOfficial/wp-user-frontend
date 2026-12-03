@@ -727,8 +727,8 @@ function wpuf_unset_conditional( $settings ) {
             if ( in_array( $field['template'], $remove_cond_field, true ) ) {
                 $index = array_filter(
                     $field['settings'], function ( $settings ) {
-                    return $settings['name'] === 'wpuf_cond';
-                }
+						return $settings['name'] === 'wpuf_cond';
+					}
                 );
 
                 if ( ! empty( $index ) ) {

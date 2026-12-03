@@ -329,6 +329,53 @@ class RegistrationRestTest extends WP_UnitTestCase {
         );
     }
 
+    private function form_with_required_profile_fields() {
+        $form_id = $this->form();
+
+        $this->add_field( $form_id, [ 'input_type' => 'textarea', 'template' => 'user_bio', 'label' => 'Biography', 'name' => 'description', 'is_meta' => 'no' ], 3 );
+        $this->add_field( $form_id, [ 'input_type' => 'image_upload', 'template' => 'avatar', 'label' => 'Avatar', 'name' => 'avatar', 'is_meta' => 'no', 'count' => '1' ], 4 );
+
+        return $form_id;
+    }
+
+    public function test_register_refuses_empty_required_fields_on_the_rest_route() {
+        $form_id = $this->form_with_required_profile_fields();
+        $input   = $this->registration();
+
+        $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
+
+        $this->assertSame( 'wpuf_submit_rejected', $response->as_error()->get_error_code() );
+        $this->assertSame( 'Biography is required.', $response->as_error()->get_error_message() );
+        $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
+
+        $input    = $this->registration( [ 'description' => 'About me' ] );
+        $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
+
+        $this->assertSame( 'Avatar is required.', $response->as_error()->get_error_message() );
+        $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
+    }
+
+    public function test_register_skips_a_required_field_hidden_by_conditional_logic() {
+        $form_id = $this->form();
+        $this->add_field(
+            $form_id,
+            [
+                'input_type' => 'text',
+                'template'   => 'text_field',
+                'label'      => 'Company',
+                'name'       => 'company',
+                'wpuf_cond'  => [ 'condition_status' => 'yes' ],
+            ],
+            3
+        );
+
+        $input    = $this->registration();
+        $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertInstanceOf( 'WP_User', get_user_by( 'email', $input['user_email'] ) );
+    }
+
     /**
      * The classic UI's handler (Pro Legacy\Frontend\Profile_Form) run as admin-ajax runs it.
      */
@@ -345,6 +392,17 @@ class RegistrationRestTest extends WP_UnitTestCase {
                 return $form->user_register();
             }
         );
+    }
+
+    public function test_classic_register_refuses_empty_required_fields() {
+        $form_id = $this->form_with_required_profile_fields();
+        $input   = $this->registration();
+
+        $result = $this->classic_register( $form_id, $input );
+
+        $this->assertWPError( $result );
+        $this->assertSame( 'Biography is required.', $result->get_error_message() );
+        $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
     }
 
     private function enable_turnstile() {

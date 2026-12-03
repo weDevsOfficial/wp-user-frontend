@@ -312,6 +312,30 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $this->assertSame( 'kept@example.com', get_userdata( $user_id )->user_email );
     }
 
+    public function test_a_failed_profile_update_writes_no_meta() {
+        $user_id = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $user_id );
+        $form_id = $this->form();
+        $this->add_field( $form_id, [ 'input_type' => 'url', 'template' => 'user_url', 'label' => 'Website', 'name' => 'user_url', 'is_meta' => 'no', 'required' => 'no' ], 3 );
+        $this->add_field( $form_id, [ 'input_type' => 'text', 'template' => 'text_field', 'label' => 'City', 'name' => 'zz_city', 'required' => 'no' ], 4 );
+
+        // WordPress refuses a website over 100 characters with a WP_Error.
+        $response = $this->request(
+            'PUT', '/wpuf/v1/registration/' . $form_id . '/profile', [
+                'user_email' => get_userdata( $user_id )->user_email,
+                'user_url'   => 'https://example.com/' . str_repeat( 'a', 120 ),
+                'zz_city'    => 'Dhaka',
+                'pass1'      => '',
+                'pass2'      => '',
+                'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ),
+            ]
+        );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertSame( '', get_user_meta( $user_id, 'zz_city', true ) );
+        $this->assertSame( '', get_user_meta( 1, 'zz_city', true ) );
+    }
+
     public function test_profile_update_needs_a_login() {
         $form_id  = $this->form();
         $response = $this->request(

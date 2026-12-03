@@ -15,6 +15,8 @@ use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 use WeDevs\Wpuf\Modules\User_Directory\User_Directory;
+use WeDevs\Wpuf\Platform\REST\Rate_Limit;
+use WeDevs\Wpuf\Platform\UserDirectory\MemberService;
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -513,6 +515,11 @@ class Directory extends WP_REST_Controller {
         $avatar_size  = ! empty( $request['avatar_size'] ) ? absint( $request['avatar_size'] ) : 128;
         $base_url     = ! empty( $request['base_url'] ) ? esc_url_raw( $request['base_url'] ) : '';
 
+        // Searching walks the users table: keep scrapers to a human pace (as the React directory).
+        if ( '' !== $search && ! ( new Rate_Limit() )->allow( 'ud_search', 60 ) ) {
+            return new WP_Error( 'too_many_requests', __( 'Too many searches. Please wait a moment and try again.', 'wp-user-frontend' ), [ 'status' => 429 ] );
+        }
+
         // A published directory is required. Without it this public endpoint would
         // enumerate every registered user (including admins), so refuse the request
         // when no valid, published directory is supplied.
@@ -586,7 +593,7 @@ class Directory extends WP_REST_Controller {
         // Search — exclude user_email from public search columns to prevent email harvesting
         if ( $search ) {
             $args['search'] = '*' . $search . '*';
-            $args['search_columns'] = [ 'user_login', 'user_nicename', 'display_name' ];
+            $args['search_columns'] = MemberService::shows_login( $settings ) ? [ 'user_login', 'user_nicename', 'display_name' ] : [ 'user_nicename', 'display_name' ];
         }
 
         // Execute query

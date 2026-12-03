@@ -54,4 +54,29 @@ class UserDirectoryPrivacyScopeTest extends WP_UnitTestCase {
         $this->assertNotContains( $on_draft, $ids );
         $this->assertNotContains( $loose, $ids );
     }
+
+    public function test_login_is_searchable_only_where_the_directory_shows_it() {
+        $this->assertTrue( MemberService::shows_login( [ 'profile_base' => 'username' ] ) );
+        $this->assertFalse( MemberService::shows_login( [ 'profile_base' => 'user_id' ] ) );
+        $this->assertTrue( MemberService::shows_login( [ 'profile_base' => 'user_id', 'columns' => 'display_name,user_login' ] ) );
+        $this->assertTrue( MemberService::shows_login( [ 'profile_base' => 'user_id', 'name_format' => 'user_login' ] ) );
+    }
+
+    public function test_classic_search_is_rate_limited() {
+        $controller = new \WeDevs\Wpuf\Modules\User_Directory\Api\Directory();
+
+        add_filter(
+            'wpuf_rate_limit',
+            function () {
+                return 1;
+            }
+        );
+
+        $request = new WP_REST_Request( 'GET', '/wpuf/v1/user_directory/search' );
+        $request->set_param( 'search', 'jo' );
+
+        // First search passes the limit (no directory: 400), the next one is refused.
+        $this->assertSame( 'directory_required', $controller->search_users( $request )->get_error_code() );
+        $this->assertSame( 'too_many_requests', $controller->search_users( $request )->get_error_code() );
+    }
 }

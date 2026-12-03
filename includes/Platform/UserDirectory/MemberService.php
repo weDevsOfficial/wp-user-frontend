@@ -258,6 +258,11 @@ class MemberService {
             ],
         ];
 
+        if ( ! self::shows_login( $settings ) ) {
+            unset( $fields[1] );
+            $fields = array_values( $fields );
+        }
+
         foreach ( (array) ( $settings['about_tabs_content'] ?? [] ) as $item ) {
             if ( is_array( $item ) && in_array( $item['type'] ?? '', [ 'meta_field', 'meta' ], true ) && ! empty( $item['search_by_meta'] ) && ! empty( $item['meta_key'] ) && 'user_email' !== $item['meta_key'] && ! self::is_secret_key( $item['meta_key'] ) ) {
                 $fields[] = [
@@ -315,7 +320,7 @@ class MemberService {
             ];
         } elseif ( '' !== $search ) {
             $args['search']         = '*' . $search . '*';
-            $args['search_columns'] = $field ? [ $field ] : [ 'user_login', 'user_nicename', 'display_name' ];
+            $args['search_columns'] = $field ? [ $field ] : ( self::shows_login( $settings ) ? [ 'user_login', 'user_nicename', 'display_name' ] : [ 'user_nicename', 'display_name' ] );
         }
 
         // A capped directory never shows rows past the cap.
@@ -710,6 +715,26 @@ class MemberService {
      */
     public static function enabled( array $settings, $key ) {
         return ! isset( $settings[ $key ] ) || in_array( $settings[ $key ], [ true, 1, '1', 'yes', 'on', 'true' ], true );
+    }
+
+    /**
+     * Whether the directory already shows members' login names (username
+     * profile links, a Username column or names shown as the login), so a
+     * search on the login reveals nothing new.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings Settings
+     *
+     * @return bool
+     */
+    public static function shows_login( array $settings ) {
+        $columns = $settings['columns'] ?? [];
+        $columns = is_array( $columns ) ? $columns : explode( ',', (string) $columns );
+
+        return 'user_id' !== ( $settings['profile_base'] ?? 'username' )
+            || in_array( 'user_login', array_map( 'trim', $columns ), true )
+            || 'user_login' === ( $settings['name_format'] ?? '' );
     }
 
     /**

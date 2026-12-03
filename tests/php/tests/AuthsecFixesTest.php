@@ -92,4 +92,26 @@ class AuthsecFixesTest extends WP_Ajax_UnitTestCase {
         $this->assertSame( $known, $unknown_email );
         $this->assertSame( $known, $unknown_login );
     }
+
+    /** AI field label and help text reach the builder as safe HTML. */
+    public function test_ai_field_label_and_help_are_kses_filtered() {
+        $form = \WeDevs\Wpuf\AI\Form_Builder::build_form(
+            [
+                'fields' => [
+                    [
+                        'template' => 'text_field',
+                        'label'    => 'Name<script>alert(1)</script>',
+                        'help'     => '<strong>Tip</strong><img src="x" onerror="alert(1)">',
+                    ],
+                ],
+            ]
+        );
+
+        $field = $form['wpuf_fields'][0];
+
+        $this->assertStringNotContainsString( '<script', $field['label'] );
+        $this->assertStringStartsWith( 'Name', $field['label'] );
+        $this->assertStringContainsString( '<strong>Tip</strong>', $field['help'] );
+        $this->assertStringNotContainsString( 'onerror', $field['help'] );
+    }
 }

@@ -27,12 +27,14 @@ const INNER_ROW = {
 };
 
 export default function FieldPreview( { field, variant = 'top' } ) {
-    const { fieldSettings, isProActive, editingFieldId } = useSelect( ( select ) => {
+    const { fieldSettings, isProActive, editingFieldId, labelPosition } = useSelect( ( select ) => {
         const store = select( STORE_NAME );
         return {
             fieldSettings: store.getFieldSettings(),
             isProActive: store.getIsProActive(),
             editingFieldId: store.getEditingFieldId(),
+            // Settings > Label Position, as the canvas list's form-label-* class (missing = above).
+            labelPosition: store.getSettings().label_position || 'above',
         };
     }, [] );
 
@@ -87,12 +89,19 @@ export default function FieldPreview( { field, variant = 'top' } ) {
         );
     }
 
+    // The live form's label layout (frontend form-label-*): above the input, after it
+    // (right), none (hidden), or before it (left).
+    const above = 'above' === labelPosition;
+    const showLabel = ! ( isFullWidth || isProPreview ) && 'hidden' !== labelPosition;
+    const row = { above: 'flex-col gap-2', right: 'flex-row-reverse justify-between' }[ labelPosition ] || 'justify-between';
+    const labelBox = { above: 'w-full flex items-center', right: 'w-1/4 flex items-center pl-4' }[ labelPosition ] || 'w-1/4 flex items-center';
+
     return (
         <div
-            className={ `flex justify-between px-5 py-4 rounded-lg border group-hover:cursor-pointer ${ isEditing ? 'border-solid border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-dashed border-transparent group-hover:border-primary/60' }` }
+            className={ `flex ${ row } px-5 py-4 rounded-lg border group-hover:cursor-pointer ${ isEditing ? 'border-solid border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-dashed border-transparent group-hover:border-primary/60' }` }
         >
-            { ! ( isFullWidth || isProPreview ) && (
-                <div className="w-1/4 flex items-center">
+            { showLabel && (
+                <div className={ labelBox }>
                     { field.show_icon === 'yes' && field.field_icon && field.icon_position === 'left_label' && (
                         <span className="wpuf-field-label-icon inline-flex items-center mr-1">
                             { field.field_icon.indexOf( 'http' ) === 0 || field.field_icon.indexOf( '/' ) === 0
@@ -133,7 +142,7 @@ export default function FieldPreview( { field, variant = 'top' } ) {
                 </div>
             ) }
             <div
-                className={ `relative ${ ( isFullWidth || isProPreview ) ? 'w-full' : 'w-3/4' }` }
+                className={ `relative ${ ( ! showLabel || above ) ? 'w-full' : 'w-3/4' }` }
             >
                 <div className="absolute w-full h-full z-10" />
                 { body }

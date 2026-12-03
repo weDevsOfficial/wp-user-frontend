@@ -127,6 +127,19 @@
     transition: width 0.2s ease;
 }
 
+/* Cancels an upload in flight, so a stalled one never keeps the submit locked. */
+.wpuf-frontend .wpuf-attachment-list li.wpuf-uploading .wpuf-upload-cancel {
+    flex: none;
+    padding: 2px 8px;
+    border: 0;
+    background: none;
+    color: var(--wpuf-m-muted, #6b7280);
+    font-size: 12px;
+    line-height: 16px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 /* The hidden file input behind the classic "Select Image" button. */
 .wpuf-frontend .wpuf-file-input {
     position: absolute;

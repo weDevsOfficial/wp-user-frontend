@@ -1,6 +1,6 @@
 import apiFetch from '@wordpress/api-fetch';
 
-import { getDirectoryMembers, uploadFile } from './api';
+import { getDirectoryMembers, saveDraft, uploadFile } from './api';
 
 jest.mock( '@wordpress/api-fetch', () => jest.fn( () => Promise.resolve( {} ) ) );
 
@@ -96,5 +96,21 @@ describe( 'getDirectoryMembers', () => {
         expect( apiFetch ).toHaveBeenLastCalledWith( expect.objectContaining( {
             path: '/wpuf/v1/user-directories/4/members?page=2&az_letter=M&wpuf_tag=php&facets%5Bgender%5D=female&facets%5Bskills%5D%5B%5D=php&facets%5Bskills%5D%5B%5D=js',
         } ) );
+    } );
+} );
+
+describe( 'saveDraft', () => {
+    test( 'a request that never answers gives up with an error, so the form unlocks', async () => {
+        apiFetch.mockImplementationOnce( ( { signal } ) => new Promise( ( resolve, reject ) => {
+            signal.addEventListener( 'abort', () => reject( Object.assign( new Error( 'aborted' ), { name: 'AbortError' } ) ) );
+        } ) );
+
+        await expect( saveDraft( 3, {}, 10 ) ).rejects.toMatchObject( { code: 'timeout', message: expect.stringContaining( 'draft could not be saved' ) } );
+    } );
+
+    test( 'a server error keeps its message', async () => {
+        apiFetch.mockImplementationOnce( () => Promise.reject( { code: 'wpuf_draft', message: 'Invalid form.', data: { status: 403 } } ) );
+
+        await expect( saveDraft( 3, {} ) ).rejects.toMatchObject( { code: 'wpuf_draft', message: 'Invalid form.', status: 403 } );
     } );
 } );

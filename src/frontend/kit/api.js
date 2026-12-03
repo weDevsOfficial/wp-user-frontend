@@ -41,7 +41,16 @@ const send = ( path, method, data ) => apiFetch( { path: BASE + path, method, da
 export const getSchema = ( formId, { postId = 0, pageId = 0 } = {} ) => get( `/forms/${ formId }/schema`, { post_id: postId || '', page_id: pageId || '' } );
 export const submitForm = ( formId, data ) => send( `/forms/${ formId }/submissions`, 'POST', data );
 export const updateForm = ( formId, postId, data ) => send( `/forms/${ formId }/submissions/${ postId }`, 'PUT', data );
-export const saveDraft = ( formId, data ) => send( `/forms/${ formId }/drafts`, 'POST', data );
+// A draft request that never answers must not keep the form locked: give up after a minute.
+export const DRAFT_TIMEOUT = 60000;
+export const saveDraft = ( formId, data, timeout = DRAFT_TIMEOUT ) => {
+    const controller = new AbortController();
+    const timer = setTimeout( () => controller.abort(), timeout );
+
+    return apiFetch( { path: BASE + `/forms/${ formId }/drafts`, method: 'POST', data, signal: controller.signal } )
+        .catch( ( error ) => fail( controller.signal.aborted ? { code: 'timeout', message: __( 'The draft could not be saved. Check your connection and try again.', 'wp-user-frontend' ) } : error ) )
+        .finally( () => clearTimeout( timer ) );
+};
 export const getTerms = ( formId, taxonomy, parent = 0 ) => get( `/forms/${ formId }/terms`, { taxonomy, parent } );
 export const searchTerms = ( formId, taxonomy, search ) => get( `/forms/${ formId }/terms`, { taxonomy, search } );
 export const getEmbed = ( formId, url ) => send( `/forms/${ formId }/embed`, 'POST', { url } );

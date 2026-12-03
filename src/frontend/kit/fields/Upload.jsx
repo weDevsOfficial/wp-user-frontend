@@ -81,6 +81,8 @@ export default function UploadField( { field, value, onChange, formId, error, sc
     // The latest value and uploads in flight: batches and removals overlap with uploads still running.
     const latest = useRef( ids );
     const pending = useRef( 0 );
+    // One AbortController per upload in flight, so a stalled upload can be cancelled.
+    const controllers = useRef( {} );
     latest.current = ids;
 
     const commit = ( next ) => {
@@ -130,9 +132,10 @@ export default function UploadField( { field, value, onChange, formId, error, sc
 
             setProgress( ( state ) => ( { ...state, [ key ]: { ratio: 0, name: file.name, preview } } ) );
             pending.current++;
+            controllers.current[ key ] = new window.AbortController();
 
             try {
-                const result = await uploadFile( '/uploads', file, { form_id: formId, type: field.name, wpuf_nonce: schema?.nonces?.upload || '' }, ( ratio ) => setProgress( ( state ) => ( state[ key ] ? { ...state, [ key ]: { ...state[ key ], ratio } } : state ) ) );
+                const result = await uploadFile( '/uploads', file, { form_id: formId, type: field.name, wpuf_nonce: schema?.nonces?.upload || '' }, ( ratio ) => setProgress( ( state ) => ( state[ key ] ? { ...state, [ key ]: { ...state[ key ], ratio } } : state ) ), { signal: controllers.current[ key ].signal } );
                 const attachId = String( result.attach_id );
 
                 setItems( ( list ) => [ ...list, { id: attachId, url: result.url, thumb: result.thumb, title: result.title, stored: false } ] );
@@ -141,6 +144,7 @@ export default function UploadField( { field, value, onChange, formId, error, sc
                 setMessage( e.message );
             } finally {
                 pending.current--;
+                delete controllers.current[ key ];
 
                 if ( preview ) {
                     window.URL.revokeObjectURL( preview );
@@ -282,6 +286,9 @@ export default function UploadField( { field, value, onChange, formId, error, sc
                                                 : __( 'Processing…', 'wp-user-frontend' ) }
                                         </span>
                                     </span>
+                                    <button type="button" className="wpuf-upload-cancel" onClick={ () => controllers.current[ key ] && controllers.current[ key ].abort() }>
+                                        { __( 'Cancel', 'wp-user-frontend' ) }
+                                    </button>
                                     <span className="wpuf-upload-track" aria-hidden="true">
                                         <span className="wpuf-upload-progress" style={ { width: `${ percent }%` } } />
                                     </span>

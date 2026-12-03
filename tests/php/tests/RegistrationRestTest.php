@@ -310,4 +310,83 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $this->assertSame( 429, $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => 'two' ] )->get_status(), 'rate limited' );
         remove_all_filters( 'wpuf_rate_limit' );
     }
+
+    private function add_field( $form_id, array $field, $order ) {
+        wpuf_insert_form_field(
+            $form_id,
+            array_merge(
+                [
+                    'is_meta'   => 'yes',
+                    'required'  => 'yes',
+                    'help'      => '',
+                    'css'       => '',
+                    'wpuf_cond' => null,
+                ],
+                $field
+            ),
+            null,
+            $order
+        );
+    }
+
+    /**
+     * The classic UI's handler (Pro Legacy\Frontend\Profile_Form) run as admin-ajax runs it.
+     */
+    private function classic_register( $form_id, array $input ) {
+        $form = new \WeDevs\Wpuf\Pro\Legacy\Frontend\Profile_Form();
+
+        $input['form_id']  = $form_id;
+        $input['action']   = 'wpuf_submit_register';
+        $input['_wpnonce'] = $input['wpuf_nonce'];
+
+        return \WeDevs\Wpuf\Platform\Http\Submission_Context::run(
+            $input,
+            function () use ( $form ) {
+                return $form->user_register();
+            }
+        );
+    }
+
+    private function enable_turnstile() {
+        update_option(
+            'wpuf_general',
+            array_merge(
+                (array) get_option( 'wpuf_general', [] ),
+                [
+                    'enable_turnstile'     => 'on',
+                    'turnstile_site_key'   => 'site-key',
+                    'turnstile_secret_key' => 'secret-key',
+                ]
+            )
+        );
+    }
+
+    private function form_with_turnstile() {
+        $form_id = $this->form();
+        $this->add_field( $form_id, [ 'input_type' => 'cloudflare_turnstile', 'template' => 'cloudflare_turnstile', 'label' => 'Turnstile', 'name' => 'cloudflare_turnstile', 'required' => 'no' ], 3 );
+        $this->enable_turnstile();
+
+        return $form_id;
+    }
+
+    public function test_register_without_a_turnstile_token_is_refused_on_the_rest_route() {
+        $form_id = $this->form_with_turnstile();
+        $input   = $this->registration();
+
+        $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
+
+        $this->assertSame( 'Cloudflare Turnstile verification failed. Please complete the challenge.', $response->as_error()->get_error_message() );
+        $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
+    }
+
+    public function test_classic_register_without_a_turnstile_token_is_refused() {
+        $form_id = $this->form_with_turnstile();
+        $input   = $this->registration();
+
+        $result = $this->classic_register( $form_id, $input );
+
+        $this->assertWPError( $result );
+        $this->assertSame( 'Cloudflare Turnstile verification failed. Please complete the challenge.', $result->get_error_message() );
+        $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
+    }
 }

@@ -167,9 +167,15 @@ class Submission_Validator {
         $label = isset( $field['label'] ) && '' !== trim( wp_strip_all_tags( (string) $field['label'] ) ) ? trim( wp_strip_all_tags( (string) $field['label'] ) ) : $name;
 
         if ( in_array( $template, self::UPLOADS, true ) ) {
-            $files = isset( $posted['wpuf_files'][ $name ] ) ? (array) $posted['wpuf_files'][ $name ] : [];
+            $files = isset( $posted['wpuf_files'][ $name ] ) ? array_filter( array_map( 'absint', (array) $posted['wpuf_files'][ $name ] ) ) : [];
+            $max   = isset( $field['count'] ) ? absint( $field['count'] ) : 0;
 
-            return $this->is_required( $field ) && ! array_filter( array_map( 'absint', $files ) ) ? $this->required_message( $label ) : '';
+            if ( $max > 0 && count( $files ) > $max ) {
+                /* translators: %d: number of files */
+                return sprintf( __( 'You can upload at most %d files.', 'wp-user-frontend' ), $max );
+            }
+
+            return $this->is_required( $field ) && ! $files ? $this->required_message( $label ) : '';
         }
 
         $value = array_key_exists( $name, $posted ) ? $posted[ $name ] : null;

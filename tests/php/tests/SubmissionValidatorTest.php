@@ -185,4 +185,12 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
 
         $this->assertSame( '', $error, 'a field the filter removed from the form is not required' );
     }
+    public function test_upload_count_is_capped_by_the_field_setting() {
+        $validator = new Submission_Validator();
+        $images    = [ $this->field( 'photos', 'image_upload', [ 'input_type' => 'image_upload', 'count' => '2' ] ) ];
+
+        $this->assertSame( 'You can upload at most 2 files.', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 1, 2, 3 ] ] ] ) );
+        $this->assertSame( '', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 1, 2 ] ] ] ) );
+        $this->assertSame( 'Photos is required.', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 0, 'x' ] ] ] ) );
+    }
 }

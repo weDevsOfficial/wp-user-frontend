@@ -419,6 +419,26 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         $this->assertSame( 200, $response->get_status() );
         $this->assertStringContainsString( 'iframe', $response->get_data()['html'] );
     }
+
+    public function test_embed_skips_discovery_and_local_urls() {
+        $path = '/wpuf/v1/forms/' . $this->form() . '/embed';
+        $args = null;
+
+        add_filter( 'pre_oembed_result', $stub = function ( $result, $url, $oembed_args ) use ( &$args ) {
+            $args = $oembed_args;
+
+            return '<iframe src="https://example.com/embed"></iframe>';
+        }, 10, 3 );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+
+        $local  = $this->request( 'POST', $path, [ 'url' => 'http://127.0.0.1/video' ] );
+        $public = $this->request( 'POST', $path, [ 'url' => 'https://example.com/video' ] );
+        remove_filter( 'pre_oembed_result', $stub );
+
+        $this->assertSame( 400, $local->get_status() );
+        $this->assertSame( 200, $public->get_status() );
+        $this->assertFalse( $args['discover'] );
+    }
 }
 
 /**

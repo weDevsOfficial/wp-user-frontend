@@ -595,11 +595,12 @@ class FormsPublicController extends RestController {
     public function get_embed( WP_REST_Request $request ) {
         $url = esc_url_raw( (string) $request->get_param( 'url' ) );
 
-        if ( '' === $url ) {
+        // As the classic handler: only a public http(s) URL, and only known oEmbed providers (no discovery fetch).
+        if ( '' === $url || ! wp_http_validate_url( $url ) ) {
             return $this->error( 'bad_url', __( 'A URL is required.', 'wp-user-frontend' ), 400 );
         }
 
-        $html = wp_oembed_get( $url );
+        $html = wp_oembed_get( $url, [ 'discover' => false ] );
 
         if ( ! $html ) {
             return $this->error( 'no_embed', __( 'No embed found for this URL.', 'wp-user-frontend' ), 404 );

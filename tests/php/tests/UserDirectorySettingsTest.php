@@ -186,4 +186,13 @@ class UserDirectorySettingsTest extends WP_UnitTestCase {
         $this->assertSame( [ 'display_name', 'user_email' ], wp_list_pluck( $members->columns( $settings ), 'key' ) );
         $this->assertSame( [ 'display_name' ], wp_list_pluck( $members->columns( [ 'show_email' => false ] + $settings ), 'key' ) );
     }
+
+    public function test_new_directory_lists_subscribers_only_and_saved_ones_keep_all() {
+        $service = wpuf()->platform()->get( DirectoryService::class );
+
+        $this->assertSame( [ 'subscriber' ], $service->options()['defaults']['roles'], 'A new directory must not list administrators by default.' );
+
+        // A saved directory with no roles of its own still lists everyone, as before.
+        $this->assertNotSame( [ 'subscriber' ], $service->defaults()['roles'] );
+    }
 }

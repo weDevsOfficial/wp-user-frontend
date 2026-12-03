@@ -382,7 +382,9 @@ class DirectoryService {
             ),
             // Pro's About tab data (post types, meta keys, icons, packs).
             'about'             => null,
-            'defaults'          => $this->defaults(),
+            // A new directory lists subscribers only: staff and administrators join only when ticked (#1932).
+            // Saved directories keep their roles (defaults() still fills missing keys there).
+            'defaults'          => array_merge( $this->defaults(), [ 'roles' => [ 'subscriber' ] ] ),
         ];
 
         if ( $options['pro'] ) {

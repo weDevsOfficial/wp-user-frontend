@@ -1405,6 +1405,16 @@
     display: block;
     width: 100%;
     max-width: 100%;
+    /* develop's DaisyUI build (frontend-subscriptions.min.css) styles .wpuf-select as a select box with an arrow: not on this wrapper. */
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: inherit;
+    line-height: inherit;
+    user-select: auto;
 }
 
 .wpuf-frontend .wpuf-select .wpuf-select__trigger {

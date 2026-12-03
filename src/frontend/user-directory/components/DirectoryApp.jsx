@@ -50,7 +50,9 @@ export default function DirectoryApp( { mountKey, boot } ) {
     const { links, browse } = boot;
     // Pro's Grid / List switch: "list" draws a grid directory as the table, once a page with its columns is in.
     const columns = slice.members?.columns || boot.columns || [];
-    const layout = layoutOf( 'list' === query.view && columns.length ? 'layout-1' : boot.gridLayout || boot.layout, boot.pro );
+    const grid = layoutOf( boot.gridLayout || boot.layout, boot.pro );
+    // The list keeps the directory's own colour, so switching views does not recolour the page.
+    const layout = 'list' === query.view && columns.length ? { ...layoutOf( 'layout-1', boot.pro ), tone: grid.tone } : grid;
 
     const remember = ( view, url, replace = false, extra = {} ) => {
         const state = { wpufUd: mountKey, view, query, ...extra };

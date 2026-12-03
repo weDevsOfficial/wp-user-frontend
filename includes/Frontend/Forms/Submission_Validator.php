@@ -56,6 +56,12 @@ class Submission_Validator {
     const PRICES = [ '_regular_price', '_sale_price', 'edd_price' ];
 
     /**
+     * Templates whose "- Select -" choice posts -1 (the React form's SELECT_TEMPLATES,
+     * plus Pro's pricing dropdown). In any other field -1 is a typed value.
+     */
+    const SELECTS = [ 'dropdown_field', 'multiple_select', 'taxonomy', 'country_list_field', 'time_field', 'gender_field', 'pricing_dropdown', 'qr_code' ];
+
+    /**
      * Templates that post attachment ids under `wpuf_files[ name ]`.
      */
     const UPLOADS = [ 'image_upload', 'file_upload', 'featured_image', 'profile_photo', 'cover_photo', 'avatar' ];
@@ -249,7 +255,7 @@ class Submission_Validator {
     }
 
     /**
-     * Whether a posted value is empty: missing, blank text, the select
+     * Whether a posted value is empty: missing, blank text, a select's
      * placeholder (-1), or an array without one non-empty value. '0' is a value.
      *
      * @param mixed  $value    Posted value
@@ -281,7 +287,7 @@ class Submission_Validator {
             return false;
         }
 
-        return '' === $value || '-1' === $value;
+        return '' === $value || ( '-1' === $value && in_array( $template, self::SELECTS, true ) );
     }
 
     /**

@@ -193,4 +193,18 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $this->assertSame( '', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 1, 2 ] ] ] ) );
         $this->assertSame( 'Photos is required.', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 0, 'x' ] ] ] ) );
     }
+    public function test_minus_one_is_a_placeholder_only_in_selects() {
+        $this->with_field_type( 'numeric_text_field', [ $this, 'minus_one_checks' ] );
+    }
+
+    public function minus_one_checks() {
+        $validator = new Submission_Validator();
+        $number    = $this->field( 'temperature', 'numeric_text_field', [ 'input_type' => 'numeric_text' ] );
+        $floor     = $this->field( 'floor', 'numeric_text_field', [ 'input_type' => 'numeric_text', 'min_value_field' => '0' ] );
+
+        $this->assertSame( '', $validator->validate( [ $number ], [ 'temperature' => '-1' ] ) );
+        $this->assertSame( 'Floor: the value must be at least 0.', $validator->validate( [ $floor ], [ 'floor' => '-1' ] ) );
+        $this->assertSame( '', $validator->validate( [ $this->field( 'note', 'text_field' ) ], [ 'note' => '-1' ] ) );
+        $this->assertSame( 'Size is required.', $validator->validate( [ $this->field( 'size', 'dropdown_field', [ 'input_type' => 'select' ] ) ], [ 'size' => '-1' ] ) );
+    }
 }

@@ -349,7 +349,8 @@ class Form_Schema implements Form_Schema_Provider {
             $state = [
                 'open'    => false,
                 'reason'  => 'login',
-                'message' => esc_html__( 'Please login to update your profile!', 'wp-user-frontend' ) . ' <a href="' . esc_url( wp_login_url( get_permalink() ) ) . '">' . esc_html__( 'Log in', 'wp-user-frontend' ) . '</a>',
+                'message' => esc_html__( 'Please log in to update your profile.', 'wp-user-frontend' ),
+                'actions' => $this->login_actions( false ),
             ];
         } elseif ( 'registration' === $mode && is_user_logged_in() ) {
             $state = [ 'open' => false, 'reason' => 'logged_in', 'message' => __( 'You are already logged in!', 'wp-user-frontend' ) ];
@@ -587,7 +588,7 @@ class Form_Schema implements Form_Schema_Provider {
             $register = wpuf()->frontend->simple_login->get_registration_url();
             $message  = str_replace(
                 [ '{login}', '{register}' ],
-                [ "<a href='" . esc_url( $login ) . "'>Login</a>", "<a href='" . esc_url( $register ) . "'>Register</a>" ],
+                [ "<a href='" . esc_url( $login ) . "'>" . esc_html__( 'Log in', 'wp-user-frontend' ) . '</a>', "<a href='" . esc_url( $register ) . "'>" . esc_html__( 'Register', 'wp-user-frontend' ) . '</a>' ],
                 ! empty( $settings['message_restrict'] ) ? $settings['message_restrict'] : __( 'This page is restricted. Please {login} / {register} to view this page.', 'wp-user-frontend' )
             );
 
@@ -595,6 +596,8 @@ class Form_Schema implements Form_Schema_Provider {
                 'open'    => false,
                 'reason'  => 'login',
                 'message' => wp_kses_post( $message ),
+                // The admin's message may name no way in ("This form is restricted"): the buttons always do.
+                'actions' => $this->login_actions( true ),
             ];
         }
 
@@ -613,11 +616,25 @@ class Form_Schema implements Form_Schema_Provider {
         $user_can_post            = apply_filters( 'wpuf_can_post', $user_can_post, $form_id, $settings );
 
         if ( 'yes' !== $user_can_post ) {
-            return [
+            $state = [
                 'open'    => false,
                 'reason'  => 'closed',
                 'message' => wp_kses_post( (string) $info ),
             ];
+            $plans = (int) wpuf_get_option( 'subscription_page', 'wpuf_payment' );
+
+            // A form that needs a plan points at the plans (#1938).
+            if ( $plans && 'publish' === get_post_status( $plans ) && $form->is_charging_enabled() && $form->is_enabled_force_pack() ) {
+                $state['actions'] = [
+                    [
+                        'label'   => __( 'See plans', 'wp-user-frontend' ),
+                        'url'     => get_permalink( $plans ),
+                        'primary' => true,
+                    ],
+                ];
+            }
+
+            return $state;
         }
 
         return [
@@ -626,6 +643,37 @@ class Form_Schema implements Form_Schema_Provider {
             'message' => '',
             'locked'  => $this->submit_locked( $form_id, $settings ),
         ];
+    }
+
+    /**
+     * The Log in (back to this page) and Register buttons of a login gate.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param bool $register Offer Register too (when the site takes sign-ups)
+     *
+     * @return array[] { label, url, primary }
+     */
+    private function login_actions( $register ) {
+        $here    = get_permalink();
+        $login   = wpuf()->frontend->simple_login->get_login_url();
+        $actions = [
+            [
+                'label'   => __( 'Log in', 'wp-user-frontend' ),
+                'url'     => $here ? add_query_arg( 'redirect_to', rawurlencode( $here ), $login ) : $login,
+                'primary' => true,
+            ],
+        ];
+
+        if ( $register && get_option( 'users_can_register' ) ) {
+            $actions[] = [
+                'label'   => __( 'Register', 'wp-user-frontend' ),
+                'url'     => wpuf()->frontend->simple_login->get_registration_url(),
+                'primary' => false,
+            ];
+        }
+
+        return $actions;
     }
 
     /**

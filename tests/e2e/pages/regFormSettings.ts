@@ -153,7 +153,7 @@ export class RegFormSettingsPage extends Base {
         await this.navigateToURL(this.accountPage);
         // Logged out, the account page shows the guest card (unauthorized.php).
         const restrictionMessage = await this.page.innerText(Selectors.regFormSettings.accountGuestText);
-        expect.soft(restrictionMessage).toBe('This page is restricted. Please log in to view this page.');
+        expect.soft(restrictionMessage).toBe('This page is for members only.');
     }
 
     async validateLoginDenied(userEmail: string, userPassword: string) {

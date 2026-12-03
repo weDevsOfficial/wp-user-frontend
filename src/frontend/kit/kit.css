@@ -389,6 +389,16 @@
     text-decoration: underline;
 }
 
+/* The way forward under a closed form's box: Log in / Register, See plans. */
+.wpuf-frontend.wpuf-form-gate > .wpuf-form-gate__actions {
+    justify-content: flex-start;
+    margin: -4px 0 16px;
+}
+
+.wpuf-frontend.wpuf-form-gate > .wpuf-form-gate__actions .wpuf-btn {
+    text-decoration: none;
+}
+
 /* ---- Plans: pack card (PlanCard) and the user's subscription (SubscriptionCard) ---- */
 .wpuf-frontend .wpuf-plan-card {
     --wpuf-plan-accent: var(--wpuf-fe-primary);

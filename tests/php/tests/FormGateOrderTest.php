@@ -115,4 +115,20 @@ class FormGateOrderTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'purchase a subscription', $this->schema_message() );
         $this->assertStringContainsString( 'purchase a subscription', $this->classic_html() );
     }
+
+    public function test_login_gate_offers_log_in_and_register_buttons() {
+        wp_set_current_user( 0 );
+        update_option( 'users_can_register', 1 );
+
+        $state = ( new \WeDevs\Wpuf\Frontend\Forms\Form_Schema() )->build( $this->form_id )['state'];
+
+        $this->assertSame( 'login', $state['reason'] );
+        $this->assertStringContainsString( '>Log in</a>', $state['message'], 'The {login} link reads "Log in".' );
+        $this->assertSame( [ 'Log in', 'Register' ], wp_list_pluck( $state['actions'], 'label' ) );
+
+        $html = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Renderer::class )->form_markup( [ 'state' => $state ], 'post-form' );
+
+        $this->assertStringContainsString( 'wpuf-form-gate__actions', $html );
+        $this->assertStringContainsString( '>Register</a>', $html );
+    }
 }

@@ -19,7 +19,7 @@ if ( empty( $message ) ) {
         '<div class="wpuf-frontend wpuf-account-guest"><div class="wpuf-state-card wpuf-state-card--login" role="status"><span class="wpuf-state-card__icon">%1$s</span><h3 class="wpuf-state-card__title">%2$s</h3><p class="wpuf-state-card__text">%3$s</p><div class="wpuf-state-card__actions"><a class="wpuf-btn wpuf-btn--primary" href="%4$s">%5$s</a>%6$s</div></div></div>',
         $wpuf_lock_icon,
         esc_html__( 'Log in to see your account', 'wp-user-frontend' ),
-        esc_html__( 'This page is restricted. Please log in to view this page.', 'wp-user-frontend' ),
+        esc_html__( 'This page is for members only.', 'wp-user-frontend' ),
         esc_url( $wpuf_login_url ),
         esc_html__( 'Log in', 'wp-user-frontend' ),
         $wpuf_register_url ? sprintf( '<a class="wpuf-btn wpuf-btn--secondary" href="%1$s">%2$s</a>', esc_url( $wpuf_register_url ), esc_html__( 'Register', 'wp-user-frontend' ) ) : ''
@@ -33,10 +33,11 @@ if ( empty( $message ) ) {
     echo wp_kses( apply_filters( 'wpuf_account_unauthorized', $msg ), $wpuf_allowed );
 } else {
     printf(
-        '<div class="wpuf-frontend wpuf-account-guest"><div class="wpuf-state-card wpuf-state-card--login" role="status"><span class="wpuf-state-card__icon">%1$s</span><p class="wpuf-state-card__text">%2$s</p><div class="wpuf-state-card__actions"><a class="wpuf-btn wpuf-btn--primary" href="%3$s">%4$s</a></div></div></div>',
+        '<div class="wpuf-frontend wpuf-account-guest"><div class="wpuf-state-card wpuf-state-card--login" role="status"><span class="wpuf-state-card__icon">%1$s</span><p class="wpuf-state-card__text">%2$s</p><div class="wpuf-state-card__actions"><a class="wpuf-btn wpuf-btn--primary" href="%3$s">%4$s</a>%5$s</div></div></div>',
         wp_kses( $wpuf_lock_icon, [ 'svg' => [ 'xmlns' => true, 'width' => true, 'height' => true, 'viewbox' => true, 'fill' => true, 'stroke' => true, 'stroke-width' => true, 'stroke-linecap' => true, 'stroke-linejoin' => true, 'aria-hidden' => true ], 'rect' => [ 'width' => true, 'height' => true, 'x' => true, 'y' => true, 'rx' => true, 'ry' => true ], 'path' => [ 'd' => true ] ] ),
         esc_html( $message ),
         esc_url( $wpuf_login_url ),
-        esc_html__( 'Log in', 'wp-user-frontend' )
+        esc_html__( 'Log in', 'wp-user-frontend' ),
+        $wpuf_register_url ? sprintf( '<a class="wpuf-btn wpuf-btn--secondary" href="%1$s">%2$s</a>', esc_url( $wpuf_register_url ), esc_html__( 'Register', 'wp-user-frontend' ) ) : '' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the sprintf.
     );
 }

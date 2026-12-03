@@ -296,8 +296,17 @@ class Renderer implements App_Renderer {
                 return $this->state_card( $schema['state'] );
             }
 
+            // The way forward under the message: Log in / Register, See plans (#1938).
+            $actions = '';
+
+            foreach ( isset( $schema['state']['actions'] ) ? (array) $schema['state']['actions'] : [] as $action ) {
+                if ( ! empty( $action['url'] ) ) {
+                    $actions .= sprintf( '<a class="wpuf-btn %1$s" href="%2$s">%3$s</a>', ! empty( $action['primary'] ) ? 'wpuf-btn--primary' : 'wpuf-btn--secondary', esc_url( $action['url'] ), esc_html( isset( $action['label'] ) ? $action['label'] : '' ) );
+                }
+            }
+
             // The classic box (its class is what themes and scripts look for) in the kit's notice look.
-            return '<div class="wpuf-frontend wpuf-form-gate"><div class="' . esc_attr( $class ) . '">' . wp_kses_post( isset( $schema['state']['message'] ) ? $schema['state']['message'] : '' ) . '</div></div>';
+            return '<div class="wpuf-frontend wpuf-form-gate"><div class="' . esc_attr( $class ) . '">' . wp_kses_post( isset( $schema['state']['message'] ) ? $schema['state']['message'] : '' ) . '</div>' . ( $actions ? '<div class="wpuf-state-card__actions wpuf-form-gate__actions">' . $actions . '</div>' : '' ) . '</div>';
         }
 
         wp_enqueue_style( 'wpuf-font-awesome' );

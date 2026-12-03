@@ -75,6 +75,15 @@ class Form_Field_MultiDropdown extends Form_Field_Dropdown {
                             <?php
                         }
                     }
+
+                    // Stored values that match no option (renamed option, older data) stay selected, so a re-save keeps them.
+                    $options = is_array( $field_settings['options'] ) ? array_map( 'strval', array_keys( $field_settings['options'] ) ) : [];
+
+                    foreach ( array_diff( array_map( 'strval', array_filter( (array) $selected, 'is_scalar' ) ), $options, [ '', '-1' ] ) as $stored ) {
+                        ?>
+                        <option value="<?php echo esc_attr( $stored ); ?>" selected="selected"><?php echo esc_html( $stored ); ?></option>
+                        <?php
+                    }
                     ?>
                 </select>
                 <?php $this->help_text( $field_settings ); ?>

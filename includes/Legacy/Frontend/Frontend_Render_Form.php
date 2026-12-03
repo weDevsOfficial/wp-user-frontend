@@ -178,6 +178,21 @@ class Frontend_Render_Form {
     }
 
     /**
+     * Keep textarea content out of wptexturize()
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string[] $tags Tags whose content is not texturized
+     *
+     * @return string[]
+     */
+    public static function no_texturize_textarea( $tags ) {
+        $tags[] = 'textarea';
+
+        return array_unique( $tags );
+    }
+
+    /**
      * Render form
      *
      * @param [type] $form_id [description]
@@ -186,6 +201,9 @@ class Frontend_Render_Form {
      * @param [type] $form    [description]
      */
     public function render_form( $form_id, $post_id = null, $atts = [], $form = null ) {
+        // Block themes texturize the whole page; stored text in the form's textareas must stay as typed.
+        add_filter( 'no_texturize_tags', [ __CLASS__, 'no_texturize_textarea' ] );
+
         $form_status = get_post_status( $form_id );
 
         if ( ! $form_status ) {

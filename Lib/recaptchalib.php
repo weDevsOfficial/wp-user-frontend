@@ -105,8 +105,10 @@ function _recaptcha_http_post($host, $path, $data, $port = 80) {
  */
 function recaptcha_get_html ($pubkey, $enable_no_captcha = false, $error = null, $use_ssl = false)
 {
+	// No site key yet: print nothing (the login and form checks skip reCAPTCHA without keys)
+	// instead of stopping the whole page, wp-login.php included.
 	if ($pubkey == null || $pubkey == '') {
-		die ("To use reCAPTCHA you must get an API key from <a href='https://www.google.com/recaptcha/admin/create'>https://www.google.com/recaptcha/admin/create</a>");
+		return '';
 	}
 
 	if ($use_ssl) {

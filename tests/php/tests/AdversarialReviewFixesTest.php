@@ -117,6 +117,12 @@ class AdversarialReviewFixesTest extends WP_UnitTestCase {
         $this->assertSame( 200, $this->login()->get_status() );
     }
 
+    /** reCAPTCHA on without a site key: the login forms (wp-login.php too) print nothing instead of stopping the page. */
+    public function test_recaptcha_markup_is_empty_without_a_site_key() {
+        $this->assertSame( '', recaptcha_get_html( '', true, null, true ) );
+        $this->assertStringContainsString( 'data-sitekey="pub"', recaptcha_get_html( 'pub', true ) );
+    }
+
     /** AR-31: the shared registration role guard. */
     public function test_registration_role_guard() {
         $this->assertFalse( wpuf_is_role_allowed_for_registration( 'administrator' ) );

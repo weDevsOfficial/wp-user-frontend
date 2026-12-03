@@ -299,6 +299,8 @@ class Admin_Form_Builder {
                 'field_settings'   => wpuf()->fields->get_js_settings(),
                 'form_settings'    => wpuf_get_form_settings( $post->ID ),
                 'notifications'    => wpuf_get_form_notifications( $post->ID ),
+                // Sent back on save: a newer save from another window is not overwritten silently.
+                'form_modified'    => get_post_field( 'post_modified_gmt', $post->ID ),
                 'pro_link'         => Pro_Prompt::get_pro_url(),
                 'site_url'         => site_url( '/' ),
                 'asset_url'        => WPUF_ASSET_URI,

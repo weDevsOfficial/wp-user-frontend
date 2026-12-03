@@ -213,6 +213,38 @@ class FormsRestTest extends WP_UnitTestCase {
         $this->assertCount( 1, wpuf_get_form_fields( $form_id ) );
     }
 
+    public function test_save_from_a_stale_builder_is_refused_unless_it_overwrites() {
+        global $wpdb;
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $form_id = $this->make_form();
+
+        // Opened an hour ago: both tabs loaded this modified time.
+        $loaded = gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS );
+        $wpdb->update( $wpdb->posts, [ 'post_modified_gmt' => $loaded ], [ 'ID' => $form_id ] );
+        clean_post_cache( $form_id );
+
+        // Tab B saves first and gets the new modified time back.
+        $first = $this->post( $form_id, $this->payload( $form_id, [ 'post_type' => 'post', 'submit_text' => 'From B' ] ) + [ 'modified' => $loaded ] );
+        $this->assertSame( 200, $first->get_status() );
+        $saved = $first->get_data()['data']['modified'];
+        $this->assertNotSame( $loaded, $saved );
+
+        // Tab A still holds the old time: refused, B's change stays.
+        $stale = $this->post( $form_id, $this->payload( $form_id, [ 'post_type' => 'post', 'submit_text' => 'From A' ] ) + [ 'modified' => $loaded ] );
+        $this->assertSame( 409, $stale->get_status() );
+        $this->assertSame( 'wpuf_form_conflict', $stale->get_data()['code'] );
+        $this->assertSame( 'From B', get_post_meta( $form_id, 'wpuf_form_settings', true )['submit_text'] );
+
+        // The user chose to overwrite.
+        $forced = $this->post( $form_id, $this->payload( $form_id, [ 'post_type' => 'post', 'submit_text' => 'From A' ] ) + [ 'modified' => $loaded, 'overwrite' => '1' ] );
+        $this->assertSame( 200, $forced->get_status() );
+        $this->assertSame( 'From A', get_post_meta( $form_id, 'wpuf_form_settings', true )['submit_text'] );
+
+        // A caller that sends no modified time is not checked.
+        $this->assertSame( 200, $this->post( $form_id, $this->payload( $form_id ) )->get_status() );
+    }
+
     public function test_create_from_template_matches_the_template_link() {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
 

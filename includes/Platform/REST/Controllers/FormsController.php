@@ -120,6 +120,10 @@ class FormsController extends RestController {
                         'legacy_settings'      => $string,
                         'legacy_settings_keys' => $string,
                         'touched'              => $string,
+                        // The form's post_modified_gmt the builder loaded (or got back from its
+                        // last save); `overwrite` '1' saves over a newer copy anyway.
+                        'modified'             => $string,
+                        'overwrite'            => $string,
                     ],
                 ],
                 [
@@ -670,6 +674,14 @@ class FormsController extends RestController {
             return $this->error( 'invalid_id', __( 'Invalid form id', 'wp-user-frontend' ), 400 );
         }
 
+        // Saved in another tab or by another user since this builder loaded: do not
+        // overwrite that silently. Callers that send no `modified` are not checked.
+        $modified = (string) $request['modified'];
+
+        if ( '' !== $modified && empty( $request['overwrite'] ) && get_post_field( 'post_modified_gmt', (int) $request['id'] ) !== $modified ) {
+            return $this->error( 'conflict', __( 'This form was changed in another window or by another user after you opened it.', 'wp-user-frontend' ), 409 );
+        }
+
         $post_data = [];
 
         foreach ( [ 'form_fields', 'notifications', 'settings', 'integrations', 'legacy_settings', 'legacy_settings_keys', 'touched' ] as $key ) {
@@ -685,6 +697,8 @@ class FormsController extends RestController {
 
             return $result;
         }
+
+        $result['modified'] = get_post_field( 'post_modified_gmt', (int) $request['id'] );
 
         return rest_ensure_response(
             [

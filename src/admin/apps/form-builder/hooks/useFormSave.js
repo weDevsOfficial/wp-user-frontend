@@ -6,6 +6,7 @@ import { stripSessionIds } from '../store/reducer';
 import { fireBeforeSave, fireAfterSave } from '../extensions/hooks';
 import { showToast } from '../common/Toast';
 import { openSaveValidationError } from '../common/BuilderDialogs';
+import { dialogs } from '@wpuf/components';
 import { getLegacySettingsPayload } from '../common/LegacySlot';
 import { request, restPath } from '@wpuf/api';
 import { setPendingClean } from '../common/saveState';
@@ -24,6 +25,18 @@ const setSaving = ( value ) => {
     saveInFlight = value;
     savingListeners.forEach( ( listener ) => listener( value ) );
 };
+
+/**
+ * Ask whether to save over a copy saved elsewhere since the builder loaded.
+ *
+ * @return {Promise<boolean>} Overwrite.
+ */
+const confirmOverwrite = () => dialogs.confirm( {
+    title: __( 'This form was changed elsewhere', 'wp-user-frontend' ),
+    message: __( 'Someone saved this form in another window or tab after you opened it. Saving now replaces those changes with yours. To keep them, cancel and reload the page.', 'wp-user-frontend' ),
+    confirmText: __( 'Overwrite', 'wp-user-frontend' ),
+    cancelText: __( 'Cancel', 'wp-user-frontend' ),
+} );
 
 // Event FormBuilder (tab) and FormSettings (section) follow to show a problem.
 export const REVEAL_EVENT = 'wpuf-form-builder-reveal';
@@ -202,9 +215,13 @@ export default function useFormSave() {
                 && titleOf() === sent.title;
         };
 
-        request( restPath( 'wpuf/v1', `/admin/forms/${ formId }` ), {
+        const send = ( overwrite ) => request( restPath( 'wpuf/v1', `/admin/forms/${ formId }` ), {
             method: 'POST',
             data: {
+                // The form's modified time this builder loaded or last saved: the server
+                // refuses a save over a newer copy (another tab, another user) unless told to overwrite.
+                modified: ( window.wpuf_form_builder || {} ).form_modified || '',
+                overwrite: overwrite ? '1' : '',
                 form_data: formData,
                 form_fields: JSON.stringify( stripSessionIds( formFields ) ),
                 notifications: JSON.stringify( notifications ),
@@ -217,6 +234,10 @@ export default function useFormSave() {
             .then( ( body ) => {
                 const response = body && body.data ? body.data : {};
                 const keep = unchanged();
+
+                if ( response.modified && window.wpuf_form_builder ) {
+                    window.wpuf_form_builder.form_modified = response.modified;
+                }
 
                 if ( keep && response.form_fields ) {
                     setFormFields( response.form_fields );
@@ -250,7 +271,16 @@ export default function useFormSave() {
                 showToast( __( 'Saved form data', 'wp-user-frontend' ) );
                 fireAfterSave();
             } )
-            .catch( ( error ) => {
+            .catch( async ( error ) => {
+                if ( error && 'wpuf_form_conflict' === error.code && ! overwrite ) {
+                    if ( await confirmOverwrite() ) {
+                        return send( true );
+                    }
+
+                    setSaving( false );
+                    return;
+                }
+
                 setSaving( false );
 
                 if ( error && 'string' === typeof error.message && error.status ) {
@@ -259,6 +289,8 @@ export default function useFormSave() {
                     showToast( __( 'Something went wrong saving the form.', 'wp-user-frontend' ), 'error' );
                 }
             } );
+
+        send( false );
     }, [ isSaving, formFields, notifications, settings, isDirty, markClean, setFormFields, setFormSettings, setCurrentPanel ] );
 
     return { isSaving, saveForm };

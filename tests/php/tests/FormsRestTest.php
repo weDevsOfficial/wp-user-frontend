@@ -245,6 +245,31 @@ class FormsRestTest extends WP_UnitTestCase {
         $this->assertSame( 200, $this->post( $form_id, $this->payload( $form_id ) )->get_status() );
     }
 
+    public function test_a_new_form_is_listed_only_after_its_first_save() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+
+        $request = new WP_REST_Request( 'POST', '/wpuf/v1/admin/forms' );
+        $request->set_body_params( [ 'type' => 'wpuf_forms' ] );
+        $form_id = $this->server->dispatch( $request )->get_data()['data']['id'];
+
+        $this->assertSame( 'auto-draft', get_post_status( $form_id ), 'opening Add New saves nothing to the list' );
+        $this->assertNotContains( $form_id, get_posts( [ 'post_type' => 'wpuf_forms', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => -1 ] ) );
+
+        $this->assertSame( 200, $this->post( $form_id, $this->payload( $form_id ) )->get_status() );
+        $this->assertSame( 'publish', get_post_status( $form_id ), 'the first save publishes it' );
+
+        // A template form left unsaved: WordPress deletes old auto drafts, the fields go with it.
+        $request = new WP_REST_Request( 'POST', '/wpuf/v1/admin/forms' );
+        $request->set_body_params( [ 'type' => 'wpuf_forms', 'template' => 'post_form_template_post' ] );
+        $left = $this->server->dispatch( $request )->get_data()['data']['id'];
+
+        $this->assertSame( 'auto-draft', get_post_status( $left ) );
+        $this->assertNotEmpty( wpuf_get_form_fields( $left ) );
+
+        wp_delete_post( $left, true );
+        $this->assertSame( [], get_posts( [ 'post_type' => 'wpuf_input', 'post_parent' => $left, 'post_status' => 'any', 'fields' => 'ids' ] ) );
+    }
+
     public function test_create_from_template_matches_the_template_link() {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
 

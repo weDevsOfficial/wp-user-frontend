@@ -615,6 +615,33 @@ class FormStore implements DataStore {
     }
 
     /**
+     * A new form nobody saved stays an auto draft and WordPress deletes it
+     * after a week (wp_delete_auto_drafts()): its field posts go with it.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int     $post_id Deleted post id
+     * @param WP_Post $post    Deleted post
+     *
+     * @return void
+     */
+    public static function auto_draft_deleted( $post_id, $post = null ) {
+        global $wpdb;
+
+        if ( ! $post instanceof \WP_Post || 'auto-draft' !== $post->post_status || ! in_array( $post->post_type, [ 'wpuf_forms', 'wpuf_profile' ], true ) ) {
+            return;
+        }
+
+        $wpdb->delete( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- as delete(): field posts are children WordPress does not know about.
+            $wpdb->posts,
+            [
+                'post_parent' => absint( $post_id ),
+                'post_type'   => 'wpuf_input',
+            ]
+        );
+    }
+
+    /**
      * The posts and pages that show forms: the `[wpuf_form id]` /
      * `[wpuf_profile id]` shortcodes and the `wpuf/post-form` block in post
      * content, and the `wpuf-form` Elementor widget in `_elementor_data`.

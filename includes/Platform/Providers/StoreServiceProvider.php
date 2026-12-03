@@ -87,6 +87,9 @@ class StoreServiceProvider extends ServiceProvider {
             );
         }
 
+        // A new form nobody saved (auto draft) takes its fields along when WordPress deletes it.
+        add_action( 'deleted_post', [ FormStore::class, 'auto_draft_deleted' ], 10, 2 );
+
         // The directories' cached member counts follow every user and role change.
         foreach ( [ 'user_register', 'deleted_user', 'set_user_role', 'add_user_role', 'remove_user_role' ] as $hook ) {
             add_action( $hook, [ UserStore::class, 'counts_changed' ] );

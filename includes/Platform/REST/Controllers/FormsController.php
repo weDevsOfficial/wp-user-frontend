@@ -487,6 +487,15 @@ class FormsController extends RestController {
             $this->store_shown_settings( $form_id, $type );
         }
 
+        // Not in the forms list until the builder's first save publishes it
+        // (FormStore::save()); WordPress deletes auto drafts nobody saved.
+        wp_update_post(
+            [
+                'ID'          => $form_id,
+                'post_status' => 'auto-draft',
+            ]
+        );
+
         $response = rest_ensure_response(
             [
                 'success' => true,

@@ -14,6 +14,16 @@ import { cx } from './primitives';
 /** The error of a broken content limit: the row turns red, the message is in the word-limit span. */
 export const LIMIT_ERROR = 'wpuf-content-limit';
 
+/**
+ * The id of a field's error message, for the control's aria-describedby
+ * (none while there is no message to point at).
+ *
+ * @param {string} id    Control id.
+ * @param {string} error Validation message.
+ * @return {string|undefined} Error element id.
+ */
+export const describedBy = ( id, error ) => ( id && error && LIMIT_ERROR !== error ? `${ id }-error` : undefined );
+
 /** Whether a field setting says "required" (Field_Contract::is_required(): exactly "yes"). */
 export const isRequired = ( field ) => 'yes' === field.required;
 
@@ -102,7 +112,7 @@ export default function Field( { field, id, error, children, noLabel = false, la
                 { children }
                 { ! noHelp && field.help && <span className="wpuf-help" dangerouslySetInnerHTML={ { __html: field.help } } /> }
                 { error && LIMIT_ERROR !== error && (
-                    <div className="wpuf-error-msg" role="alert" aria-live="assertive">
+                    <div id={ describedBy( id, error ) } className="wpuf-error-msg" role="alert" aria-live="assertive">
                         { error }
                     </div>
                 ) }

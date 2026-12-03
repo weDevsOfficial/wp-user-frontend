@@ -6,14 +6,18 @@
  *
  * @since WPUF_SINCE
  */
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import useDokanShopUrl from './useDokanShopUrl';
+import { captchaHtml, withFieldHtml } from './captchaSlots';
 import { applyFilters, doAction } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
-import { FormRenderer, ServerHtml, StateCard, afterSubmit, alertDialog, api, buildPayload, loginDialog, mergeFormInputs, submitAllowed, useForm } from '@wpuf/frontend-kit';
+import { FormRenderer, ServerHtml, StateCard, afterSubmit, alertDialog, api, buildPayload, flatten, loginDialog, mergeFormInputs, submitAllowed, useForm } from '@wpuf/frontend-kit';
 
 export default function PostForm( { schema: boot, root } ) {
-    const schema = applyFilters( 'wpuf.frontend.form.schema', boot );
+    const filtered = applyFilters( 'wpuf.frontend.form.schema', boot );
+    // Fresh markup of server-rendered captchas after a failed submit (captchaSlots.js).
+    const [ freshCaptchas, setFreshCaptchas ] = useState( null );
+    const schema = useMemo( () => ( freshCaptchas ? { ...filtered, fields: withFieldHtml( filtered.fields, freshCaptchas ) } : filtered ), [ filtered, freshCaptchas ] );
     const form = useForm( schema );
 
     // Dokan vendor registration: shop name => shop URL slug and its availability check (frontend-form.js).
@@ -29,6 +33,14 @@ export default function PostForm( { schema: boot, root } ) {
     const [ draftId, setDraftId ] = useState( 0 );
     const [ saved, setSaved ] = useState( '' );
     const dirty = useRef( false );
+    // Unsaved input, also told to the page (the account app asks before it
+    // switches sections: `wpuf:form:dirty`).
+    const setDirty = ( value ) => {
+        if ( dirty.current !== value ) {
+            dirty.current = value;
+            root.dispatchEvent( new window.CustomEvent( 'wpuf:form:dirty', { bubbles: true, detail: { dirty: value } } ) );
+        }
+    };
     // Set once a submit succeeded and the page is redirecting: the form stays
     // busy (the classic form kept its button disabled), so a second click or
     // Enter cannot post the entry again while the next page loads.
@@ -75,8 +87,8 @@ export default function PostForm( { schema: boot, root } ) {
             return;
         }
 
-        dirty.current = snapshot !== initial.current;
-    }, [ form.values ] );
+        setDirty( snapshot !== initial.current );
+    }, [ form.values ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
     // The exit warning of the classic form.
     useEffect( () => {
@@ -187,6 +199,15 @@ export default function PostForm( { schema: boot, root } ) {
             formEl.dispatchEvent( new window.CustomEvent( 'wpuf:captcha:reset' ) );
         }
 
+        // Server-rendered captchas (Really Simple Captcha): a new challenge from the schema route.
+        if ( Object.keys( captchaHtml( form.all ) ).length ) {
+            const load = 'profile' === schema.form_type
+                ? api.getRegistrationSchema( schema.id, schema.page_id )
+                : api.getSchema( schema.id, { postId: schema.post_id, pageId: schema.page_id } );
+
+            load.then( ( fresh ) => setFreshCaptchas( captchaHtml( flatten( ( fresh && fresh.fields ) || [] ) ) ) ).catch( () => {} );
+        }
+
         // An error for a field on screen shows under that field only, not in a dialog too.
         if ( Object.keys( keyed ).some( ( name ) => form.visible.has( name ) ) ) {
             // The list is inert while busy: free it in the same render, so the field can take focus.
@@ -250,7 +271,7 @@ export default function PostForm( { schema: boot, root } ) {
                     : await api.submitForm( schema.id, body );
             }
 
-            dirty.current = false;
+            setDirty( false );
             leaving.current = afterSubmit( response, schema, ( message ) => {
                 setDone( message );
                 window.setTimeout( () => root.scrollIntoView( { behavior: 'smooth', block: 'start' } ), 0 );

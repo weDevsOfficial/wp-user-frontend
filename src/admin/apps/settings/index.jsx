@@ -121,6 +121,8 @@ const SettingsApp = () => {
     // same dialog as switching tabs).
     const dirtyRef = useRef( isDirty );
     dirtyRef.current = isDirty;
+    const activeTabRef = useRef( activeTab );
+    activeTabRef.current = activeTab;
     const [ pendingLeave, setPendingLeave ] = useState( null );
 
     useEffect(
@@ -149,7 +151,7 @@ const SettingsApp = () => {
                 return;
             }
             if ( isDirty ) {
-                setPendingTab( tabId );
+                setPendingTab( { tab: tabId, sub: null } );
                 return;
             }
             // Real user tab switch — start the new tab at its first sub-tab.
@@ -183,6 +185,13 @@ const SettingsApp = () => {
             }
 
             setSearch( '' );
+
+            // Another tab with unsaved edits asks first, as a tab click does.
+            if ( owner.id !== activeTabRef.current && dirtyRef.current ) {
+                setPendingTab( { tab: owner.id, sub: owner.subtabs ? section : null } );
+                return;
+            }
+
             setActiveTab( owner.id );
             setActiveSub( owner.subtabs ? section : null );
             window.scrollTo( { top: 0, behavior: 'smooth' } );
@@ -196,11 +205,18 @@ const SettingsApp = () => {
     const handleDiscard = useCallback( () => {
         discard();
         if ( pendingTab ) {
-            setActiveSub( null );
-            setActiveTab( pendingTab );
+            setActiveSub( pendingTab.sub );
+            setActiveTab( pendingTab.tab );
         }
         setPendingTab( null );
     }, [ discard, pendingTab, setActiveTab ] );
+
+    // Staying: the URL shows the open tab again (a link or the address bar may
+    // have moved it to the tab that was asked for).
+    const handleContinue = useCallback( () => {
+        setPendingTab( null );
+        setRouteQuery( { tab: activeTab, sub: activeSub || null, hash: null } );
+    }, [ activeTab, activeSub ] );
 
     const currentTab = ia.find( ( t ) => t.id === activeTab ) || ia[ 0 ];
     // Sections of switched-off Pro modules (IA `off`): a sub-tab / tab with a notice.
@@ -432,7 +448,7 @@ const SettingsApp = () => {
             { pendingTab && (
                 <UnsavedChanges
                     onDiscard={ handleDiscard }
-                    onContinue={ () => setPendingTab( null ) }
+                    onContinue={ handleContinue }
                 />
             ) }
 

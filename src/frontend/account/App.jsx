@@ -8,7 +8,7 @@
  * @since WPUF_SINCE
  */
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
+import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { applyFilters, doAction } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
 import { Avatar, AvatarPhoto, Button, CoverPhotoActions, EmptyState, Notice, Pill, ProfileHero, RailItem, ServerHtml, SkeletonLines, api, icons, loadAssets } from '@wpuf/frontend-kit';
@@ -88,23 +88,60 @@ export default function App( { data, root } ) {
         stats: select( store ).getStats(),
         person: select( store ).getProfile(),
     } ), [ settings.default_tab ] );
-    const { navigate, setLocation, refreshAccount, setProfile } = useDispatch( store );
+    const { navigate, popLocation, setDirty, refreshAccount, setProfile } = useDispatch( store );
     const [ menuOpen, setMenuOpen ] = useState( false );
-    // The section the server rendered with the page belongs to the first URL only.
+    // The section the server rendered with the page belongs to the first visit
+    // of the first URL only: once the user moved on, coming back loads it fresh
+    // (saved data, current nonces).
     const [ firstSearch ] = useState( search );
+    const preloaded = useRef( data.section_html );
+
+    useEffect( () => {
+        if ( search !== firstSearch ) {
+            preloaded.current = null;
+        }
+    }, [ search, firstSearch ] );
 
     const known = sections.some( ( section ) => section.slug === current );
     const fallback = sections.some( ( item ) => item.slug === settings.default_tab ) ? settings.default_tab : ( sections[ 0 ] || {} ).slug;
     const active = known ? current : fallback;
     const section = sections.find( ( item ) => item.slug === active ) || sections[ 0 ];
 
-    const go = useCallback( ( slug, extra = {} ) => {
-        navigate( urlFor( settings.page_url, slug, extra ) );
-        setMenuOpen( false );
-        root.scrollIntoView( { behavior: 'smooth', block: 'start' } );
-    }, [ settings.page_url, root, navigate ] );
+    // Unsaved input in the open section asks first (navigate resolves false on Stay).
+    const go = useCallback( ( slug, extra = {} ) => navigate( urlFor( settings.page_url, slug, extra ) ).then( ( went ) => {
+        if ( went ) {
+            setMenuOpen( false );
+            root.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+        }
+    } ), [ settings.page_url, root, navigate ] );
 
-    useEffect( () => listen( setLocation ), [ setLocation ] );
+    useEffect( () => listen( () => popLocation() ), [ popLocation ] );
+
+    // Unsaved input of the open section: a post / profile form (PostForm sends
+    // `wpuf:form:dirty`) or the billing address form, until it is submitted.
+    useEffect( () => {
+        const onForm = ( event ) => setDirty( !! ( event.detail && event.detail.dirty ) );
+        const billingForm = ( event ) => event.target.closest && event.target.closest( '.wpuf-account-form-section--billing-address form' );
+        const onEdit = ( event ) => billingForm( event ) && setDirty( true );
+        const onSubmit = ( event ) => billingForm( event ) && setDirty( false );
+
+        root.addEventListener( 'wpuf:form:dirty', onForm );
+        root.addEventListener( 'input', onEdit );
+        root.addEventListener( 'change', onEdit );
+        root.addEventListener( 'submit', onSubmit );
+
+        return () => {
+            root.removeEventListener( 'wpuf:form:dirty', onForm );
+            root.removeEventListener( 'input', onEdit );
+            root.removeEventListener( 'change', onEdit );
+            root.removeEventListener( 'submit', onSubmit );
+        };
+    }, [ root, setDirty ] );
+
+    // A new section starts clean.
+    useEffect( () => {
+        setDirty( false );
+    }, [ active, setDirty ] );
 
     useEffect( () => {
         doAction( 'wpuf.frontend.account.section', active, root );
@@ -175,7 +212,7 @@ export default function App( { data, root } ) {
     } else if ( Custom ) {
         body = <Custom section={ section } pageUrl={ settings.page_url } search={ search } go={ go } />;
     } else {
-        const html = <HtmlSection key={ search } slug={ section.slug } search={ search } initial={ search === firstSearch ? data.section_html : null } />;
+        const html = <HtmlSection key={ search } slug={ section.slug } search={ search } initial={ search === firstSearch ? preloaded.current : null } />;
         const card = CARD_SECTIONS[ section.slug ];
 
         // Edit Profile (a profile form) and Billing Address in the Change Password look:

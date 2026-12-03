@@ -1,5 +1,5 @@
 import { dispatch, select } from '@wordpress/data';
-import { api } from '@wpuf/frontend-kit';
+import { api, confirmDialog } from '@wpuf/frontend-kit';
 
 const location = { origin: 'https://site.test', search: '?section=posts&pagenum=2', href: 'https://site.test/account/?section=posts&pagenum=2' };
 
@@ -7,6 +7,12 @@ global.window = {
     location,
     history: {
         pushState: jest.fn( ( state, title, url ) => {
+            const next = new URL( url, location.origin );
+
+            location.search = next.search;
+            location.href = next.toString();
+        } ),
+        replaceState: jest.fn( ( state, title, url ) => {
             const next = new URL( url, location.origin );
 
             location.search = next.search;
@@ -77,5 +83,68 @@ describe( 'wpuf/account', () => {
 
         expect( await dispatch( STORE_NAME ).deletePost( 'post', 9, 1 ) ).toBe( false );
         expect( select( STORE_NAME ).getPosts( 'post' ).error ).toBe( 'Not allowed' );
+    } );
+
+    describe( 'unsaved input', () => {
+        const goTo = ( search ) => {
+            window.history.pushState( {}, '', 'https://site.test/account/' + search );
+            dispatch( STORE_NAME ).setLocation( search );
+        };
+
+        beforeEach( () => {
+            goTo( '?section=edit-profile' );
+            window.history.pushState.mockClear();
+            window.history.replaceState.mockClear();
+            confirmDialog.mockReset();
+            dispatch( STORE_NAME ).setDirty( true );
+        } );
+
+        test( 'a section switch asks first; Stay keeps the section and the input', async () => {
+            confirmDialog.mockResolvedValueOnce( false );
+
+            expect( await dispatch( STORE_NAME ).navigate( urlFor( 'https://site.test/account/', 'posts' ) ) ).toBe( false );
+            expect( window.history.pushState ).not.toHaveBeenCalled();
+            expect( select( STORE_NAME ).getSection( 'dashboard' ) ).toBe( 'edit-profile' );
+            expect( select( STORE_NAME ).isDirty() ).toBe( true );
+        } );
+
+        test( 'Leave switches and drops the dirty flag', async () => {
+            confirmDialog.mockResolvedValueOnce( true );
+
+            expect( await dispatch( STORE_NAME ).navigate( urlFor( 'https://site.test/account/', 'posts' ) ) ).toBe( true );
+            expect( select( STORE_NAME ).getSection( 'dashboard' ) ).toBe( 'posts' );
+            expect( select( STORE_NAME ).isDirty() ).toBe( false );
+        } );
+
+        test( 'Back while dirty puts the section back in the address bar and asks', async () => {
+            confirmDialog.mockResolvedValueOnce( false );
+            // The browser moved back already.
+            location.search = '?section=dashboard';
+            location.href = 'https://site.test/account/?section=dashboard';
+
+            await dispatch( STORE_NAME ).popLocation();
+
+            expect( window.history.pushState ).toHaveBeenCalledWith( {}, '', 'https://site.test/account/?section=edit-profile' );
+            expect( select( STORE_NAME ).getSection( 'x' ) ).toBe( 'edit-profile' );
+            expect( window.history.replaceState ).not.toHaveBeenCalled();
+        } );
+
+        test( 'Back while dirty, then Leave, takes the destination', async () => {
+            confirmDialog.mockResolvedValueOnce( true );
+            location.search = '?section=dashboard';
+            location.href = 'https://site.test/account/?section=dashboard';
+
+            await dispatch( STORE_NAME ).popLocation();
+
+            expect( window.history.replaceState ).toHaveBeenCalledWith( {}, '', 'https://site.test/account/?section=dashboard' );
+            expect( select( STORE_NAME ).getSection( 'x' ) ).toBe( 'dashboard' );
+        } );
+
+        test( 'nothing unsaved: no question', async () => {
+            dispatch( STORE_NAME ).setDirty( false );
+
+            expect( await dispatch( STORE_NAME ).navigate( urlFor( 'https://site.test/account/', 'posts' ) ) ).toBe( true );
+            expect( confirmDialog ).not.toHaveBeenCalled();
+        } );
     } );
 } );

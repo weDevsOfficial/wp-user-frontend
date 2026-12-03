@@ -8,7 +8,7 @@
  * @since WPUF_SINCE
  */
 import { __ } from '@wordpress/i18n';
-import Field, { isReadOnly } from '../components/Field';
+import Field, { describedBy, isReadOnly } from '../components/Field';
 import ServerHtml from '../components/ServerHtml';
 import SuggestInput from './Suggest';
 import Select from '../components/Select';
@@ -104,6 +104,7 @@ export function TextField( { field, value, onChange, onBlur, formId, error, type
                 disabled={ isReadOnly( field ) || undefined }
                 aria-required={ 'yes' === field.required || undefined }
                 aria-invalid={ error ? 'true' : undefined }
+                aria-describedby={ describedBy( id, error ) }
                 onChange={ ( event ) => onChange( event.target.value ) }
                 onBlur={ onBlur }
             />
@@ -132,6 +133,7 @@ export function TextareaField( { field, value, onChange, onBlur, formId, error }
                 disabled={ isReadOnly( field ) || undefined }
                 aria-required={ 'yes' === field.required || undefined }
                 aria-invalid={ error ? 'true' : undefined }
+                aria-describedby={ describedBy( id, error ) }
                 onChange={ ( event ) => onChange( event.target.value ) }
                 onBlur={ onBlur }
             />
@@ -331,6 +333,7 @@ export function TagsField( { field, value, onChange, onBlur, formId, error } ) {
                     disabled: isReadOnly( field ) || undefined,
                     'aria-required': 'yes' === field.required || undefined,
                     'aria-invalid': error ? 'true' : undefined,
+                    'aria-describedby': describedBy( id, error ),
                 } }
             />
             <Counter field={ field } value={ value } />

@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { useUid } from '../form/hooks';
 
 const loadScript = ( src, ready ) => new Promise( ( resolve ) => {
     if ( ready() ) {
@@ -41,6 +42,7 @@ export function RecaptchaField( { field, onChange, formId, schema } ) {
     const ref = useRef( null );
     const key = schema?.needs?.recaptcha_key || '';
     const invisible = 'invisible_recaptcha' === field.recaptcha_type;
+    const uid = useUid( 'wpuf-recaptcha' );
 
     useEffect( () => {
         if ( ! key || ! ref.current ) {
@@ -54,7 +56,15 @@ export function RecaptchaField( { field, onChange, formId, schema } ) {
                     theme: field.recaptcha_theme || 'light',
                     size: invisible ? 'invisible' : 'normal',
                     callback: ( token ) => onChange( token ),
-                    'expired-callback': () => onChange( '' ),
+                    'expired-callback': () => {
+                        onChange( '' );
+
+                        // The invisible widget's token lives about two minutes and the
+                        // submit does not wait for one: ask for a new token at once.
+                        if ( invisible && ref.current ) {
+                            window.grecaptcha.execute( Number( ref.current.dataset.widget ) );
+                        }
+                    },
                 } ) );
 
                 if ( invisible ) {
@@ -100,12 +110,12 @@ export function RecaptchaField( { field, onChange, formId, schema } ) {
         <li className={ `wpuf-el ${ field.name } ${ field.css || '' }`.trim() } data-label={ field.label } style={ invisible ? { margin: 0, padding: 0 } : undefined }>
             { ! invisible && (
                 <div className="wpuf-label">
-                    <label htmlFor="recaptcha_0">{ field.label }</label>
+                    <label htmlFor={ uid }>{ field.label }</label>
                 </div>
             ) }
             { key ? (
                 <div className={ `wpuf-fields wpuf_${ field.name }_${ formId }` }>
-                    <div id="recaptcha" ref={ ref } className="g-recaptcha" data-theme={ field.recaptcha_theme || 'light' } />
+                    <div id={ uid } ref={ ref } className="g-recaptcha" data-theme={ field.recaptcha_theme || 'light' } />
                 </div>
             ) : __( 'reCaptcha API key is missing.', 'wp-user-frontend' ) }
         </li>
@@ -121,6 +131,7 @@ export function TurnstileField( { field, onChange, schema } ) {
     const ref = useRef( null );
     const key = schema?.needs?.turnstile_key || '';
     const action = 'non_interactive' === field.turnstile_type ? 'non-interactive' : field.turnstile_type || 'non-interactive';
+    const uid = useUid( 'wpuf-turnstile' );
 
     useEffect( () => {
         if ( ! key || ! ref.current ) {
@@ -173,7 +184,7 @@ export function TurnstileField( { field, onChange, schema } ) {
 
     return (
         <li className={ `wpuf-el ${ field.name } ${ field.css || '' }`.trim() } data-label={ field.label }>
-            <div ref={ ref } id="wpuf-turnstile" className="wpuf-fields wpuf-turnstile" style={ 'invisible' === action ? { display: 'none' } : undefined } />
+            <div ref={ ref } id={ uid } className="wpuf-fields wpuf-turnstile" style={ 'invisible' === action ? { display: 'none' } : undefined } />
         </li>
     );
 }

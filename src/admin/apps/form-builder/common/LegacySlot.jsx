@@ -13,6 +13,15 @@ import { memo, useEffect, useRef } from '@wordpress/element';
 const registry = new Map();
 
 /**
+ * Forget every slot's saved state. The admin app opens one builder after
+ * another without a page load and slot ids repeat across forms, so the next
+ * form must not save the previous form's slot values.
+ */
+export function resetLegacySlots() {
+    registry.clear();
+}
+
+/**
  * Enabled form controls of a slot (disabled ones are not posted, as in a form).
  *
  * @param {HTMLElement} node Slot container
@@ -63,6 +72,18 @@ function applyState( node, state ) {
             control.value = saved.value;
         }
     } );
+}
+
+/**
+ * Keep a slot's current state.
+ *
+ * @param {string}      id    Slot id
+ * @param {HTMLElement} node  Slot container
+ * @param {boolean}     dirty Whether the user edited the slot
+ * @param {boolean}     live  Whether the node stays mounted (false on unmount)
+ */
+export function rememberSlot( id, node, dirty, live = true ) {
+    registry.set( id, { node: live ? node : null, state: readState( node ), dirty } );
 }
 
 /**
@@ -163,10 +184,9 @@ function LegacySlot( { id, html, className = '' } ) {
             applyState( node, entry.state );
         }
 
-        const dirty = !! ( entry && entry.dirty );
-        registry.set( id, { node, state: readState( node ), dirty } );
+        rememberSlot( id, node, !! ( entry && entry.dirty ) );
 
-        const remember = () => registry.set( id, { node, state: readState( node ), dirty: true } );
+        const remember = () => rememberSlot( id, node, true );
         node.addEventListener( 'input', remember );
         node.addEventListener( 'change', remember );
 
@@ -174,7 +194,7 @@ function LegacySlot( { id, html, className = '' } ) {
             node.removeEventListener( 'input', remember );
             node.removeEventListener( 'change', remember );
             const last = registry.get( id ) || {};
-            registry.set( id, { node: null, state: readState( node ), dirty: !! last.dirty } );
+            rememberSlot( id, node, !! last.dirty, false );
         };
     }, [ id, html ] );
 

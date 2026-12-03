@@ -20,7 +20,7 @@
  */
 import { Suspense, lazy, useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import Field from '../components/Field';
+import Field, { describedBy } from '../components/Field';
 import { Counter, limitState } from './basic';
 import { uploadFile } from '../api';
 
@@ -215,6 +215,7 @@ export default function RichTextField( { field, value, onChange, onBlur, formId,
                     defaultValue={ value ?? '' }
                     aria-required={ 'yes' === field.required || undefined }
                     aria-invalid={ error ? 'true' : undefined }
+                    aria-describedby={ describedBy( id, error ) }
                     onChange={ 'tinymce' === engine ? undefined : ( event ) => onChange( event.target.value ) }
                     onBlur={ onBlur }
                 />

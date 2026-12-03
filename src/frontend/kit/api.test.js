@@ -45,6 +45,50 @@ describe( 'uploadFile', () => {
     } );
 } );
 
+describe( 'uploadFile nonce', () => {
+    test( 'uses the nonce apiFetch keeps current, and refreshes an expired one once', async () => {
+        const sent = [];
+        const answers = [
+            [ 403, JSON.stringify( { code: 'rest_cookie_invalid_nonce', message: 'Cookie check failed', data: { status: 403 } } ) ],
+            [ 200, JSON.stringify( { id: 7 } ) ],
+        ];
+
+        fakeXhr( 0, '' );
+        global.window.XMLHttpRequest = class {
+            constructor() {
+                this.listeners = {};
+            }
+
+            open() {}
+
+            setRequestHeader( name, value ) {
+                sent.push( value );
+            }
+
+            addEventListener( name, callback ) {
+                this.listeners[ name ] = callback;
+            }
+
+            send() {
+                [ this.status, this.responseText ] = answers.shift();
+                this.listeners.load();
+            }
+        };
+        global.window.wpApiSettings = { nonce: 'page-load' };
+        global.window.fetch = jest.fn( () => Promise.resolve( { ok: true, text: () => Promise.resolve( 'fresh' ) } ) );
+        apiFetch.nonceMiddleware = { nonce: 'current' };
+        apiFetch.nonceEndpoint = '/wp-admin/admin-ajax.php?action=rest-nonce';
+
+        await expect( uploadFile( '/uploads', { name: 'a.jpg' } ) ).resolves.toEqual( { id: 7 } );
+        expect( sent ).toEqual( [ 'current', 'fresh' ] );
+        expect( apiFetch.nonceMiddleware.nonce ).toBe( 'fresh' );
+
+        delete global.window.wpApiSettings;
+        delete apiFetch.nonceMiddleware;
+        delete apiFetch.nonceEndpoint;
+    } );
+} );
+
 describe( 'getDirectoryMembers', () => {
     test( 'sends the A-Z letter, tag and facets as the classic directory does', async () => {
         await getDirectoryMembers( 4, { page: 2, az_letter: 'M', wpuf_tag: 'php', facets: { gender: 'female', skills: [ 'php', 'js' ] } } );

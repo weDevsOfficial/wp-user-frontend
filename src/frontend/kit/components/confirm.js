@@ -33,17 +33,18 @@ export default function confirmDialog( { title, text = '', confirmText = __( 'De
  * The error message of a failed submit, one "OK" button.
  *
  * @param {Object}  props
- * @param {string}  props.html   Message markup (escaped by the routes).
+ * @param {string}  props.html   Message (any markup in it is shown as text).
  * @param {Element} [props.root] Container.
  * @return {Promise<void>} Resolves when closed
  */
 export function alertDialog( { html, root } ) {
-    if ( shared() ) {
-        return shared().alert( { html, root, tone: 'warning', okText: __( 'OK', 'wp-user-frontend' ) } );
-    }
-
     // An inert document: markup in the message never loads or runs (a created div would fetch <img onerror>).
     const text = new window.DOMParser().parseFromString( String( html || '' ), 'text/html' ).body.textContent;
+
+    if ( shared() ) {
+        return shared().alert( { text, root, tone: 'warning', okText: __( 'OK', 'wp-user-frontend' ) } );
+    }
+
     window.alert( text ); // eslint-disable-line no-alert
 
     return Promise.resolve();

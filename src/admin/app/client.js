@@ -102,11 +102,14 @@ export const setRouteQuery = ( patch, { replace = true } = {} ) => {
  * Ask before the app leaves this screen's route (e.g. unsaved changes). On the
  * screen's own page this does nothing (beforeunload covers page loads).
  *
- * @param {Function} guard ( next ) => boolean|Promise<boolean>.
+ * @param {Function} guard         ( next ) => boolean|Promise<boolean>.
+ * @param {Object}   [options]     Options.
+ * @param {boolean}  options.query Also ask when only the route's query changes
+ *                                 (back / forward inside the screen).
  *
  * @return {Function} Remove the guard.
  */
-export const addRouteGuard = ( guard ) => ( context ? context.addGuard( guard ) : () => {} );
+export const addRouteGuard = ( guard, options ) => ( context ? context.addGuard( guard, options ) : () => {} );
 
 /**
  * Follow query changes of the screen's route (back/forward inside a screen).

@@ -98,6 +98,8 @@ export default function Checkout( { data } ) {
                 }
 
                 setTotals( { total: response.cost, tax: response.tax, amount: response.amount || '' } );
+                // A refresh that failed before is fixed now.
+                setNotice( ( previous ) => ( previous && previous.totals ? null : previous ) );
 
                 return current ? api.applyCoupon( data.id, current.code, data.restNonce, data.type ) : null;
             } )
@@ -106,7 +108,12 @@ export default function Checkout( { data } ) {
                     setCoupon( ( previous ) => ( previous ? { ...previous, total: applied.total_formatted || previous.total, discount: applied.discount || previous.discount, tax: applied.tax || previous.tax } : previous ) );
                 }
             } )
-            .catch( () => {} )
+            .catch( ( error ) => {
+                // The shown total may miss this address' tax: say so instead of keeping quiet.
+                if ( call === latest.current ) {
+                    setNotice( { totals: true, message: __( 'The total could not be updated for this address. Please try again.', 'wp-user-frontend' ), detail: ( error && error.message ) || '' } );
+                }
+            } )
             .finally( () => call === latest.current && setUpdating( false ) );
     }, [ data ] );
 

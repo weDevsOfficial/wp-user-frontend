@@ -11,7 +11,7 @@ import { Avatar, Button, Notice, Pill, Skeleton, SkeletonFormRows, SkeletonLines
 import { Card, DetailList, EmptyState, Pagination, RailItem, StatCard, StateCard } from './components/layout';
 import { CancelPlanForm, PlanCard, SubscriptionCard } from './components/plans';
 import Field, { FieldLabel, isRequired } from './components/Field';
-import ServerHtml, { loadAssets } from './components/ServerHtml';
+import ServerHtml, { loadAssets, mountedRoots } from './components/ServerHtml';
 import PostsTable from './components/PostsTable';
 import ProfileHero from './components/ProfileHero';
 import { AvatarPhoto, CoverPhotoActions } from './components/PhotoControls';
@@ -34,7 +34,8 @@ import UploadField from './fields/Upload';
  * Mount a React app on every root the server rendered for it.
  *
  * @param {string}   app    'forms' | 'account'
- * @param {Function} render ( root, boot ) => void
+ * @param {Function} render ( root, boot ) => React root (kept, so ServerHtml
+ *                          unmounts it when the markup around it goes)
  */
 export function mountAll( app, render ) {
     const mount = () => {
@@ -54,7 +55,11 @@ export function mountAll( app, render ) {
                 boot = {};
             }
 
-            render( root, boot );
+            const app = render( root, boot );
+
+            if ( app && app.unmount ) {
+                mountedRoots.set( root, app );
+            }
         } );
     };
 

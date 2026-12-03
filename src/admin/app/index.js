@@ -33,10 +33,20 @@ const screens = {
     } ) },
 };
 const guards = new Set();
+// Guards also asked when only the route's query changes (back / forward inside a screen).
+const queryGuards = new Set();
 const queryListeners = new Set();
 
 let current = null; // { route, params, query, key, cleanup }
 let skipNext = false;
+// Position of the current history entry: every entry of the app carries its
+// index in `history.state.wpufIndex`, so a refused move is undone by going
+// back or forward instead of overwriting the entry the user moved to.
+let index = 0;
+// The next hash change was answered already (a guard let it through).
+let passNext = false;
+// A guard is asking (the unsaved changes dialog is open).
+let asking = false;
 
 /**
  * `/post-forms/:id/edit` -> { regex, keys }.
@@ -92,9 +102,14 @@ const match = ( path ) => {
         if ( found ) {
             const params = {};
 
-            route.matcher.keys.forEach( ( key, index ) => {
-                params[ key ] = decodeURIComponent( found[ index + 1 ] );
-            } );
+            try {
+                route.matcher.keys.forEach( ( key, position ) => {
+                    params[ key ] = decodeURIComponent( found[ position + 1 ] );
+                } );
+            } catch ( error ) {
+                // A malformed escape (`%E0%A4%A`) is no route: the not-found card.
+                return null;
+            }
 
             return { route, params };
         }
@@ -459,6 +474,7 @@ const render = async () => {
     current = null;
     queryListeners.clear();
     guards.clear();
+    queryGuards.clear();
 
     // The screen reads its window globals and boot data as on its own page.
     const group = route.group || route.screen;
@@ -526,9 +542,70 @@ const render = async () => {
     doAction( 'wpuf.admin.routeChanged', { route, params, query } );
 };
 
+/**
+ * Write the entry's index into its history state (the URL stays).
+ *
+ * @param {number} position Index.
+ * @param {string} [url]    New URL of the entry.
+ */
+const stamp = ( position, url ) => window.history.replaceState( { ...( window.history.state || {} ), wpufIndex: position }, '', url );
+
+/**
+ * Index of the entry the browser is on. An entry without one is new (a link,
+ * a typed hash): it comes right after the entry we were on.
+ *
+ * @return {number} Index.
+ */
+const entryIndex = () => {
+    const state = window.history.state;
+
+    if ( state && Number.isInteger( state.wpufIndex ) ) {
+        return state.wpufIndex;
+    }
+
+    stamp( index + 1 );
+
+    return index + 1;
+};
+
 const onHashChange = async ( event ) => {
+    const from = index;
+    const at = entryIndex();
+
+    index = at;
+
     if ( skipNext ) {
         skipNext = false;
+
+        return;
+    }
+
+    if ( passNext ) {
+        passNext = false;
+        render();
+
+        return;
+    }
+
+    const previous = event && event.oldURL ? new URL( event.oldURL ).hash : ( current ? buildHash( current.route.path, current.query ) : '' );
+    const target = window.location.hash;
+
+    // Back to the entry we were on, without touching the one the user moved to.
+    const undo = () => {
+        if ( at === from ) {
+            // A replace (navigate with `replace`): the entry gets its old URL back.
+            stamp( at, previous );
+
+            return;
+        }
+
+        skipNext = true;
+        window.history.go( from - at );
+    };
+
+    // One question at a time: another move while the dialog is open is undone.
+    if ( asking ) {
+        undo();
 
         return;
     }
@@ -536,31 +613,46 @@ const onHashChange = async ( event ) => {
     const next = readHash();
     const found = match( next.path );
     const leaving = current && ( ! found || `${ found.route.id }:${ JSON.stringify( found.params ) }` !== current.key );
+    const asked = leaving ? [ ...guards ] : [ ...queryGuards ];
 
-    // Guards that answer at once (nothing unsaved) let the route change as is.
-    const pending = leaving && guards.size ? [ ...guards ].map( ( guard ) => guard( next ) ) : [];
+    // Guards that answer at once (nothing unsaved) let the move happen as is.
+    const pending = current ? asked.map( ( guard ) => guard( next ) ) : [];
 
     if ( pending.some( ( answer ) => false === answer ) ) {
-        window.history.replaceState( null, '', event && event.oldURL ? new URL( event.oldURL ).hash : buildHash( current.route.path, current.query ) );
+        undo();
 
         return;
     }
 
     if ( pending.some( ( answer ) => answer && 'function' === typeof answer.then ) ) {
-        // Put the old URL back while the screen asks (unsaved changes).
-        const previous = event && event.oldURL ? new URL( event.oldURL ).hash : buildHash( current.route.path, current.query );
-        const target = window.location.hash;
+        // The old URL is back while the screen asks (unsaved changes).
+        undo();
+        asking = true;
 
-        window.history.replaceState( null, '', previous );
+        let answers = [];
 
-        const answers = await Promise.all( pending );
+        try {
+            answers = await Promise.all( pending );
+        } finally {
+            asking = false;
+        }
 
         if ( answers.some( ( answer ) => false === answer ) ) {
             return;
         }
 
-        guards.clear();
-        window.history.pushState( null, '', target );
+        if ( at === from ) {
+            stamp( at, target );
+            render();
+
+            return;
+        }
+
+        // To the entry the user had moved to, this time without asking.
+        passNext = true;
+        window.history.go( at - from );
+
+        return;
     }
 
     render();
@@ -598,7 +690,7 @@ function navigate( path, { replace = false, adopt = false } = {} ) {
         const found = match( routePath );
 
         if ( found && found.route.app === current.route.app ) {
-            window.history.replaceState( null, '', hash );
+            stamp( index, hash );
             current = {
                 ...current,
                 route: found.route,
@@ -615,7 +707,7 @@ function navigate( path, { replace = false, adopt = false } = {} ) {
     }
 
     if ( replace ) {
-        window.history.replaceState( null, '', hash );
+        stamp( index, hash );
         onHashChange( null );
     } else {
         window.location.hash = hash;
@@ -647,7 +739,7 @@ function setQuery( query, { replace = true } = {} ) {
     }
 
     if ( replace ) {
-        window.history.replaceState( null, '', hash );
+        stamp( index, hash );
     } else {
         // No hashchange fires for the same hash: the flag would swallow the next real one.
         if ( window.location.hash !== hash ) {
@@ -660,14 +752,24 @@ function setQuery( query, { replace = true } = {} ) {
 /**
  * Register a guard asked before leaving the route (cleared on route change).
  *
- * @param {Function} guard ( next ) => boolean|Promise<boolean>.
+ * @param {Function} guard         ( next ) => boolean|Promise<boolean>.
+ * @param {Object}   options       Options.
+ * @param {boolean}  options.query Also ask when only the query changes
+ *                                 (back / forward inside the screen).
  *
  * @return {Function} Remove the guard.
  */
-function addGuard( guard ) {
+function addGuard( guard, { query = false } = {} ) {
     guards.add( guard );
 
-    return () => guards.delete( guard );
+    if ( query ) {
+        queryGuards.add( guard );
+    }
+
+    return () => {
+        guards.delete( guard );
+        queryGuards.delete( guard );
+    };
 }
 
 /**
@@ -710,7 +812,9 @@ const start = () => {
         initial = window.location.hash.startsWith( '#/' ) ? window.location.hash.slice( 1 ) : landing;
     }
 
-    window.history.replaceState( null, '', `${ app.pageUrl }#${ initial }` );
+    // A reload keeps the entry's index (history.state survives it).
+    index = window.history.state && Number.isInteger( window.history.state.wpufIndex ) ? window.history.state.wpufIndex : 0;
+    stamp( index, `${ app.pageUrl }#${ initial }` );
     window.addEventListener( 'hashchange', onHashChange );
     render();
 };

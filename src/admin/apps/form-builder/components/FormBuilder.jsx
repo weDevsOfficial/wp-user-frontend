@@ -82,6 +82,16 @@ export default function FormBuilder() {
 
     useDirtyState();
 
+    // The Taxonomies palette lists the taxonomies of the chosen post type and
+    // follows the Post Type setting as it changes.
+    const postType = useSelect( ( select ) => ( select( STORE_NAME ).getSettings() || {} ).post_type || 'post', [] );
+
+    useEffect( () => {
+        const taxonomies = ( builderData().wp_post_types || {} )[ postType ];
+
+        dispatch( STORE_NAME ).setPanelSectionFields( 'taxonomies', taxonomies ? Object.keys( taxonomies ) : [] );
+    }, [ postType ] );
+
     // A refused save opens the tab its problem is in (useFormSave revealProblem).
     useEffect( () => {
         const onReveal = ( event ) => changeTab( event.detail.tab );

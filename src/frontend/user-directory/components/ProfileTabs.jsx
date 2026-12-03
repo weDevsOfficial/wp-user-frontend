@@ -35,7 +35,8 @@ function SectionPanel( { html, assets } ) {
         };
     }, [ assets ] );
 
-    return ready ? <ServerHtml html={ html } /> : <SkeletonLines lines={ 4 } />;
+    // A tab's hook output: its scripts run, as on the classic profile.
+    return ready ? <ServerHtml html={ html } scripts /> : <SkeletonLines lines={ 4 } />;
 }
 
 /**

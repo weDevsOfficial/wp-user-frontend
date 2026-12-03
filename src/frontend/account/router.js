@@ -57,6 +57,13 @@ export const currentSearch = () => window.location.search;
 export const push = ( url ) => window.history.pushState( {}, '', url );
 
 /**
+ * Change the current history entry.
+ *
+ * @param {string} url URL.
+ */
+export const replace = ( url ) => window.history.replaceState( {}, '', url );
+
+/**
  * Back / forward.
  *
  * @param {Function} callback Called with the new query string.

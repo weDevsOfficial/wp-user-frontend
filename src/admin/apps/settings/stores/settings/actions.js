@@ -55,10 +55,10 @@ export function setExtraValue( key, value ) {
 /**
  * Mark the current `extra` channel as the saved baseline (call after a
  * successful save so Discard reverts to the persisted state, not the pre-save
- * snapshot).
+ * snapshot). `extra`: the channel as it was sent (default: as it is now).
  */
-export function setExtraSaved() {
-    return { type: ACTION_TYPES.SET_EXTRA_SAVED };
+export function setExtraSaved( extra ) {
+    return { type: ACTION_TYPES.SET_EXTRA_SAVED, extra };
 }
 
 /**
@@ -119,14 +119,19 @@ export function save() {
                 changedExtra( extra, select.getSavedExtra() )
             );
             if ( response && response.success ) {
-                if ( response.data && response.data.values ) {
-                    const merged = { ...values, ...response.data.values };
-                    dispatch.setValues( merged );
-                }
+                // Fields stay editable while the save runs: what the user
+                // changed since the snapshot above stays on screen and unsaved.
+                const typedLater = changedValues( select.getValues(), values );
+                const extraLater = changedExtra( select.getExtra(), extra );
+
+                dispatch.setValues( response.data && response.data.values ? { ...values, ...response.data.values } : values );
+                Object.entries( typedLater ).forEach( ( [ sectionId, fieldValues ] ) => {
+                    Object.entries( fieldValues ).forEach( ( [ name, value ] ) => dispatch.setValue( sectionId, name, value ) );
+                } );
                 // Keep the extra channel's saved baseline in sync so a later
                 // Discard doesn't roll back persisted own-option settings.
-                dispatch.setExtraSaved();
-                dispatch.setIsDirty( false );
+                dispatch.setExtraSaved( extra );
+                dispatch.setIsDirty( Object.keys( typedLater ).length > 0 || Object.keys( extraLater ).length > 0 );
                 succeeded = true;
             } else {
                 dispatch.setError(

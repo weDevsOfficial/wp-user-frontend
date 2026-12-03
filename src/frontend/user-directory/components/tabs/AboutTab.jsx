@@ -142,13 +142,14 @@ export default function AboutTab( { profile } ) {
 
     return (
         <section className="wpuf-ud-about">
-            { about.before && <ServerHtml html={ about.before } /> }
+            { /* Hook output (wpuf_user_profile_before_content): its scripts run. */ }
+            { about.before && <ServerHtml html={ about.before } scripts /> }
             { about.items.length ? (
                 about.items.map( ( item, index ) => <Item key={ `${ item.type }-${ index }` } item={ item } /> )
             ) : (
                 <EmptyState icon={ UserRound } title={ __( 'No information available', 'wp-user-frontend' ) } description={ __( "This user hasn't added any information yet.", 'wp-user-frontend' ) } />
             ) }
-            { about.after && <ServerHtml html={ about.after } /> }
+            { about.after && <ServerHtml html={ about.after } scripts /> }
         </section>
     );
 }

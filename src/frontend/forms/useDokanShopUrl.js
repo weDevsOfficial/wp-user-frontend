@@ -32,6 +32,8 @@ export default function useDokanShopUrl( schema, setValue, root ) {
         const alert = () => root.querySelector( '#url-alart' );
         const message = () => root.querySelector( '#url-alart-mgs' );
         const isShop = ( target ) => target && 'shopurl' === target.name;
+        // Only the latest availability check writes the message.
+        let lastCheck = 0;
 
         const onFocusOut = ( event ) => {
             const target = event.target;
@@ -64,10 +66,15 @@ export default function useDokanShopUrl( schema, setValue, root ) {
             }
 
             const body = new window.URLSearchParams( { action: 'shop_url', url_slug: target.value, _nonce: dokan.nonce || '' } );
+            const check = ++lastCheck;
 
             window.fetch( dokan.ajaxurl, { method: 'POST', credentials: 'same-origin', body } )
                 .then( ( response ) => response.text() )
                 .then( ( text ) => {
+                    if ( check !== lastCheck ) {
+                        return;
+                    }
+
                     const free = '0' !== String( text ).trim();
                     const seller = dokan.seller || {};
 

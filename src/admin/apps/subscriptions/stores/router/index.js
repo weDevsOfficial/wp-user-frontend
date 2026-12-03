@@ -2,7 +2,7 @@
  * DESCRIPTION: Custom router store for WordPress admin navigation
  * DESCRIPTION: Enables URL-based navigation for the subscriptions app
  */
-import { createReduxStore, register, dispatch } from '@wordpress/data';
+import { createReduxStore, register, dispatch, select } from '@wordpress/data';
 import { getRouteQuery, inApp, setRouteQuery } from '../../../../app/client';
 
 /**
@@ -155,15 +155,51 @@ export const store = createReduxStore(STORE_NAME, storeConfig);
 
 register(store);
 
+let queryGuard = null;
+
+/**
+ * Ask before back / forward changes the screen's query on its own page (the
+ * admin app asks through its route guards).
+ *
+ * @param {Function} guard () => true|Promise<boolean>.
+ * @return {Function} Remove the guard.
+ */
+export function setQueryGuard(guard) {
+	queryGuard = guard;
+
+	return () => {
+		if (queryGuard === guard) {
+			queryGuard = null;
+		}
+	};
+}
+
 // Browser back/forward on the screen's own page. In the admin app the shell
 // reports query changes of the route instead (index.jsx, onRouteQuery).
-window.addEventListener('popstate', () => {
+window.addEventListener('popstate', async () => {
 	if (inApp()) {
 		return;
 	}
 
-	const params = parseUrlParams(window.location.search);
-	dispatch(STORE_NAME).setUrlParams(params);
+	const answer = queryGuard ? queryGuard() : true;
+
+	if (true !== answer) {
+		// Unsaved edits: the open view stays in the address bar while the user
+		// is asked; Discard takes the destination.
+		const destination = window.location.href;
+		const here = new URL(destination);
+
+		here.search = new URLSearchParams(select(STORE_NAME).getQueryParams()).toString();
+		window.history.pushState(null, '', here.toString());
+
+		if (!(await answer)) {
+			return;
+		}
+
+		window.history.replaceState(null, '', destination);
+	}
+
+	dispatch(STORE_NAME).setUrlParams(parseUrlParams(window.location.search));
 });
 
 export default storeConfig;

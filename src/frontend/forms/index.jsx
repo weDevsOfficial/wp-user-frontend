@@ -18,5 +18,9 @@ window.wpuf_plupload_items = window.wpuf_plupload_items || [];
 window.wpuf_map_items = window.wpuf_map_items || [];
 
 mountAll( 'forms', ( root, schema ) => {
-    createRoot( root ).render( <PostForm schema={ schema } root={ root } /> );
+    const app = createRoot( root );
+
+    app.render( <PostForm schema={ schema } root={ root } /> );
+
+    return app;
 } );

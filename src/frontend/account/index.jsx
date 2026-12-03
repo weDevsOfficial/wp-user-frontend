@@ -17,5 +17,9 @@ mountAll( 'account', ( root, boot ) => {
     const data = applyFilters( 'wpuf.frontend.account.boot', boot );
 
     dispatch( store ).init( data );
-    createRoot( root ).render( <App data={ data } root={ root } /> );
+    const app = createRoot( root );
+
+    app.render( <App data={ data } root={ root } /> );
+
+    return app;
 } );

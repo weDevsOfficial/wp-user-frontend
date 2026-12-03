@@ -12,5 +12,9 @@ import Plans from './Plans';
 import './plans.css';
 
 mountAll( 'plans', ( root, data ) => {
-    createRoot( root ).render( 'info' === data.view ? <SubscriptionCard info={ data } /> : <Plans data={ data } /> );
+    const app = createRoot( root );
+
+    app.render( 'info' === data.view ? <SubscriptionCard info={ data } /> : <Plans data={ data } /> );
+
+    return app;
 } );

@@ -24,7 +24,7 @@ import './stores/fieldDependency';
 import './stores/notice';
 import './stores/component';
 import './stores/quickEdit';
-import './stores/router';
+import { setQueryGuard } from './stores/router';
 import { addRouteGuard, getRouteQuery, onRouteQuery, registerScreen } from '../../app/client';
 
 // Import styles
@@ -60,8 +60,8 @@ const SubscriptionsApp = () => {
     const dirtyRef = useRef(isDirty);
     dirtyRef.current = isDirty;
 
-    useEffect(
-        () => addRouteGuard(() => {
+    useEffect(() => {
+        const guard = () => {
             if (!dirtyRef.current) {
                 return true;
             }
@@ -70,9 +70,17 @@ const SubscriptionsApp = () => {
                 pendingLeave.current = resolve;
                 setIsUnsavedPopupOpen(true);
             });
-        }),
-        [setIsUnsavedPopupOpen]
-    );
+        };
+        // Back / forward from a plan with unsaved edits asks too (the app's
+        // route query, or the page's query string on its own page).
+        const removeRouteGuard = addRouteGuard(guard, { query: true });
+        const removeQueryGuard = setQueryGuard(guard);
+
+        return () => {
+            removeRouteGuard();
+            removeQueryGuard();
+        };
+    }, [setIsUnsavedPopupOpen]);
 
     // Determine view based on URL params
     const action = params.action || 'list';

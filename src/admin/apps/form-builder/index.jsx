@@ -26,7 +26,7 @@ import { useFieldClasses, formatPrice } from './hooks/useFieldClasses';
 import { isPhpTruthy, isRichEditor } from './utils/fieldUtils';
 import HelpText from './components/FieldPreview/HelpText';
 import SettingHelpText from './components/FieldSettings/inputs/SettingHelpText';
-import LegacySlot from './common/LegacySlot';
+import LegacySlot, { resetLegacySlots } from './common/LegacySlot';
 import FormBuilder from './components/FormBuilder';
 import { openHiddenTaxonomies } from './common/BuilderDialogs';
 import { builderLoadError, builderSkeleton } from './skeleton';
@@ -66,25 +66,7 @@ function initializeStore() {
     store.setPanelSections( initialState.panelSections );
     store.setFormSettings( initialState.settings );
 
-    // Populate taxonomy section fields based on current post type
-    const wpPostTypes = data.wp_post_types || {};
-    const currentPostType = ( data.form_settings || {} ).post_type || 'post';
-    const taxonomies = wpPostTypes[ currentPostType ];
-
-    if ( taxonomies ) {
-        store.setPanelSectionFields( 'taxonomies', Object.keys( taxonomies ) );
-    }
-
-    // Update taxonomy section when post type dropdown changes
-    const postTypeDropdown = document.querySelector( 'select[name="wpuf_settings[post_type]"]' );
-
-    if ( postTypeDropdown ) {
-        postTypeDropdown.addEventListener( 'change', ( e ) => {
-            const newTaxonomies = wpPostTypes[ e.target.value ];
-            store.setPanelSectionFields( 'taxonomies', newTaxonomies ? Object.keys( newTaxonomies ) : [] );
-        } );
-    }
-
+    // The taxonomy section follows settings.post_type (FormBuilder effect).
     return initialState;
 }
 
@@ -165,6 +147,7 @@ function installRetiredGlobals( mixinsOverride ) {
  * @return {Object} React root.
  */
 function startBuilder( container, mixins ) {
+    resetLegacySlots();
     installRetiredGlobals( mixins );
     initializeStore();
     registerFreeFieldPreviews();
@@ -316,6 +299,8 @@ function mountInApp( element, context ) {
             root.unmount();
             dispatch( STORE_NAME ).initializeState( { ...DEFAULT_STATE } );
         }
+
+        resetLegacySlots();
     };
 }
 

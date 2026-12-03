@@ -25,5 +25,9 @@ mountAll( 'dashboard', ( root, boot ) => {
         dispatch( store ).setError( mountKey, data.error );
     }
 
-    createRoot( root ).render( <Dashboard mountKey={ mountKey } signed={ signed } /> );
+    const app = createRoot( root );
+
+    app.render( <Dashboard mountKey={ mountKey } signed={ signed } /> );
+
+    return app;
 } );

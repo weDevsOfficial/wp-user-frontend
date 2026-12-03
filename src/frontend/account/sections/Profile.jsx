@@ -6,9 +6,11 @@
  *
  * @since WPUF_SINCE
  */
-import { useState } from '@wordpress/element';
+import { useDispatch } from '@wordpress/data';
+import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Button, Card, Notice, api, icons } from '@wpuf/frontend-kit';
+import { Button, Card, Notice, api, icons, useUid } from '@wpuf/frontend-kit';
+import { store } from '../store';
 
 const { Eye, EyeOff } = icons;
 
@@ -103,6 +105,16 @@ export function EditProfile( { profile, onSaved } ) {
     const [ errors, setErrors ] = useState( {} );
     const [ busy, setBusy ] = useState( false );
     const [ notice, setNotice ] = useState( null );
+    // Ids unique on the page (a theme or a profile form may print the same names).
+    const uid = useUid( 'wpuf-account-profile' );
+    // The saved names: input that differs is unsaved, and leaving the section asks first.
+    const [ saved, setSaved ] = useState( { first_name: values.first_name, last_name: values.last_name, email: values.email } );
+    const changed = Object.keys( saved ).some( ( key ) => values[ key ] !== saved[ key ] ) || !! ( values.current_password || values.pass1 || values.pass2 );
+    const { setDirty } = useDispatch( store );
+
+    useEffect( () => {
+        setDirty( changed );
+    }, [ changed, setDirty ] );
 
     const set = ( key ) => ( value ) => {
         setValues( ( current ) => ( { ...current, [ key ]: value } ) );
@@ -119,6 +131,7 @@ export function EditProfile( { profile, onSaved } ) {
 
             setNotice( { kind: 'success', text: __( 'Profile updated successfully!', 'wp-user-frontend' ) } );
             setValues( ( current ) => ( { ...current, current_password: '', pass1: '', pass2: '' } ) );
+            setSaved( { first_name: values.first_name, last_name: values.last_name, email: values.email } );
             onSaved && onSaved( result.profile );
         } catch ( e ) {
             if ( e.data?.field ) {
@@ -141,18 +154,18 @@ export function EditProfile( { profile, onSaved } ) {
             <Card>
                 <form className="wpuf-form wpuf-edit-profile-form wpuf-update-profile-form" onSubmit={ submit } noValidate>
                     <div className="wpuf-form-grid">
-                        <Input id="first_name" label={ __( 'First Name', 'wp-user-frontend' ) } value={ values.first_name } onChange={ set( 'first_name' ) } error={ errors.first_name } required autoComplete="given-name" />
-                        <Input id="last_name" label={ __( 'Last Name', 'wp-user-frontend' ) } value={ values.last_name } onChange={ set( 'last_name' ) } error={ errors.last_name } required autoComplete="family-name" />
+                        <Input id={ `${ uid }-first_name` } label={ __( 'First Name', 'wp-user-frontend' ) } value={ values.first_name } onChange={ set( 'first_name' ) } error={ errors.first_name } required autoComplete="given-name" />
+                        <Input id={ `${ uid }-last_name` } label={ __( 'Last Name', 'wp-user-frontend' ) } value={ values.last_name } onChange={ set( 'last_name' ) } error={ errors.last_name } required autoComplete="family-name" />
                     </div>
-                    <Input id="email" type="email" label={ __( 'Email Address', 'wp-user-frontend' ) } value={ values.email } onChange={ set( 'email' ) } error={ errors.email } required autoComplete="email" />
+                    <Input id={ `${ uid }-email` } type="email" label={ __( 'Email Address', 'wp-user-frontend' ) } value={ values.email } onChange={ set( 'email' ) } error={ errors.email } required autoComplete="email" />
 
                     <fieldset className="wpuf-form-fieldset">
                         <legend>{ __( 'Change password', 'wp-user-frontend' ) }</legend>
                         <p className="wpuf-muted">{ __( 'Leave these empty to keep your current password.', 'wp-user-frontend' ) }</p>
-                        <Input id="current_password" type="password" label={ __( 'Current Password', 'wp-user-frontend' ) } value={ values.current_password } onChange={ set( 'current_password' ) } error={ errors.current_password } autoComplete="current-password" />
+                        <Input id={ `${ uid }-current_password` } type="password" label={ __( 'Current Password', 'wp-user-frontend' ) } value={ values.current_password } onChange={ set( 'current_password' ) } error={ errors.current_password } autoComplete="current-password" />
                         <div className="wpuf-form-grid">
-                            <Input id="pass1" type="password" label={ __( 'New Password', 'wp-user-frontend' ) } value={ values.pass1 } onChange={ set( 'pass1' ) } error={ errors.pass1 } autoComplete="new-password" />
-                            <Input id="pass2" type="password" label={ __( 'Confirm New Password', 'wp-user-frontend' ) } value={ values.pass2 } onChange={ set( 'pass2' ) } error={ errors.pass2 } autoComplete="new-password" />
+                            <Input id={ `${ uid }-pass1` } type="password" label={ __( 'New Password', 'wp-user-frontend' ) } value={ values.pass1 } onChange={ set( 'pass1' ) } error={ errors.pass1 } autoComplete="new-password" />
+                            <Input id={ `${ uid }-pass2` } type="password" label={ __( 'Confirm New Password', 'wp-user-frontend' ) } value={ values.pass2 } onChange={ set( 'pass2' ) } error={ errors.pass2 } autoComplete="new-password" />
                         </div>
                         <PasswordStrength pass1={ values.pass1 } pass2={ values.pass2 } />
                     </fieldset>
@@ -167,6 +180,7 @@ export function EditProfile( { profile, onSaved } ) {
 }
 
 export function ChangePassword() {
+    const uid = useUid( 'wpuf-account-password' );
     const [ values, setValues ] = useState( { current_password: '', pass1: '', pass2: '' } );
     const [ errors, setErrors ] = useState( {} );
     const [ busy, setBusy ] = useState( false );
@@ -200,7 +214,7 @@ export function ChangePassword() {
 
         if ( Object.keys( found ).length ) {
             setErrors( found );
-            document.getElementById( 'cp_' + Object.keys( found )[ 0 ] )?.focus();
+            document.getElementById( `${ uid }-${ Object.keys( found )[ 0 ] }` )?.focus();
 
             return;
         }
@@ -232,10 +246,10 @@ export function ChangePassword() {
             { notice && <Notice kind={ notice.kind } onClose={ () => setNotice( null ) }>{ notice.text }</Notice> }
             <Card>
                 <form className="wpuf-form wpuf-change-password-form" onSubmit={ submit } noValidate>
-                    <Input id="cp_current_password" type="password" label={ __( 'Current Password', 'wp-user-frontend' ) } value={ values.current_password } onChange={ set( 'current_password' ) } error={ errors.current_password } required autoComplete="current-password" />
+                    <Input id={ `${ uid }-current_password` } type="password" label={ __( 'Current Password', 'wp-user-frontend' ) } value={ values.current_password } onChange={ set( 'current_password' ) } error={ errors.current_password } required autoComplete="current-password" />
                     <div className="wpuf-form-grid">
-                        <Input id="cp_pass1" type="password" label={ __( 'New Password', 'wp-user-frontend' ) } value={ values.pass1 } onChange={ set( 'pass1' ) } error={ errors.pass1 } required autoComplete="new-password" />
-                        <Input id="cp_pass2" type="password" label={ __( 'Confirm New Password', 'wp-user-frontend' ) } value={ values.pass2 } onChange={ set( 'pass2' ) } error={ errors.pass2 } required autoComplete="new-password" />
+                        <Input id={ `${ uid }-pass1` } type="password" label={ __( 'New Password', 'wp-user-frontend' ) } value={ values.pass1 } onChange={ set( 'pass1' ) } error={ errors.pass1 } required autoComplete="new-password" />
+                        <Input id={ `${ uid }-pass2` } type="password" label={ __( 'Confirm New Password', 'wp-user-frontend' ) } value={ values.pass2 } onChange={ set( 'pass2' ) } error={ errors.pass2 } required autoComplete="new-password" />
                     </div>
                     <PasswordStrength pass1={ values.pass1 } pass2={ values.pass2 } />
                     <div className="wpuf-form-actions">

@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Button, SearchInput, Tabs } from '@wpuf/components';
+import { Button, Notice, SearchInput, Tabs } from '@wpuf/components';
 import { X } from 'lucide-react';
 
 let iconsCache = null;
@@ -26,6 +26,7 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
     const [ tab, setTab ] = useState( 'icon' );
     const [ term, setTerm ] = useState( '' );
     const [ icons, setIcons ] = useState( iconsCache || [] );
+    const [ loadError, setLoadError ] = useState( false );
     const box = useRef( null );
 
     useEffect( () => {
@@ -40,10 +41,17 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
             return;
         }
 
-        window.fetch( iconsUrl ).then( ( response ) => response.json() ).then( ( data ) => {
+        setLoadError( false );
+        window.fetch( iconsUrl ).then( ( response ) => {
+            if ( ! response.ok ) {
+                throw new Error( String( response.status ) );
+            }
+
+            return response.json();
+        } ).then( ( data ) => {
             iconsCache = data.icons || [];
             setIcons( iconsCache );
-        } ).catch( () => {} );
+        } ).catch( () => setLoadError( true ) );
     }, [ open, iconsUrl ] );
 
     useEffect( () => {
@@ -130,6 +138,12 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
                     { 'icon' === tab ? (
                         <div className="mt-3">
                             <SearchInput value={ term } onChange={ setTerm } placeholder={ __( 'Search icons…', 'wp-user-frontend' ) } className="w-full" />
+                            { /* The list did not load: say so (opening the picker again retries) instead of "0 icons found". */ }
+                            { loadError && (
+                                <Notice tone="error" className="mt-2" role="alert">
+                                    { __( 'The icon list could not be loaded. Close the picker and open it again to retry, or upload an image.', 'wp-user-frontend' ) }
+                                </Notice>
+                            ) }
                             <p className="m-0 mt-2 text-xs text-gray-500" aria-live="polite">
                                 { /* translators: %d: number of icons */ }
                                 { sprintf( _n( '%d icon found', '%d icons found', found.length, 'wp-user-frontend' ), found.length ) }

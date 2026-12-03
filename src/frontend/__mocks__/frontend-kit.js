@@ -1,5 +1,6 @@
-// `@wpuf/frontend-kit` in the store tests: only the REST calls, as jest mocks.
+// `@wpuf/frontend-kit` in the store tests: the REST calls and the confirm dialog, as jest mocks.
 module.exports = {
+    confirmDialog: jest.fn(),
     api: {
         getAccount: jest.fn(),
         getAccountPosts: jest.fn(),

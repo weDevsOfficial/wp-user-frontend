@@ -64,7 +64,7 @@ export default function reducer( state = DEFAULT_STATE, action ) {
             // Snapshot the current extra channel as the saved baseline (after a
             // successful save), so a later Discard doesn't roll back persisted
             // own-option settings (tax, role templates, profile-form roles).
-            return { ...state, savedExtra: state.extra };
+            return { ...state, savedExtra: action.extra || state.extra };
         case ACTION_TYPES.SET_EXTRA_VALUE:
             return {
                 ...state,

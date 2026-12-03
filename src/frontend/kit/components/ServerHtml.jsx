@@ -2,9 +2,10 @@
  * Server-produced markup inside a React tree: the slots a form's printing
  * hooks produce and the account sections served as PHP output
  * (frontend-react-architecture.md 4.3, 5.4). The HTML comes from our own
- * REST routes or the boot data the server rendered, never from user input.
- * Inline scripts are re-created so they run (the browser does not run
- * scripts inserted through innerHTML), and a DOM event tells other scripts
+ * REST routes or the boot data the server rendered. In hook slots and account
+ * sections (`scripts`) inline scripts are re-created so they run (the browser
+ * does not run scripts inserted through innerHTML); other content (values,
+ * descriptions, messages) never runs scripts. A DOM event tells other scripts
  * the section is on the page.
  *
  * @since WPUF_SINCE
@@ -20,6 +21,29 @@ const runScripts = ( root ) => {
         old.parentNode.replaceChild( script, old );
     } );
 };
+
+/**
+ * React roots the kit mounted on server-rendered elements (mountAll), so a
+ * slot that replaces or drops its markup unmounts the apps inside it.
+ */
+export const mountedRoots = new WeakMap();
+
+/**
+ * Unmount the kit apps mounted inside a container. Deferred: React does not
+ * unmount a root while it is committing another one (this runs in effects).
+ *
+ * @param {HTMLElement} container Container.
+ */
+export function unmountWithin( container ) {
+    container.querySelectorAll( '[data-wpuf-mount]' ).forEach( ( element ) => {
+        const root = mountedRoots.get( element );
+
+        if ( root ) {
+            mountedRoots.delete( element );
+            setTimeout( () => root.unmount() );
+        }
+    } );
+}
 
 const inline = ( id, code ) => {
     if ( ! code || document.getElementById( id ) ) {
@@ -98,8 +122,11 @@ export async function loadAssets( assets = {} ) {
  * @param {string} [props.as]      Wrapper element (div by default; 'li' inside a form list).
  * @param {string} [props.slug]    Account section slug, sent with the DOM event.
  * @param {string} [props.className]
+ * @param {boolean} [props.scripts] Run inline scripts. Defaults to true for a
+ *                                  named slot (`slug`: hook output, account
+ *                                  sections, gateway forms), false otherwise.
  */
-export default function ServerHtml( { html = '', as: Tag = 'div', slug = '', className = '' } ) {
+export default function ServerHtml( { html = '', as: Tag = 'div', slug = '', className = '', scripts = !! slug } ) {
     const ref = useRef( null );
 
     useEffect( () => {
@@ -109,15 +136,21 @@ export default function ServerHtml( { html = '', as: Tag = 'div', slug = '', cla
             return;
         }
 
+        unmountWithin( root );
         root.innerHTML = html; // eslint-disable-line no-unsanitized/property -- server markup from our own routes.
-        runScripts( root );
+
+        if ( scripts ) {
+            runScripts( root );
+        }
 
         if ( window.jQuery ) {
             window.jQuery( document ).trigger( 'wpuf:frontend:html', [ root, slug ] );
         }
 
         document.dispatchEvent( new window.CustomEvent( 'wpuf:frontend:html', { detail: { root, slug } } ) );
-    }, [ html, slug ] );
+
+        return () => unmountWithin( root );
+    }, [ html, slug, scripts ] );
 
     return <Tag ref={ ref } className={ className || undefined } data-wpuf-slot={ slug || undefined } />;
 }

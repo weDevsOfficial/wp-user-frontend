@@ -4,14 +4,16 @@
  * header and overview, and each post type's list (page data, loading,
  * error). Sections read and change it through selectors / actions instead
  * of passing setters around. Form fields of Edit profile / Change password
- * stay local to their section.
+ * stay local to their section; whether a section holds unsaved input
+ * (`dirty`) is shared, so leaving the section asks first.
  *
  * @since WPUF_SINCE
  */
 import { createReduxStore, register } from '@wordpress/data';
-import { api } from '@wpuf/frontend-kit';
+import { __ } from '@wordpress/i18n';
+import { api, confirmDialog } from '@wpuf/frontend-kit';
 
-import { currentSearch, pageOf, push, sectionOf } from './router';
+import { currentSearch, pageOf, push, replace, sectionOf } from './router';
 
 export const STORE_NAME = 'wpuf/account';
 
@@ -22,6 +24,7 @@ export const initialState = {
     profile: {},
     stats: [],
     posts: {},
+    dirty: false,
 };
 
 const postsOf = ( state, type ) => state.posts[ type ] || EMPTY_POSTS;
@@ -35,6 +38,9 @@ export function reducer( state = initialState, action ) {
 
         case 'LOCATION':
             return state.search === action.search ? state : { ...state, search: action.search };
+
+        case 'SET_DIRTY':
+            return state.dirty === action.dirty ? state : { ...state, dirty: action.dirty };
 
         case 'RECEIVE_ACCOUNT':
             return { ...state, profile: action.profile || state.profile, stats: action.stats || [] };
@@ -78,16 +84,66 @@ export const actions = {
     },
 
     /**
-     * Go to a URL of the account page (adds a history entry).
+     * Whether the open section holds unsaved input (PostForm, Edit profile,
+     * billing address).
+     *
+     * @param {boolean} dirty Unsaved input.
+     *
+     * @return {Object} Action.
+     */
+    setDirty( dirty ) {
+        return { type: 'SET_DIRTY', dirty: !! dirty };
+    },
+
+    /**
+     * Ask before unsaved input is dropped. Resolves true when the section may
+     * be left (nothing unsaved, or the user chose to leave).
+     *
+     * @return {Function} Thunk.
+     */
+    confirmLeave() {
+        return async ( { select, dispatch } ) => {
+            if ( ! select.isDirty() ) {
+                return true;
+            }
+
+            const leave = await confirmDialog( {
+                title: __( 'Leave this section?', 'wp-user-frontend' ),
+                text: __( 'Changes you made will not be saved.', 'wp-user-frontend' ),
+                confirmText: __( 'Leave', 'wp-user-frontend' ),
+            } );
+
+            if ( leave ) {
+                dispatch( { type: 'SET_DIRTY', dirty: false } );
+            }
+
+            return !! leave;
+        };
+    },
+
+    /**
+     * Go to a URL of the account page (adds a history entry), after asking
+     * when the open section holds unsaved input. Resolves true when it went.
      *
      * @param {string} url URL.
      *
      * @return {Function} Thunk.
      */
     navigate( url ) {
-        return ( { dispatch } ) => {
-            push( url );
-            dispatch( { type: 'LOCATION', search: currentSearch() } );
+        return ( { select, dispatch } ) => {
+            const go = () => {
+                push( url );
+                dispatch( { type: 'LOCATION', search: currentSearch() } );
+
+                return true;
+            };
+
+            // No unsaved input: the move happens at once (no dialog round trip).
+            if ( ! select.isDirty() ) {
+                return Promise.resolve( go() );
+            }
+
+            return dispatch( actions.confirmLeave() ).then( ( leave ) => leave && go() );
         };
     },
 
@@ -100,6 +156,34 @@ export const actions = {
      */
     setLocation( search ) {
         return { type: 'LOCATION', search };
+    },
+
+    /**
+     * Back / forward. With unsaved input the address bar goes back to the
+     * open section while the user is asked; on Leave it takes the
+     * destination.
+     *
+     * @return {Function} Thunk.
+     */
+    popLocation() {
+        return async ( { select, dispatch } ) => {
+            if ( ! select.isDirty() ) {
+                dispatch( { type: 'LOCATION', search: currentSearch() } );
+
+                return;
+            }
+
+            const destination = window.location.href;
+            const here = new URL( destination );
+
+            here.search = select.getSearch();
+            push( here.toString() );
+
+            if ( await dispatch( actions.confirmLeave() ) ) {
+                replace( destination );
+                dispatch( { type: 'LOCATION', search: currentSearch() } );
+            }
+        };
     },
 
     /**
@@ -180,6 +264,7 @@ export const actions = {
 
 export const selectors = {
     getSearch: ( state ) => state.search,
+    isDirty: ( state ) => state.dirty,
     getSection: ( state, fallback ) => sectionOf( state.search, fallback ),
     getPage: ( state ) => pageOf( state.search ),
     getProfile: ( state ) => state.profile,

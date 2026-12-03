@@ -18,4 +18,6 @@ mountAll( 'checkout', ( root, data ) => {
     const app = createRoot( root );
 
     flushSync( () => app.render( <Checkout data={ data } /> ) );
+
+    return app;
 } );

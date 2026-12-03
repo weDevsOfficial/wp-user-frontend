@@ -104,9 +104,10 @@ class NoticesController extends RestController {
 
             case 'promotion':
                 // Only the option of the promotion on show: the key comes from the client.
-                $key = sanitize_text_field( (string) $request['key'] );
+                $key = sanitize_key( (string) $request['key'] );
 
-                if ( '' === $key || $key !== $this->promotion_key() ) {
+                // The key comes from the remote promotion feed: it must stay inside our own options.
+                if ( '' === $key || 0 !== strpos( $key, 'wpuf_' ) || $key !== $this->promotion_key() ) {
                     return $this->error( 'bad_key', __( 'Unknown notice.', 'wp-user-frontend' ), 400 );
                 }
 

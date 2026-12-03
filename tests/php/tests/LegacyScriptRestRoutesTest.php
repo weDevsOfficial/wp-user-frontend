@@ -305,6 +305,11 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
         $this->assertSame( 200, $this->request( 'POST', '/wpuf/v1/admin/notices/promotion/dismiss', [ 'key' => 'wpuf_bfcm_2026' ] )->get_status() );
         $this->assertSame( 'hide', get_option( 'wpuf_bfcm_2026' ) );
 
+        // A feed key outside our own options is refused even when it matches the feed.
+        set_transient( \WeDevs\Wpuf\Admin\Promotion::PROMO_KEY, wp_json_encode( [ 'key' => 'blogdescription' ] ), HOUR_IN_SECONDS );
+        $this->assertSame( 400, $this->request( 'POST', '/wpuf/v1/admin/notices/promotion/dismiss', [ 'key' => 'blogdescription' ] )->get_status() );
+        $this->assertNotSame( 'hide', get_option( 'blogdescription' ) );
+
         $this->assertSame( 200, $this->request( 'POST', '/wpuf/v1/admin/integrations/acf/compatible' )->get_status() );
         $this->assertSame( 'yes', wpuf_get_option( 'wpuf_compatibility_acf', 'wpuf_general' ) );
     }

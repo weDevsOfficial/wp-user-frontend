@@ -26,6 +26,9 @@ class Form_Field_MultiDropdown extends Form_Field_Dropdown {
      * @return void
      */
     public function render( $field_settings, $form_id, $type = 'post', $post_id = null ) {
+        // Forms built elsewhere (The Events Calendar templates) can lack these keys; an empty value prints as before.
+        $field_settings = wp_parse_args( $field_settings, [ 'first' => '', 'required' => '', 'options' => [] ] );
+
         // Enqueue custom multi-select assets
         $this->enqueue_multiselect_assets();
 

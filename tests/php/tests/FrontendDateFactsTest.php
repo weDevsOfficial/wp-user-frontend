@@ -109,4 +109,30 @@ class FrontendDateFactsTest extends WP_UnitTestCase {
         $this->assertSame( '01-15-1990', $fields['wpuf_dob']['value'], 'Y-m-d shown in the field format' );
         $this->assertSame( '02-20-2020', $fields['wpuf_dob']['death_date'] );
     }
+
+    public function test_a_stored_date_with_seconds_shows_as_the_picker_writes_it_and_validates() {
+        $user = self::factory()->user->create( [ 'role' => 'administrator' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $post_id = self::factory()->post->create( [ 'post_author' => $user ] );
+
+        // The Events Calendar stores its dates as Y-m-d H:i:s.
+        update_post_meta( $post_id, '_wpuf_form_id', $form_id );
+        update_post_meta( $post_id, 'when', '2027-04-03 08:00:00' );
+
+        $fields = $this->fields( $form_id, $post_id );
+
+        $this->assertSame( '2027-04-03 08:00', $fields['when']['value'], 'the seconds go, the unambiguous Y-m-d date stays' );
+
+        $validate = new ReflectionMethod( \WeDevs\Wpuf\Pro\Fields\Field_Date::class, 'validate_date_value' );
+        if ( PHP_VERSION_ID < 80100 ) {
+            $validate->setAccessible( true );
+        }
+
+        $event = [ 'format' => 'yy-mm-dd', 'time' => 'yes', 'label' => 'Event Start' ];
+
+        $this->assertSame( '', $validate->invoke( null, '2027-04-03 08:00:00', $event ), 'an untouched stored value posts back with its seconds' );
+        $this->assertSame( '', $validate->invoke( null, '2027-04-03 08:00', $event ) );
+        $this->assertNotSame( '', $validate->invoke( null, '2027-04-03 8 o clock', $event ), 'other shapes are still refused' );
+    }
 }

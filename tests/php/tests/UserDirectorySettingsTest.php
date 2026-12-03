@@ -187,6 +187,16 @@ class UserDirectorySettingsTest extends WP_UnitTestCase {
         $this->assertSame( [ 'display_name' ], wp_list_pluck( $members->columns( [ 'show_email' => false ] + $settings ), 'key' ) );
     }
 
+    public function test_table_has_no_email_column_for_a_logged_out_visitor() {
+        $members  = wpuf()->platform()->get( MemberService::class );
+        $settings = [ 'directory_layout' => 'layout-1', 'columns' => [ 'display_name', 'user_email' ], 'show_avatar_in_table' => false ];
+
+        $this->assertSame( [ 'display_name', 'user_email' ], wp_list_pluck( $members->columns( $settings ), 'key' ) );
+
+        wp_set_current_user( 0 );
+        $this->assertSame( [ 'display_name' ], wp_list_pluck( $members->columns( $settings ), 'key' ) );
+    }
+
     public function test_new_directory_lists_subscribers_only_and_saved_ones_keep_all() {
         $service = wpuf()->platform()->get( DirectoryService::class );
 

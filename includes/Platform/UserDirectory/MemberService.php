@@ -577,8 +577,9 @@ class MemberService {
             $keys = [ 'avatar', 'display_name', 'user_email' ];
         }
 
-        // Show Email off: no Email column at all, not a column of dashes.
-        if ( ! self::enabled( $settings, 'show_email' ) ) {
+        // Show Email off, or a visitor who may not see emails (#1937): no Email column at all, not a column of dashes.
+        /** This filter is documented in wp-user-frontend/modules/user-directory/Helpers.php */
+        if ( ! self::enabled( $settings, 'show_email' ) || ! apply_filters( 'wpuf_ud_show_contact_info', is_user_logged_in(), null ) ) {
             $keys = array_values( array_diff( $keys, [ 'email', 'user_email' ] ) );
         }
 

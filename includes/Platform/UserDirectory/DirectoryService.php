@@ -346,6 +346,24 @@ class DirectoryService {
                     'pro' => true,
                 ],
             ],
+            'name_formats'      => [
+                [
+                    'value' => 'display_name',
+                    'label' => __( 'Display Name (the user\'s own choice)', 'wp-user-frontend' ),
+                ],
+                [
+                    'value' => 'full_name',
+                    'label' => __( 'First and Last Name', 'wp-user-frontend' ),
+                ],
+                [
+                    'value' => 'first_name',
+                    'label' => __( 'First Name', 'wp-user-frontend' ),
+                ],
+                [
+                    'value' => 'user_login',
+                    'label' => __( 'Username', 'wp-user-frontend' ),
+                ],
+            ],
             // Pro's About tab data (post types, meta keys, icons, packs).
             'about'             => null,
             'defaults'          => $this->defaults(),
@@ -749,6 +767,10 @@ class DirectoryService {
 
             $out['profile_tabs']       = $enabled;
             $out['profile_tabs_order'] = $order;
+        }
+
+        if ( isset( $input['name_format'] ) && is_scalar( $input['name_format'] ) ) {
+            $pick( 'name_format', 'name_formats', $input['name_format'] );
         }
 
         if ( ! $options['pro'] ) {

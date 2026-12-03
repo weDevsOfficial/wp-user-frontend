@@ -66,6 +66,7 @@ const draftOf = ( settings ) => {
         excluded_users: Array.isArray( settings.excluded_users ) ? settings.excluded_users : [],
         avatar_size: String( settings.avatar_size || AVATAR_FOR_LAYOUT[ settings.directory_layout ] || '128' ),
         show_avatar_in_table: false !== settings.show_avatar_in_table,
+        name_format: settings.name_format || 'full_name',
     };
 };
 
@@ -103,7 +104,8 @@ export default function SetupPage( { id: routeId, context } ) {
         setLoadError( null );
 
         if ( ! id ) {
-            const next = draftOf( options.defaults || {} );
+            // A new directory shows each user's own WordPress display name.
+            const next = draftOf( { name_format: 'display_name', ...( options.defaults || {} ) } );
 
             setTitle( '' );
             setDraft( next );
@@ -492,6 +494,9 @@ export default function SetupPage( { id: routeId, context } ) {
                             </Row>
                             <Row id="wpuf-ud-permalink" label={ __( 'Profile Permalink Structure', 'wp-user-frontend' ) } help={ __( 'Profile links use the username (john-doe) or the user ID (123).', 'wp-user-frontend' ) }>
                                 <Select id="wpuf-ud-permalink" className="w-56" options={ options.permalinks || [] } value={ draft.profile_base || 'username' } onChange={ ( profile_base ) => set( { profile_base } ) } />
+                            </Row>
+                            <Row id="wpuf-ud-name-format" label={ __( 'Name to Show', 'wp-user-frontend' ) } help={ __( 'The name on the directory cards and the profile. A user without that name shows the display name.', 'wp-user-frontend' ) }>
+                                <Select id="wpuf-ud-name-format" className="w-72" options={ options.name_formats || [] } value={ draft.name_format } onChange={ ( name_format ) => set( { name_format } ) } />
                             </Row>
                             <Row id="wpuf-ud-social" label={ __( 'Social Profiles', 'wp-user-frontend' ) } help={ __( 'Social links shown on profiles. Set up the matching WPUF social fields in the account too.', 'wp-user-frontend' ) } badge={ ! pro && <ProBadge utm="wpuf-user-directory-social-profiles" size="sm" /> }>
                                 { pro ? (

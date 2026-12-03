@@ -7,10 +7,13 @@
 
 use WeDevs\Wpuf\Modules\User_Directory\Api\Directory;
 use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
+use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
 
 /**
  * @covers \WeDevs\Wpuf\Platform\Stores\UserDirectoryStore
  * @covers \WeDevs\Wpuf\Modules\User_Directory\Api\Directory
+ * @covers \WeDevs\Wpuf\Platform\UserDirectory\DirectoryService
+ * @covers \WeDevs\Wpuf\Platform\UserDirectory\MemberService
  */
 class UserDirectorySettingsTest extends WP_UnitTestCase {
 
@@ -80,5 +83,67 @@ class UserDirectorySettingsTest extends WP_UnitTestCase {
 
         $this->assertSame( [ 'about' => self::LABELS[0], 'posts' => self::LABELS[1] ], $this->stored( $id )['profile_tabs_labels'] );
         $this->assertSame( self::LABELS[2], $this->stored( $id )['search_placeholder'] );
+    }
+
+    /**
+     * A published directory listing every role.
+     *
+     * @param array $settings Settings over the defaults
+     *
+     * @return int
+     */
+    private function directory( array $settings = [] ) {
+        $base = wpuf()->platform()->get( DirectoryService::class )->defaults();
+
+        return (int) wpuf()->platform()->get( UserDirectoryStore::class )->create( 'Members', array_merge( $base, [ 'roles' => [ 'all' ] ], $settings ) );
+    }
+
+    /**
+     * A member's card in the list and their profile name, from the public routes.
+     *
+     * @param int $directory Directory id
+     * @param int $user      User id
+     *
+     * @return string[] [ card name, profile name ]
+     */
+    private function names( $directory, $user ) {
+        $items = rest_do_request( new WP_REST_Request( 'GET', "/wpuf/v1/user-directories/{$directory}/members" ) )->get_data()['items'];
+        $card  = wp_list_filter( $items, [ 'id' => $user ] );
+
+        return [
+            reset( $card )['name'],
+            rest_do_request( new WP_REST_Request( 'GET', "/wpuf/v1/user-directories/{$directory}/members/{$user}" ) )->get_data()['name'],
+        ];
+    }
+
+    public function test_name_to_show_follows_the_directory_setting() {
+        do_action( 'rest_api_init' );
+
+        $user = self::factory()->user->create(
+            [
+                'role'         => 'author',
+                'user_login'   => 'miki-k',
+                'first_name'   => 'Miki',
+                'last_name'    => 'Komatsu',
+                'display_name' => 'miki',
+            ]
+        );
+
+        // No setting: develop's First Last on cards, the display name on the profile.
+        $this->assertSame( [ 'Miki Komatsu', 'miki' ], $this->names( $this->directory(), $user ) );
+        $this->assertSame( [ 'miki', 'miki' ], $this->names( $this->directory( [ 'name_format' => 'display_name' ] ), $user ) );
+        $this->assertSame( [ 'Miki', 'Miki' ], $this->names( $this->directory( [ 'name_format' => 'first_name' ] ), $user ) );
+        $this->assertSame( [ 'miki-k', 'miki-k' ], $this->names( $this->directory( [ 'name_format' => 'user_login' ] ), $user ) );
+
+        // No first name: the display name.
+        update_user_meta( $user, 'first_name', '' );
+        $this->assertSame( [ 'miki', 'miki' ], $this->names( $this->directory( [ 'name_format' => 'first_name' ] ), $user ) );
+    }
+
+    public function test_setup_screen_saves_a_known_name_format_only() {
+        $service = wpuf()->platform()->get( DirectoryService::class );
+
+        $this->assertSame( 'display_name', $service->sanitize( [ 'name_format' => 'display_name' ], [] )['name_format'] );
+        $this->assertArrayNotHasKey( 'name_format', $service->sanitize( [ 'name_format' => 'user_pass' ], [] ) );
     }
 }

@@ -511,11 +511,11 @@ class MemberService {
         ];
         $first   = trim( (string) $user->first_name );
         $last    = trim( (string) $user->last_name );
-        $name    = trim( $first . ' ' . $last );
         $row     = [
             'id'       => (int) $user->ID,
             'slug'     => 'user_id' === ( $settings['profile_base'] ?? 'username' ) ? (string) $user->ID : $user->user_login,
-            'name'     => '' !== $name ? $name : $user->display_name,
+            // The directory's "Name to show"; unset keeps develop's First Last on cards, display name on profiles.
+            'name'     => $this->name_of( $user, (string) ( $settings['name_format'] ?? ( $listed ? 'full_name' : 'display_name' ) ) ),
             'display'  => $user->display_name,
             'initials' => $this->initials( $user, $first, $last ),
             'avatar'   => $this->avatar( $user, $this->avatar_size( $settings ) ),
@@ -611,6 +611,34 @@ class MemberService {
         }
 
         return $columns;
+    }
+
+    /**
+     * A member's name in the directory's format, the display name when that is empty.
+     *
+     * @param WP_User $user   Member
+     * @param string  $format display_name|full_name|first_name|user_login
+     *
+     * @return string
+     */
+    private function name_of( WP_User $user, $format ) {
+        switch ( $format ) {
+            case 'full_name':
+                $name = $user->first_name . ' ' . $user->last_name;
+                break;
+
+            case 'first_name':
+            case 'user_login':
+                $name = $user->get( $format );
+                break;
+
+            default:
+                $name = $user->display_name;
+        }
+
+        $name = trim( (string) $name );
+
+        return '' !== $name ? $name : $user->display_name;
     }
 
     /**

@@ -514,8 +514,8 @@ class MemberService {
         $row     = [
             'id'       => (int) $user->ID,
             'slug'     => 'user_id' === ( $settings['profile_base'] ?? 'username' ) ? (string) $user->ID : $user->user_login,
-            // The directory's "Name to show"; unset keeps develop's First Last on cards, display name on profiles.
-            'name'     => $this->name_of( $user, (string) ( $settings['name_format'] ?? ( $listed ? 'full_name' : 'display_name' ) ) ),
+            // The directory's "Name to show" (unset: develop's First Last); the profile heading uses `display`.
+            'name'     => $this->name_of( $user, (string) ( $settings['name_format'] ?? 'full_name' ) ),
             'display'  => $user->display_name,
             'initials' => $this->initials( $user, $first, $last ),
             'avatar'   => $this->avatar( $user, $this->avatar_size( $settings ) ),

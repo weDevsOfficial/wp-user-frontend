@@ -185,7 +185,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
     // Opened from the list: keyboards and screen readers land on the name.
     useEffect( () => heading.current?.focus( { preventScroll: true } ), [ profile.id ] );
 
-    const name = <h1 ref={ heading } tabIndex={ -1 } className="wpuf-ud-profile__name">{ profile.name }</h1>;
+    const name = <h1 ref={ heading } tabIndex={ -1 } className="wpuf-ud-profile__name">{ profile.display || profile.name }</h1>;
     const { patchProfile } = useDispatch( store );
 
     // The kit's photo controls (account page) speak the account profile's shape.

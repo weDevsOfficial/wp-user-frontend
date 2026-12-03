@@ -101,12 +101,12 @@ class UserDirectorySettingsTest extends WP_UnitTestCase {
     }
 
     /**
-     * A member's card in the list and their profile name, from the public routes.
+     * A member's card name in the list and their profile heading, from the public routes.
      *
      * @param int $directory Directory id
      * @param int $user      User id
      *
-     * @return string[] [ card name, profile name ]
+     * @return string[] [ card name, profile heading ]
      */
     private function names( $directory, $user ) {
         $items = rest_do_request( new WP_REST_Request( 'GET', "/wpuf/v1/user-directories/{$directory}/members" ) )->get_data()['items'];
@@ -114,7 +114,7 @@ class UserDirectorySettingsTest extends WP_UnitTestCase {
 
         return [
             reset( $card )['name'],
-            rest_do_request( new WP_REST_Request( 'GET', "/wpuf/v1/user-directories/{$directory}/members/{$user}" ) )->get_data()['name'],
+            rest_do_request( new WP_REST_Request( 'GET', "/wpuf/v1/user-directories/{$directory}/members/{$user}" ) )->get_data()['display'],
         ];
     }
 
@@ -131,11 +131,12 @@ class UserDirectorySettingsTest extends WP_UnitTestCase {
             ]
         );
 
-        // No setting: develop's First Last on cards, the display name on the profile.
+        // Cards follow the setting (none: develop's First Last); the profile heading stays the display name.
         $this->assertSame( [ 'Miki Komatsu', 'miki' ], $this->names( $this->directory(), $user ) );
+        $this->assertSame( [ 'Miki Komatsu', 'miki' ], $this->names( $this->directory( [ 'name_format' => 'full_name' ] ), $user ) );
         $this->assertSame( [ 'miki', 'miki' ], $this->names( $this->directory( [ 'name_format' => 'display_name' ] ), $user ) );
-        $this->assertSame( [ 'Miki', 'Miki' ], $this->names( $this->directory( [ 'name_format' => 'first_name' ] ), $user ) );
-        $this->assertSame( [ 'miki-k', 'miki-k' ], $this->names( $this->directory( [ 'name_format' => 'user_login' ] ), $user ) );
+        $this->assertSame( [ 'Miki', 'miki' ], $this->names( $this->directory( [ 'name_format' => 'first_name' ] ), $user ) );
+        $this->assertSame( [ 'miki-k', 'miki' ], $this->names( $this->directory( [ 'name_format' => 'user_login' ] ), $user ) );
 
         // No first name: the display name.
         update_user_meta( $user, 'first_name', '' );

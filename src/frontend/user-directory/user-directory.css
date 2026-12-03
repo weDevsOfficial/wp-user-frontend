@@ -1654,6 +1654,70 @@
 
 /* Pro: faceted filter (classic facet-bar.php) */
 
+/* Pro: the filter and the Grid / List switch on one row, right aligned (classic facet-bar.php) */
+
+.wpuf-frontend .wpuf-ud-controls {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
+.wpuf-frontend .wpuf-ud-controls .wpuf-ud-facets {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-end;
+    margin: 0;
+}
+
+.wpuf-frontend .wpuf-ud-controls .wpuf-ud-facets__panel {
+    align-self: stretch;
+}
+
+.wpuf-frontend .wpuf-ud-view-switch {
+    display: inline-flex;
+    flex: none;
+    overflow: hidden;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: 6px;
+}
+
+.wpuf-frontend .wpuf-ud-view-switch button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: var(--wpuf-ud-muted);
+    cursor: pointer;
+}
+
+.wpuf-frontend .wpuf-ud-view-switch button + button {
+    border-left: 1px solid var(--wpuf-ud-border);
+}
+
+.wpuf-frontend .wpuf-ud-view-switch button:hover {
+    background: #f9fafb;
+}
+
+.wpuf-frontend .wpuf-ud-view-switch button[aria-pressed="true"] {
+    background: var(--wpuf-ud-primary);
+    color: #fff;
+}
+
+.wpuf-frontend .wpuf-ud-view-switch button:focus-visible {
+    outline: 2px solid var(--wpuf-ud-primary);
+    outline-offset: -2px;
+}
+
+
 .wpuf-frontend .wpuf-ud-facets {
     margin: 0 0 16px;
 }

@@ -98,8 +98,8 @@ const facetQuery = ( facets ) => {
 
     return search.toString();
 };
-export const getDirectoryMembers = ( id, { search = '', search_by: searchBy = '', orderby = '', order = '', page = 1, az_letter: azLetter = '', wpuf_tag: tag = '', facets = {} } = {}, signal ) => {
-    const path = `${ BASE }/user-directories/${ id }/members` + query( { search, search_by: searchBy, orderby, order, page, az_letter: azLetter, wpuf_tag: tag } );
+export const getDirectoryMembers = ( id, { search = '', search_by: searchBy = '', orderby = '', order = '', page = 1, az_letter: azLetter = '', wpuf_tag: tag = '', facets = {}, view = '' } = {}, signal ) => {
+    const path = `${ BASE }/user-directories/${ id }/members` + query( { search, search_by: searchBy, orderby, order, page, az_letter: azLetter, wpuf_tag: tag, view } );
     const more = facetQuery( facets );
 
     return apiFetch( { path: more ? path + ( path.includes( '?' ) ? '&' : '?' ) + more : path, signal } ).catch( fail );
@@ -113,6 +113,31 @@ export const deleteAvatar = () => send( '/account/avatar', 'DELETE' );
 export const deleteCover = () => send( '/account/cover', 'DELETE' );
 
 /**
+ * A fresh REST nonce from WordPress' nonce endpoint (the one apiFetch uses
+ * when its nonce expired), kept for the next requests too.
+ *
+ * @return {Promise<string>} Nonce, '' when none could be had.
+ */
+const refreshNonce = () => {
+    if ( ! apiFetch.nonceEndpoint ) {
+        return Promise.resolve( '' );
+    }
+
+    return window.fetch( apiFetch.nonceEndpoint, { credentials: 'same-origin' } )
+        .then( ( response ) => ( response.ok ? response.text() : '' ) )
+        .then( ( nonce ) => {
+            nonce = String( nonce || '' ).trim();
+
+            if ( nonce && apiFetch.nonceMiddleware ) {
+                apiFetch.nonceMiddleware.nonce = nonce;
+            }
+
+            return nonce;
+        } )
+        .catch( () => '' );
+};
+
+/**
  * Upload one file with progress (apiFetch has no progress events).
  *
  * @param {string}   path       Route under wpuf/v1 ('/uploads' or '/account/avatar')
@@ -122,60 +147,67 @@ export const deleteCover = () => send( '/account/cover', 'DELETE' );
  * @param {Object}   [options]  { signal }
  * @return {Promise<Object>} The route's answer
  */
-export const uploadFile = ( path, file, fields = {}, onProgress = null, { signal } = {} ) => new Promise( ( resolve, reject ) => {
+export const uploadFile = ( path, file, fields = {}, onProgress = null, { signal } = {} ) => {
     const settings = window.wpApiSettings || {};
     const root = ( settings.root || '/wp-json/' ).replace( /\/$/, '' );
-    // The REST nonce: wpApiSettings, else the one wp-api-fetch was set up with.
-    const nonce = settings.nonce || apiFetch.nonceMiddleware?.nonce || '';
-    const xhr = new window.XMLHttpRequest();
-    const body = new window.FormData();
 
-    body.append( 'wpuf_file', file, file.name );
-    Object.entries( fields ).forEach( ( [ key, value ] ) => body.append( key, value ) );
+    const attempt = ( nonce, retried ) => new Promise( ( resolve, reject ) => {
+        const xhr = new window.XMLHttpRequest();
+        const body = new window.FormData();
 
-    xhr.open( 'POST', root + BASE + path );
-    xhr.withCredentials = true;
+        body.append( 'wpuf_file', file, file.name );
+        Object.entries( fields ).forEach( ( [ key, value ] ) => body.append( key, value ) );
 
-    if ( nonce ) {
-        xhr.setRequestHeader( 'X-WP-Nonce', nonce );
-    }
+        xhr.open( 'POST', root + BASE + path );
+        xhr.withCredentials = true;
 
-    if ( xhr.upload && onProgress ) {
-        xhr.upload.addEventListener( 'progress', ( event ) => {
-            if ( event.lengthComputable ) {
-                onProgress( event.loaded / event.total );
+        if ( nonce ) {
+            xhr.setRequestHeader( 'X-WP-Nonce', nonce );
+        }
+
+        if ( xhr.upload && onProgress ) {
+            xhr.upload.addEventListener( 'progress', ( event ) => {
+                if ( event.lengthComputable ) {
+                    onProgress( event.loaded / event.total );
+                }
+            } );
+        }
+
+        xhr.addEventListener( 'load', () => {
+            let data = {};
+
+            try {
+                data = JSON.parse( xhr.responseText || '{}' );
+            } catch ( e ) {
+                data = {};
+            }
+
+            if ( xhr.status >= 200 && xhr.status < 300 ) {
+                resolve( data );
+            } else if ( 413 === xhr.status ) {
+                // The web server refused the body before WordPress saw it.
+                reject( Object.assign( new Error( __( 'File size is too big for the server.', 'wp-user-frontend' ) ), { code: 'too_large', status: 413, data: {} } ) );
+            } else if ( 'rest_cookie_invalid_nonce' === data.code && ! retried ) {
+                // The page sat open past the nonce's life: a fresh one, one more try.
+                refreshNonce().then( ( fresh ) => ( fresh ? attempt( fresh, true ) : fail( data ) ) ).then( resolve, reject );
+            } else {
+                try {
+                    fail( data );
+                } catch ( error ) {
+                    reject( error );
+                }
             }
         } );
-    }
+        xhr.addEventListener( 'error', () => reject( Object.assign( new Error( __( 'The upload failed. Check your connection and try again.', 'wp-user-frontend' ) ), { code: 'network' } ) ) );
+        xhr.addEventListener( 'abort', () => reject( Object.assign( new Error( __( 'Upload cancelled.', 'wp-user-frontend' ) ), { code: 'aborted' } ) ) );
 
-    xhr.addEventListener( 'load', () => {
-        let data = {};
-
-        try {
-            data = JSON.parse( xhr.responseText || '{}' );
-        } catch ( e ) {
-            data = {};
+        if ( signal ) {
+            signal.addEventListener( 'abort', () => xhr.abort() );
         }
 
-        if ( xhr.status >= 200 && xhr.status < 300 ) {
-            resolve( data );
-        } else if ( 413 === xhr.status ) {
-            // The web server refused the body before WordPress saw it.
-            reject( Object.assign( new Error( __( 'File size is too big for the server.', 'wp-user-frontend' ) ), { code: 'too_large', status: 413, data: {} } ) );
-        } else {
-            try {
-                fail( data );
-            } catch ( error ) {
-                reject( error );
-            }
-        }
+        xhr.send( body );
     } );
-    xhr.addEventListener( 'error', () => reject( Object.assign( new Error( __( 'The upload failed. Check your connection and try again.', 'wp-user-frontend' ) ), { code: 'network' } ) ) );
-    xhr.addEventListener( 'abort', () => reject( Object.assign( new Error( __( 'Upload cancelled.', 'wp-user-frontend' ) ), { code: 'aborted' } ) ) );
 
-    if ( signal ) {
-        signal.addEventListener( 'abort', () => xhr.abort() );
-    }
-
-    xhr.send( body );
-} );
+    // The REST nonce apiFetch keeps current (it refreshes it), else the page's.
+    return attempt( apiFetch.nonceMiddleware?.nonce || settings.nonce || '', false );
+};

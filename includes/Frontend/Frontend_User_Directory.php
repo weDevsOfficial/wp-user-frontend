@@ -196,12 +196,17 @@ class Frontend_User_Directory {
          */
         $query = (array) apply_filters( 'wpuf_ud_boot_query', $query, $settings, $id );
 
+        // The visitor's Grid / List choice; the switch needs the layout the admin set.
+        $configured = sanitize_key( (string) ( $settings['directory_layout'] ?? 'layout-3' ) );
+        $settings   = $members->for_view( $settings, $query );
+
         $user = '' !== $key ? $members->member( $settings, $key ) : null;
         $base = get_permalink();
 
         $boot = [
             'id'            => $id,
             'layout'        => sanitize_key( (string) ( $settings['directory_layout'] ?? 'layout-3' ) ),
+            'gridLayout'    => $configured,
             'profileLayout' => sanitize_key( (string) ( $settings['profile_layout'] ?? 'layout-2' ) ),
             'browse'        => $browse,
             'pro'           => wpuf()->platform()->get( DirectoryService::class )->is_pro(),

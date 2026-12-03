@@ -71,6 +71,8 @@ import {
     Users,
     // User Directory (Pro): faceted filter, copy link.
     Link,
+    LayoutGrid,
+    List,
     ListFilter,
 } from 'lucide-react';
 
@@ -134,6 +136,8 @@ export {
     Phone,
     Users,
     Link,
+    LayoutGrid,
+    List,
     ListFilter,
 };
 

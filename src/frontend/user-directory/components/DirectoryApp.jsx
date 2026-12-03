@@ -16,7 +16,7 @@ import { listUrl, profileUrl } from '../urls';
 import MemberList from './MemberList';
 import Profile from './Profile';
 
-const NO_QUERY = { search: '', search_by: '', orderby: '', order: '', page: 1, az_letter: '', wpuf_tag: '', facets: {} };
+const NO_QUERY = { search: '', search_by: '', orderby: '', order: '', page: 1, az_letter: '', wpuf_tag: '', facets: {}, view: '' };
 
 /**
  * @param {Object} props
@@ -48,7 +48,9 @@ export default function DirectoryApp( { mountKey, boot } ) {
     }
 
     const { links, browse } = boot;
-    const layout = layoutOf( boot.layout, boot.pro );
+    // Pro's Grid / List switch: "list" draws a grid directory as the table, once a page with its columns is in.
+    const columns = slice.members?.columns || boot.columns || [];
+    const layout = layoutOf( 'list' === query.view && columns.length ? 'layout-1' : boot.gridLayout || boot.layout, boot.pro );
 
     const remember = ( view, url, replace = false, extra = {} ) => {
         const state = { wpufUd: mountKey, view, query, ...extra };

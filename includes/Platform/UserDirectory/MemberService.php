@@ -141,6 +141,25 @@ class MemberService {
     }
 
     /**
+     * The settings for the visitor's Grid / List choice (Pro's view switch,
+     * the `view` query key): "list" shows a grid directory as the table.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings Directory settings
+     * @param array $query    Visitor's query
+     *
+     * @return array
+     */
+    public function for_view( array $settings, array $query ) {
+        if ( 'list' === ( $query['view'] ?? '' ) ) {
+            $settings['directory_layout'] = 'layout-1';
+        }
+
+        return $settings;
+    }
+
+    /**
      * The first published directory (free's `[wpuf_user_listing]` with no id).
      *
      * @since WPUF_SINCE
@@ -263,6 +282,7 @@ class MemberService {
      * @return array { items, total, pages, page }
      */
     public function members( $id, array $settings, array $query ) {
+        $settings = $this->for_view( $settings, $query );
         $per_page = $this->per_page( $settings );
         $max      = (int) ( $settings['max_item'] ?? 0 );
         $page     = max( 1, (int) ( $query['page'] ?? 1 ) );
@@ -366,8 +386,9 @@ class MemberService {
             [
                 'items' => $rows,
                 'total' => $total,
-                'pages' => (int) ceil( $total / $per_page ),
-                'page'  => $page,
+                'pages'   => (int) ceil( $total / $per_page ),
+                'page'    => $page,
+                'columns' => $this->columns( $settings ),
             ],
             $settings,
             $id,

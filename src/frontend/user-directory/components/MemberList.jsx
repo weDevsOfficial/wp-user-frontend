@@ -16,7 +16,7 @@ import MemberCard from './MemberCard';
 import MemberTable from './MemberTable';
 import Toolbar from './Toolbar';
 
-const { Tag, Users, X } = icons;
+const { LayoutGrid, List, Tag, Users, X } = icons;
 
 /**
  * The tag the list is filtered by (Pro Member Tags, the classic
@@ -36,6 +36,33 @@ function TagBanner( { tag, onClear } ) {
             <button type="button" className="wpuf-ud-tag-banner__clear" onClick={ onClear }>
                 { __( 'Clear', 'wp-user-frontend' ) }
                 <X size={ 14 } aria-hidden="true" />
+            </button>
+        </div>
+    );
+}
+
+/**
+ * Pro's Grid / List switch (classic view-switch.php): the choice is kept in
+ * the classic directory's cookie, so a reload and the classic page agree.
+ *
+ * @param {Object}   props
+ * @param {number}   props.id       Directory id.
+ * @param {string}   props.view     'grid' or 'list'.
+ * @param {Function} props.onChange ( view ) => void
+ */
+function ViewSwitch( { id, view, onChange } ) {
+    const pick = ( next ) => {
+        document.cookie = `wpuf_ud_view_${ id }=${ next }; path=/; max-age=31536000; samesite=lax`;
+        onChange( next );
+    };
+
+    return (
+        <div className="wpuf-ud-view-switch" role="group" aria-label={ __( 'Choose view', 'wp-user-frontend' ) }>
+            <button type="button" aria-pressed={ 'grid' === view } aria-label={ __( 'Grid', 'wp-user-frontend' ) } title={ __( 'Grid', 'wp-user-frontend' ) } onClick={ () => pick( 'grid' ) }>
+                <LayoutGrid size={ 18 } aria-hidden="true" />
+            </button>
+            <button type="button" aria-pressed={ 'list' === view } aria-label={ __( 'List', 'wp-user-frontend' ) } title={ __( 'List', 'wp-user-frontend' ) } onClick={ () => pick( 'list' ) }>
+                <List size={ 18 } aria-hidden="true" />
             </button>
         </div>
     );
@@ -63,8 +90,13 @@ export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQ
         <div className="wpuf-ud-list">
             <Toolbar browse={ boot.browse } query={ slice.query } onChange={ onQuery } onReset={ onReset } />
 
-            { ( filters.facets || [] ).length > 0 && (
-                <FacetFilter facets={ filters.facets } active={ facets } options={ members.facetOptions } expanded={ !! filters.expanded } copyLink={ !! filters.copyLink } onApply={ ( next ) => onQuery( { facets: next, page: 1 } ) } />
+            { ( ( filters.facets || [] ).length > 0 || filters.viewSwitch ) && (
+                <div className="wpuf-ud-controls">
+                    { ( filters.facets || [] ).length > 0 && (
+                        <FacetFilter facets={ filters.facets } active={ facets } options={ members.facetOptions } expanded={ !! filters.expanded } copyLink={ !! filters.copyLink } onApply={ ( next ) => onQuery( { facets: next, page: 1 } ) } />
+                    ) }
+                    { filters.viewSwitch && <ViewSwitch id={ boot.id } view={ slice.query.view || ( 'table' === layout.kind ? 'list' : 'grid' ) } onChange={ ( view ) => onQuery( { view, page: 1 } ) } /> }
+                </div>
             ) }
             { filters.az && <AzIndex az={ filters.az } active={ slice.query.az_letter || '' } onPick={ ( letter ) => onQuery( { az_letter: letter, page: 1 } ) } /> }
             { members.tag && <TagBanner tag={ members.tag } onClear={ () => onQuery( { wpuf_tag: '', page: 1 } ) } /> }
@@ -86,7 +118,7 @@ export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQ
             ) }
 
             { members.items.length > 0 && 'table' === layout.kind && (
-                <MemberTable members={ members.items } columns={ boot.columns || [] } avatarSize={ boot.avatarSize } loading={ slice.loading } hrefOf={ hrefOf } onOpen={ onOpen } />
+                <MemberTable members={ members.items } columns={ members.columns || boot.columns || [] } avatarSize={ boot.avatarSize } loading={ slice.loading } hrefOf={ hrefOf } onOpen={ onOpen } />
             ) }
             { members.items.length > 0 && 'table' !== layout.kind && (
                 <ul className={ `wpuf-ud-grid ${ slice.loading ? 'is-loading' : '' }` } aria-busy={ slice.loading }>

@@ -74,7 +74,7 @@ class Form_Field_URL extends Form_Field_Text {
 
         $settings[] = [
             'name'      => 'open_window',
-            'title'     => __( 'Open in : ', 'wp-user-frontend' ),
+            'title'     => __( 'Open in', 'wp-user-frontend' ),
             'type'      => 'radio',
             'options'   => [
                 'same'   => __( 'Same Window', 'wp-user-frontend' ),

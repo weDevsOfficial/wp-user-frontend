@@ -172,7 +172,7 @@ test.describe( 'Post-Form-Security', () => {
         await editor.validateLabelUpdatesStage( 'text_field', `${ labelMarker }${ xssPayload }` );
         await editor.validateHelpTextUpdatesStage( 'text_field', `help ${ xssPayload }`, 'help' );
         await editor.doExpandAdvancedOptions();
-        await editor.doSetFieldOptionInput( 'Placeholder text', `hint ${ xssPayload }` );
+        await editor.doSetFieldOptionInput( 'Placeholder Text', `hint ${ xssPayload }` );
         await editor.doSaveForm();
 
         await editor.openFrontendForm( pageSlug );

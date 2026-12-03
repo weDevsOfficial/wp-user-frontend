@@ -1035,7 +1035,7 @@ function wpuf_get_post_form_builder_setting_menu_contents() {
                             ),
                         ],
                         'form_template'    => [
-                            'label'     => __( 'Choose Form Template', 'wp-user-frontend' ),
+                            'label'     => __( 'Integration Template', 'wp-user-frontend' ),
                             'type'      => 'select',
                             'help_text' => __(
                                 'If selected a form template, it will try to execute that integration options when new post created and updated.',
@@ -1327,7 +1327,7 @@ function wpuf_get_post_form_builder_setting_menu_contents() {
                     ),
                     'fields' => [
                         'form_layout'    => [
-                            'label'     => __( 'Choose Form Style', 'wp-user-frontend' ),
+                            'label'     => __( 'Form Style', 'wp-user-frontend' ),
                             'type'      => 'pic-radio',
                             'help_text' => __( 'Pick a form template to control the overall layout and visual style of your form.', 'wp-user-frontend' ),
                             'options'   => [

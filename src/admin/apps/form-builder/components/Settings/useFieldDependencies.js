@@ -9,6 +9,11 @@ import { applyFilters } from '@wordpress/hooks';
  * - value: expected value. `true` = checkbox is checked, string = select/radio value.
  */
 const FIELD_DEPENDENCIES = {
+    // Form style: its sheets load only while the theme CSS is not used (as on registration forms).
+    form_layout: {
+        dependsOn: [ { field: 'use_theme_css', value: false } ],
+    },
+
     // Redirect settings
     message: {
         dependsOn: [ { field: 'redirect_to', value: 'same' } ],

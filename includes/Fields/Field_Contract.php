@@ -635,7 +635,7 @@ abstract class Field_Contract {
         $properties = [
             [
                 'name'      => 'placeholder',
-                'title'     => __( 'Placeholder text', 'wp-user-frontend' ),
+                'title'     => __( 'Placeholder Text', 'wp-user-frontend' ),
                 // 'type'      => 'text-with-tag',
                 'type'       => 'text',
                 'tag_filter' => 'no_fields', // we don't want to show any fields with merge tags, just basic tags
@@ -646,7 +646,7 @@ abstract class Field_Contract {
 
             [
                 'name'       => 'default',
-                'title'      => __( 'Default value', 'wp-user-frontend' ),
+                'title'      => __( 'Default Value', 'wp-user-frontend' ),
                 // 'type'       => 'text-with-tag',
                 'type'       => 'text',
                 'tag_filter' => 'no_fields',
@@ -721,7 +721,7 @@ abstract class Field_Contract {
 
             [
                 'name'         => 'placeholder',
-                'title'        => __( 'Placeholder text', 'wp-user-frontend' ),
+                'title'        => __( 'Placeholder Text', 'wp-user-frontend' ),
                 'type'         => 'text',
                 'section'      => 'advanced',
                 'priority'     => 12,
@@ -733,7 +733,7 @@ abstract class Field_Contract {
 
             [
                 'name'      => 'default',
-                'title'     => __( 'Default value', 'wp-user-frontend' ),
+                'title'     => __( 'Default Value', 'wp-user-frontend' ),
                 'type'      => 'text',
                 'section'   => 'advanced',
                 'priority'  => 13,

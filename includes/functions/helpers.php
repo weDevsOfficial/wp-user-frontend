@@ -257,13 +257,25 @@ function wpuf_decryption( $id, $nonce = null ) {
         return false;
     }
 
+    // Both values can come straight from a request: reject anything that is not a string.
+    if ( ! is_string( $id ) || ( null !== $nonce && ! is_string( $nonce ) ) ) {
+        return false;
+    }
+
     $secret_key = $auth_keys['auth_key'];
     $secret_iv  = ! empty( $nonce ) ? base64_decode( $nonce ) : $auth_keys['auth_salt'];
 
     // should we use sodium_crypto_secretbox_open
     if ( function_exists( 'sodium_crypto_secretbox_open' ) ) {
+        $ciphertext = base64_decode( $id );
+
+        // Check the shape before Sodium sees it, so a malformed value is plain invalid input.
+        if ( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES !== strlen( $secret_iv ) || strlen( $ciphertext ) < SODIUM_CRYPTO_SECRETBOX_MACBYTES ) {
+            return false;
+        }
+
         try {
-            return sodium_crypto_secretbox_open( base64_decode( $id ), $secret_iv, $secret_key );
+            return sodium_crypto_secretbox_open( $ciphertext, $secret_iv, $secret_key );
         } catch ( Exception $e ) {
             // A bad incoming value must not reset the site keys: that would void every
             // outstanding link and stored value, and anyone can send one.

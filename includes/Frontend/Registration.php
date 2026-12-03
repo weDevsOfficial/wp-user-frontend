@@ -290,7 +290,7 @@ class Registration {
 
                 return;
             }
-            if ( get_user_by( 'login', $log ) === $log ) {
+            if ( get_user_by( 'login', $log ) ) {
                 $this->registration_errors[] = '<strong>' . esc_html__(
                     'Error', 'wp-user-frontend'
                 ) . ':</strong> ' . esc_html__( 'A user with same username already exists.', 'wp-user-frontend' );

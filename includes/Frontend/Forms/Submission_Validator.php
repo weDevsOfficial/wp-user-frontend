@@ -49,6 +49,13 @@ class Submission_Validator {
     ];
 
     /**
+     * Store price meta the product templates save (WooCommerce, EDD). A
+     * negative price takes money off other cart lines, so these are checked
+     * whatever the field settings, conditions or visibility say.
+     */
+    const PRICES = [ '_regular_price', '_sale_price', 'edd_price' ];
+
+    /**
      * Templates that post attachment ids under `wpuf_files[ name ]`.
      */
     const UPLOADS = [ 'image_upload', 'file_upload', 'featured_image', 'profile_photo', 'cover_photo', 'avatar' ];
@@ -80,6 +87,16 @@ class Submission_Validator {
 
             if ( '' !== $error ) {
                 return $error;
+            }
+        }
+
+        foreach ( self::PRICES as $name ) {
+            if ( ! isset( $posted[ $name ] ) || '' === $posted[ $name ] ) {
+                continue;
+            }
+
+            if ( ! is_scalar( $posted[ $name ] ) || ! is_numeric( trim( (string) $posted[ $name ] ) ) || (float) $posted[ $name ] < 0 ) {
+                return __( 'Please enter a price of 0 or more.', 'wp-user-frontend' );
             }
         }
 

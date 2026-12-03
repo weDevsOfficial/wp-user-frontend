@@ -186,4 +186,26 @@ class StoredValueSinksTest extends WP_UnitTestCase {
         $this->assertSame( '', $validator->validate( [ $price ], [ '_regular_price' => '19.99' ] ) );
         $this->assertSame( '', $validator->validate( [ $plain ], [ 'note' => 'any text' ] ) );
     }
+
+    public function test_store_prices_are_refused_when_negative_whatever_the_field_says() {
+        $validator = new Submission_Validator();
+        // No minimum, conditional: the price rule still applies.
+        $price = [
+            'name'       => 'edd_price',
+            'template'   => 'numeric_text_field',
+            'input_type' => 'numeric_text',
+            'label'      => 'Price',
+            'required'   => 'no',
+            'wpuf_cond'  => [ 'condition_status' => 'yes' ],
+        ];
+
+        foreach ( [ 'edd_price', '_regular_price', '_sale_price' ] as $name ) {
+            $this->assertSame( 'Please enter a price of 0 or more.', $validator->validate( [ $price ], [ $name => '-0.01' ] ), $name );
+            $this->assertSame( 'Please enter a price of 0 or more.', $validator->validate( [ $price ], [ $name => 'ten' ] ), $name );
+            $this->assertSame( 'Please enter a price of 0 or more.', $validator->validate( [ $price ], [ $name => [ '5' ] ] ), $name );
+            $this->assertSame( '', $validator->validate( [ $price ], [ $name => '0' ] ), $name );
+            $this->assertSame( '', $validator->validate( [ $price ], [ $name => '12.50' ] ), $name );
+            $this->assertSame( '', $validator->validate( [ $price ], [ $name => '' ] ), $name );
+        }
+    }
 }

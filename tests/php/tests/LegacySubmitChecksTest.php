@@ -131,4 +131,29 @@ class LegacySubmitChecksTest extends WP_Ajax_UnitTestCase {
         $this->assertTrue( $response['success'], $this->_last_response );
         $this->assertSame( 'Changed', get_the_title( $post_id ) );
     }
+
+    public function test_negative_store_price_is_refused_before_saving() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $form_id = $this->form(
+            [
+                [
+                    'input_type' => 'numeric_text',
+                    'template'   => 'numeric_text_field',
+                    'name'       => 'edd_price',
+                    'label'      => 'Price',
+                    'is_meta'    => 'yes',
+                    'required'   => 'yes',
+                    'wpuf_cond'  => [ 'condition_status' => 'no' ],
+                ],
+            ]
+        );
+
+        $response = $this->submit( [ 'form_id' => $form_id, 'edd_price' => '-30' ] );
+        $this->assertFalse( $response['success'] );
+        $this->assertSame( 'Please enter a price of 0 or more.', $this->error( $response ) );
+        $this->assertSame( [], get_posts( [ 'title' => 'Classic post', 'post_status' => 'any' ] ) );
+
+        $response = $this->submit( [ 'form_id' => $form_id, 'edd_price' => '30' ] );
+        $this->assertTrue( $response['success'], $this->_last_response );
+    }
 }

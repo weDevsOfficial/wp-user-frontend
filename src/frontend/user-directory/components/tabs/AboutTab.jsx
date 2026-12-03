@@ -55,6 +55,22 @@ function ItemIcon( { icon } ) {
         : <i className={ `${ icon.value } wpuf-ud-about__icon` } aria-hidden="true" />;
 }
 
+/**
+ * A restricted field's {login} link (Pro) returns to the profile on screen.
+ *
+ * @param {MouseEvent} event Click inside the message.
+ */
+export function returnHere( event ) {
+    const link = event.target.closest?.( 'a.wpuf-ud-login-link' );
+
+    if ( link ) {
+        const url = new URL( link.href, window.location.href );
+
+        url.searchParams.set( 'redirect_to', window.location.href );
+        link.href = url.toString();
+    }
+}
+
 function Item( { item } ) {
     const title = item.label ? <h3 className="wpuf-ud-about__heading"><ItemIcon icon={ item.icon } />{ item.label }</h3> : null;
 
@@ -73,7 +89,9 @@ function Item( { item } ) {
 
         case 'message':
             return (
-                <div className="wpuf-ud-about__field">
+                // The server can not know this page's address on a REST load: send the log in link back here.
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+                <div className="wpuf-ud-about__field" onClick={ returnHere }>
                     { item.label && <span className="wpuf-ud-about__label">{ item.label }</span> }
                     <ServerHtml html={ item.html } as="span" className="wpuf-ud-about__value wpuf-ud-about__value--message" />
                 </div>

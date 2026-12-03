@@ -184,6 +184,18 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
     }
 
+    public function test_register_refuses_an_empty_or_list_password() {
+        $form_id = $this->form();
+
+        foreach ( [ [ 'pass1' => '', 'pass2' => '' ], [ 'pass1' => [ 'x' ], 'pass2' => [ 'x' ] ] ] as $pass ) {
+            $input    = $this->registration( $pass );
+            $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
+
+            $this->assertSame( 400, $response->get_status(), wp_json_encode( $pass ) );
+            $this->assertFalse( email_exists( $input['user_email'] ) );
+        }
+    }
+
     public function test_register_rejects_a_taken_email() {
         $form_id = $this->form();
         $taken   = get_userdata( self::factory()->user->create() )->user_email;

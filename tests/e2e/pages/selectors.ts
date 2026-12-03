@@ -625,7 +625,8 @@ export const Selectors = {
         validateOthers_Common: {
             validateColumns: '//li[contains(@class,"form-field-column_field")]',
             validateSectionBreak: '//li[contains(@class,"section_break")]',
-            validateCustomHTML: '(//div[text()="HTML Section"]/..//div[@class="wpuf-fields"] | //div[contains(@class,"wpuf-fields")][.//*[normalize-space(text())="HTML Section"]])[1]',
+            // A new Custom HTML field starts empty (#1960): the canvas shows a hint instead of the old "HTML Section" sample.
+            validateCustomHTML: '(//div[text()="HTML Section"]/..//div[@class="wpuf-fields"] | //div[contains(@class,"wpuf-fields")][.//*[normalize-space(text())="HTML Section"]] | //div[normalize-space(text())="Custom HTML: add your content in the field options."])[1]',
             validateReCaptcha: '//label[@for="recaptcha" or @for="wpuf-recaptcha"]',
 
             // validateReCaptcha: '',            // TODO: Setup required

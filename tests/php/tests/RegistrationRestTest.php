@@ -279,6 +279,27 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $this->assertSame( [ [ $user_id, $form_id ] ], $fired );
     }
 
+    public function test_profile_update_runs_the_form_checks() {
+        $user_id = self::factory()->user->create( [ 'role' => 'subscriber', 'user_email' => 'kept@example.com' ] );
+        wp_set_current_user( $user_id );
+        $form_id = $this->form();
+
+        foreach ( [ '', 'not-an-email', [ 'a@example.com' ] ] as $email ) {
+            $response = $this->request(
+                'PUT', '/wpuf/v1/registration/' . $form_id . '/profile', [
+                    'user_email' => $email,
+                    'pass1'      => '',
+                    'pass2'      => '',
+                    'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ),
+                ]
+            );
+
+            $this->assertSame( 400, $response->get_status(), wp_json_encode( $email ) );
+        }
+
+        $this->assertSame( 'kept@example.com', get_userdata( $user_id )->user_email );
+    }
+
     public function test_profile_update_needs_a_login() {
         $form_id  = $this->form();
         $response = $this->request(

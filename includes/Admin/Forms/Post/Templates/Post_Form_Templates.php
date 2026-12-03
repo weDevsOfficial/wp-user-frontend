@@ -202,7 +202,8 @@ class Post_Form_Templates {
 
         $template_object = $this->get_template_object( $template );
 
-        if ( false === $template_object ) {
+        // A template whose plugin is off (WooCommerce, EDD) would call its missing functions.
+        if ( false === $template_object || ! $template_object->is_enabled() ) {
             return;
         }
 

@@ -1309,3 +1309,19 @@ features:
     name: A profile save keeps the member's User Directory tags (Pro User Directory)
   - id: UIP0008
     name: The account Security tab starts authenticator setup (2FA)
+
+  # udParityTest.spec.ts (User Directory browse features, each case on classic and new; Pro)
+  - id: UDP0001
+    name: Only me phone and address are hidden from another member (card, table, profile, search) and shown to the owner and an admin
+  - id: UDP0002
+    name: The A-Z index lists only members whose index-by name starts with the letter; empty letters are disabled
+  - id: UDP0003
+    name: URL facets and the directory pre-filters narrow the list; a pre-filter cannot be undone from the URL
+  - id: UDP0004
+    name: wpuf_tag filters with a banner and Clear; the profile shows approved tags only, per show_member_tags and tag visibility
+  - id: UDP0005
+    name: Show Email and Show Phone off keep them off list cards and table cells
+  - id: UDP0006
+    name: The filter Copy link control shows only when the directory allows it
+  - id: UDP0007
+    name: The new UI setup screen saves the A-Z, linked form, visitor filter, pre-filter, copy link, open panel and member tag settings

@@ -2866,4 +2866,33 @@ export const Selectors = {
         twoFaStart: '#wpuf-2fa-security .wpuf-2fa-method-start',
         twoFaCode: '#wpuf-2fa-security .wpuf-2fa-method-code',
     },
+
+    // User Directory browse features on both UIs (udParityTest): classic = Pro's PHP
+    // shortcode, new = free's React directory. Hooks both print.
+    udParity: {
+        reactRoot: '.wpuf-ud-root',
+        // A-Z bar: classic div[role=navigation], React nav, both labelled.
+        azLetter: (letter: string) => `[aria-label="Alphabetical index"] button:text-is("${letter}")`,
+        tagBanner: (slug: string) => `.wpuf-ud-tag-banner[data-tag="${slug}"]`,
+        anyTagBanner: '.wpuf-ud-tag-banner',
+        // Classic "Clear" is a link, React a button.
+        tagClear: '.wpuf-ud-tag-banner a, .wpuf-ud-tag-banner__clear',
+        facetToggle: '.wpuf-ud-facets-trigger, .wpuf-ud-facets__toggle',
+        copyLink: 'button[title="Copy a link to this filtered view"]',
+        // Setup screen (new UI), Advanced Control section.
+        setup: {
+            advanced: 'button[aria-expanded]:has-text("Advanced Control")',
+            azCheckbox: '#wpuf-ud-az-label [role="checkbox"]',
+            azBy: '#wpuf-ud-az-by',
+            linkedForm: '#wpuf-ud-facets',
+            // The multi-select's combobox carries no id: the first one after its row label.
+            visitorFilters: '//*[normalize-space()="Visitor Filters"]/following::*[@role="combobox"][1]',
+            addPreFilter: 'button:has-text("Add pre-filter")',
+            preFilterField: '[role="combobox"][aria-label="Field"]',
+            preFilterValue: '[role="combobox"][aria-label="Value"]',
+            checkbox: (label: string) => `label:has-text("${label}") [role="checkbox"]`,
+            tagVisibility: '#wpuf-ud-tag-visibility',
+            save: 'button:text-is("Save Changes")',
+        },
+    },
 };

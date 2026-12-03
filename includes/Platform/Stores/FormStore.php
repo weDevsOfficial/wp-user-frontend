@@ -236,7 +236,7 @@ class FormStore implements DataStore {
         // and an unlabelled submit button (wpuf-pro#1767). FormSave refuses such a save,
         // this keeps the store safe for any other caller.
         if ( ! empty( $payload['form_settings'] ) || empty( get_post_meta( $form_id, $settings_key, true ) ) ) {
-            update_post_meta( $form_id, $settings_key, Normalizers::form_settings( $payload['form_settings'] ) );
+            update_post_meta( $form_id, $settings_key, wpuf_keep_paused_pro_settings( $form_id, $settings_key, Normalizers::form_settings( $payload['form_settings'] ) ) );
         }
         $this->update_list_meta( $form_id, 'notifications', $payload['notifications'] );
 

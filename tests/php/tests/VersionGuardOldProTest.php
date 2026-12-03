@@ -96,5 +96,14 @@ class VersionGuardOldProTest extends WP_UnitTestCase {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
         $this->assertSame( 'BODY', $shown( $members ) );
         $this->assertStringContainsString( 'members only', $shown( $paid ) );
+
+        // A builder save while Pro is stopped keeps Pro's settings it did not post.
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_forms' ] );
+        update_post_meta( $form, 'wpuf_form_settings', [ 'submit_text' => 'Old', 'notification_edit' => 'on', 'notification' => [ 'new' => 'on', 'edit' => 'on' ] ] );
+
+        $kept = wpuf_keep_paused_pro_settings( $form, 'wpuf_form_settings', [ 'submit_text' => 'New', 'notification' => [ 'new' => 'off' ] ] );
+        $this->assertSame( 'New', $kept['submit_text'] );
+        $this->assertSame( 'on', $kept['notification_edit'] );
+        $this->assertSame( [ 'new' => 'off', 'edit' => 'on' ], $kept['notification'] );
     }
 }

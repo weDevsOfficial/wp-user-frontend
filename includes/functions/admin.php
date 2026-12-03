@@ -198,3 +198,35 @@ function wpuf_is_pro_active() {
     // An older Pro the version guard did not start counts as not active.
     return class_exists( 'WP_User_Frontend_Pro' ) && ! \WeDevs\Wpuf\Platform\VersionGuard::pro_needs_update();
 }
+
+/**
+ * Form settings about to be saved while an older Pro is installed but stopped
+ * (until it is updated): the builder does not show Pro's settings then, so the
+ * stored ones it did not post are kept instead of lost.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int    $form_id      Form id
+ * @param string $settings_key Settings meta key
+ * @param mixed  $settings     Settings to save
+ *
+ * @return mixed
+ */
+function wpuf_keep_paused_pro_settings( $form_id, $settings_key, $settings ) {
+    if ( ! is_array( $settings ) || ! class_exists( 'WP_User_Frontend_Pro', false ) || wpuf_is_pro_active() ) {
+        return $settings;
+    }
+
+    $stored = get_post_meta( $form_id, $settings_key, true );
+
+    if ( ! is_array( $stored ) ) {
+        return $settings;
+    }
+
+    // shortcut: a stored key the paused builder did not post is kept, also a free one; only while Pro is stopped.
+    if ( isset( $settings['notification'], $stored['notification'] ) && is_array( $settings['notification'] ) && is_array( $stored['notification'] ) ) {
+        $settings['notification'] += $stored['notification'];
+    }
+
+    return $settings + $stored;
+}

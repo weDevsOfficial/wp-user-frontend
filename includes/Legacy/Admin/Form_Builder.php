@@ -450,7 +450,8 @@ class Form_Builder {
         // the form should lose the settings it already has. Writing the empty array here left
         // the form with `a:0:{}` and an unlabelled submit button.
         if ( ! empty( $data['form_settings'] ) || empty( get_post_meta( $data['form_id'], $settings_key, true ) ) ) {
-            update_post_meta( $data['form_id'], $settings_key, $data['form_settings'] );
+            // Added for 5.0: a stopped older Pro's settings stay (wpuf_keep_paused_pro_settings()).
+            update_post_meta( $data['form_id'], $settings_key, wpuf_keep_paused_pro_settings( $data['form_id'], $settings_key, $data['form_settings'] ) );
         }
 
         update_post_meta( $data['form_id'], 'notifications', $data['notifications'] );

@@ -1,11 +1,11 @@
 /**
- * The admin apps' @wordpress/data stores (forms list, tools, transactions, user directories, settings):
+ * The admin apps' @wordpress/data stores (forms list, tools, transactions, user directories, settings, subscriptions):
  * reducers, selectors and thunks, with `@wpuf/api` mocked per test.
  */
 module.exports = {
     rootDir: __dirname,
     // Only these apps: form-builder/__mocks__ mocks @wordpress/data for its own suite.
-    roots: [ '<rootDir>/forms-list', '<rootDir>/tools', '<rootDir>/transactions', '<rootDir>/user-directories', '<rootDir>/settings' ],
+    roots: [ '<rootDir>/forms-list', '<rootDir>/tools', '<rootDir>/transactions', '<rootDir>/user-directories', '<rootDir>/settings', '<rootDir>/subscriptions' ],
     testMatch: [ '**/store/**/*.test.js', '**/stores/**/*.test.js' ],
     testEnvironment: 'node',
     moduleNameMapper: {

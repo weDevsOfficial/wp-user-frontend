@@ -1,4 +1,4 @@
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { applyFilters, doAction } from '@wordpress/hooks';
 import { ACTION_TYPES } from './constants';
 import {
@@ -311,7 +311,7 @@ export function updateItem( extra = {} ) {
             doAction( 'wpuf.subscription.itemSaved', response, updatedItem );
             return response;
         } catch (error) {
-            dispatch.setError('fetch', 'An error occurred while updating the subscription.');
+            dispatch.setError('fetch', __('An error occurred while updating the subscription.', 'wp-user-frontend'));
         } finally {
             dispatch.setIsUpdating(false);
         }
@@ -429,8 +429,8 @@ export function validateFields(mode = 'update') {
         const item = select.getItem();
 
         if (mode === 'quickEdit') {
-            const planName = item.post_title;
-            if (planName === '') {
+            const planName = String(item.post_title ?? '');
+            if ('' === planName.trim()) {
                 dispatch.setError('planName', __('This field is required', 'wp-user-frontend'));
             }
             if (planName.includes('#')) {
@@ -469,8 +469,10 @@ export function validateFields(mode = 'update') {
                     dispatch.setError(fieldData.id, __('# is not supported in plan name', 'wp-user-frontend'));
                 }
 
-                if (fieldData.is_required && (value === '' || value === undefined || value === null)) {
-                    dispatch.setError(fieldData.id, __(fieldData.label + ' is required', 'wp-user-frontend'));
+                // Spaces only count as empty, as on the server.
+                if (fieldData.is_required && (value === undefined || value === null || ('string' === typeof value && '' === value.trim()))) {
+                    /* translators: %s: field label */
+                    dispatch.setError(fieldData.id, sprintf(__('%s is required', 'wp-user-frontend'), fieldData.label));
                 }
             }
 

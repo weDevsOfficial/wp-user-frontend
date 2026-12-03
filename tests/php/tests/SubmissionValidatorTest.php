@@ -214,4 +214,16 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $this->assertSame( 'Contact is not valid', $validator->validate( [ $this->field( 'contact', 'email_address', [ 'input_type' => 'email' ] ) ], [ 'contact' => [ 'x@' ] ] ) );
         $this->assertSame( '', $validator->validate( [ $this->field( 'colors', 'checkbox_field', [ 'input_type' => 'checkbox' ] ) ], [ 'colors' => [ 'red', 'blue' ] ] ) );
     }
+    public function test_content_limits_count_as_the_form_counts() {
+        $validator = new Submission_Validator();
+        $title     = $this->field( 'post_title', 'post_title', [ 'content_restriction' => '5', 'restriction_to' => 'max', 'restriction_type' => 'character' ] );
+        $body      = $this->field( 'post_content', 'post_content', [ 'content_restriction' => '3', 'restriction_to' => 'min', 'restriction_type' => 'word' ] );
+        $column    = $this->field( 'cols', 'column_field', [ 'inner_fields' => [ 'column-1' => [ $this->field( 'note', 'text_field', [ 'content_restriction' => '2', 'restriction_to' => 'max', 'restriction_type' => 'word' ] ) ] ] ] );
+
+        $this->assertSame( '', $validator->validate( [ $title ], [ 'post_title' => 'ছবিটা' ] ), 'five letters, fifteen bytes' );
+        $this->assertSame( 'Maximum 5 character is allowed for Post title', $validator->validate( [ $title ], [ 'post_title' => 'ছবিটাই' ] ) );
+        $this->assertSame( 'Minimum 3 word is required for Post content', $validator->validate( [ $body ], [ 'post_content' => '<p>two words</p>' ] ) );
+        $this->assertSame( '', $validator->validate( [ $body ], [ 'post_content' => '<p>আমার সোনার বাংলা</p>' ] ), 'non-Latin words count' );
+        $this->assertSame( 'Maximum 2 word is allowed for Note', $validator->validate( [ $column ], [ 'note' => 'one two three' ] ), 'fields inside columns are checked' );
+    }
 }

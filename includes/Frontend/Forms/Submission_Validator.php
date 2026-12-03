@@ -222,6 +222,12 @@ class Submission_Validator {
             return in_array( $template, self::SCALARS, true ) || in_array( $type, [ 'email', 'url', 'numeric_text' ], true ) ? $this->invalid_message( $label ) : '';
         }
 
+        $limit_error = $this->check_limit( $field, (string) $value, $label );
+
+        if ( '' !== $limit_error ) {
+            return $limit_error;
+        }
+
         $value = trim( (string) $value );
 
         if ( ( 'email' === $type || 'user_email' === $template ) && ! is_email( $value ) ) {
@@ -242,6 +248,51 @@ class Submission_Validator {
         }
 
         return '';
+    }
+
+    /**
+     * The field's content limit (characters or words, minimum or maximum),
+     * counted as the React form counts it (basic.jsx limitState()): a rich
+     * editor's text without its markup, characters (not bytes), words split
+     * on spaces.
+     *
+     * @param array  $field Field settings
+     * @param string $value Posted value
+     * @param string $label Field label
+     *
+     * @return string
+     */
+    private function check_limit( array $field, $value, $label ) {
+        $limit = isset( $field['content_restriction'] ) && is_numeric( $field['content_restriction'] ) ? (int) $field['content_restriction'] : 0;
+
+        if ( $limit <= 0 || '' === $value ) {
+            return '';
+        }
+
+        $template = isset( $field['template'] ) ? $field['template'] : '';
+        $rich     = 'post_content' === $template || ( in_array( $template, [ 'textarea_field', 'post_excerpt' ], true ) && ! empty( $field['rich'] ) && 'no' !== $field['rich'] );
+
+        if ( $rich ) {
+            $value = trim( preg_replace( '/\s+/u', ' ', str_replace( '&nbsp;', ' ', preg_replace( '/<[^>]*>/', ' ', $value ) ) ) );
+        }
+
+        $words = isset( $field['restriction_type'] ) && 'word' === $field['restriction_type'];
+        $max   = ! isset( $field['restriction_to'] ) || 'min' !== $field['restriction_to'];
+        $count = $words ? count( explode( ' ', $value ) ) : mb_strlen( $value );
+
+        if ( '' === $value || ( $max ? $count <= $limit : $count >= $limit ) ) {
+            return '';
+        }
+
+        if ( $words ) {
+            /* translators: %1$d is number and %2$s is label */
+            $message = $max ? __( 'Maximum %1$d word is allowed for %2$s', 'wp-user-frontend' ) : __( 'Minimum %1$d word is required for %2$s', 'wp-user-frontend' );
+        } else {
+            /* translators: %1$d is number and %2$s is label */
+            $message = $max ? __( 'Maximum %1$d character is allowed for %2$s', 'wp-user-frontend' ) : __( 'Minimum %1$d character is required for %2$s', 'wp-user-frontend' );
+        }
+
+        return sprintf( $message, $limit, $label );
     }
 
     /**

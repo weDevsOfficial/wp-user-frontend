@@ -353,7 +353,7 @@ class Form_Schema implements Form_Schema_Provider {
             ];
         } elseif ( 'registration' === $mode && is_user_logged_in() ) {
             $state = [ 'open' => false, 'reason' => 'logged_in', 'message' => __( 'You are already logged in!', 'wp-user-frontend' ) ];
-        } elseif ( 'registration' === $mode && ! ( is_multisite() ? 'user' === Stores::settings()->wp_option( 'registration', false, true ) : 1 === (int) Stores::settings()->wp_option( 'users_can_register' ) ) ) {
+        } elseif ( 'registration' === $mode && ! ( is_multisite() ? in_array( Stores::settings()->wp_option( 'registration', false, true ), [ 'user', 'all' ], true ) : 1 === (int) Stores::settings()->wp_option( 'users_can_register' ) ) ) {
             $state = [ 'open' => false, 'reason' => 'closed', 'message' => __( 'User registration disabled, please contact the admin to enable.', 'wp-user-frontend' ) ];
         } else {
             $state = [ 'open' => true, 'reason' => '', 'message' => '' ];

@@ -334,7 +334,7 @@ function wpuf_legacy_token_window_start() {
 
     if ( ! $start ) {
         $start = time();
-        add_option( 'wpuf_legacy_token_start', $start, '', 'no' );
+        add_option( 'wpuf_legacy_token_start', $start ); // Autoloaded: read on every request, one row.
     }
 
     return $start;

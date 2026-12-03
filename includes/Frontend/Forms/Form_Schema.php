@@ -1175,14 +1175,15 @@ class Form_Schema implements Form_Schema_Provider {
         $name = isset( $field['name'] ) ? $field['name'] : '';
 
         switch ( $field['template'] ) {
+            // Stored with entities (`&amp;`); the input must show the text the classic form showed.
             case 'post_title':
-                return $post ? $post->post_title : '';
+                return $post ? html_entity_decode( $post->post_title, ENT_QUOTES, 'UTF-8' ) : '';
             case 'post_content':
                 return $post ? $post->post_content : '';
             case 'post_excerpt':
                 return $post ? $post->post_excerpt : '';
             case 'post_tags':
-                return implode( ', ', wp_get_post_tags( $post_id, [ 'fields' => 'names' ] ) );
+                return html_entity_decode( implode( ', ', wp_get_post_tags( $post_id, [ 'fields' => 'names' ] ) ), ENT_QUOTES, 'UTF-8' );
             case 'featured_image':
                 return (int) get_post_thumbnail_id( $post_id );
             case 'taxonomy':

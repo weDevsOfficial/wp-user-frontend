@@ -604,7 +604,7 @@ class Account_Service {
 
         return [
             'id'             => (int) $post->ID,
-            'title'          => (string) get_the_title( $post ),
+            'title'          => html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES, 'UTF-8' ),
             'status'         => $status,
             'status_label'   => $this->status_label( $status ),
             'date'           => (string) $post->post_date,

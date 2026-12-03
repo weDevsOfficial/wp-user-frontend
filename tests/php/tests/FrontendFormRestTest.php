@@ -343,6 +343,25 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         $this->assertSame( 403, $this->request( 'GET', '/wpuf/v1/forms/' . $form . '/schema', [ 'post_id' => $post_id ] )->get_status() );
     }
 
+    public function test_edit_schema_shows_a_title_with_entities_as_text_and_a_resave_keeps_it() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $form    = $this->form();
+        $created = $this->request( 'POST', '/wpuf/v1/forms/' . $form . '/submissions', $this->submission( $form, [ 'post_title' => 'Tom & Jerry <3 "Q"' ] ) )->get_data();
+        $post_id = (int) url_to_postid( $created['redirect_to'] );
+        $stored  = get_post_field( 'post_title', $post_id );
+
+        $this->assertStringContainsString( '&amp;', $stored, 'WordPress keeps the title with entities' );
+
+        $data = $this->request( 'GET', '/wpuf/v1/forms/' . $form . '/schema', [ 'post_id' => $post_id ] )->get_data();
+        $this->assertSame( 'Tom & Jerry <3 "Q"', $data['fields'][0]['value'], 'the input shows the text, not the entities' );
+
+        $row = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Account\Account_Service::class )->post_row( get_post( $post_id ) );
+        $this->assertSame( 'Tom & Jerry <3 "Q"', $row['title'], 'the posts list shows the text, not the entities' );
+
+        $this->request( 'POST', '/wpuf/v1/forms/' . $form . '/submissions/' . $post_id, $this->submission( $form, [ 'post_title' => $data['fields'][0]['value'], 'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ) ] ) );
+        $this->assertSame( $stored, get_post_field( 'post_title', $post_id ), 'saving the shown value back changes nothing' );
+    }
+
     public function test_edit_schema_closes_for_a_role_the_form_does_not_allow() {
         $owner = self::factory()->user->create( [ 'role' => 'subscriber' ] );
         $form  = $this->form();

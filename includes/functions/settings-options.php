@@ -1041,13 +1041,15 @@ function wpuf_settings_fields() {
                     'callback' => 'wpuf_ai_api_key_field',
                 ],
                 [
-                    'name'    => 'ai_model',
-                    'label'   => __( 'AI Model', 'wp-user-frontend' ),
-                    'desc'    => __( 'Select the AI model to use for content generation.', 'wp-user-frontend' ),
-                    'type'    => 'select',
-                    'options' => apply_filters( 'wpuf_ai_model_options', \WeDevs\Wpuf\AI\Config::get_model_options() ),
-                    'default' => 'gpt-3.5-turbo',
-                    'class'   => 'ai-model-select',
+                    'name'      => 'ai_model',
+                    'label'     => __( 'AI Model', 'wp-user-frontend' ),
+                    'desc'      => __( 'Select the AI model to use for content generation.', 'wp-user-frontend' ),
+                    'type'      => 'select',
+                    'options'   => apply_filters( 'wpuf_ai_model_options', \WeDevs\Wpuf\AI\Config::get_model_options() ),
+                    'default'   => 'gpt-3.5-turbo',
+                    'class'     => 'ai-model-select',
+                    // The screen lists the models the key can use, fetched live: not checked against `options` on save.
+                    'any_value' => true,
                 ],
                 [
                     'name'     => 'temperature',

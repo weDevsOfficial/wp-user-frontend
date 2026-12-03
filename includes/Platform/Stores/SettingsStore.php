@@ -383,6 +383,186 @@ class SettingsStore {
     }
 
     /**
+     * Problems with the values an admin changed: a select or radio value that
+     * is not one of its options (page pickers list only published pages), a
+     * list with an unknown item, a number outside its min/max or off its step.
+     * A value equal to the stored one is not checked, so a value stored out of
+     * range before still loads and the rest of the section still saves. A field
+     * with `any_value` (options the screen fetches live) is not checked.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $incoming Changed values keyed by section id
+     *
+     * @return array[] One `[ section, field, message ]` per problem, the message names the field
+     */
+    public function validate( $incoming ) {
+        $problems = [];
+        $schema   = $this->fields();
+
+        foreach ( (array) $incoming as $section_id => $values ) {
+            if ( ! is_array( $values ) ) {
+                continue;
+            }
+
+            $section_id = (string) $section_id;
+            $allowed    = $this->section_fields( $section_id, $schema );
+            $stored     = get_option( $section_id, [] );
+            $stored     = is_array( $stored ) ? $stored : [];
+
+            foreach ( $values as $name => $value ) {
+                $field = $this->find_field( $allowed, (string) $name );
+
+                if ( null === $field || ! empty( $field['any_value'] ) || $this->is_pro_preview( $field ) ) {
+                    continue;
+                }
+
+                if ( array_key_exists( $name, $stored ) && $this->same_value( $value, $stored[ $name ] ) ) {
+                    continue;
+                }
+
+                $problem = $this->value_problem( $value, $field );
+
+                if ( '' !== $problem ) {
+                    $label      = wp_strip_all_tags( isset( $field['label'] ) && is_string( $field['label'] ) ? $field['label'] : (string) $name );
+                    $problems[] = [
+                        'section' => $section_id,
+                        'field'   => (string) $name,
+                        'message' => trim( $label ) . ': ' . $problem,
+                    ];
+                }
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * What is wrong with one value of a field, '' when it is fine.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param mixed $value Incoming value
+     * @param array $field Field definition
+     *
+     * @return string
+     */
+    private function value_problem( $value, $field ) {
+        $type  = isset( $field['type'] ) ? $field['type'] : 'text';
+        $multi = 'multicheck' === $type || $this->is_multiselect( $field );
+
+        if ( $multi || in_array( $type, [ 'select', 'radio', 'radio_inline' ], true ) ) {
+            if ( empty( $field['options'] ) || ! is_array( $field['options'] ) ) {
+                return '';
+            }
+
+            $keys   = array_map( 'strval', array_keys( $field['options'] ) );
+            $picked = $multi ? ( is_array( $value ) ? array_values( $value ) : [] ) : [ $value ];
+
+            foreach ( $picked as $item ) {
+                if ( ! is_scalar( $item ) || ! in_array( (string) $item, $keys, true ) ) {
+                    if ( $multi ) {
+                        return __( 'one of the picked items is not on the list.', 'wp-user-frontend' );
+                    }
+
+                    // Page pickers list the published pages only.
+                    return is_numeric( $item ) && 'page' === get_post_type( (int) $item )
+                        ? __( 'pick a published page.', 'wp-user-frontend' )
+                        : __( 'pick one of the listed choices.', 'wp-user-frontend' );
+                }
+            }
+
+            return '';
+        }
+
+        if ( 'number' !== $type ) {
+            return '';
+        }
+
+        $attrs = isset( $field['custom_attributes'] ) && is_array( $field['custom_attributes'] ) ? $field['custom_attributes'] : [];
+
+        foreach ( [ 'min', 'max', 'step' ] as $key ) {
+            if ( ! isset( $attrs[ $key ] ) && isset( $field[ $key ] ) ) {
+                $attrs[ $key ] = $field[ $key ];
+            }
+        }
+
+        $min = isset( $attrs['min'] ) && is_numeric( $attrs['min'] ) ? (float) $attrs['min'] : null;
+        $max = isset( $attrs['max'] ) && is_numeric( $attrs['max'] ) ? (float) $attrs['max'] : null;
+
+        if ( null !== $min && null !== $max ) {
+            /* translators: 1: lowest allowed number, 2: highest allowed number */
+            $range = sprintf( __( 'enter a number from %1$s to %2$s.', 'wp-user-frontend' ), $attrs['min'], $attrs['max'] );
+        } elseif ( null !== $min ) {
+            /* translators: %s: lowest allowed number */
+            $range = sprintf( __( 'enter a number of %s or more.', 'wp-user-frontend' ), $attrs['min'] );
+        } elseif ( null !== $max ) {
+            /* translators: %s: highest allowed number */
+            $range = sprintf( __( 'enter a number of %s or less.', 'wp-user-frontend' ), $attrs['max'] );
+        } else {
+            $range = __( 'enter a number.', 'wp-user-frontend' );
+        }
+
+        if ( null === $value || '' === $value ) {
+            // Empty reads as the default; a bounded number must hold a value.
+            return null === $min && null === $max ? '' : $range;
+        }
+
+        if ( ! is_scalar( $value ) || ! is_numeric( $value ) ) {
+            return $range;
+        }
+
+        $number = (float) $value;
+
+        if ( ( null !== $min && $number < $min ) || ( null !== $max && $number > $max ) ) {
+            return $range;
+        }
+
+        $step = isset( $attrs['step'] ) && is_numeric( $attrs['step'] ) ? (float) $attrs['step'] : 0.0;
+
+        if ( $step > 0 ) {
+            $steps = ( $number - ( null !== $min ? $min : 0 ) ) / $step;
+
+            if ( abs( $steps - round( $steps ) ) > 1e-9 ) {
+                return 1.0 === $step
+                    ? __( 'enter a whole number.', 'wp-user-frontend' )
+                    /* translators: %s: step between allowed numbers */
+                    : sprintf( __( 'enter a number in steps of %s.', 'wp-user-frontend' ), $attrs['step'] );
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Whether an incoming value equals the stored one (lists in any order,
+     * numbers and strings compared as text).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param mixed $value  Incoming value
+     * @param mixed $stored Stored value
+     *
+     * @return bool
+     */
+    private function same_value( $value, $stored ) {
+        if ( is_array( $value ) || is_array( $stored ) ) {
+            if ( ! is_array( $value ) || ! is_array( $stored ) ) {
+                return false;
+            }
+
+            $value  = array_map( 'strval', array_filter( array_values( $value ), 'is_scalar' ) );
+            $stored = array_map( 'strval', array_filter( array_values( $stored ), 'is_scalar' ) );
+            sort( $value );
+            sort( $stored );
+
+            return $value === $stored;
+        }
+
+        return is_scalar( $value ) && is_scalar( $stored ) && (string) $value === (string) $stored;
+    }
+
+    /**
      * Sanitize a value as the legacy settings API did: shape it like the
      * legacy form posted it (multicheck `{ key: key }` or `''`, multiselect a
      * list), then run the field's sanitize_callback, else a type default. JSON

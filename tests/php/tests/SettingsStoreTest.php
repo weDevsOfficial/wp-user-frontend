@@ -74,9 +74,11 @@ class SettingsStoreTest extends WP_UnitTestCase {
             case 'checkbox':
                 return 'on';
             case 'number':
-                return '1e3';
+                // In range: since the save checks min/max (validate()), 1e3 would be refused where max < 1000.
+                return isset( $field['custom_attributes']['max'] ) ? (string) $field['custom_attributes']['max'] : '1e3';
             case 'select':
             case 'radio':
+            case 'radio_inline':
                 return isset( $options[0] ) ? $options[0] : 'x';
             case 'url':
                 return 'javascript:alert(1)';
@@ -311,9 +313,8 @@ class SettingsStoreTest extends WP_UnitTestCase {
                 } elseif ( $store->is_secret_field( $field ) ) {
                     $payload[ $section_id ][ $field['name'] ] = wpuf_settings_mask_secret( 'stored-secret-value' );
                     update_option( $section_id, array_merge( (array) get_option( $section_id, [] ), [ $field['name'] => 'stored-secret-value' ] ) );
-                } elseif ( isset( $field['type'] ) && 'number' === $field['type'] ) {
-                    $payload[ $section_id ][ $field['name'] ] = 'abc';
                 }
+                // Non-numeric input on a number field is refused since validate() (test_save_refuses_*).
             }
         }
 

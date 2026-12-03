@@ -225,6 +225,21 @@ class SettingsController extends RestController {
             );
         }
 
+        // A changed value that is not one of its choices, or a number out of its
+        // range, refuses the whole save and names the field (nothing is clamped).
+        $problems = Stores::settings()->validate( $incoming );
+
+        if ( $problems ) {
+            return new WP_REST_Response(
+                [
+                    'success' => false,
+                    'message' => __( 'Fix these settings before saving:', 'wp-user-frontend' ) . "\n• " . implode( "\n• ", wp_list_pluck( $problems, 'message' ) ),
+                    'errors'  => $problems,
+                ],
+                400
+            );
+        }
+
         // The legacy screen posted a form: keep its CRLF line breaks.
         $stored = [];
 

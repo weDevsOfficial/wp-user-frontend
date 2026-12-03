@@ -65,6 +65,7 @@ class SubscriptionSchemaTest extends WP_UnitTestCase {
         $this->assertFalse( $card['free'] );
         $this->assertContains( '3 posts allowed', $card['features'] );
         $this->assertStringContainsString( 'type=wpuf_sub', $card['url'], 'guests get the registration link' );
+        $this->assertSame( 'Buy Now', $card['button'], 'one label per kind of plan, logged out too (#1955)' );
         $this->assertStringContainsString( 'pack_id=' . $this->pack, $card['url'] );
 
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );

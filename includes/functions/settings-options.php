@@ -725,14 +725,14 @@ function wpuf_settings_fields() {
                     'name'           => 'wpuf_login_form_title',
                     'label'          => __( 'Form Header Title', 'wp-user-frontend' ) . '<span class="pro-icon"> <img src="' . esc_url( WPUF_ASSET_URI . '/images/pro-badge.svg' ) . '" alt="' . esc_attr__( 'PRO', 'wp-user-frontend' ) . '"></span>',
                     'type'           => 'text',
-                    'default'        => __( 'Login Form', 'wp-user-frontend' ),
+                    'default'        => '',
                     'is_pro_preview' => ! wpuf_is_pro_active(),
                 ],
                 [
                     'name'           => 'wpuf_login_form_subtitle',
                     'label'          => __( 'Form Description', 'wp-user-frontend' ) . '<span class="pro-icon"> <img src="' . esc_url( WPUF_ASSET_URI . '/images/pro-badge.svg' ) . '" alt="' . esc_attr__( 'PRO', 'wp-user-frontend' ) . '"></span>',
                     'type'           => 'text',
-                    'default'        => __( 'Please complete all information below', 'wp-user-frontend' ),
+                    'default'        => '',
                     'is_pro_preview' => ! wpuf_is_pro_active(),
                 ],
                 [
@@ -795,7 +795,7 @@ function wpuf_settings_fields() {
                     'name'           => 'wpuf_login_button_text',
                     'label'          => __( 'Login Button Text', 'wp-user-frontend' ) . '<span class="pro-icon"> <img src="' . esc_url( WPUF_ASSET_URI . '/images/pro-badge.svg' ) . '" alt="' . esc_attr__( 'PRO', 'wp-user-frontend' ) . '"></span>',
                     'type'           => 'text',
-                    'default'        => __( 'Log In', 'wp-user-frontend' ),
+                    'default'        => __( 'Log in', 'wp-user-frontend' ),
                     'is_pro_preview' => ! wpuf_is_pro_active(),
                 ],
                 [

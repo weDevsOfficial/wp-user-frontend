@@ -76,7 +76,7 @@ class Login_Schema {
                 'passwordLabel' => __( 'Password', 'wp-user-frontend' ),
                 'rememberMe'    => __( 'Remember Me', 'wp-user-frontend' ),
                 'lostPassword'  => __( 'Lost Password', 'wp-user-frontend' ),
-                'buttonText'    => __( 'Log In', 'wp-user-frontend' ),
+                'buttonText'    => __( 'Log in', 'wp-user-frontend' ),
             ],
         ];
 

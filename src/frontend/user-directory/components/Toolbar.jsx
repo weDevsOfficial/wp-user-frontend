@@ -89,7 +89,7 @@ export default function Toolbar( { browse, query, onChange, onReset } ) {
                     options={ [ { value: 'asc', label: __( 'ASC', 'wp-user-frontend' ) }, { value: 'desc', label: __( 'DESC', 'wp-user-frontend' ) } ] }
                     onChange={ ( value ) => onChange( { order: value, page: 1 } ) }
                 />
-                <button type="button" className="wpuf-ud-button" onClick={ onReset } disabled={ ! changed }>{ __( 'Reset', 'wp-user-frontend' ) }</button>
+                <button type="button" className="wpuf-ud-button wpuf-ud-button--secondary" onClick={ onReset } disabled={ ! changed }>{ __( 'Reset', 'wp-user-frontend' ) }</button>
             </div>
         </div>
     );

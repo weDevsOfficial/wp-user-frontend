@@ -18,7 +18,7 @@ $password_label       = isset( $password_label ) ? (string) $password_label : __
 $password_placeholder = isset( $password_placeholder ) ? (string) $password_placeholder : '';
 $remember_me_text     = isset( $remember_me_text ) ? (string) $remember_me_text : __( 'Remember Me', 'wp-user-frontend' );
 $lost_password_text   = isset( $lost_password_text ) ? (string) $lost_password_text : __( 'Lost Password', 'wp-user-frontend' );
-$button_text          = isset( $button_text ) ? (string) $button_text : __( 'Log In', 'wp-user-frontend' );
+$button_text          = isset( $button_text ) ? (string) $button_text : __( 'Log in', 'wp-user-frontend' );
 ?>
 <div class="login<?php echo $layout_class ? ' ' . esc_attr( $layout_class ) : ''; ?>" id="wpuf-login-form">
 

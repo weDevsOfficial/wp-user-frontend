@@ -207,9 +207,17 @@ class Subscription_Schema {
         $url    = isset( $view['query_url'] ) ? (string) $view['query_url'] : '';
         $button = isset( $view['button_name'] ) ? wp_strip_all_tags( (string) $view['button_name'] ) : '';
 
-        // The default free label repeats the price ("Free"): an action word instead, unless the admin set one.
-        if ( $free && __( 'Free', 'wp-user-frontend' ) === $button && ! Stores::settings()->get( 'wpuf_subscription_settings', 'free_label', '' ) ) {
-            $button = __( 'Get Started', 'wp-user-frontend' );
+        // One label per kind of plan, logged in or out (#1955): the built-in labels ("Free"
+        // repeats the price, "Sign Up" on a paid plan) become "Get Started" / "Buy Now".
+        // A label the admin set is kept.
+        $custom = [];
+
+        foreach ( [ 'free_label', 'logged_in_label', 'logged_out_label' ] as $option ) {
+            $custom[] = (string) Stores::settings()->get( 'wpuf_subscription_settings', $option, '' );
+        }
+
+        if ( ! in_array( $button, array_filter( $custom ), true ) && in_array( $button, [ __( 'Free', 'wp-user-frontend' ), __( 'Sign Up', 'wp-user-frontend' ), __( 'Buy Now', 'wp-user-frontend' ), '' ], true ) ) {
+            $button = $free ? __( 'Get Started', 'wp-user-frontend' ) : __( 'Buy Now', 'wp-user-frontend' );
         }
 
         return [

@@ -111,6 +111,27 @@
     cursor: not-allowed;
 }
 
+/* Reset: an outline button, so "nothing to reset yet" reads as a quiet grey
+   button, not a faded broken one (#1955). */
+.wpuf-frontend .wpuf-ud-button--secondary {
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-button--secondary:hover,
+.wpuf-frontend .wpuf-ud-button--secondary:focus-visible {
+    background: var(--wpuf-ud-primary-wash);
+    color: var(--wpuf-ud-primary-hover);
+}
+
+.wpuf-frontend .wpuf-ud-button--secondary:disabled {
+    opacity: 1;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--wpuf-ud-border);
+    color: var(--wpuf-ud-faint);
+}
+
 .wpuf-frontend .wpuf-ud-button--icon {
     width: 44px;
     min-height: 44px;
@@ -1306,8 +1327,14 @@
         flex: 1 1 120px;
     }
 
+    /* Every tab stays in view on a phone: they wrap instead of scrolling out of sight (#1955). */
     .wpuf-frontend .wpuf-ud-tabs__nav {
+        flex-wrap: wrap;
         justify-content: flex-start;
+    }
+
+    .wpuf-frontend .wpuf-ud-tabs__nav button {
+        padding: 12px 14px;
     }
 }
 

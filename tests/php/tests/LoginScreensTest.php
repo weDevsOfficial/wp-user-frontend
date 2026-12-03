@@ -62,7 +62,7 @@ class LoginScreensTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'qa-msg', $data['message'], 'login_message output' );
         $this->assertStringContainsString( 'qa-bottom', $data['bottom'], 'wpuf_login_form_bottom output' );
         $this->assertSame( 'login', $data['view'] );
-        $this->assertSame( 'Log In', $data['texts']['buttonText'] );
+        $this->assertSame( 'Log in', $data['texts']['buttonText'] );
         $this->assertTrue( wp_script_is( 'wpuf-frontend-login', 'enqueued' ) );
     }
 

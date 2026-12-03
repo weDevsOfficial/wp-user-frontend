@@ -193,6 +193,8 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
     const onPhotos = ( fresh ) => fresh && patchProfile( mountKey, { avatar: fresh.avatar?.url || '', customPhoto: !! fresh.avatar?.custom, cover: fresh.cover?.url || '' } );
 
     const tags = <Tags tags={ profile.tags } hrefOf={ tagHref } onTag={ onTag } />;
+    // The About tab already shows the bio (Pro's About item on `description`): not twice (#1955).
+    const bio = ( profile.about?.items || [] ).some( ( item ) => 'meta' === item.type && 'description' === item.key ) ? '' : profile.bio;
     const avatar = (
         <AvatarPhoto person={ person } onChange={ onPhotos }>
             <MemberAvatar key={ profile.avatar } member={ profile } size={ 128 } eager className="wpuf-ud-profile__avatar" />
@@ -219,7 +221,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
                     { tags }
                     <Actions profile={ profile } variant={ layout.actions } />
                     { 'list' === layout.socials && <SocialList socials={ profile.socials } /> }
-                    <Bio bio={ profile.bio } titled={ layout.bioTitle } />
+                    <Bio bio={ bio } titled={ layout.bioTitle } />
                 </aside>
                 <div className="wpuf-ud-profile__main">{ tabs }</div>
             </div>
@@ -239,7 +241,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
                         { 'icons' === layout.socials && <SocialIcons socials={ profile.socials } name={ profile.name } /> }
                     </div>
                 </div>
-                <Bio bio={ profile.bio } titled={ layout.bioTitle } />
+                <Bio bio={ bio } titled={ layout.bioTitle } />
                 { tabs }
             </>
         );
@@ -253,7 +255,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
                     { tags }
                     { 'icons' === layout.socials && <SocialIcons socials={ profile.socials } name={ profile.name } /> }
                     <Actions profile={ profile } variant={ layout.actions } />
-                    <Bio bio={ profile.bio } titled={ layout.bioTitle } />
+                    <Bio bio={ bio } titled={ layout.bioTitle } />
                 </div>
                 { tabs }
             </>

@@ -2096,6 +2096,7 @@
 /* Pro's signature "Clear" button: white on #e95252 read 3.62:1. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-clear-signature {
     background-color: #e32525 !important;
+}
 
 /* "Save Draft" is a text link 18px tall: an invisible strip above and below makes
    the tap area 24px without moving the text or the submit button (#1942). */

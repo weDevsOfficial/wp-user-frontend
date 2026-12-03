@@ -370,7 +370,7 @@ class Form_Schema implements Form_Schema_Provider {
                 'locked'  => true,
             ];
         } elseif ( 'registration' === $mode && is_user_logged_in() ) {
-            $state = [ 'open' => false, 'reason' => 'logged_in', 'message' => __( 'You are already logged in!', 'wp-user-frontend' ) ];
+            $state = [ 'open' => false, 'reason' => 'logged_in', 'message' => esc_html__( 'You are already logged in!', 'wp-user-frontend' ) . self::account_link( __( 'Go to My Account', 'wp-user-frontend' ) ) ];
         } elseif ( 'registration' === $mode && ! ( is_multisite() ? in_array( Stores::settings()->wp_option( 'registration', false, true ), [ 'user', 'all' ], true ) : 1 === (int) Stores::settings()->wp_option( 'users_can_register' ) ) ) {
             $state = [ 'open' => false, 'reason' => 'closed', 'message' => __( 'User registration disabled, please contact the admin to enable.', 'wp-user-frontend' ) ];
         } else {
@@ -964,6 +964,24 @@ class Form_Schema implements Form_Schema_Provider {
     }
 
     /**
+     * A link to the My Account page (Settings > My Account), with a space
+     * before it, for a notice that would otherwise leave the visitor at a
+     * dead end. '' when no account page is set.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $label Link text
+     *
+     * @return string HTML
+     */
+    public static function account_link( $label ) {
+        $page_id = (int) Stores::settings()->get( 'wpuf_my_account', 'account_page', 0 );
+        $url     = $page_id ? get_permalink( $page_id ) : '';
+
+        return $url ? ' <a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>' : '';
+    }
+
+    /**
      * The fields as the renderer sees them: visibility applied, unknown
      * templates dropped, values filled in edit mode, column fields recursed.
      *
@@ -1007,6 +1025,12 @@ class Form_Schema implements Form_Schema_Provider {
             if ( $post_id ) {
                 $field['value'] = 'user' === $type ? $this->user_value_of( $object, $field, $post_id ) : $this->value_of( $object, $field, $post_id );
                 $field['value'] = $this->choice_list( $field['template'], $field['value'] );
+            }
+
+            // A step still named after the building block ("Step Start", or the template's
+            // "Step End") has no title yet: the form shows "Step 1", "Step 2" instead.
+            if ( 'step_start' === $field['template'] && isset( $field['label'] ) && in_array( trim( (string) $field['label'] ), [ 'Step Start', 'Step End', __( 'Step Start', 'wp-user-frontend' ) ], true ) ) {
+                $field['label'] = '';
             }
 
             if ( 'taxonomy' === $field['template'] ) {

@@ -100,7 +100,8 @@ class Frontend_Form extends Frontend_Render_Form {
         $nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : '';
 
         if ( ! wp_verify_nonce( $nonce, 'wpuf_edit' ) ) {
-            return '<div class="wpuf-info">' . __( 'Please re-open the post', 'wp-user-frontend' ) . '</div>';
+            // Opened without a post (a bookmark, a typed URL): point back to the dashboard.
+            return '<div class="wpuf-info">' . esc_html__( 'Please re-open the post', 'wp-user-frontend' ) . Form_Schema::account_link( __( 'Go to your dashboard', 'wp-user-frontend' ) ) . '</div>';
         }
 
         $post_id = isset( $_GET['pid'] ) ? intval( wp_unslash( $_GET['pid'] ) ) : 0;

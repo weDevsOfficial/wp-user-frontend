@@ -278,6 +278,17 @@ class Paypal {
                 throw new \Exception( 'Invalid payment amount: negative value' );
             }
 
+            // The captured amount must be the amount this site put on the order (prepare_to_send()).
+            // shortcut: an order without a stored amount (made before this check, or older than the transient) is not compared.
+            $order_id = isset( $payment['supplementary_data']['related_ids']['order_id'] ) ? (string) $payment['supplementary_data']['related_ids']['order_id'] : '';
+            $expected = preg_match( '/^[A-Z0-9]+$/', $order_id ) ? get_transient( 'wpuf_paypal_order_amount_' . $order_id ) : false;
+
+            if ( false !== $expected && abs( floatval( $expected ) - floatval( $payment['amount']['value'] ) ) >= 0.01 ) {
+                wpuf_log( sprintf( 'PayPal capture %s refused: captured %s, order amount %s', isset( $payment['id'] ) ? $payment['id'] : '', $payment_amount, $expected ), 'error' );
+
+                throw new \Exception( 'Payment amount does not match the order' );
+            }
+
             // The browser return and the webhook both land here and can arrive together:
             // only the request that claims the capture id goes on to record it.
             $claimed = $this->claim_transaction( $payment['id'] );
@@ -405,6 +416,10 @@ class Paypal {
 
             // Insert payment record
             Payment::insert_payment( $data, $payment['id'], false );
+
+            if ( false !== $expected ) {
+                delete_transient( 'wpuf_paypal_order_amount_' . $order_id );
+            }
 
             // Handle coupon if present
             if ( ! empty( $custom_data['coupon_id'] ) ) {
@@ -1837,6 +1852,11 @@ class Paypal {
                     throw new \Exception( 'Invalid response from PayPal - no order ID' );
                 }
 
+                // Kept for process_payment_capture(), which refuses a capture of another amount.
+                if ( isset( $paypal_order_data['purchase_units'][0]['amount']['value'] ) ) {
+                    set_transient( 'wpuf_paypal_order_amount_' . $body['id'], (string) $paypal_order_data['purchase_units'][0]['amount']['value'], 30 * DAY_IN_SECONDS );
+                }
+
                 // Find approval URL
                 $approval_url = '';
                 foreach ( $body['links'] as $link ) {
@@ -2276,6 +2296,11 @@ class Paypal {
                 // fall back to the purchase unit's custom_id when it is absent.
                 if ( empty( $capture['custom_id'] ) && ! empty( $body['purchase_units'][0]['custom_id'] ) ) {
                     $capture['custom_id'] = $body['purchase_units'][0]['custom_id'];
+                }
+
+                // The order this capture belongs to, for the amount check (the webhook carries it already).
+                if ( empty( $capture['supplementary_data']['related_ids']['order_id'] ) ) {
+                    $capture['supplementary_data']['related_ids']['order_id'] = $token;
                 }
 
                 try {

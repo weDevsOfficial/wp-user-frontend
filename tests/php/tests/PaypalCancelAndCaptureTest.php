@@ -1,7 +1,9 @@
 <?php
 /**
  * PayPal: a user cancel cancels that buyer's subscription and never
- * deactivates the shared billing plan.
+ * deactivates the shared billing plan; a capture is recorded only when it
+ * matches the amount the site put on the order (orders without a stored
+ * amount are recorded as before).
  *
  * @package WP_User_Frontend
  */
@@ -72,5 +74,49 @@ class PaypalCancelAndCaptureTest extends WP_UnitTestCase {
 
         $this->assertTrue( $this->paypal->cancel_subscription( [ 'user_id' => $user ] ) );
         $this->assertSame( [], $this->requests );
+    }
+
+    private function capture( $id, $value, $order_id ) {
+        $user = self::factory()->user->create();
+
+        $method = new ReflectionMethod( Paypal::class, 'process_payment_capture' );
+        $method->setAccessible( true );
+        $method->invoke(
+            $this->paypal,
+            [
+                'id'                 => $id,
+                'amount'             => [ 'value' => $value, 'currency_code' => 'USD' ],
+                'custom_id'          => wp_json_encode( [ 'type' => 'post', 'user_id' => $user, 'item_number' => 0, 'subtotal' => 10, 'tax' => 0 ] ),
+                'supplementary_data' => [ 'related_ids' => [ 'order_id' => $order_id ] ],
+            ]
+        );
+    }
+
+    public function test_capture_of_the_order_amount_is_recorded() {
+        set_transient( 'wpuf_paypal_order_amount_ORDER1', '10.00', HOUR_IN_SECONDS );
+
+        $this->capture( 'CAP1', '10.00', 'ORDER1' );
+
+        $this->assertNotEmpty( Stores::transactions()->find_by_transaction_id( 'CAP1' ) );
+        $this->assertFalse( get_transient( 'wpuf_paypal_order_amount_ORDER1' ) );
+    }
+
+    public function test_capture_without_a_stored_amount_is_recorded() {
+        $this->capture( 'CAP2', '10.00', 'ORDER2' );
+
+        $this->assertNotEmpty( Stores::transactions()->find_by_transaction_id( 'CAP2' ) );
+    }
+
+    public function test_capture_of_another_amount_is_refused() {
+        set_transient( 'wpuf_paypal_order_amount_ORDER3', '10.00', HOUR_IN_SECONDS );
+
+        try {
+            $this->capture( 'CAP3', '1.00', 'ORDER3' );
+            $this->fail( 'expected a refusal' );
+        } catch ( \Exception $e ) {
+            $this->assertSame( 'Payment amount does not match the order', $e->getMessage() );
+        }
+
+        $this->assertEmpty( Stores::transactions()->find_by_transaction_id( 'CAP3' ) );
     }
 }

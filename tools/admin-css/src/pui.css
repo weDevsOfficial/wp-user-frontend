@@ -233,6 +233,16 @@ body.wpuf-admin-screen .pui-root :focus-visible:not([class*="outline-none"]):not
     box-shadow: none !important;
 }
 
+/* Checkboxes, switches, radios, row menus, select triggers and buttons hide the
+   outline and draw only a faint ring (or a 1px border change) on focus, so keyboard
+   users lost their place in lists: they get the same 2px green outline as links
+   (#1941). Text inputs keep their own ring. */
+body.wpuf-admin-screen #wpbody-content :is(button, [role="checkbox"], [role="switch"], [role="radio"]):focus-visible,
+body.wpuf-admin-screen .pui-root :is(button, [role="checkbox"], [role="switch"], [role="radio"]):focus-visible {
+    outline: 2px solid #059669 !important;
+    outline-offset: 2px !important;
+}
+
 /* The outline starts emerald, so a `transition` element does not fade in from
    the link's blue text colour when it gets focus. */
 body.wpuf-admin-screen #wpbody-content *,

@@ -841,7 +841,8 @@ abstract class Field_Contract {
         $el_name    = ! empty( $field['name'] ) ? $field['name'] : '';
         $class_name = ! empty( $field['css'] ) ? ' ' . $field['css'] : '';
         $field_size = ! empty( $field['width'] ) ? ' field-size-' . $field['width'] : '';
-        $read_only  = ! empty( $field['read_only'] ) ? ' read-only ' : '';
+        // "no" is off too (Pro's secondary e-mail stores yes / no).
+        $read_only  = ! empty( $field['read_only'] ) && 'no' !== $field['read_only'] ? ' read-only ' : '';
 
         printf( 'class="wpuf-el %s%s%s%s" data-label="%s"', esc_attr( $el_name ), esc_attr( $class_name ), esc_attr( $field_size ), esc_attr( $read_only ), esc_attr( $label ) );
     }

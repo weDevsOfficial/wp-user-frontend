@@ -10,7 +10,9 @@
  * library moves to a release that declares its nullable types.
  */
 
-$root = dirname( __DIR__ ) . '/vendor/bacon/bacon-qr-code/src';
+// Optional argument: the plugin folder to patch (bin/zip.mjs passes its staging copy).
+$base = isset( $argv[1] ) && '' !== $argv[1] ? rtrim( $argv[1], '/' ) : dirname( __DIR__ );
+$root = $base . '/vendor/bacon/bacon-qr-code/src';
 
 if ( ! is_dir( $root ) ) {
     exit( 0 );

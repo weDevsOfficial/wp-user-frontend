@@ -89,7 +89,9 @@ if ( ! args.includes( '--keep-vendor' ) ) {
         execFileSync( 'cp', [ join( root, file ), join( pkg, file ) ] );
     }
 
-    execFileSync( 'composer', [ 'install', '--no-dev', '--optimize-autoloader', '--no-interaction', '--no-progress', '--quiet' ], { cwd: pkg, stdio: 'inherit' } );
+    // --no-scripts: the staging copy has no bin/; the vendor patch runs on it right after.
+    execFileSync( 'composer', [ 'install', '--no-dev', '--optimize-autoloader', '--no-interaction', '--no-progress', '--quiet', '--no-scripts' ], { cwd: pkg, stdio: 'inherit' } );
+    execFileSync( 'php', [ join( root, 'bin/patch-vendor-nullable.php' ), pkg ], { stdio: 'inherit' } );
     rmSync( join( pkg, 'composer.json' ) );
     rmSync( join( pkg, 'composer.lock' ) );
 }

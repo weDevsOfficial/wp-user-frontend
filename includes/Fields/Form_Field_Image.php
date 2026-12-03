@@ -124,6 +124,16 @@ class Form_Field_Image extends Field_Contract {
                 'priority'      => 22,
                 'help_text'     => __( 'Enter a label for the Select button', 'wp-user-frontend' ),
             ],
+            [
+                'name'          => 'media_library',
+                'title'         => __( 'Media Library', 'wp-user-frontend' ),
+                'type'          => 'checkbox',
+                'options'       => [ 'yes' => __( 'Allow choosing from the Media Library', 'wp-user-frontend' ) ],
+                'is_single_opt' => true,
+                'section'       => 'advanced',
+                'priority'      => 22,
+                'help_text'     => __( 'Logged-in users who can upload files may pick an image already in the Media Library. Users without the Edit Others Posts capability see only their own unattached images.', 'wp-user-frontend' ),
+            ],
         ];
 
         return array_merge( $default_options, $settings );

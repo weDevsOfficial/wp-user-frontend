@@ -25,6 +25,45 @@ const extensionsOf = ( field ) => String( field.allowed_ext || ( 'file_upload' =
     .map( ( ext ) => ext.trim().toLowerCase() )
     .filter( ( ext ) => ext && '*' !== ext );
 
+/**
+ * Media Library picks (wp.media attachments, as JSON) turned into the field's
+ * rows: images only, none already in the field, within the size limit, and
+ * no more than the room left. The server checks the same again on submit.
+ *
+ * @param {Array}  picked           Selected attachments (`toJSON()` of the selection)
+ * @param {Object} limits
+ * @param {Array}  limits.have      Ids already in the field (strings)
+ * @param {number} limits.room      How many more files the field takes
+ * @param {number} limits.maxSize   Size limit in bytes
+ * @return {{items: Array, skipped: string}} The rows to add, and why some were left out
+ */
+export function mediaPicks( picked, { have, room, maxSize } ) {
+    const items = [];
+    let skipped = '';
+
+    for ( const item of picked || [] ) {
+        const id = String( item.id );
+
+        if ( 'image' !== item.type || have.includes( id ) || items.some( ( entry ) => entry.id === id ) ) {
+            continue;
+        }
+
+        if ( item.filesizeInBytes && item.filesizeInBytes > maxSize ) {
+            skipped = 'size';
+            continue;
+        }
+
+        if ( items.length >= room ) {
+            skipped = 'count';
+            break;
+        }
+
+        items.push( { id, url: item.url, thumb: item.sizes?.thumbnail?.url || item.url, title: item.title || '', stored: false, picked: true } );
+    }
+
+    return { items, skipped };
+}
+
 const ZONE_ICON = (
     <svg width="20" height="19" viewBox="0 0 20 19" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path d="M5.75 14.75C2.98858 14.75 0.75 12.5114 0.75 9.75C0.75 7.30154 2.50992 5.26413 4.83376 4.83376C5.26412 2.50992 7.30154 0.75 9.75 0.75C12.1985 0.75 14.2359 2.50992 14.6662 4.83376C16.9901 5.26413 18.75 7.30154 18.75 9.75C18.75 12.5114 16.5114 14.75 13.75 14.75M6.75 9.75L9.75 6.75M9.75 6.75L12.75 9.75M9.75 6.75V18.75" stroke="#94A3B8" strokeWidth="1.5" strokeLinejoin="round" />
@@ -167,7 +206,8 @@ export default function UploadField( { field, value, onChange, formId, error, sc
     const remove = async ( item ) => {
         if ( item.stored ) {
             onDeleteStored && onDeleteStored( item.id );
-        } else {
+        } else if ( ! item.picked ) {
+            // A fresh upload is deleted; a Media Library pick only leaves the field and stays in the library.
             try {
                 await deleteUpload( item.id, schema?.nonces?.delete || '' );
             } catch ( e ) {
@@ -211,6 +251,46 @@ export default function UploadField( { field, value, onChange, formId, error, sc
         if ( ! full && input.current ) {
             input.current.click();
         }
+    };
+    // The Media Library picker (the server sends `media_picker` only to users who may upload files).
+    const canPickMedia = !! field.media_picker && !! window.wp?.media;
+    const pickMedia = ( event ) => {
+        event.preventDefault();
+
+        const room = max - latest.current.length - pending.current;
+
+        if ( room <= 0 ) {
+            return;
+        }
+
+        const frame = window.wp.media( {
+            title: __( 'Choose from Media Library', 'wp-user-frontend' ),
+            button: { text: __( 'Use selected', 'wp-user-frontend' ) },
+            multiple: room > 1,
+            // `wpuf_form_id` / `wpuf_field` let the server narrow the query (own, unattached images).
+            library: { type: 'image', wpuf_form_id: formId, wpuf_field: field.name },
+        } );
+
+        frame.on( 'select', () => {
+            const { items: picked, skipped } = mediaPicks( frame.state().get( 'selection' ).toJSON(), { have: latest.current, room: max - latest.current.length - pending.current, maxSize } );
+
+            if ( 'size' === skipped ) {
+                /* translators: %s: size in kB */
+                setMessage( sprintf( __( 'File size is too big. The limit is %s kB.', 'wp-user-frontend' ), Math.round( maxSize / 1024 ) ) );
+            } else if ( 'count' === skipped ) {
+                /* translators: %d: number of files */
+                setMessage( sprintf( __( 'You have uploaded the maximum number of files (%d).', 'wp-user-frontend' ), max ) );
+            } else {
+                setMessage( '' );
+            }
+
+            if ( picked.length ) {
+                setItems( ( list ) => [ ...list, ...picked ] );
+                commit( [ ...latest.current, ...picked.map( ( item ) => item.id ) ] );
+            }
+        } );
+
+        frame.open();
     };
     const dropProps = {
         onDragOver: ( event ) => event.preventDefault(),
@@ -265,6 +345,18 @@ export default function UploadField( { field, value, onChange, formId, error, sc
                             onClick={ pick }
                         >
                             { field.button_label || __( 'Select Image', 'wp-user-frontend' ) }
+                        </a>
+                    ) }
+                    { canPickMedia && ! full && (
+                        <a
+                            id={ `wpuf-${ unique }-media-library` }
+                            className="button wpuf-media-library-picker"
+                            href="#media-library"
+                            role="button"
+                            style={ { position: 'relative', zIndex: 1 } }
+                            onClick={ pickMedia }
+                        >
+                            { __( 'Choose from Media Library', 'wp-user-frontend' ) }
                         </a>
                     ) }
                     <ul className="wpuf-attachment-list thumbnails">

@@ -220,6 +220,15 @@ class Submission_Validator {
                 return sprintf( __( 'You can upload at most %d files.', 'wp-user-frontend' ), $max );
             }
 
+            // An image picked from the Media Library skipped the upload checks: type and size are checked here.
+            if ( 'image_upload' === $template && isset( $field['media_library'] ) && 'yes' === $field['media_library'] ) {
+                $limit_error = $this->check_picked_images( $files, $field, $label );
+
+                if ( '' !== $limit_error ) {
+                    return $limit_error;
+                }
+            }
+
             return $this->is_required( $field ) && ! $files ? $this->required_message( $label ) : '';
         }
 
@@ -268,6 +277,44 @@ class Submission_Validator {
 
         if ( 'numeric_text_field' === $template || 'numeric_text' === $type || ( 'text_field' === $template && $has_min ) ) {
             return $this->check_number( $field, $value, $label );
+        }
+
+        return '';
+    }
+
+    /**
+     * The Image Upload field's Media Library picks: each one must be an image
+     * within the field's size limit (`max_size` in kB, 0 = none). An image
+     * already attached to the post being edited is never refused.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array  $ids   Posted attachment ids
+     * @param array  $field Field settings
+     * @param string $label Field label
+     *
+     * @return string Error message, '' when every image is fine
+     */
+    private function check_picked_images( array $ids, array $field, $label ) {
+        $max_size = isset( $field['max_size'] ) ? absint( $field['max_size'] ) : 0;
+        $post_id  = isset( $this->entry['post_id'] ) ? (int) $this->entry['post_id'] : 0;
+
+        foreach ( $ids as $id ) {
+            if ( $post_id && $post_id === (int) wp_get_post_parent_id( $id ) ) {
+                continue;
+            }
+
+            if ( ! wp_attachment_is_image( $id ) ) {
+                /* translators: %s: field label */
+                return sprintf( __( 'Choose an image in %s.', 'wp-user-frontend' ), $label );
+            }
+
+            $file = get_attached_file( $id );
+
+            if ( $max_size && $file && file_exists( $file ) && filesize( $file ) > $max_size * 1024 ) {
+                /* translators: %d: size limit in kB */
+                return sprintf( __( 'File size is too big. The limit is %d kB.', 'wp-user-frontend' ), $max_size );
+            }
         }
 
         return '';

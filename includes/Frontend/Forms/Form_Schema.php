@@ -264,7 +264,7 @@ class Form_Schema implements Form_Schema_Provider {
             $fields = apply_filters( 'wpuf_render_fields', $this->form_fields, $form_id );
             $fields = $this->describe_fields( (array) $fields, $post_id, 'post', $form_id );
         }
-        $state  = $this->empty_form_state( $state, $fields, $form_id, '/post-forms/' );
+        $state = $this->empty_form_state( $state, $fields, $form_id, '/post-forms/' );
 
         $schema = [
             'id'        => $form_id,
@@ -370,11 +370,23 @@ class Form_Schema implements Form_Schema_Provider {
                 'locked'  => true,
             ];
         } elseif ( 'registration' === $mode && is_user_logged_in() ) {
-            $state = [ 'open' => false, 'reason' => 'logged_in', 'message' => esc_html__( 'You are already logged in!', 'wp-user-frontend' ) . self::account_link( __( 'Go to My Account', 'wp-user-frontend' ) ) ];
+            $state = [
+                'open'    => false,
+                'reason'  => 'logged_in',
+                'message' => esc_html__( 'You are already logged in!', 'wp-user-frontend' ) . self::account_link( __( 'Go to My Account', 'wp-user-frontend' ) ),
+            ];
         } elseif ( 'registration' === $mode && ! ( is_multisite() ? in_array( Stores::settings()->wp_option( 'registration', false, true ), [ 'user', 'all' ], true ) : 1 === (int) Stores::settings()->wp_option( 'users_can_register' ) ) ) {
-            $state = [ 'open' => false, 'reason' => 'closed', 'message' => __( 'User registration disabled, please contact the admin to enable.', 'wp-user-frontend' ) ];
+            $state = [
+                'open'    => false,
+                'reason'  => 'closed',
+                'message' => __( 'User registration disabled, please contact the admin to enable.', 'wp-user-frontend' ),
+            ];
         } else {
-            $state = [ 'open' => true, 'reason' => '', 'message' => '' ];
+            $state = [
+                'open'    => true,
+                'reason'  => '',
+                'message' => '',
+            ];
         }
 
         // A closed form shows only its message: no fields, values or shortcode output.
@@ -384,7 +396,7 @@ class Form_Schema implements Form_Schema_Provider {
             $fields = apply_filters( 'wpuf_render_fields', $this->form_fields, $form_id );
             $fields = $this->describe_fields( (array) $fields, $user_id, 'user', $form_id );
         }
-        $state  = $this->empty_form_state( $state, $fields, $form_id, '/registration-forms/' );
+        $state = $this->empty_form_state( $state, $fields, $form_id, '/registration-forms/' );
 
         // A registration started from a subscription pack carries the pack along (Profile_Form::submit_button()).
         $type    = isset( $_GET['type'] ) ? sanitize_text_field( wp_unslash( $_GET['type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -428,7 +440,10 @@ class Form_Schema implements Form_Schema_Provider {
                 'multistep'      => isset( $settings['enable_multistep'] ) && wpuf_is_checkbox_or_toggle_on( $settings['enable_multistep'] ),
                 'progress'       => isset( $settings['multistep_progressbar_type'] ) ? $settings['multistep_progressbar_type'] : 'step_by_step',
             ],
-            'guest'        => [ 'enabled' => false, 'fields' => false ],
+            'guest'        => [
+                'enabled' => false,
+                'fields'  => false,
+            ],
             'featured'     => [ 'enabled' => false ],
             'fields'       => $fields,
             'saved_names'  => $this->saved_names(),
@@ -944,8 +959,8 @@ class Form_Schema implements Form_Schema_Provider {
      */
     private function saved_names() {
         $names   = [];
-        $collect = function ( $list ) use ( &$collect, &$names ) {
-            foreach ( (array) $list as $item ) {
+        $collect = function ( $items ) use ( &$collect, &$names ) {
+            foreach ( (array) $items as $item ) {
                 if ( ! is_array( $item ) ) {
                     continue;
                 }
@@ -1099,7 +1114,7 @@ class Form_Schema implements Form_Schema_Provider {
                 try {
                     $object->render( $field, (int) $form_id, $type, $post_id ? $post_id : null );
                 } finally {
-                    $field['html']            = (string) ob_get_clean();
+                    $field['html'] = (string) ob_get_clean();
                     // Its inputs post with the form; the server and the field's own script check them.
                     $field['server_rendered'] = true;
                 }
@@ -1122,6 +1137,11 @@ class Form_Schema implements Form_Schema_Provider {
 
             if ( $post_id && in_array( $field['template'], [ 'image_upload', 'featured_image', 'file_upload', 'avatar', 'profile_photo', 'cover_photo' ], true ) ) {
                 $field['attachments'] = $this->attachment_facts( $field['value'] );
+            }
+
+            // The Media Library picker (post forms), only for a member who may upload files: the option alone is not enough.
+            if ( 'post' === $type && Upload_Service::can_pick_media( $field ) ) {
+                $field['media_picker'] = true;
             }
 
             // print_label() prints the label through wp_kses_post(): a label with markup keeps its safe tags.
@@ -1291,13 +1311,13 @@ class Form_Schema implements Form_Schema_Provider {
      *
      * @since WPUF_SINCE
      *
-     * @param object $object  Field object
-     * @param array  $field   Field settings
-     * @param int    $post_id Post id
+     * @param object $field_object Field object
+     * @param array  $field        Field settings
+     * @param int    $post_id      Post id
      *
      * @return mixed
      */
-    private function value_of( $object, array $field, $post_id ) {
+    private function value_of( $field_object, array $field, $post_id ) {
         $post = get_post( $post_id );
         $name = isset( $field['name'] ) ? $field['name'] : '';
 
@@ -1319,7 +1339,7 @@ class Form_Schema implements Form_Schema_Provider {
                 return is_wp_error( $terms ) ? [] : array_map( 'intval', $terms );
         }
 
-        if ( $name && in_array( $field['template'], [ 'image_upload', 'file_upload' ], true ) && method_exists( $object, 'is_meta' ) && $object->is_meta( $field ) ) {
+        if ( $name && in_array( $field['template'], [ 'image_upload', 'file_upload' ], true ) && method_exists( $field_object, 'is_meta' ) && $field_object->is_meta( $field ) ) {
             return $this->upload_ids( Stores::submissions()->meta_values( $post_id, $name ) );
         }
 
@@ -1328,8 +1348,8 @@ class Form_Schema implements Form_Schema_Provider {
             return array_map( 'strval', Stores::submissions()->meta_values( $post_id, $name ) );
         }
 
-        if ( $name && method_exists( $object, 'is_meta' ) && $object->is_meta( $field ) ) {
-            return $object->get_meta( $post_id, $name, 'post' );
+        if ( $name && method_exists( $field_object, 'is_meta' ) && $field_object->is_meta( $field ) ) {
+            return $field_object->get_meta( $post_id, $name, 'post' );
         }
 
         return null;
@@ -1393,13 +1413,13 @@ class Form_Schema implements Form_Schema_Provider {
      *
      * @since WPUF_SINCE
      *
-     * @param object $object  Field object
-     * @param array  $field   Field settings
-     * @param int    $user_id User id
+     * @param object $field_object Field object
+     * @param array  $field        Field settings
+     * @param int    $user_id      User id
      *
      * @return mixed
      */
-    private function user_value_of( $object, array $field, $user_id ) {
+    private function user_value_of( $field_object, array $field, $user_id ) {
         $user = get_userdata( $user_id );
 
         if ( ! $user ) {
@@ -1705,8 +1725,8 @@ class Form_Schema implements Form_Schema_Provider {
     private function needs( array $fields ) {
         $needs = [];
 
-        $walk = function ( array $list ) use ( &$walk, &$needs ) {
-            foreach ( $list as $field ) {
+        $walk = function ( array $items ) use ( &$walk, &$needs ) {
+            foreach ( $items as $field ) {
                 if ( isset( self::NEEDS[ $field['template'] ] ) && 'editor' !== self::NEEDS[ $field['template'] ] ) {
                     $needs[ self::NEEDS[ $field['template'] ] ] = true;
                 }
@@ -1724,6 +1744,10 @@ class Form_Schema implements Form_Schema_Provider {
                     } else {
                         $needs['editor_lite'] = true;
                     }
+                }
+
+                if ( ! empty( $field['media_picker'] ) ) {
+                    $needs['media'] = true;
                 }
 
                 if ( 'recaptcha' === $field['template'] ) {

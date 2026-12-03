@@ -72,6 +72,67 @@ class Upload_Service {
     }
 
     /**
+     * Whether the current user gets the Media Library picker of an Image
+     * Upload field: the field's "Allow choosing from the Media Library"
+     * option is on and the user is logged in and may upload files.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field Field settings
+     *
+     * @return bool
+     */
+    public static function can_pick_media( array $field ) {
+        return isset( $field['template'], $field['media_library'] )
+            && 'image_upload' === $field['template']
+            && 'yes' === $field['media_library']
+            && is_user_logged_in()
+            && current_user_can( 'upload_files' );
+    }
+
+    /**
+     * Narrow the Media Library query of the Image Upload picker
+     * (`ajax_query_attachments_args`). The picker sends `wpuf_form_id` and
+     * `wpuf_field` with its query; any other library query is left alone.
+     * It lists only unattached images (the ones a submission may take, see
+     * FieldableTrait::is_attachment_associable()), only the user's own unless
+     * they can edit others' posts, and nothing when the field has no picker.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $query WP_Query arguments of the library request
+     *
+     * @return array
+     */
+    public function media_picker_query( $query ) {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only narrowing of core's query-attachments request, which checks upload_files itself.
+        if ( ! isset( $_REQUEST['query']['wpuf_form_id'] ) ) {
+            return $query;
+        }
+
+        $form_id = absint( wp_unslash( $_REQUEST['query']['wpuf_form_id'] ) );
+        $name    = isset( $_REQUEST['query']['wpuf_field'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['query']['wpuf_field'] ) ) : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+        $field = $form_id ? $this->find_field( wpuf_get_form_fields( $form_id ), $name ) : null;
+
+        if ( ! $field || ! self::can_pick_media( $field ) ) {
+            $query['post__in'] = [ 0 ];
+
+            return $query;
+        }
+
+        $query['post_mime_type'] = 'image';
+        $query['post_parent']    = 0;
+
+        if ( ! current_user_can( 'edit_others_posts' ) ) {
+            $query['author'] = get_current_user_id();
+        }
+
+        return $query;
+    }
+
+    /**
      * Store an uploaded file as an attachment.
      *
      * @since WPUF_SINCE

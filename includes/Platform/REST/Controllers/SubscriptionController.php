@@ -549,7 +549,7 @@ class SubscriptionController extends RestController {
             );
         }
 
-        $invalid = $this->invalid_plan_values( $name, $subscription );
+        $invalid = $this->invalid_plan_values( $name, $subscription, $id );
 
         if ( $invalid ) {
             return new WP_REST_Response(
@@ -590,10 +590,11 @@ class SubscriptionController extends RestController {
      *
      * @param string $name         Sanitized plan name.
      * @param array  $subscription Posted plan.
+     * @param int    $id           Plan being updated (0: new).
      *
      * @return string Message, or '' when the values are fine
      */
-    private function invalid_plan_values( $name, $subscription ) {
+    private function invalid_plan_values( $name, $subscription, $id = 0 ) {
         if ( '' === trim( $name ) ) {
             return __( 'Plan name is required.', 'wp-user-frontend' );
         }
@@ -644,6 +645,37 @@ class SubscriptionController extends RestController {
 
         if ( $recurring && $on( $get( 'trial_status' ) ) && ( ! is_numeric( $get( 'trial_duration' ) ) || (float) $get( 'trial_duration' ) < 1 ) ) {
             return __( 'Enter a trial length of 1 or more.', 'wp-user-frontend' );
+        }
+
+        // Sort order is a required field of the editor.
+        if ( ( array_key_exists( '_sort_order', $meta ) || array_key_exists( 'sort_order', $meta ) ) && ( ! is_scalar( $get( 'sort_order' ) ) || '' === trim( (string) $get( 'sort_order' ) ) ) ) {
+            return __( 'Sort order is required.', 'wp-user-frontend' );
+        }
+
+        // Post limits: whole numbers from 0, or -1 for unlimited (the editor's help text).
+        // A limit the plan already has stays as it was saved.
+        $counts = [];
+
+        foreach ( [ '_post_type_name' => 'post_type_name', 'additional_cpt_options' => 'additional_cpt_options' ] as $meta_key => $key ) {
+            $old = $id ? maybe_unserialize( Stores::subscriptions()->meta( $id, $meta_key ) ) : [];
+
+            foreach ( (array) maybe_unserialize( $get( $key ) ) as $type => $value ) {
+                $counts[] = [ $value, is_array( $old ) && isset( $old[ $type ] ) ? $old[ $type ] : null ];
+            }
+        }
+
+        $counts[] = [ $get( 'total_feature_item' ), $id ? Stores::subscriptions()->meta( $id, '_total_feature_item' ) : null ];
+
+        foreach ( $counts as $count ) {
+            list( $value, $old ) = $count;
+
+            if ( is_scalar( $value ) && ( '' === trim( (string) $value ) || ( is_scalar( $old ) && (string) $old === (string) $value ) ) ) {
+                continue;
+            }
+
+            if ( ! is_scalar( $value ) || ! preg_match( '/^-?\d+$/', trim( (string) $value ) ) || (int) $value < -1 ) {
+                return __( 'Enter each post limit as a whole number of 0 or more, or -1 for unlimited.', 'wp-user-frontend' );
+            }
         }
 
         return '';

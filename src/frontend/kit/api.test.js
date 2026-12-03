@@ -1,6 +1,6 @@
 import apiFetch from '@wordpress/api-fetch';
 
-import { getDirectoryMembers, saveDraft, uploadFile } from './api';
+import { getDirectoryMembers, saveDraft, submitForm, uploadFile } from './api';
 
 jest.mock( '@wordpress/api-fetch', () => jest.fn( () => Promise.resolve( {} ) ) );
 
@@ -112,5 +112,27 @@ describe( 'saveDraft', () => {
         apiFetch.mockImplementationOnce( () => Promise.reject( { code: 'wpuf_draft', message: 'Invalid form.', data: { status: 403 } } ) );
 
         await expect( saveDraft( 3, {} ) ).rejects.toMatchObject( { code: 'wpuf_draft', message: 'Invalid form.', status: 403 } );
+    } );
+} );
+
+describe( 'submitForm', () => {
+    beforeEach( () => apiFetch.mockClear() );
+
+    test( 'an expired form nonce is renewed from the schema and the submit sent once more', async () => {
+        apiFetch
+            .mockImplementationOnce( () => Promise.reject( { code: 'wpuf_submit_expired', message: 'expired', data: { status: 403 } } ) )
+            .mockImplementationOnce( () => Promise.resolve( { nonces: { submit: 'fresh' } } ) )
+            .mockImplementationOnce( () => Promise.resolve( { post_id: 7 } ) );
+
+        await expect( submitForm( 5, { post_title: 'Kept', wpuf_nonce: 'old' } ) ).resolves.toEqual( { post_id: 7 } );
+        expect( apiFetch.mock.calls[ 1 ][ 0 ].path ).toBe( '/wpuf/v1/forms/5/schema' );
+        expect( apiFetch.mock.calls[ 2 ][ 0 ].data ).toEqual( { post_title: 'Kept', wpuf_nonce: 'fresh' } );
+    } );
+
+    test( 'any other error is not retried', async () => {
+        apiFetch.mockImplementationOnce( () => Promise.reject( { code: 'wpuf_invalid', message: 'bad', data: { status: 400 } } ) );
+
+        await expect( submitForm( 5, { wpuf_nonce: 'old' } ) ).rejects.toMatchObject( { code: 'wpuf_invalid' } );
+        expect( apiFetch ).toHaveBeenCalledTimes( 1 );
     } );
 } );

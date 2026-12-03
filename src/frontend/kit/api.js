@@ -39,8 +39,24 @@ const send = ( path, method, data ) => apiFetch( { path: BASE + path, method, da
 
 // Post form.
 export const getSchema = ( formId, { postId = 0, pageId = 0 } = {} ) => get( `/forms/${ formId }/schema`, { post_id: postId || '', page_id: pageId || '' } );
-export const submitForm = ( formId, data ) => send( `/forms/${ formId }/submissions`, 'POST', data );
-export const updateForm = ( formId, postId, data ) => send( `/forms/${ formId }/submissions/${ postId }`, 'PUT', data );
+// The form's nonce dies with the session (a new login) or after a day open; the
+// REST nonce renews itself, so take a fresh form nonce once instead of making
+// the user reload and lose what they typed.
+const freshNonce = ( formId, call ) => ( data ) => call( data ).catch( ( error ) => {
+    if ( 'wpuf_submit_expired' !== error.code ) {
+        throw error;
+    }
+
+    return getSchema( formId ).then( ( schema ) => {
+        if ( ! schema?.nonces?.submit ) {
+            throw error;
+        }
+
+        return call( { ...data, wpuf_nonce: schema.nonces.submit } );
+    } );
+} );
+export const submitForm = ( formId, data ) => freshNonce( formId, ( body ) => send( `/forms/${ formId }/submissions`, 'POST', body ) )( data );
+export const updateForm = ( formId, postId, data ) => freshNonce( formId, ( body ) => send( `/forms/${ formId }/submissions/${ postId }`, 'PUT', body ) )( data );
 // A draft request that never answers must not keep the form locked: give up after a minute.
 export const DRAFT_TIMEOUT = 60000;
 export const saveDraft = ( formId, data, timeout = DRAFT_TIMEOUT ) => {

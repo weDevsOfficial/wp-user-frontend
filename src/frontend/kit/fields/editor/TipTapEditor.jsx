@@ -321,7 +321,9 @@ export default function TipTapEditor( { id, field, value, onChange, onBlur, onFa
 
     // Stored content must come back unchanged; otherwise hand the field to TinyMCE.
     useEffect( () => {
-        if ( ! editor || checked.current ) {
+        // useEditor hands out a first instance that is already destroyed (no schema) and then
+        // the live one: reading the destroyed one threw and blanked the whole edit form.
+        if ( ! editor || editor.isDestroyed || checked.current ) {
             return;
         }
 

@@ -3,6 +3,7 @@
 namespace WeDevs\Wpuf\Integrations\Events_Calendar\Handlers;
 
 use WeDevs\Wpuf\Integrations\Events_Calendar\Compatibility\TEC_Compatibility_Manager;
+use WeDevs\Wpuf\Integrations\Events_Calendar\Compatibility\TEC_V6_Compatibility;
 
 /**
  * Event Handler for Events Calendar
@@ -32,6 +33,70 @@ class Event_Handler {
         // Late, after Pro writes the venue / organizer back (priority 999).
         add_action( 'wpuf_add_post_after_insert', [ $this, 'unlink_invalid_linked_posts' ], 1001 );
         add_action( 'wpuf_edit_post_after_update', [ $this, 'unlink_invalid_linked_posts' ], 1001 );
+
+        // Every save path (submit, edit, Save Draft, both UIs) ends here, also the
+        // ones that fall back to wp_insert_post() and skip TEC's own date save.
+        add_action( 'wpuf_add_post_after_insert', [ $this, 'sync_event_custom_tables' ], 1002 );
+        add_action( 'wpuf_edit_post_after_update', [ $this, 'sync_event_custom_tables' ], 1002 );
+        add_action( 'wpuf_draft_post_after_insert', [ $this, 'sync_event_custom_tables' ], 1002 );
+    }
+
+    /**
+     * Write the UTC date meta and the TEC custom tables row of a saved event
+     *
+     * The Save Draft path and the update fallback store the event with plain
+     * wp_insert_post(), without _EventStartDateUTC / _EventEndDateUTC /
+     * _EventTimezone / _EventDuration. TEC 6 then has no occurrence row, and
+     * its front end queries (Account page, [wpuf_dashboard]) hide the event.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $post_id Saved post ID.
+     *
+     * @return void
+     */
+    public function sync_event_custom_tables( $post_id ) {
+        $updates = 'TEC\\Events\\Custom_Tables\\V1\\Updates\\Events';
+
+        if ( 'tribe_events' !== get_post_type( $post_id ) || ! class_exists( $updates ) || ! function_exists( 'tribe' ) ) {
+            return;
+        }
+
+        $tec   = new TEC_V6_Compatibility();
+        $start = $tec->format_date_for_tec( get_post_meta( $post_id, '_EventStartDate', true ) );
+        $end   = $tec->format_date_for_tec( get_post_meta( $post_id, '_EventEndDate', true ) );
+
+        if ( ! $start ) {
+            return;
+        }
+
+        if ( ! $end || $end < $start ) {
+            $end = $start;
+        }
+
+        $timezone = get_post_meta( $post_id, '_EventTimezone', true );
+
+        if ( ! $timezone ) {
+            $timezone = class_exists( 'Tribe__Timezones' ) ? \Tribe__Timezones::wp_timezone_string() : wp_timezone_string();
+        }
+
+        try {
+            $zone      = new \DateTimeZone( $timezone );
+            $start_utc = ( new \DateTime( $start, $zone ) )->setTimezone( new \DateTimeZone( 'UTC' ) );
+            $end_utc   = ( new \DateTime( $end, $zone ) )->setTimezone( new \DateTimeZone( 'UTC' ) );
+        } catch ( \Exception $e ) {
+            return;
+        }
+
+        update_post_meta( $post_id, '_EventStartDate', $start );
+        update_post_meta( $post_id, '_EventEndDate', $end );
+        update_post_meta( $post_id, '_EventTimezone', $timezone );
+        update_post_meta( $post_id, '_EventTimezoneAbbr', ( new \DateTime( $start, $zone ) )->format( 'T' ) );
+        update_post_meta( $post_id, '_EventStartDateUTC', $start_utc->format( 'Y-m-d H:i:s' ) );
+        update_post_meta( $post_id, '_EventEndDateUTC', $end_utc->format( 'Y-m-d H:i:s' ) );
+        update_post_meta( $post_id, '_EventDuration', $end_utc->getTimestamp() - $start_utc->getTimestamp() );
+
+        tribe( $updates )->update( $post_id );
     }
 
     /**

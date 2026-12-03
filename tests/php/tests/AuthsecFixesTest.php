@@ -8,7 +8,7 @@
 
 use WeDevs\Wpuf\WPUF_User;
 
-class AuthsecFixesTest extends WP_UnitTestCase {
+class AuthsecFixesTest extends WP_Ajax_UnitTestCase {
 
     public function set_up() {
         parent::set_up();
@@ -16,7 +16,9 @@ class AuthsecFixesTest extends WP_UnitTestCase {
     }
 
     public function tear_down() {
-        $_GET = [];
+        $_GET     = [];
+        $_POST    = [];
+        $_REQUEST = [];
         parent::tear_down();
     }
 
@@ -54,5 +56,40 @@ class AuthsecFixesTest extends WP_UnitTestCase {
 
             $this->assertSame( $activated, get_current_user_id(), $class );
         }
+    }
+
+    private function classic_lost_password( $login ) {
+        $_POST    = [
+            'user_login' => $login,
+            '_wpnonce'   => wp_create_nonce( 'wpuf_lost_pass' ),
+        ];
+        $_REQUEST = $_POST;
+
+        $this->_last_response = '';
+
+        try {
+            ob_start();
+            ( new ReflectionClass( \WeDevs\Wpuf\Legacy\Frontend\Login_Widget::class ) )->newInstanceWithoutConstructor()->ajax_reset_pass();
+        } catch ( WPAjaxDieContinueException $e ) {
+            unset( $e );
+        } catch ( WPAjaxDieStopException $e ) {
+            unset( $e );
+        }
+
+        return json_decode( $this->_last_response, true );
+    }
+
+    /** The classic widget answers the lost password request the same way whether an account matches or not. */
+    public function test_classic_lost_password_same_answer() {
+        self::factory()->user->create( [ 'user_login' => 'classic_lost', 'user_email' => 'classic_lost@example.org' ] );
+        wp_set_current_user( 0 );
+
+        $unknown_email = $this->classic_lost_password( 'nobody@example.org' );
+        $unknown_login = $this->classic_lost_password( 'nobody' );
+        $known         = $this->classic_lost_password( 'classic_lost' );
+
+        $this->assertTrue( $known['success'] );
+        $this->assertSame( $known, $unknown_email );
+        $this->assertSame( $known, $unknown_login );
     }
 }

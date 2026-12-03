@@ -109,6 +109,11 @@ class Login_Widget extends WP_Widget {
 
             $user_forgotten = $this->ajax_lostpassword_retrieve( $username );
 
+            // The same answer whether an account matches or not.
+            if ( is_wp_error( $user_forgotten ) && ! array_diff( $user_forgotten->get_error_codes(), [ 'invalid_email', 'invalidcombo' ] ) ) {
+                $user_forgotten = true;
+            }
+
             if ( is_wp_error( $user_forgotten ) ) {
                 $lostpass_error_messages = $user_forgotten->errors;
 
@@ -120,7 +125,7 @@ class Login_Widget extends WP_Widget {
 
                 wp_send_json_error( [ 'message' => $display_errors ] );
             } else {
-                wp_send_json_success( [ 'message' => __( 'Password has been reset. Please check your email.', 'wp-user-frontend' ) ] );
+                wp_send_json_success( [ 'message' => __( 'If an account matches what you entered, an e-mail with a link to reset your password is on its way. Check your inbox.', 'wp-user-frontend' ) ] );
             }
         }
     }

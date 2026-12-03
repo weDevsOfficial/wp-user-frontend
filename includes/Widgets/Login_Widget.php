@@ -105,6 +105,11 @@ class Login_Widget extends WP_Widget {
         $username = is_email( $username_or_email ) ? sanitize_email( $username_or_email ) : sanitize_user( $username_or_email );
         $result   = $this->ajax_lostpassword_retrieve( $username );
 
+        // The same answer whether an account matches or not (as /login/lost-password).
+        if ( is_wp_error( $result ) && ! array_diff( $result->get_error_codes(), [ 'invalid_email', 'invalidcombo' ] ) ) {
+            $result = true;
+        }
+
         if ( is_wp_error( $result ) ) {
             $display_errors = '';
 
@@ -115,7 +120,7 @@ class Login_Widget extends WP_Widget {
             return new WP_Error( 'wpuf_lost_password_failed', wp_kses_post( $display_errors ), [ 'status' => 400 ] );
         }
 
-        return [ 'message' => __( 'Password has been reset. Please check your email.', 'wp-user-frontend' ) ];
+        return [ 'message' => __( 'If an account matches what you entered, an e-mail with a link to reset your password is on its way. Check your inbox.', 'wp-user-frontend' ) ];
     }
 
     /**

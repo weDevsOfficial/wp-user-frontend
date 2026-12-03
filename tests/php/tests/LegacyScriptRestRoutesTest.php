@@ -182,12 +182,14 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
         $nonce   = wp_create_nonce( 'wpuf_lost_pass' );
         $unknown = $this->request( 'POST', '/wpuf/v1/auth/lost-password', [ 'wpuf_nonce' => $nonce, 'user_login' => 'nobody@example.org' ] );
 
-        $this->assertSame( 400, $unknown->get_status() );
-        $this->assertStringContainsString( '<p>', $unknown->get_data()['message'] );
+        // The same answer whether an account matches or not, and no e-mail for an unknown one.
+        $this->assertSame( 200, $unknown->get_status() );
+        $this->assertSame( '', tests_retrieve_phpmailer_instance()->get_sent()->to ?? '' );
 
         $sent = $this->request( 'POST', '/wpuf/v1/auth/lost-password', [ 'wpuf_nonce' => $nonce, 'user_login' => 'lost_user' ] );
 
         $this->assertSame( 200, $sent->get_status() );
+        $this->assertSame( $unknown->get_data(), $sent->get_data() );
         $this->assertSame( 'lost@example.org', tests_retrieve_phpmailer_instance()->get_recipient( 'to' )->address );
     }
 

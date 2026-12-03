@@ -139,6 +139,11 @@ class Submission_Service {
         }
 
         if ( ! isset( $input['post_id'] ) ) {
+            // The form's role rule, as for a submission (Frontend_Form::may_post()).
+            if ( ! empty( $this->form_settings['post_permission'] ) && 'role_base' === $this->form_settings['post_permission'] && ! empty( $this->form_settings['roles'] ) && ! wpuf_user_has_roles( $this->form_settings['roles'] ) ) {
+                return new WP_Error( 'wpuf_draft_role', __( 'You do not have sufficient permissions to access this form.', 'wp-user-frontend' ), [ 'status' => 403 ] );
+            }
+
             [ $user_can_post, $submission_info ] = $form->is_submission_open( $form, $this->form_settings );
             $user_can_post                       = apply_filters( 'wpuf_can_post', $user_can_post, $form_id, $this->form_settings );
             $submission_info                     = apply_filters( 'wpuf_addpost_notice', $submission_info, $form_id, $this->form_settings );

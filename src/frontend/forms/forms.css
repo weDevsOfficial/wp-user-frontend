@@ -2023,3 +2023,26 @@
     white-space: nowrap !important;
     border: 0 !important;
 }
+
+/* "Use Theme CSS" (#1966): the theme styles the controls. A block theme styles
+   few of them, so the form keeps basic sizing: full-width text boxes and selects
+   in the text size of the page. Zero specificity, so any theme rule wins. */
+:where(.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-theme-style ul.wpuf-form li .wpuf-fields) :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="image"], [type="range"], [type="color"]), select, textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    font-size: inherit;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-theme-style #wpuf-insert-image-container .wpuf-media-icon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+}
+
+/* Pro's base pricing sheet prints the item price bold and black: in theme mode it follows the item text. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-theme-style .wpuf-price-label {
+    color: inherit;
+    font-weight: inherit;
+}

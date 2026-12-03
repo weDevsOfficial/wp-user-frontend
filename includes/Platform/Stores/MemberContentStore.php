@@ -110,9 +110,10 @@ class MemberContentStore {
     }
 
     /**
-     * The member's uploads anyone may see: attached to a published post;
-     * unattached uploads (profile fields, messages), files sent in private
-     * messages and files of fields the member keeps private left out.
+     * The member's uploads the viewer may see: attached to a published post,
+     * or unattached and held by one of the member's profile form file fields.
+     * Other unattached uploads, files sent in private messages and files of
+     * fields the member keeps private ("Only me") are left out.
      *
      * @since WPUF_SINCE
      *
@@ -127,7 +128,6 @@ class MemberContentStore {
                 'author'                 => (int) $user_id,
                 'post_status'            => 'inherit',
                 'posts_per_page'         => self::FILES_CAP,
-                'post_parent__not_in'    => [ 0 ],
                 'exclude'                => array_merge( $this->message_files( $user_id ), $this->hidden_files( $user_id ) ),
                 'update_post_term_cache' => false,
             ]
@@ -139,14 +139,58 @@ class MemberContentStore {
             _prime_post_caches( $parents, false, false );
         }
 
+        $field_files = $this->profile_field_files( $user_id );
+
         return array_values(
             array_filter(
                 $files,
-                function ( $file ) {
-                    return $file->post_parent && 'publish' === get_post_status( $file->post_parent );
+                function ( $file ) use ( $field_files ) {
+                    if ( ! $file->post_parent ) {
+                        return in_array( (int) $file->ID, $field_files, true );
+                    }
+
+                    return 'publish' === get_post_status( $file->post_parent );
                 }
             )
         );
+    }
+
+    /**
+     * Attachment ids held by the member's profile form file and image
+     * fields (the "Only me" ones are dropped by hidden_files()).
+     *
+     * @param int $user_id Member
+     *
+     * @return int[]
+     */
+    private function profile_field_files( $user_id ) {
+        $names = [];
+        $forms = get_posts(
+            [
+                'post_type'   => 'wpuf_profile',
+                'post_status' => 'publish',
+                'numberposts' => -1,
+                'fields'      => 'ids',
+            ]
+        );
+
+        foreach ( $forms as $form_id ) {
+            foreach ( (array) wpuf_get_form_fields( $form_id ) as $field ) {
+                if ( ! empty( $field['name'] ) && in_array( $field['input_type'] ?? '', [ 'file_upload', 'image_upload' ], true ) ) {
+                    $names[ sanitize_key( $field['name'] ) ] = true;
+                }
+            }
+        }
+
+        $ids = [];
+
+        foreach ( array_keys( $names ) as $name ) {
+            foreach ( (array) get_user_meta( (int) $user_id, $name, false ) as $value ) {
+                $ids = array_merge( $ids, wp_parse_id_list( is_scalar( $value ) || is_array( $value ) ? $value : [] ) );
+            }
+        }
+
+        return array_values( array_unique( array_filter( $ids ) ) );
     }
 
     /**

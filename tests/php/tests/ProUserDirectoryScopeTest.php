@@ -143,6 +143,44 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
         $this->assertContains( $hidden, array_map( 'intval', wpuf_ud_get_user_files( $member ) ) );
     }
 
+    public function test_profile_field_uploads_stay_visible_unless_only_me() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $public = self::factory()->attachment->create( [ 'post_author' => $member, 'post_mime_type' => 'image/png', 'file' => 'd.png' ] );
+        $mine   = self::factory()->attachment->create( [ 'post_author' => $member, 'post_mime_type' => 'image/png', 'file' => 'e.png' ] );
+        $orphan = self::factory()->attachment->create( [ 'post_author' => $member, 'post_mime_type' => 'image/png', 'file' => 'f.png' ] );
+
+        // A public file field and an "Only me" one (`address`: opted in, as in UserDirectoryMemberPrivacyTest).
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile', 'post_status' => 'publish' ] );
+
+        foreach ( [ 'resume' => 'no', 'address' => 'yes', 'wpuf_profile_phone' => 'yes', 'wpuf_social_linkedin' => 'yes' ] as $name => $opt_in ) {
+            self::factory()->post->create(
+                [
+                    'post_type'    => 'wpuf_input',
+                    'post_parent'  => $form,
+                    'post_status'  => 'publish',
+                    'post_content' => maybe_serialize( [ 'template' => 'image_upload', 'input_type' => 'image_upload', 'name' => $name, 'label' => $name, 'is_meta' => 'yes', 'user_controls_visibility' => $opt_in ] ),
+                ]
+            );
+        }
+
+        update_user_meta( $member, 'resume', [ $public ] );
+        update_user_meta( $member, 'address', [ $mine ] );
+        update_user_meta( $member, 'wpuf_field_visibility_address', 'only_me' );
+        add_filter( 'wpuf_ud_member_hidden_file_ids', 'wpuf_ud_hidden_file_ids', 10, 2 );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+
+        $ids = array_map( 'intval', wpuf_ud_get_user_files( $member ) );
+
+        $this->assertContains( $public, $ids, 'a public profile field file stays visible' );
+        $this->assertNotContains( $mine, $ids, 'an "Only me" field file is hidden' );
+        $this->assertNotContains( $orphan, $ids, 'an upload no field holds is not listed' );
+
+        // The member sees their own "Only me" file.
+        wp_set_current_user( $member );
+        $this->assertContains( $mine, array_map( 'intval', wpuf_ud_get_user_files( $member ) ) );
+    }
+
     public function test_tabs_accept_only_public_post_types() {
         $handler = ( new ReflectionClass( 'WPUF\UserDirectory\UserTabsAjaxHandler' ) )->newInstanceWithoutConstructor();
         $method  = new ReflectionMethod( $handler, 'public_post_type' );

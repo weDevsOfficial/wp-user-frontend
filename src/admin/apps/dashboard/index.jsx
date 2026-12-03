@@ -193,13 +193,13 @@ const PREVIEWS = {
             <div className="mx-auto size-6 rounded-full bg-violet-100" />
             <div className={ `mt-2 ${ field }` } />
             <div className={ `mt-1.5 ${ field } border-violet-300 ring-2 ring-violet-500/15` } />
-            <div className="mt-2 flex h-4 items-center justify-center rounded bg-violet-500 text-[7px] font-bold uppercase tracking-wide text-white">{ __( 'Sign up', 'wp-user-frontend' ) }</div>
+            <div className="mt-2 h-4 rounded bg-violet-500" />
         </div>
     ),
     subscription: () => (
         <div className={ paper }>
             <div className={ `${ line } w-1/3` } />
-            <div className="mt-1.5 text-base font-semibold leading-none text-gray-800">$19<span className="text-[10px] font-medium text-gray-400">/mo</span></div>
+            <div className="mt-1.5 text-base font-semibold leading-none text-gray-800">$X<span className="text-[10px] font-medium text-gray-400">/mo</span></div>
             { [ 0, 1 ].map( ( item ) => (
                 <div key={ item } className="mt-2 flex items-center gap-1.5">
                     <span className="flex size-3 items-center justify-center rounded-full bg-amber-500 text-white"><Check size={ 8 } strokeWidth={ 4 } /></span>

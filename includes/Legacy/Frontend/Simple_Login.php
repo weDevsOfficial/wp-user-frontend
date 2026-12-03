@@ -1190,8 +1190,9 @@ class Simple_Login {
         $autologin_after_registration = wpuf_get_option( 'autologin_after_registration', 'wpuf_profile', 'on' );
         $pack_id                      = ! empty( $_GET['pack_id'] ) ? sanitize_key( wp_unslash( $_GET['pack_id'] ) ) : '';
 
-        // A user still waiting for admin approval (or denied) must not get a session here.
-        if ( $autologin_after_registration === 'on'
+        // A user still waiting for admin approval (or denied) must not get a session here, and a
+        // browser already logged in keeps its own session (the account is activated above).
+        if ( $autologin_after_registration === 'on' && ! is_user_logged_in()
              && in_array( $wpuf_user_status, [ '', 'approved' ], true )
              && $pack_id !== null && is_integer( (int) $pack_id ) ) {
             wp_set_current_user( $user_id );

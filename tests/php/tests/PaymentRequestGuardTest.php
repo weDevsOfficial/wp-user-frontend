@@ -77,17 +77,19 @@ class PaymentRequestGuardTest extends WP_UnitTestCase {
     }
 
     public function test_a_gateway_the_checkout_does_not_offer_is_refused() {
-        foreach ( [ [ 'wpuf_payment_method' => 'bank' ], [] ] as $i => $extra ) {
-            if ( 1 === $i ) {
-                update_option( 'wpuf_payment', [ 'enable_payment' => 'off' ] );
-            }
-
-            try {
-                $this->pay( $extra );
-                $this->fail( 'expected wp_die' );
-            } catch ( WPDieException $e ) {
-                $this->assertNull( $this->sent, 0 === $i ? 'Bank is not ticked' : 'payments are turned off' );
-            }
+        try {
+            $this->pay( [ 'wpuf_payment_method' => 'bank' ] );
+            $this->fail( 'expected wp_die' );
+        } catch ( WPDieException $e ) {
+            $this->assertNull( $this->sent, 'Bank is not ticked' );
         }
+    }
+
+    public function test_the_payments_switch_off_does_not_stop_an_offered_gateway() {
+        // As the classic page: "Enable Payments" off only shapes the admin menus.
+        update_option( 'wpuf_payment', [ 'enable_payment' => 'off' ] );
+        $this->pay( [] );
+
+        $this->assertNotNull( $this->sent );
     }
 }

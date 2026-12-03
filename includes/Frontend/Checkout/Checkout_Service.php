@@ -356,15 +356,16 @@ class Checkout_Service {
     }
 
     /**
-     * The active gateways that may show on the checkout: none while "Enable
-     * Payments" (Settings > Payments) is off.
+     * The active gateways that may show on the checkout. As on the classic
+     * page, "Enable Payments" does not hide them (it only shapes the admin menus
+     * and the setup checks warn about it), so a site that sells with it off keeps selling.
      *
      * @since WPUF_SINCE
      *
      * @return array id => gateway (`label`, `icon`, ...)
      */
     public function gateways() {
-        return $this->payments_on() ? $this->ready_gateways() : [];
+        return $this->ready_gateways();
     }
 
     /**

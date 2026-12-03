@@ -139,9 +139,7 @@ class Payment {
         if ( 'no_gateways' === $resolved['status'] ) {
             // Admins get the reason and the way to fix it (visitors see develop's text only).
             $hint = current_user_can( wpuf_admin_role() )
-                ? ' ' . ( $checkout->payments_on()
-                    ? esc_html__( 'Turn on a payment gateway and fill in its keys (PayPal needs its client id and secret, Stripe its two keys). Only administrators see this notice.', 'wp-user-frontend' )
-                    : esc_html__( 'Payments are turned off ("Enable Payments" in the payment settings). Only administrators see this notice.', 'wp-user-frontend' ) )
+                ? ' ' . esc_html__( 'Turn on a payment gateway and fill in its keys (PayPal needs its client id and secret, Stripe its two keys). Only administrators see this notice.', 'wp-user-frontend' )
                     . ' <a href="' . esc_url( admin_url( 'admin.php?page=wp-user-frontend#/settings?tab=wpuf_payment' ) ) . '">' . esc_html__( 'Open payment settings', 'wp-user-frontend' ) . '</a>'
                 : '';
 

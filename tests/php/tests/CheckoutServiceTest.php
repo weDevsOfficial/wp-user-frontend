@@ -291,7 +291,7 @@ class CheckoutServiceTest extends WP_UnitTestCase {
         $this->assertTrue( $this->service()->is_checkout( $post ) );
     }
 
-    public function test_gateways_follow_the_payments_switch_and_the_paypal_keys() {
+    public function test_gateways_follow_the_paypal_keys_not_the_payments_switch() {
         $this->assertSame( [ 'paypal', 'bank' ], array_keys( $this->service()->gateways() ) );
 
         $payment = get_option( 'wpuf_payment' );
@@ -299,15 +299,12 @@ class CheckoutServiceTest extends WP_UnitTestCase {
         update_option( 'wpuf_payment', array_merge( $payment, [ 'paypal_client_secret' => ' ' ] ) );
         $this->assertSame( [ 'bank' ], array_keys( $this->service()->gateways() ), 'PayPal without its secret takes no payment' );
 
+        // As the classic page: "Enable Payments" off does not stop a site that sells.
         update_option( 'wpuf_payment', array_merge( $payment, [ 'enable_payment' => 'off' ] ) );
-        $this->assertSame( [], $this->service()->gateways(), 'payments turned off: nothing is offered' );
-        $this->assertSame( [ 'paypal', 'bank' ], array_keys( $this->service()->ready_gateways() ), 'the setup checks still see the set-up gateways' );
+        $this->assertSame( [ 'paypal', 'bank' ], array_keys( $this->service()->gateways() ), 'payments switch off: the set-up gateways are still offered' );
 
         $this->request( [ 'type' => 'pack', 'pack_id' => $this->pack( 5 ) ] );
-        $this->assertSame( 'no_gateways', $this->resolve()['status'] );
-
-        update_option( 'wpuf_payment', array_merge( $payment, [ 'enable_payment' => 'on' ] ) );
-        $this->assertSame( 'open', $this->resolve()['status'], 'an unsaved switch is on, as the settings screen shows it' );
+        $this->assertSame( 'open', $this->resolve()['status'] );
     }
 
     public function test_setup_checks_match_the_checkout() {

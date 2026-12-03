@@ -28,11 +28,13 @@ function ColumnCell( { field, columnKey } ) {
             style={ { paddingRight: ( field.column_space || 0 ) + 'px' } }
             className="flex-1 min-w-0 min-h-full wpuf-column-inner-fields"
         >
+            { /* The whole cell is the drop list (its "+" and padding too), the rows are in the list below. */ }
             <div
                 data-column={ columnKey }
+                { ...dropListProps( container, colFields.length ) }
                 className={ `group/cell relative border border-dashed border-gray-300 bg-gray-50/60 rounded-lg p-1 transition-colors ${ tint }` }
             >
-                <ul { ...dropListProps( container, colFields.length ) } className="wpuf-column-fields-sortable-list relative min-h-16 list-none m-0! p-0!">
+                <ul data-dnd-rows="" className="wpuf-column-fields-sortable-list relative min-h-16 list-none m-0! p-0!">
                     { placeholder && ! colFields.length && <Indicator blocked={ placeholder.blocked } /> }
                     { colFields.map( ( innerField, idx ) => (
                         <SortableField

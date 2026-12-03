@@ -411,6 +411,15 @@ export default function BuilderDnd( { children } ) {
 
     const handleDragEnd = useCallback( () => {
         const item = drag.current.item;
+        const pointer = drag.current.pointer;
+
+        // A quick drop lands before the next frame's hit test: test the release
+        // point now, or the field goes where the pointer was a move earlier
+        // (e.g. the stage under a column instead of the column cell).
+        if ( item && pointer && ! drag.current.keyboard ) {
+            target.set( hitTest( item, pointer.x, pointer.y ) );
+        }
+
         const place = target.get();
 
         stop();

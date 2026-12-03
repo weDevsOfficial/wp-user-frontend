@@ -48,6 +48,11 @@ const SettingsApp = () => {
     const { setActiveTab, setSearch, save, discard, loadSettings, setError } = useDispatch( STORE_NAME );
 
     const boot = window.wpuf_settings || {};
+    // The way back to the classic UI for the whole site (Ui_Switch), from the admin boot.
+    const adminBoot = ( 'undefined' !== typeof window && window.wpufAdmin ) || {};
+    const classicSwitchUrl = 'classic' !== adminBoot.siteUi && adminBoot.siteSwitchUrl
+        ? `${ adminBoot.siteSwitchUrl }${ adminBoot.siteSwitchUrl.includes( '?' ) ? '&' : '?' }wpuf_ui_back=${ encodeURIComponent( 'admin.php?page=wpuf-settings' ) }`
+        : '';
     const [ pendingTab, setPendingTab ] = useState( null );
     const legacyOnly = Array.isArray( boot.legacy_only ) ? boot.legacy_only : [];
     const [ activeSub, setActiveSub ] = useState( null );
@@ -274,6 +279,17 @@ const SettingsApp = () => {
                 utm="wpuf-settings"
                 supportUrl={ boot.support_url || undefined }
             />
+
+            { classicSwitchUrl && (
+                <Notice
+                    tone="info"
+                    className="mt-6"
+                    title={ __( 'You are using the new User Frontend design', 'wp-user-frontend' ) }
+                    action={ <Button variant="secondary" size="sm" href={ classicSwitchUrl }>{ __( 'Switch to the classic design', 'wp-user-frontend' ) }</Button> }
+                >
+                    { __( 'If something does not work as before, switch the whole site back to the classic design in one click while we fix it. Your forms, users and data stay the same, and you can switch again at any time.', 'wp-user-frontend' ) }
+                </Notice>
+            ) }
 
             { isLoading ? (
                 <div className="pt-6 pb-6">

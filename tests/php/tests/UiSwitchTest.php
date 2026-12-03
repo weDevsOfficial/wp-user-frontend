@@ -18,26 +18,35 @@ class UiSwitchTest extends WP_UnitTestCase {
         update_option( 'wpuf_general', [ 'admin_ui' => 'new' ] );
     }
 
-    public function test_updated_site_without_a_choice_keeps_the_classic_ui() {
-        // A site that used User Frontend before stores no choice: classic until an admin switches.
+    public function test_updated_site_without_a_choice_gets_the_new_ui() {
+        // A site updating from 4.x stores no choice: it moves to the new UI (owner 2026-12-03).
         delete_option( 'wpuf_general' );
 
-        $this->assertSame( Ui_Switch::CLASSIC_UI, Ui_Switch::site_ui() );
+        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui() );
+        $this->assertFalse( Ui_Switch::is_classic_site() );
+
+        // An admin who switched back keeps the classic UI.
+        update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
         $this->assertTrue( Ui_Switch::is_classic_site() );
     }
 
-    public function test_fresh_install_starts_on_the_new_ui_and_an_update_does_not() {
+    public function test_fresh_install_and_update_start_on_the_new_ui() {
         delete_option( 'wpuf_installed' );
         delete_option( 'wpuf_general' );
         ( new \WeDevs\Wpuf\Installer() )->install();
 
         $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui(), 'first activation' );
 
-        // An existing site (installed before) re-activated or updated: nothing written, choice kept.
+        // An existing site (installed before) re-activated or updated with no choice: the new UI.
         update_option( 'wpuf_general', [ 'show_admin_bar' => [ 'administrator' ] ] );
         ( new \WeDevs\Wpuf\Installer() )->install();
 
-        $this->assertSame( Ui_Switch::CLASSIC_UI, Ui_Switch::site_ui(), 'existing install' );
+        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui(), 'existing install' );
+
+        update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
+        ( new \WeDevs\Wpuf\Installer() )->install();
+
+        $this->assertSame( Ui_Switch::CLASSIC_UI, Ui_Switch::site_ui(), 'a classic choice stays' );
 
         update_option( 'wpuf_general', [ 'admin_ui' => 'new' ] );
         ( new \WeDevs\Wpuf\Installer() )->install();

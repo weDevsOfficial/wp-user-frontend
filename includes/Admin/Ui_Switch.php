@@ -209,9 +209,9 @@ class Ui_Switch {
          *
          * @param string $ui new|classic
          */
-        // Nothing stored: a site that used User Frontend before this version keeps the
-        // classic UI until an admin switches (fresh installs store "new" on activation).
-        $ui = apply_filters( 'wpuf_ui', (string) wpuf_get_option( 'admin_ui', 'wpuf_general', self::CLASSIC_UI ) );
+        // Nothing stored (a fresh install, or a site updating from 4.x): the new UI.
+        // The classic UI runs only when an admin chose it (Settings notice, footer link).
+        $ui = apply_filters( 'wpuf_ui', (string) wpuf_get_option( 'admin_ui', 'wpuf_general', self::NEW_UI ) );
 
         return self::CLASSIC_UI === $ui ? self::CLASSIC_UI : self::NEW_UI;
     }

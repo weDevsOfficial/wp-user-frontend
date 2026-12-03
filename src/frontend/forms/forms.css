@@ -372,7 +372,7 @@
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout4 {
     --wpuf-m-text: #1f7a86;
-    --wpuf-m-muted: #5f7f84;
+    --wpuf-m-muted: #59767b; /* #5f7f84 darkened to 4.5:1 on the field background (#1961) */
     --wpuf-m-input-bg: #fafafa;
     --wpuf-m-border: #dcdcdc;
     --wpuf-m-radius: 0;
@@ -383,7 +383,7 @@
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout5 {
     --wpuf-m-text: #ffffff;
-    --wpuf-m-muted: #b5bec3;
+    --wpuf-m-muted: #b9c2c6; /* #b5bec3 lightened to 4.5:1 on the form background (#1961) */
     --wpuf-m-input-bg: #394141;
     --wpuf-m-input-text: #ffffff;
     --wpuf-m-border: #6b7a6e;
@@ -1074,7 +1074,7 @@
 /* Dark layouts (2, 5): light track and colours. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-layout2:not(.wpuf-theme-style) ul.wpuf-form li .pass-strength-result,
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-layout5:not(.wpuf-theme-style) ul.wpuf-form li .pass-strength-result {
-    --wpuf-pw-color: #9ca3af;
+    --wpuf-pw-color: var(--wpuf-m-muted); /* #9ca3af read 3.33:1 on layout 5 (#1961) */
     --wpuf-pw-track: rgba(255, 255, 255, 0.16);
 }
 
@@ -1906,7 +1906,7 @@
     color: #8726d3 !important;
 }
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout3 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-details {
-    color: #beb2c4 !important;
+    color: #836d8e !important; /* develop's #beb2c4, darkened to 4.5:1 (#1961) */
 }
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout4 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-title {
     color: #111111 !important;
@@ -1915,7 +1915,7 @@
     color: #111111 !important;
 }
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-section-wrap .wpuf-section-details {
-    color: #9ca3af !important;
+    color: var(--wpuf-m-muted) !important; /* #9ca3af read 3.33:1 (#1961) */
 }
 /* Control backgrounds as develop's templates (white radio, light checkbox on the light layouts). */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add.wpuf-form-profile:not(.wpuf-theme-style).wpuf-form-layout1 ul.wpuf-form li .wpuf-fields input[type="radio"]:not(:checked) {
@@ -2045,4 +2045,55 @@
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-theme-style .wpuf-price-label {
     color: inherit;
     font-weight: inherit;
+}
+
+/*
+ * Readable secondary text (#1961): every template's colours stay, only the text
+ * that read below WCAG AA (4.5:1) is moved along its own hue until it passes:
+ * the upload hint and item prices take the layout's muted colour, accent-coloured
+ * text (cart total, the submit row's link, the map's Directions link) a darker or
+ * lighter shade of the accent (buttons and focus rings keep the accent), and the
+ * required star a red that reads on the layout's background.
+ */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) {
+    --wpuf-m-accent-ink: #0079a7;
+    --wpuf-m-required: #eb0000;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout2 {
+    --wpuf-m-accent-ink: #5693f7;
+    --wpuf-m-required: #e66161;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout3 {
+    --wpuf-m-accent-ink: #8726d3;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout4 {
+    --wpuf-m-accent-ink: #2d7c86;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout5 {
+    --wpuf-m-accent-ink: #97cda0;
+    --wpuf-m-required: #f2aeae;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-upload-instructions,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-price-label {
+    color: var(--wpuf-m-muted) !important;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-cart-total-amount,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li.wpuf-submit > a,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li a.btn-brand {
+    color: var(--wpuf-m-accent-ink) !important;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li span.required {
+    color: var(--wpuf-m-required, #dc2626) !important;
+}
+
+/* Pro's signature "Clear" button: white on #e95252 read 3.62:1. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-clear-signature {
+    background-color: #e32525 !important;
 }

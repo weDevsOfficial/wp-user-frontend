@@ -2108,3 +2108,11 @@
     position: absolute;
     inset: -3px 0;
 }
+
+/* Keyboard focus on checkboxes, radios and buttons: the templates drop the
+   outline and draw nothing in its place, so keyboard users lost their place.
+   A 2px primary green outline, keyboard only (#1941). */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add :is(input[type="checkbox"], input[type="radio"], button, [role="button"]):focus-visible {
+    outline: 2px solid #059669 !important;
+    outline-offset: 2px !important;
+}

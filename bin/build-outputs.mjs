@@ -4,8 +4,8 @@
  */
 // Output of `pnpm build`. React bundles also need their `.asset.php`
 // (dependencies + content hash, read by includes/Assets.php).
-export const react = [ 'form-builder', 'forms-list-screen', 'settings-screen', 'subscriptions', 'ai-form-builder', 'admin-runtime', 'admin-ui', 'admin-app', 'registration-promo', 'onboarding', 'welcome', 'help', 'tools', 'transactions', 'coupons-promo', 'modules-preview', 'premium', 'dashboard' ];
-export const frontend = [ 'runtime', 'forms', 'account-page', 'login', 'plans', 'checkout' ];
+export const react = [ 'form-builder', 'forms-list-screen', 'settings-screen', 'subscriptions', 'ai-form-builder', 'admin-runtime', 'admin-ui', 'admin-app', 'registration-promo', 'onboarding', 'welcome', 'help', 'tools', 'transactions', 'coupons-promo', 'modules-preview', 'premium', 'dashboard', 'user-directories' ];
+export const frontend = [ 'runtime', 'forms', 'account-page', 'login', 'plans', 'checkout', 'dashboard', 'user-directory' ];
 export const built = [
     ...react.flatMap( ( name ) => [ `assets/js/screens/${ name }.js`, `assets/js/screens/${ name }.asset.php` ] ),
     ...frontend.flatMap( ( name ) => [ `assets/js/frontend/${ name }.js`, `assets/js/frontend/${ name }.asset.php`, `assets/css/frontend/${ name }.css`, `assets/css/frontend/${ name }-rtl.css` ] ),
@@ -29,5 +29,8 @@ export const built = [
     'assets/css/subscriptions.css',
     'assets/css/subscriptions-rtl.css',
 ];
+// Lazy chunks (rich editor, frontend editor) have hashed names: at least one per folder.
+export const chunks = [ 'assets/js/screens', 'assets/js/frontend' ];
+export const chunkPattern = /\.chunk\.js$/;
 export const release = [ 'languages/wp-user-frontend.pot' ];
 

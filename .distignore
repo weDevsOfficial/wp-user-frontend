@@ -27,6 +27,7 @@
 /modules/user-directory/package-lock.json
 /modules/user-directory/webpack.config.js
 /modules/user-directory/tailwind.config.js
+/modules/user-directory/postcss.config.js
 
 # Local work folders that can sit in a checkout (never in git, never shipped)
 /dist
@@ -34,6 +35,8 @@
 /openspec
 /qa-stories
 /RELEASE_NOTES.md
+/log.txt
+/plugins
 
 # The classic UI's develop baseline (bin/build.sh --legacy reads it; ADR 0010)
 /includes/Legacy/DEVELOP_REF

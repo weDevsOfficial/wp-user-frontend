@@ -17,6 +17,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # Every @since WPUF_SINCE must be stamped (bin/version-replace.mjs, committed
+      # before tagging): the placeholder must not ship.
+      - name: No unstamped version placeholders
+        run: node bin/version-replace.mjs --check
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
 

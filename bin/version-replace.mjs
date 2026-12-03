@@ -26,7 +26,7 @@ if ( ! version ) {
 }
 
 // Shipped PHP and JS sources only; never vendor, node_modules or generated assets.
-const roots = [ 'wpuf.php', 'wpuf-functions.php', 'includes', 'Lib', 'templates', 'admin', 'class', 'views', 'src', 'modules/user-directory/includes', 'modules/user-directory/src' ];
+const roots = [ 'wpuf.php', 'wpuf-functions.php', 'includes', 'Lib', 'templates', 'admin', 'class', 'views', 'src', 'modules/user-directory' ];
 const extensions = [ '.php', '.js', '.jsx', '.ts', '.tsx' ];
 const placeholder = /WPUF_SINCE/g;
 
@@ -63,7 +63,8 @@ let touched = 0;
 for ( const file of files ) {
     const source = readFileSync( file, 'utf8' );
 
-    if ( ! placeholder.test( source ) ) {
+    // includes() not placeholder.test(): a /g regex keeps lastIndex between files and skips some.
+    if ( ! source.includes( 'WPUF_SINCE' ) ) {
         continue;
     }
 

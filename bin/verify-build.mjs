@@ -7,10 +7,10 @@
  * plugin whose admin screens do not load. Run after `pnpm build`; pass
  * `--release` after `pnpm run i18n` to also check the release-only outputs.
  */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { built, release } from './build-outputs.mjs';
+import { built, chunkPattern, chunks, release } from './build-outputs.mjs';
 
 const root = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 
@@ -39,6 +39,14 @@ for ( const file of files ) {
     // webpack replaces an import it could not resolve with a throwing stub.
     if ( file.endsWith( '.js' ) && /webpackMissingModule|Cannot find module '/.test( text ) ) {
         errors.push( `${ file }: contains an unresolved import` );
+    }
+}
+
+for ( const dir of chunks ) {
+    const path = join( root, dir );
+
+    if ( ! existsSync( path ) || ! readdirSync( path ).some( ( name ) => chunkPattern.test( name ) ) ) {
+        errors.push( `${ dir }/*.chunk.js: missing` );
     }
 }
 

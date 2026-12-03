@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } fr
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { built, release } from './build-outputs.mjs';
+import { built, chunkPattern, chunks, release } from './build-outputs.mjs';
 
 const root = join( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const args = process.argv.slice( 2 );
@@ -133,6 +133,12 @@ const shipped = new Set( files );
 const required = [ 'wpuf.php', 'readme.txt', `${ vendorDir }/autoload.php`, ...built, ...release ];
 const missing = required.filter( ( file ) => ! shipped.has( file ) );
 
+for ( const dir of chunks ) {
+    if ( ! files.some( ( file ) => file.startsWith( `${ dir }/` ) && chunkPattern.test( file ) ) ) {
+        missing.push( `${ dir }/*.chunk.js` );
+    }
+}
+
 if ( missing.length ) {
     fail( `${ missing.length } required file(s) missing from the zip:`, missing );
 }
@@ -142,12 +148,14 @@ const forbidden = [
     // Sources, tooling, tests and local work folders at the plugin root.
     [ /^(src|bin|tests|tools|docs|openspec|qa-stories|dist|build|node_modules|\.github|\.git|\.claude|\.playwright-mcp|\.wordpress-org)\//, 'source or tooling folder' ],
     // Build and package config at the root.
-    [ /^(package\.json|package-lock\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|composer\.json|composer\.lock|Gruntfile\.js|webpack[^/]*\.js|vite\.config\.[^/]+|tailwind\.config\.js|postcss[^/]*\.js|phpunit\.xml(\.dist)?|phpcs\.xml(\.dist)?|RELEASE_NOTES\.md)$/, 'build or package config' ],
+    [ /^(package\.json|package-lock\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|composer\.json|composer\.lock|Gruntfile\.js|webpack[^/]*\.js|vite\.config\.[^/]+|tailwind\.config\.js|postcss[^/]*\.js|phpunit\.xml(\.dist)?|phpcs\.xml(\.dist)?|RELEASE_NOTES\.md|log\.txt)$/, 'build or package config' ],
+    // Local wp-env scaffold.
+    [ /^plugins\//, 'local wp-env folder' ],
     // Dev files at any depth.
     [ /(^|\/)(CLAUDE|AGENTS|GEMINI)\.md$/, 'assistant notes' ],
     [ /\.map$/, 'source map' ],
     [ /\.(spec|test)\.[jt]sx?$/, 'test file' ],
-    [ /^modules\/user-directory\/(package(-lock)?\.json|webpack\.config\.js|tailwind\.config\.js|node_modules\/)/, 'user-directory build setup' ],
+    [ /^modules\/user-directory\/(package(-lock)?\.json|webpack\.config\.js|tailwind\.config\.js|postcss\.config\.js|node_modules\/)/, 'user-directory build setup' ],
 ];
 const leaks = [];
 

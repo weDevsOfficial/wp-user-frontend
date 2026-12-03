@@ -160,22 +160,28 @@ jobs:
         working-directory: plugins/wpuf-pro
         run: |
           composer i --no-dev -o
-          npm i --legacy-peer-deps
-          # Pro's React bundles are webpack builds, gitignored and built here. Pro's
-          # webpack resolves shared packages (@wordpress/hooks, @tannin/*) out of
-          # lite's node_modules, exactly like the pro release workflow, so put lite
-          # where those paths resolve (sibling at plugins/wp-user-frontend) and
-          # install its deps before the build. (A Pro ref from before the React
-          # admin still runs its old vite build here.)
-          ln -sfn "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/plugins/wp-user-frontend"
-          ( cd "$GITHUB_WORKSPACE" && pnpm install --frozen-lockfile )
-          npm run build
-          # Drop the self-referencing symlink now that vite is done. Leaving it
-          # makes the workspace contain itself; lite's later `grunt` makepot
-          # recursively scans PHP files, follows the cycle, and exhausts the
-          # runner (~14 min hang, then SIGTERM/exit 143). wp-env maps lite from
-          # the repo root directly, so nothing after this needs the symlink.
-          rm -f "$GITHUB_WORKSPACE/plugins/wp-user-frontend"
+          if [ -f pnpm-lock.yaml ]; then
+            # v5 Pro: pnpm workspace (tools/*), self-contained build, nothing read from lite.
+            pnpm install --frozen-lockfile
+            pnpm run build
+          else
+            npm i --legacy-peer-deps
+            # Pro's React bundles are webpack builds, gitignored and built here. Pro's
+            # webpack resolves shared packages (@wordpress/hooks, @tannin/*) out of
+            # lite's node_modules, exactly like the pro release workflow, so put lite
+            # where those paths resolve (sibling at plugins/wp-user-frontend) and
+            # install its deps before the build. (A Pro ref from before the React
+            # admin still runs its old vite build here.)
+            ln -sfn "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/plugins/wp-user-frontend"
+            ( cd "$GITHUB_WORKSPACE" && pnpm install --frozen-lockfile )
+            npm run build
+            # Drop the self-referencing symlink now that vite is done. Leaving it
+            # makes the workspace contain itself; lite's later `grunt` makepot
+            # recursively scans PHP files, follows the cycle, and exhausts the
+            # runner (~14 min hang, then SIGTERM/exit 143). wp-env maps lite from
+            # the repo root directly, so nothing after this needs the symlink.
+            rm -f "$GITHUB_WORKSPACE/plugins/wp-user-frontend"
+          fi
 
       # The default grunt build ships no appsero_key.php, so wpuf-pro falls back
       # to the dev product hash (958afc63) and the AppSumo license key — issued

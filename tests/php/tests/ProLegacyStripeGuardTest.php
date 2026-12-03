@@ -20,18 +20,21 @@ class ProLegacyStripeGuardTest extends WP_Ajax_UnitTestCase {
             $this->markTestSkipped( 'Pro is not loaded (set WPUF_TESTS_WITH_PRO=1).' );
         }
 
-        if ( ! class_exists( 'WPUF_Gateway_Stripe' ) ) {
-            require_once $file;
-        }
-
-        if ( realpath( $file ) !== realpath( ( new ReflectionClass( 'WPUF_Gateway_Stripe' ) )->getFileName() ) ) {
-            $this->markTestSkipped( 'The new UI Stripe gateway is loaded in this run.' );
+        // The new UI's module declares the same class name, so the classic file is loaded
+        // under a test-only name, without its trailing `new WPUF_Gateway_Stripe();` (no hooks).
+        if ( ! class_exists( 'WPUF_Gateway_Stripe_Classic_Test', false ) ) {
+            $source = str_replace(
+                [ '__DIR__', 'class WPUF_Gateway_Stripe {', 'new WPUF_Gateway_Stripe();' ],
+                [ var_export( dirname( $file ), true ), 'class WPUF_Gateway_Stripe_Classic_Test {', '' ],
+                file_get_contents( $file ) // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+            );
+            eval( '?>' . $source ); // phpcs:ignore Squiz.PHP.Eval.Discouraged
         }
 
         ( new \WeDevs\Wpuf\Installer() )->create_tables();
 
-        // The handler only, without booting the module (no Stripe API, no hooks).
-        $this->gateway = ( new ReflectionClass( 'WPUF_Gateway_Stripe' ) )->newInstanceWithoutConstructor();
+        // The handler only, without its hooks (no Stripe API).
+        $this->gateway = ( new ReflectionClass( 'WPUF_Gateway_Stripe_Classic_Test' ) )->newInstanceWithoutConstructor();
     }
 
     public function tear_down() {

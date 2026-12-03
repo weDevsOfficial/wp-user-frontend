@@ -101,7 +101,7 @@ export default function PostsTable( { type = 'post', items, columns = {}, deleti
                             <td data-label={ __( 'Status', 'wp-user-frontend' ) }>
                                 <Pill tone={ TONE[ post.status ] || 'gray' }>{ post.status_label }</Pill>
                             </td>
-                            <td data-label={ __( 'Date', 'wp-user-frontend' ) } className="wpuf-table__nowrap">{ post.date.slice( 0, 10 ) }</td>
+                            <td data-label={ __( 'Date', 'wp-user-frontend' ) } className="wpuf-table__nowrap">{ post.date_label || post.date.slice( 0, 10 ) }</td>
                             { columns.payment && (
                                 <td data-label={ __( 'Payment', 'wp-user-frontend' ) } className="wpuf-table__nowrap"><Payment post={ post } /></td>
                             ) }

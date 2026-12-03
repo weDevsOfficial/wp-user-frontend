@@ -82,7 +82,7 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
                     <p className="wpuf-overview__greeting-sub">
                         { /* translators: %s: display name */ }
                         { sprintf( __( 'not %s?', 'wp-user-frontend' ), profile.display_name ) }{ ' ' }
-                        <a href={ profile.logout_url }>{ __( 'Sign out', 'wp-user-frontend' ) }</a>
+                        <a href={ profile.logout_url }>{ __( 'Log out', 'wp-user-frontend' ) }</a>
                     </p>
                 ) }
             </section>
@@ -138,7 +138,7 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
 
             { links.length > 0 && (
                 <p className="wpuf-overview__links">
-                    { __( 'From your account dashboard you can view your dashboard, manage your', 'wp-user-frontend' ) }{ ' ' }
+                    { __( 'Quick links:', 'wp-user-frontend' ) }{ ' ' }
                     { links.map( ( section, index ) => (
                         <span key={ section.slug }>
                             <a

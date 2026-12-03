@@ -11,7 +11,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { applyFilters, doAction } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
-import { Avatar, AvatarPhoto, Button, CoverPhotoActions, EmptyState, Notice, Pill, ProfileHero, RailItem, ServerHtml, SkeletonLines, api, icons, loadAssets } from '@wpuf/frontend-kit';
+import { Avatar, AvatarPhoto, CoverPhotoActions, EmptyState, Notice, Pill, ProfileHero, RailItem, ServerHtml, SkeletonLines, api, icons, loadAssets } from '@wpuf/frontend-kit';
 import { listen, pageOf, urlFor } from './router';
 import Overview from './sections/Overview';
 import Posts from './sections/Posts';
@@ -19,7 +19,7 @@ import { ChangePassword, EditProfile } from './sections/Profile';
 import Subscription from './sections/Subscription';
 import { store } from './store';
 
-const { CalendarDays, LogOut, Mail, Pencil, iconByName } = icons;
+const { CalendarDays, LogOut, Mail, iconByName } = icons;
 
 // PHP sections shown in the Change Password look (header + card).
 const CARD_SECTIONS = {
@@ -277,12 +277,7 @@ export default function App( { data, root } ) {
                 actions={
                     <>
                         { person.role_label && <Pill tone="green" className="wpuf-profile-role">{ person.role_label }</Pill> }
-                        { sections.some( ( item ) => 'edit-profile' === item.slug ) && (
-                            <Button className="wpuf-edit-profile-btn" onClick={ () => go( 'edit-profile' ) }>
-                                <Pencil size={ 14 } aria-hidden="true" />
-                                { __( 'Edit Profile', 'wp-user-frontend' ) }
-                            </Button>
-                        ) }
+                        { /* Edit Profile lives in the menu only (#1948: one Edit Profile). */ }
                     </>
                 }
             />
@@ -315,7 +310,6 @@ export default function App( { data, root } ) {
                     <div className="wpuf-logout-section">
                         <a className="wpuf-logout-link" href={ person.logout_url }>
                             <LogOut size={ 16 } aria-hidden="true" />
-                            { /* "Log out" as develop's sidebar; "Sign out" is the greeting's link on the dashboard. */ }
                             { __( 'Log out', 'wp-user-frontend' ) }
                         </a>
                     </div>

@@ -938,6 +938,7 @@ class MemberService {
                         'status'       => 'publish',
                         'status_label' => __( 'Published', 'wp-user-frontend' ),
                         'date'         => get_the_date( 'Y-m-d', $post ),
+                        'date_label'   => get_the_date( '', $post ),
                         'featured'     => is_sticky( $post->ID ),
                     ];
                 },

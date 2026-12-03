@@ -146,7 +146,7 @@ export const Selectors = {
         accountPageTabs: {
             // React account: rail links (the Dashboard stat cards repeat some labels).
             dashboardTab: '//nav[contains(@class,"wpuf-account-nav")]//a[normalize-space()="Dashboard"]',
-            viewDashboardPara: '//p[contains(text(),"From your account dashboard you can view your dash")]',
+            viewDashboardPara: '//p[contains(text(),"Quick links:")]',
             postsTab: '//nav[contains(@class,"wpuf-account-nav")]//a[normalize-space()="Posts"]',
             postsTableHeader: '//thead//tr[1]//th[text()="Title"]',
             editProfileTab: '//nav[contains(@class,"wpuf-account-nav")]//a[normalize-space()="Edit Profile"]',
@@ -366,7 +366,7 @@ export const Selectors = {
 
             // Validate LOGOUT
             logoutSuccess: '//p[normalize-space(text())="You are now logged out."]',
-            signOutButton: '//a[normalize-space()="Sign out"]',
+            signOutButton: '(//a[normalize-space()="Log out"])[1]',
 
         },
     },

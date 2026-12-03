@@ -609,6 +609,8 @@ class Account_Service {
             'status_label'   => $this->status_label( $status ),
             'date'           => (string) $post->post_date,
             'date_gmt'       => (string) $post->post_date_gmt,
+            // In the site's date format, like "Member since" (#1948).
+            'date_label'     => (string) get_the_date( '', $post ),
             'permalink'      => $viewable ? (string) get_permalink( $post ) : '',
             'preview_url'    => $viewable ? '' : (string) get_preview_post_link( $post ),
             'edit_url'       => $edit_url,

@@ -346,7 +346,7 @@ test.describe('Post-Forms', () => {
         // admin. logOut() hovers the wp-admin "Howdy" admin-bar flyout, which does
         // not exist for users who can't reach wp-admin — visiting /wp-admin/
         // redirects them to the front-end, so the hover hangs. Log out from the
-        // WPUF account page's "Sign out" link instead.
+        // WPUF account page's "Log out" link instead.
         await new BasicLogoutPage(page).signOutFE();
     });
 

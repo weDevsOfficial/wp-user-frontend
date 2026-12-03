@@ -119,4 +119,29 @@ class ProAuthsecFixesTest extends WP_Ajax_UnitTestCase {
             wp_delete_file( $second );
         }
     }
+
+    /** A profile photo or avatar is stored only when the attachment belongs to the user (both profile form handlers). */
+    public function test_profile_photo_must_belong_to_the_user() {
+        $owner  = self::factory()->user->create();
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $theirs = self::factory()->attachment->create( [ 'post_author' => $owner, 'post_mime_type' => 'image/png' ] );
+        $mine   = self::factory()->attachment->create( [ 'post_author' => $member, 'post_mime_type' => 'image/png' ] );
+
+        $refused = wpuf_process_profile_photo_attachment( $theirs, $member, 'user_avatar' );
+        $this->assertFalse( $refused['success'] );
+        $this->assertSame( 'Invalid attachment.', $refused['message'] );
+
+        // Own attachment: past the ownership check (this one has no file on disk).
+        $this->assertSame( 'Attachment file not found.', wpuf_process_profile_photo_attachment( $mine, $member, 'user_avatar' )['message'] );
+
+        wp_set_current_user( $member );
+
+        foreach ( [ Legacy_Profile_Form::class, \WeDevs\Wpuf\Pro\Frontend\Profile_Form::class ] as $handler ) {
+            $_POST = [ 'wpuf_files' => [ 'avatar' => [ $theirs ] ] ];
+            $handler::update_user_meta( [], $member );
+
+            $this->assertSame( $owner, (int) get_post_field( 'post_author', $theirs ), $handler );
+            $this->assertEmpty( get_user_meta( $member, 'user_avatar', true ), $handler );
+        }
+    }
 }

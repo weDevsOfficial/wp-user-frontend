@@ -609,6 +609,14 @@ abstract class Field_Contract {
             ],
         ];
 
+        // The WooCommerce attribute options only mean something for a product taxonomy (not Category on posts).
+        $taxonomy = get_taxonomy( $tax_name );
+
+        if ( ! $taxonomy || ! in_array( 'product', (array) $taxonomy->object_type, true ) ) {
+            $properties = array_values( wp_list_filter( $properties, [ 'name' => 'woo_attr' ], 'NOT' ) );
+            $properties = array_values( wp_list_filter( $properties, [ 'name' => 'woo_attr_vis' ], 'NOT' ) );
+        }
+
         if ( $content_restriction ) {
             $properties = array_merge( $properties, self::common_field() );
         }

@@ -69,13 +69,18 @@ export default function FieldOptionsPanel() {
         // Sort by priority
         settings = [ ...settings ].sort( ( a, b ) => parseInt( a.priority || 0 ) - parseInt( b.priority || 0 ) );
 
+        // A palette field stored with another field's template (Avatar is an
+        // `image_upload`) is named after its own palette entry, not "Image Upload".
+        const own = fieldSettings && fieldSettings[ editingField.name ];
+        const title = own && own.template === editingField.template && own.title ? own.title : editingFieldConfig.title;
+
         return {
             basicSettings: settings.filter( ( s ) => s.section === 'basic' ),
             advancedSettings: settings.filter( ( s ) => s.section === 'advanced' ),
             quizSettings: settings.filter( ( s ) => s.section === 'quiz' ),
-            fieldTitle: editingFieldConfig.title || editingField.template,
+            fieldTitle: title || editingField.template,
         };
-    }, [ editingField, editingFieldConfig ] );
+    }, [ editingField, editingFieldConfig, fieldSettings ] );
 
     if ( ! editingField ) {
         return (

@@ -1,7 +1,7 @@
 <?php
 /**
- * The payment handler only sends a post or a pack to a gateway, and takes the
- * billing address only as a list of parts.
+ * The payment handler only sends a post or a pack to a gateway the checkout
+ * offers, and takes the billing address only as a list of parts.
  *
  * @package WP_User_Frontend
  */
@@ -22,12 +22,21 @@ class PaymentRequestGuardTest extends WP_UnitTestCase {
                 $this->sent = $vars;
             }
         );
+        // The checkout offers the test gateway.
+        add_filter(
+            'wpuf_checkout_gateways',
+            function ( $gateways ) {
+                return $gateways + [ 'test' => [ 'label' => 'Test' ] ];
+            }
+        );
         wp_set_current_user( self::factory()->user->create() );
     }
 
     public function tear_down() {
         $_POST    = [];
         $_REQUEST = [];
+        remove_all_filters( 'wpuf_checkout_gateways' );
+        delete_option( 'wpuf_payment' );
         parent::tear_down();
     }
 
@@ -65,5 +74,20 @@ class PaymentRequestGuardTest extends WP_UnitTestCase {
 
         $this->assertNotNull( $this->sent, 'the pack still goes to the gateway' );
         $this->assertNotContains( 'Main street', (array) get_user_meta( get_current_user_id(), 'wpuf_address_fields', true ), 'the stored address is the user\'s own, not the stray value' );
+    }
+
+    public function test_a_gateway_the_checkout_does_not_offer_is_refused() {
+        foreach ( [ [ 'wpuf_payment_method' => 'bank' ], [] ] as $i => $extra ) {
+            if ( 1 === $i ) {
+                update_option( 'wpuf_payment', [ 'enable_payment' => 'off' ] );
+            }
+
+            try {
+                $this->pay( $extra );
+                $this->fail( 'expected wp_die' );
+            } catch ( WPDieException $e ) {
+                $this->assertNull( $this->sent, 0 === $i ? 'Bank is not ticked' : 'payments are turned off' );
+            }
+        }
     }
 }

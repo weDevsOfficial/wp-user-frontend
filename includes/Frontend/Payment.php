@@ -498,6 +498,11 @@ class Payment {
             wp_die( esc_html__( 'Invalid payment request.', 'wp-user-frontend' ) );
         }
 
+        // Only a gateway the checkout offers takes the payment (payments on, ticked, set up).
+        if ( ! array_key_exists( $gateway, $this->checkout()->gateways() ) ) {
+            wp_die( esc_html__( 'This payment method is not available.', 'wp-user-frontend' ) );
+        }
+
         $current_user = wpuf_get_user();
         $current_pack = $current_user->subscription()->current_pack();
         $cost         = 0;

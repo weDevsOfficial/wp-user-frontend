@@ -964,6 +964,21 @@ class Form_Schema implements Form_Schema_Provider {
     }
 
     /**
+     * The sample text older builders put in new fields: template => [ setting => texts ].
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array
+     */
+    public static function starter_texts() {
+        return [
+            'section_break' => [ 'description' => [ 'Some description about this section', __( 'Some description about this section', 'wp-user-frontend' ) ] ],
+            'custom_html'   => [ 'html' => [ 'HTML Section', __( 'HTML Section', 'wp-user-frontend' ) ] ],
+            'shortcode'     => [ 'shortcode' => [ '[your_shortcode]' ] ],
+        ];
+    }
+
+    /**
      * A link to the My Account page (Settings > My Account), with a space
      * before it, for a notice that would otherwise leave the visitor at a
      * dead end. '' when no account page is set.
@@ -1025,6 +1040,16 @@ class Form_Schema implements Form_Schema_Provider {
             if ( $post_id ) {
                 $field['value'] = 'user' === $type ? $this->user_value_of( $object, $field, $post_id ) : $this->value_of( $object, $field, $post_id );
                 $field['value'] = $this->choice_list( $field['template'], $field['value'] );
+            }
+
+            // The starter text the builder used to put in new fields (#1960) is not content:
+            // a form saved with it untouched shows nothing there.
+            foreach ( self::starter_texts() as $template => $texts ) {
+                $key = key( $texts );
+
+                if ( $template === $field['template'] && isset( $field[ $key ] ) && in_array( trim( (string) $field[ $key ] ), $texts[ $key ], true ) ) {
+                    $field[ $key ] = '';
+                }
             }
 
             // A step still named after the building block ("Step Start", or the template's

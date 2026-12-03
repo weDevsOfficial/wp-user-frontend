@@ -15,6 +15,7 @@ export default function TextInput( { optionField, value, onChange } ) {
         onChange: ( next ) => onChange( next ),
         disabled: !! optionField.disabled,
         readOnly: !! optionField.readonly,
+        placeholder: optionField.placeholder || undefined,
         className: 'w-full',
     };
 

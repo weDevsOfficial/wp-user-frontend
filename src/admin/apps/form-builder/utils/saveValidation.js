@@ -226,6 +226,38 @@ function metaKeyProblems( formFields ) {
 }
 
 /**
+ * Shortcode fields with no shortcode, or still the old sample "[your_shortcode]"
+ * (it printed as text on the live form, #1960).
+ *
+ * @since WPUF_SINCE
+ *
+ * @param {Array} formFields  Form fields.
+ * @param {Array} [offending] Filled with the ids of the fields to fix.
+ * @return {string|null} Error message or null if valid.
+ */
+export function validateShortcodeFields( formFields, offending = [] ) {
+    const walk = ( fields ) => ( Array.isArray( fields ) ? fields : [] ).forEach( ( field ) => {
+        if ( ! field || 'object' !== typeof field ) {
+            return;
+        }
+
+        if ( field.inner_fields && 'object' === typeof field.inner_fields ) {
+            ( Array.isArray( field.inner_fields ) ? [ field.inner_fields ] : Object.values( field.inner_fields ) ).forEach( walk );
+        }
+
+        const shortcode = String( field.shortcode ?? '' ).trim();
+
+        if ( 'shortcode' === field.template && ( '' === shortcode || '[your_shortcode]' === shortcode ) ) {
+            offending.push( field.id );
+        }
+    } );
+
+    walk( formFields );
+
+    return offending.length ? __( 'Enter the shortcode to show in the Shortcode field, or remove the field.', 'wp-user-frontend' ) : null;
+}
+
+/**
  * Warnings for option values that would lose options when saved (the field
  * stores its options keyed by value).
  *

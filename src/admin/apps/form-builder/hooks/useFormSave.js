@@ -11,7 +11,7 @@ import { getLegacySettingsPayload } from '../common/LegacySlot';
 import { request, restPath } from '@wpuf/api';
 import { setPendingClean } from '../common/saveState';
 import { withShownFirstOptions } from '../components/Settings/shownFirstOptions';
-import { isOn, validateFieldMetaKeys, validatePaymentSettings, validateRequiredFields } from '../utils/saveValidation';
+import { isOn, validateFieldMetaKeys, validatePaymentSettings, validateRequiredFields, validateShortcodeFields } from '../utils/saveValidation';
 import { findSettingDef, invalidRequiredSettings, invalidSettingsMessage } from '../utils/requiredSettings';
 import { isFieldShown } from '../components/Settings/useFieldDependencies';
 import { setRouteQuery } from '../../../app/client';
@@ -179,6 +179,14 @@ export default function useFormSave() {
 
         if ( metaError ) {
             openSaveValidationError( metaError, formType ).then( () => revealProblem( { fieldId: metaFields[ 0 ], inputId: 'name' } ) );
+            return;
+        }
+
+        const shortcodeFields = [];
+        const shortcodeError = validateShortcodeFields( formFields, shortcodeFields );
+
+        if ( shortcodeError ) {
+            openSaveValidationError( shortcodeError, formType ).then( () => revealProblem( { fieldId: shortcodeFields[ 0 ], inputId: 'shortcode' } ) );
             return;
         }
 

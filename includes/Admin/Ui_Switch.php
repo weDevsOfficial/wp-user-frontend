@@ -423,7 +423,14 @@ class Ui_Switch {
         /** This action is documented in handle_switch() */
         do_action( 'wpuf_admin_ui_switched', 'site', $target, get_current_user_id() );
 
-        $back = isset( $_GET['wpuf_ui_back'] ) ? esc_url_raw( wp_unslash( $_GET['wpuf_ui_back'] ) ) : '';
+        $back = isset( $_GET['wpuf_ui_back'] ) ? sanitize_text_field( wp_unslash( $_GET['wpuf_ui_back'] ) ) : '';
+
+        // The admin app sends the screen relative to wp-admin (`admin.php?page=wpuf-settings`).
+        if ( '' !== $back && ! preg_match( '#^https?://#i', $back ) ) {
+            $back = admin_url( ltrim( $back, '/' ) );
+        }
+
+        $back = esc_url_raw( $back );
 
         // Only back into this site's admin.
         if ( '' === $back || 0 !== strpos( $back, admin_url() ) ) {

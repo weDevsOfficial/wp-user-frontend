@@ -121,6 +121,36 @@ class UiSwitchTest extends WP_UnitTestCase {
         $this->assertSame( 1, wp_verify_nonce( $args['_wpnonce'], Ui_Switch::NONCE_ACTION ) );
     }
 
+    public function test_site_switch_lands_back_on_the_app_screen_it_was_made_from() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $landed = [];
+        $catch  = function ( $location ) use ( &$landed ) {
+            $landed[] = $location;
+            throw new \RuntimeException( 'redirected' );
+        };
+        add_filter( 'wp_redirect', $catch );
+
+        foreach ( [ 'admin.php?page=wpuf-settings', 'https://evil.example/wp-admin/admin.php' ] as $back ) {
+            $_GET = [
+                'wpuf_ui'        => 'classic',
+                'wpuf_ui_screen' => 'site',
+                '_wpnonce'       => wp_create_nonce( 'wpuf_switch_ui' ),
+                'wpuf_ui_back'   => $back,
+            ];
+
+            try {
+                $this->switcher()->handle_switch();
+            } catch ( \RuntimeException $e ) {
+                unset( $e );
+            }
+        }
+
+        remove_filter( 'wp_redirect', $catch );
+        $_GET = [];
+
+        $this->assertSame( [ admin_url( 'admin.php?page=wpuf-settings' ), admin_url( 'admin.php?page=wp-user-frontend' ) ], $landed );
+    }
+
     public function test_site_switch_refuses_bad_nonce_and_low_capability() {
         $_GET = [ 'wpuf_ui' => 'classic', 'wpuf_ui_screen' => 'site', '_wpnonce' => 'bad' ];
         $this->switcher()->handle_switch();

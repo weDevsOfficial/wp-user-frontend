@@ -30,6 +30,28 @@ import UserPicker from './UserPicker';
 // Avatar size that suits each directory layout (develop's getOptimalAvatarSize).
 const AVATAR_FOR_LAYOUT = { 'layout-1': '48', 'layout-2': '128', 'layout-3': '128', 'layout-4': '192', 'layout-5': '128', 'layout-6': '256', 'layout-7': '256', 'layout-8': '128', 'layout-9': '128', 'layout-10': '128' };
 
+// An on/off setting as the server reads it (MemberService::enabled(): unset is on).
+const isOn = ( value ) => undefined === value || [ true, 1, '1', 'yes', 'on', 'true' ].includes( value );
+
+/**
+ * The table columns the directory shows (MemberService::columns(): none
+ * saved is display name + email, develop's old username + name default is
+ * email + name), without the avatar, which has its own checkbox.
+ *
+ * @param {Array|string} columns Stored columns.
+ *
+ * @return {string[]} Column keys.
+ */
+const columnsOf = ( columns ) => {
+    const keys = ( Array.isArray( columns ) ? columns : String( columns || '' ).split( ',' ) ).map( ( key ) => key.trim() ).filter( ( key ) => key && 'avatar' !== key );
+
+    if ( 'user_login,display_name' === keys.join() ) {
+        return [ 'user_email', 'display_name' ];
+    }
+
+    return keys.length ? keys : [ 'display_name', 'user_email' ];
+};
+
 const SECTIONS = [ 'basics', 'directory', 'profile', 'content', 'advanced' ];
 
 // Pro-only directory features, shown locked to free sites (#1946).
@@ -67,6 +89,9 @@ const draftOf = ( settings ) => {
         avatar_size: String( settings.avatar_size || AVATAR_FOR_LAYOUT[ settings.directory_layout ] || '128' ),
         show_avatar_in_table: false !== settings.show_avatar_in_table,
         name_format: settings.name_format || 'full_name',
+        show_email: isOn( settings.show_email ),
+        show_phone: isOn( settings.show_phone ),
+        columns: columnsOf( settings.columns ),
     };
 };
 
@@ -414,6 +439,12 @@ export default function SetupPage( { id: routeId, context } ) {
                                     onChange={ ( layout ) => set( { directory_layout: layout, avatar_size: AVATAR_FOR_LAYOUT[ layout ] || draft.avatar_size } ) }
                                 />
                             </div>
+                            { pro && 'layout-1' === draft.directory_layout && (
+                                <Row id="wpuf-ud-columns" label={ __( 'Table Columns', 'wp-user-frontend' ) } help={ __( 'The columns of the table, in this order. Email shows only while Show email is on; the avatar is set under Advanced Control.', 'wp-user-frontend' ) }>
+                                    { /* At least one column: none saved means the default columns. */ }
+                                    <MultiSelect id="wpuf-ud-columns" className="max-w-md" options={ options.table_columns || [] } value={ draft.columns } onChange={ ( columns ) => columns.length && set( { columns } ) } />
+                                </Row>
+                            ) }
                         </Accordion>
 
                         <Accordion
@@ -497,6 +528,12 @@ export default function SetupPage( { id: routeId, context } ) {
                             </Row>
                             <Row id="wpuf-ud-name-format" label={ __( 'Name to Show', 'wp-user-frontend' ) } help={ __( 'The name on the directory cards and the profile. A user without that name shows the display name.', 'wp-user-frontend' ) }>
                                 <Select id="wpuf-ud-name-format" className="w-72" options={ options.name_formats || [] } value={ draft.name_format } onChange={ ( name_format ) => set( { name_format } ) } />
+                            </Row>
+                            <Row id="wpuf-ud-contact" label={ __( 'Contact Details', 'wp-user-frontend' ) } help={ __( 'Email and phone in the directory list. Only logged-in visitors see them.', 'wp-user-frontend' ) }>
+                                <div className="flex flex-col gap-3">
+                                    <Checkbox id="wpuf-ud-contact" label={ __( 'Show email', 'wp-user-frontend' ) } value={ draft.show_email } onChange={ ( show_email ) => set( { show_email } ) } />
+                                    <Checkbox id="wpuf-ud-show-phone" label={ __( 'Show phone', 'wp-user-frontend' ) } value={ draft.show_phone } onChange={ ( show_phone ) => set( { show_phone } ) } />
+                                </div>
                             </Row>
                             <Row id="wpuf-ud-social" label={ __( 'Social Profiles', 'wp-user-frontend' ) } help={ __( 'Social links shown on profiles. Set up the matching WPUF social fields in the account too.', 'wp-user-frontend' ) } badge={ ! pro && <ProBadge utm="wpuf-user-directory-social-profiles" size="sm" /> }>
                                 { pro ? (

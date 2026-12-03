@@ -46,6 +46,12 @@ class DirectoryService {
     const SOCIALS = [ 'facebook', 'linkedin', 'twitter', 'instagram' ];
 
     /**
+     * Table layout columns the setup screen picks from (keys both the React
+     * and the classic table render).
+     */
+    const TABLE_COLUMNS = [ 'name', 'display_name', 'user_login', 'user_email', 'user_url', 'role', 'posts', 'joined' ];
+
+    /**
      * @var UserDirectoryStore
      */
     private $directories;
@@ -364,6 +370,16 @@ class DirectoryService {
                     'label' => __( 'Username', 'wp-user-frontend' ),
                 ],
             ],
+            // The table layout's columns (the avatar has its own checkbox).
+            'table_columns'     => array_map(
+                function ( $key ) {
+                    return [
+                        'value' => $key,
+                        'label' => MemberService::column_labels()[ $key ],
+                    ];
+                },
+                self::TABLE_COLUMNS
+            ),
             // Pro's About tab data (post types, meta keys, icons, packs).
             'about'             => null,
             'defaults'          => $this->defaults(),
@@ -773,8 +789,19 @@ class DirectoryService {
             $pick( 'name_format', 'name_formats', $input['name_format'] );
         }
 
+        foreach ( [ 'show_email', 'show_phone' ] as $key ) {
+            if ( isset( $input[ $key ] ) && is_scalar( $input[ $key ] ) ) {
+                $out[ $key ] = (bool) rest_sanitize_boolean( $input[ $key ] );
+            }
+        }
+
         if ( ! $options['pro'] ) {
             return $out;
+        }
+
+        if ( isset( $input['columns'] ) && is_array( $input['columns'] ) ) {
+            // The admin's order.
+            $out['columns'] = array_values( array_unique( array_intersect( array_map( 'sanitize_key', $input['columns'] ), self::TABLE_COLUMNS ) ) );
         }
 
         if ( isset( $input['profile_tabs_labels'] ) && is_array( $input['profile_tabs_labels'] ) ) {

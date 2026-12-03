@@ -7,7 +7,9 @@
 
 use WeDevs\Wpuf\Modules\User_Directory\Api\Directory;
 use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
+use WeDevs\Wpuf\Platform\Stores\UserStore;
 use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
+use WeDevs\Wpuf\Platform\UserDirectory\MemberService;
 
 /**
  * @covers \WeDevs\Wpuf\Platform\Stores\UserDirectoryStore
@@ -140,10 +142,47 @@ class UserDirectorySettingsTest extends WP_UnitTestCase {
         $this->assertSame( [ 'miki', 'miki' ], $this->names( $this->directory( [ 'name_format' => 'first_name' ] ), $user ) );
     }
 
-    public function test_setup_screen_saves_a_known_name_format_only() {
-        $service = wpuf()->platform()->get( DirectoryService::class );
+    public function test_setup_screen_saves_name_contact_and_table_columns() {
+        $pro = function ( $options ) {
+            $options['pro'] = true;
 
-        $this->assertSame( 'display_name', $service->sanitize( [ 'name_format' => 'display_name' ], [] )['name_format'] );
+            return $options;
+        };
+
+        add_filter( 'wpuf_ud_admin_options', $pro );
+
+        // A fresh service: options() is cached per instance.
+        $service = new DirectoryService( wpuf()->platform()->get( UserDirectoryStore::class ), wpuf()->platform()->get( UserStore::class ) );
+        $out     = $service->sanitize(
+            [
+                'name_format' => 'display_name',
+                'show_email'  => false,
+                'show_phone'  => 'true',
+                'columns'     => [ 'role', 'user_pass', 'display_name', 'role' ],
+            ],
+            []
+        );
+
+        remove_filter( 'wpuf_ud_admin_options', $pro );
+
+        $this->assertSame( 'display_name', $out['name_format'] );
+        $this->assertFalse( $out['show_email'] );
+        $this->assertTrue( $out['show_phone'] );
+        // Known columns only, once each, in the admin's order.
+        $this->assertSame( [ 'role', 'display_name' ], $out['columns'] );
+
         $this->assertArrayNotHasKey( 'name_format', $service->sanitize( [ 'name_format' => 'user_pass' ], [] ) );
+    }
+
+    public function test_table_has_no_email_column_while_show_email_is_off() {
+        $members  = wpuf()->platform()->get( MemberService::class );
+        $settings = [
+            'directory_layout' => 'layout-1',
+            'columns'          => [ 'display_name', 'user_email' ],
+            'show_avatar_in_table' => false,
+        ];
+
+        $this->assertSame( [ 'display_name', 'user_email' ], wp_list_pluck( $members->columns( $settings ), 'key' ) );
+        $this->assertSame( [ 'display_name' ], wp_list_pluck( $members->columns( [ 'show_email' => false ] + $settings ), 'key' ) );
     }
 }

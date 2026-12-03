@@ -559,20 +559,7 @@ class MemberService {
             return [];
         }
 
-        $labels = [
-            'avatar'       => __( 'Avatar', 'wp-user-frontend' ),
-            'name'         => __( 'Name', 'wp-user-frontend' ),
-            'display_name' => __( 'Display Name', 'wp-user-frontend' ),
-            'user_login'   => __( 'Username', 'wp-user-frontend' ),
-            'email'        => __( 'Email', 'wp-user-frontend' ),
-            'user_email'   => __( 'Email', 'wp-user-frontend' ),
-            'website'      => __( 'Website', 'wp-user-frontend' ),
-            'user_url'     => __( 'Website', 'wp-user-frontend' ),
-            'role'         => __( 'Role', 'wp-user-frontend' ),
-            'posts'        => __( 'Posts', 'wp-user-frontend' ),
-            'joined'       => __( 'Joined', 'wp-user-frontend' ),
-            'bio'          => __( 'Bio', 'wp-user-frontend' ),
-        ];
+        $labels = self::column_labels();
         $keys   = $settings['columns'] ?? [];
         $keys   = array_values( array_filter( array_map( 'sanitize_key', is_array( $keys ) ? $keys : explode( ',', (string) $keys ) ) ) );
 
@@ -583,6 +570,11 @@ class MemberService {
 
         if ( ! $keys ) {
             $keys = [ 'avatar', 'display_name', 'user_email' ];
+        }
+
+        // Show Email off: no Email column at all, not a column of dashes.
+        if ( ! self::enabled( $settings, 'show_email' ) ) {
+            $keys = array_values( array_diff( $keys, [ 'email', 'user_email' ] ) );
         }
 
         $avatar = ! isset( $settings['show_avatar_in_table'] ) || in_array( $settings['show_avatar_in_table'], [ true, 1, '1', 'yes', 'on', 'true' ], true );
@@ -611,6 +603,30 @@ class MemberService {
         }
 
         return $columns;
+    }
+
+    /**
+     * The table layout's column keys and labels (aliases included).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array Key => label
+     */
+    public static function column_labels() {
+        return [
+            'avatar'       => __( 'Avatar', 'wp-user-frontend' ),
+            'name'         => __( 'Name', 'wp-user-frontend' ),
+            'display_name' => __( 'Display Name', 'wp-user-frontend' ),
+            'user_login'   => __( 'Username', 'wp-user-frontend' ),
+            'email'        => __( 'Email', 'wp-user-frontend' ),
+            'user_email'   => __( 'Email', 'wp-user-frontend' ),
+            'website'      => __( 'Website', 'wp-user-frontend' ),
+            'user_url'     => __( 'Website', 'wp-user-frontend' ),
+            'role'         => __( 'Role', 'wp-user-frontend' ),
+            'posts'        => __( 'Posts', 'wp-user-frontend' ),
+            'joined'       => __( 'Joined', 'wp-user-frontend' ),
+            'bio'          => __( 'Bio', 'wp-user-frontend' ),
+        ];
     }
 
     /**

@@ -26,6 +26,9 @@ export const optionsOf = ( field ) => {
     return list.filter( ( option ) => '-1' !== option.value );
 };
 
+/** A rich editor's text (the classic limit counts TinyMCE's text, not the HTML). */
+export const stripTags = ( html ) => String( html || '' ).replace( /<[^>]*>/g, ' ' ).replace( /&nbsp;/g, ' ' ).replace( /\s+/g, ' ' ).trim();
+
 /**
  * The classic content limit (frontend-form.js textLimit / contentLimitMessage):
  * nothing while the field is empty or inside the limit; past it, the title

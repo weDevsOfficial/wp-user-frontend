@@ -22,3 +22,16 @@ describe( 'numeric range', () => {
         expect( validateField( { ...field, max_value_field: '0' }, '500' ) ).toBe( '' );
     } );
 } );
+
+describe( 'content limit', () => {
+    const rich = { template: 'post_content', label: 'Body', content_restriction: '10', restriction_to: 'max', restriction_type: 'character' };
+
+    it( 'counts a rich editor\'s text, not its markup, as the counter does', () => {
+        expect( validateField( rich, '<p>hello</p>' ) ).toBe( '' );
+        expect( validateField( rich, '<p>hello world!</p>' ) ).not.toBe( '' );
+    } );
+
+    it( 'counts a plain field as typed', () => {
+        expect( validateField( { ...rich, template: 'text_field' }, '<b>hi</b>xx' ) ).not.toBe( '' );
+    } );
+} );

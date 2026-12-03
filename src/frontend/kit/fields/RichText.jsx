@@ -21,13 +21,10 @@
 import { Suspense, lazy, useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import Field, { describedBy } from '../components/Field';
-import { Counter, limitState } from './basic';
+import { Counter, limitState, stripTags } from './basic';
 import { uploadFile } from '../api';
 
 const TipTapEditor = lazy( () => import( /* webpackChunkName: "wpuf-editor" */ './editor/TipTapEditor' ) );
-
-/** The editor's text (the classic limit counts TinyMCE's text, not the HTML). */
-const stripTags = ( html ) => String( html || '' ).replace( /<[^>]*>/g, ' ' ).replace( /&nbsp;/g, ' ' ).replace( /\s+/g, ' ' ).trim();
 
 const editorAvailable = () => 'function' === typeof window.wp?.editor?.initialize && !! window.tinymce;
 

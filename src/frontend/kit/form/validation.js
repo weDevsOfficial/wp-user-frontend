@@ -9,7 +9,7 @@
 import { applyFilters } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
 import { LIMIT_ERROR } from '../components/Field';
-import { limitState } from '../fields/basic';
+import { limitState, stripTags } from '../fields/basic';
 
 const on = ( value ) => 'yes' === value || 'on' === value || true === value || 'true' === value;
 
@@ -130,8 +130,11 @@ export function validateField( field, value, context = {} ) {
         }
     }
 
-        // A broken content limit: the word-limit span shows the classic message, the row only turns red.
-    if ( limitState( field, Array.isArray( value ) ? value.join( ' ' ) : value ).violated ) {
+    // A broken content limit: the word-limit span shows the classic message, the row only turns red.
+    // A rich editor counts its text, as its counter does (RichText.jsx).
+    const rich = 'post_content' === field.template || ( [ 'textarea_field', 'post_excerpt' ].includes( field.template ) && field.rich && 'no' !== field.rich );
+
+    if ( limitState( field, rich ? stripTags( text ) : text ).violated ) {
         return LIMIT_ERROR;
     }
 

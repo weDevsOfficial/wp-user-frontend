@@ -39,6 +39,10 @@ class ProProfilePhotoSaveTest extends WP_UnitTestCase {
         $user  = self::factory()->user->create();
         $photo = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/33772.jpg' );
 
+        // The member's own upload: a profile photo must belong to the user.
+        wp_update_post( [ 'ID' => $photo, 'post_author' => $user ] );
+        wp_set_current_user( $user );
+
         $_POST = [ 'wpuf_files' => [ 'wpuf_profile_photo' => [ (string) $photo ] ] ];
         Profile_Form::update_user_meta( $this->meta_vars, $user );
 

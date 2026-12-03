@@ -490,6 +490,12 @@ class Payment {
         $pack_id      = isset( $_REQUEST['pack_id'] ) ? intval( wp_unslash( $_REQUEST['pack_id'] ) ) : 0;
         $gateway      = isset( $_REQUEST['wpuf_payment_method'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['wpuf_payment_method'] ) ) : '';
         $type         = isset( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : '';
+
+        // Only a post or a pack is paid for here: any other type reached the gateway with no item or amount.
+        if ( ! in_array( $type, [ 'post', 'pack' ], true ) ) {
+            wp_die( esc_html__( 'Invalid payment request.', 'wp-user-frontend' ) );
+        }
+
         $current_user = wpuf_get_user();
         $current_pack = $current_user->subscription()->current_pack();
         $cost         = 0;
@@ -577,7 +583,8 @@ class Payment {
             'custom'              => isset( $custom ) ? $custom : '',
             'wpuf_payment_method' => $gateway,
         ];
-        if ( isset( $_POST['billing_address'] ) ) {
+        // The address is a list of parts; a single value (billing_address=x) is not one.
+        if ( isset( $_POST['billing_address'] ) && is_array( $_POST['billing_address'] ) ) {
             $address_fields = array_map( 'sanitize_text_field', wp_unslash( $_POST['billing_address'] ) );
         } else {
             $address_fields = wpuf_get_user_address();

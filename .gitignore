@@ -17,6 +17,7 @@ export.sh
 !/bin/clean-build.mjs
 !/bin/version-replace.mjs
 !/bin/build.sh
+!/bin/patch-vendor-nullable.php
 nbproject
 node_modules
 includes/pro

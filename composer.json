@@ -40,7 +40,13 @@
       "phpcbf -p"
     ],
     "test": "phpunit",
-    "test:install": "tests/php/bin/install-wp-tests.sh wpuf_tests root '' localhost latest"
+    "test:install": "tests/php/bin/install-wp-tests.sh wpuf_tests root '' localhost latest",
+    "post-install-cmd": [
+      "@php bin/patch-vendor-nullable.php"
+    ],
+    "post-update-cmd": [
+      "@php bin/patch-vendor-nullable.php"
+    ]
   },
   "config": {
     "platform": {

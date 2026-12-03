@@ -115,6 +115,15 @@ export function buildPayload( schema, values, visible, fields, extra = {} ) {
             return;
         }
 
+        // A visible address posts every enabled part too, as its classic inputs do: the
+        // form value only holds the parts the user touched, so the others (and their
+        // "-1" empty selects) were left out of the stored array.
+        if ( 'address_field' === field.template ) {
+            body[ field.name ] = hiddenValue( field, values[ field.name ] );
+
+            return;
+        }
+
         const value = values[ field.name ];
 
         // A Hidden Field posts its configured value, as the classic
@@ -181,13 +190,6 @@ export function buildPayload( schema, values, visible, fields, extra = {} ) {
                 body[ field.name ] = value;
             }
 
-            return;
-        }
-
-        // An untouched address has no value yet: its inputs post as they stand
-        // (`name[street_address]` ... `name[country_select]=-1`), as the classic
-        // form posted them (mergeFormInputs() adds them), not one empty string.
-        if ( 'address_field' === field.template && ( undefined === value || null === value || '' === value ) ) {
             return;
         }
 

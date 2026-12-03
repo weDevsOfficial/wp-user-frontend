@@ -29,6 +29,21 @@ describe( 'buildPayload', () => {
         expect( body.map ).toBe( '23.8, 90.4' );
     } );
 
+    test( 'a visible address posts every enabled part, untouched ones included', () => {
+        const address = {
+            street_address: { checked: 'checked', type: 'text', value: '' },
+            street_address2: { checked: 'checked', type: 'text', value: '' },
+            city_name: { checked: 'checked', type: 'text', value: 'Dhaka' },
+            zip: { checked: '', type: 'text', value: '' },
+            country_select: { checked: 'checked', type: 'select', value: '' },
+            state: { checked: 'checked', type: 'select', value: '' },
+        };
+        const fields = [ { name: 'addr', template: 'address_field', address } ];
+        const body = buildPayload( schema, { addr: { street_address: '1 Road' } }, new Set( [ 'addr' ] ), fields );
+
+        expect( body.addr ).toEqual( { street_address: '1 Road', street_address2: '', city_name: 'Dhaka', country_select: '-1', state: '-1' } );
+    } );
+
     test( 'a read-only field posts its value (the classic form serialized it too)', () => {
         const fields = [ { name: 'member_code', template: 'text_field', read_only: 'yes' } ];
         const body = buildPayload( schema, { member_code: 'A-17' }, new Set( [ 'member_code' ] ), fields );

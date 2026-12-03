@@ -28,8 +28,8 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $validator = new Submission_Validator();
         $fields    = [ $this->field( 'post_title', 'post_title' ) ];
 
-        $this->assertSame( '“Post title” is required.', $validator->validate( $fields, [] ) );
-        $this->assertSame( '“Post title” is required.', $validator->validate( $fields, [ 'post_title' => '   ' ] ) );
+        $this->assertSame( 'Post title is required.', $validator->validate( $fields, [] ) );
+        $this->assertSame( 'Post title is required.', $validator->validate( $fields, [ 'post_title' => '   ' ] ) );
         $this->assertSame( '', $validator->validate( $fields, [ 'post_title' => '0' ] ) );
         $this->assertSame( '', $validator->validate( $fields, [ 'post_title' => 'Hello' ] ) );
     }
@@ -37,8 +37,8 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
     public function test_select_placeholder_and_empty_arrays_are_empty() {
         $validator = new Submission_Validator();
 
-        $this->assertSame( '“Category” is required.', $validator->validate( [ $this->field( 'category', 'taxonomy', [ 'input_type' => 'taxonomy' ] ) ], [ 'category' => '-1' ] ) );
-        $this->assertSame( '“Colors” is required.', $validator->validate( [ $this->field( 'colors', 'checkbox_field', [ 'input_type' => 'checkbox' ] ) ], [ 'colors' => [ '', '' ] ] ) );
+        $this->assertSame( 'Category is required.', $validator->validate( [ $this->field( 'category', 'taxonomy', [ 'input_type' => 'taxonomy' ] ) ], [ 'category' => '-1' ] ) );
+        $this->assertSame( 'Colors is required.', $validator->validate( [ $this->field( 'colors', 'checkbox_field', [ 'input_type' => 'checkbox' ] ) ], [ 'colors' => [ '', '' ] ] ) );
         $this->assertSame( '', $validator->validate( [ $this->field( 'colors', 'checkbox_field', [ 'input_type' => 'checkbox' ] ) ], [ 'colors' => [ 'red' ] ] ) );
     }
 
@@ -48,8 +48,8 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $url       = $this->field( 'site', 'website_url', [ 'input_type' => 'url', 'required' => 'no' ] );
 
         $this->assertSame( '', $validator->validate( [ $email, $url ], [] ) );
-        $this->assertSame( 'Enter a valid email address in “Contact”.', $validator->validate( [ $email ], [ 'contact' => 'not-an-email' ] ) );
-        $this->assertSame( 'Enter a web address starting with http:// or https:// in “Site”.', $validator->validate( [ $url ], [ 'site' => 'not a url' ] ) );
+        $this->assertSame( 'Enter a valid email address in Contact.', $validator->validate( [ $email ], [ 'contact' => 'not-an-email' ] ) );
+        $this->assertSame( 'Enter a web address starting with http:// or https:// in Site.', $validator->validate( [ $url ], [ 'site' => 'not a url' ] ) );
         $this->assertSame( '', $validator->validate( [ $email, $url ], [ 'contact' => 'a@example.com', 'site' => 'https://example.com' ] ) );
     }
 
@@ -97,9 +97,9 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $validator = new Submission_Validator();
         $signature = $this->field( 'sign', 'signature_field', [ 'input_type' => 'signature_field' ] );
 
-        $this->assertSame( '“Sign” is required.', $validator->validate( [ $signature ], [] ) );
-        $this->assertSame( '“Sign” is required.', $validator->validate( [ $signature ], [ 'sign' => '' ] ) );
-        $this->assertSame( '“Sign” is required.', $validator->validate( [ $signature ], [ 'sign' => 'not a drawing' ] ) );
+        $this->assertSame( 'Sign is required.', $validator->validate( [ $signature ], [] ) );
+        $this->assertSame( 'Sign is required.', $validator->validate( [ $signature ], [ 'sign' => '' ] ) );
+        $this->assertSame( 'Sign is required.', $validator->validate( [ $signature ], [ 'sign' => 'not a drawing' ] ) );
         $this->assertSame( '', $validator->validate( [ $signature ], [ 'sign' => '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>' ] ) );
 
         $optional = $this->field( 'sign', 'signature_field', [ 'input_type' => 'signature_field', 'required' => 'no' ] );
@@ -117,8 +117,8 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $validator = new Submission_Validator();
         $number    = $this->field( 'age', 'numeric_text_field', [ 'input_type' => 'numeric_text', 'min_value_field' => '18', 'max_value_field' => '0' ] );
 
-        $this->assertSame( 'Enter a number in “Age”.', $validator->validate( [ $number ], [ 'age' => 'abc' ] ) );
-        $this->assertSame( '“Age” must be at least 18.', $validator->validate( [ $number ], [ 'age' => '12' ] ) );
+        $this->assertSame( 'Enter a number in Age.', $validator->validate( [ $number ], [ 'age' => 'abc' ] ) );
+        $this->assertSame( 'Age must be at least 18.', $validator->validate( [ $number ], [ 'age' => '12' ] ) );
         $this->assertSame( '', $validator->validate( [ $number ], [ 'age' => '99' ] ), 'max 0 means no maximum' );
     }
 
@@ -126,7 +126,7 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $validator = new Submission_Validator();
         $image     = $this->field( 'photo', 'image_upload', [ 'input_type' => 'image_upload' ] );
 
-        $this->assertSame( '“Photo” is required.', $validator->validate( [ $image ], [ 'wpuf_files' => [ 'photo' => [] ] ] ) );
+        $this->assertSame( 'Photo is required.', $validator->validate( [ $image ], [ 'wpuf_files' => [ 'photo' => [] ] ] ) );
         $this->assertSame( '', $validator->validate( [ $image ], [ 'wpuf_files' => [ 'photo' => [ '12' ] ] ] ) );
 
         $conditional = $this->field( 'reason', 'text_field', [ 'wpuf_cond' => [ 'condition_status' => 'yes' ] ] );
@@ -137,7 +137,7 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
             'template'     => 'column_field',
             'inner_fields' => [ 'column-1' => [ $this->field( 'inner_text', 'text_field' ) ], 'column-2' => [] ],
         ];
-        $this->assertSame( '“Inner text” is required.', $validator->validate( [ $column ], [] ) );
+        $this->assertSame( 'Inner text is required.', $validator->validate( [ $column ], [] ) );
     }
 
     public function test_fields_inside_a_conditional_column_are_not_required() {
@@ -159,7 +159,7 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $this->assertSame( '', $validator->validate( $content, [ 'post_content' => '<p><img src="https://example.com/a.jpg" alt="" /></p>' ] ) );
         $this->assertSame( '', $validator->validate( $content, [ 'post_content' => '<figure><iframe src="https://example.com/v"></iframe></figure>' ] ) );
         $this->assertSame( '', $validator->validate( $content, [ 'post_content' => '[gallery ids="1,2"]' ] ) );
-        $this->assertSame( '“Post content” is required.', $validator->validate( $content, [ 'post_content' => '<p> </p>' ] ) );
+        $this->assertSame( 'Post content is required.', $validator->validate( $content, [ 'post_content' => '<p> </p>' ] ) );
     }
 
     public function test_fields_hidden_by_visibility_are_not_required() {
@@ -170,7 +170,7 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $this->assertSame( '', $validator->validate( [ $members ], [] ), 'a visitor never saw the logged-in-only field' );
 
         wp_set_current_user( self::factory()->user->create() );
-        $this->assertSame( '“Members note” is required.', $validator->validate( [ $members ], [] ) );
+        $this->assertSame( 'Members note is required.', $validator->validate( [ $members ], [] ) );
     }
 
     public function test_render_fields_filter_shapes_the_checked_list() {
@@ -191,7 +191,7 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
 
         $this->assertSame( 'You can upload at most 2 files.', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 1, 2, 3 ] ] ] ) );
         $this->assertSame( '', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 1, 2 ] ] ] ) );
-        $this->assertSame( '“Photos” is required.', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 0, 'x' ] ] ] ) );
+        $this->assertSame( 'Photos is required.', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 0, 'x' ] ] ] ) );
     }
     public function test_minus_one_is_a_placeholder_only_in_selects() {
         $this->with_field_type( 'numeric_text_field', [ $this, 'minus_one_checks' ] );
@@ -203,15 +203,15 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $floor     = $this->field( 'floor', 'numeric_text_field', [ 'input_type' => 'numeric_text', 'min_value_field' => '0' ] );
 
         $this->assertSame( '', $validator->validate( [ $number ], [ 'temperature' => '-1' ] ) );
-        $this->assertSame( '“Floor” must be at least 0.', $validator->validate( [ $floor ], [ 'floor' => '-1' ] ) );
+        $this->assertSame( 'Floor must be at least 0.', $validator->validate( [ $floor ], [ 'floor' => '-1' ] ) );
         $this->assertSame( '', $validator->validate( [ $this->field( 'note', 'text_field' ) ], [ 'note' => '-1' ] ) );
-        $this->assertSame( '“Size” is required.', $validator->validate( [ $this->field( 'size', 'dropdown_field', [ 'input_type' => 'select' ] ) ], [ 'size' => '-1' ] ) );
+        $this->assertSame( 'Size is required.', $validator->validate( [ $this->field( 'size', 'dropdown_field', [ 'input_type' => 'select' ] ) ], [ 'size' => '-1' ] ) );
     }
     public function test_a_list_posted_to_a_one_value_field_is_refused() {
         $validator = new Submission_Validator();
 
-        $this->assertSame( '“Post title” is not valid.', $validator->validate( [ $this->field( 'post_title', 'post_title' ) ], [ 'post_title' => [ 'Hello' ] ] ) );
-        $this->assertSame( '“Contact” is not valid.', $validator->validate( [ $this->field( 'contact', 'email_address', [ 'input_type' => 'email' ] ) ], [ 'contact' => [ 'x@' ] ] ) );
+        $this->assertSame( 'Post title is not valid.', $validator->validate( [ $this->field( 'post_title', 'post_title' ) ], [ 'post_title' => [ 'Hello' ] ] ) );
+        $this->assertSame( 'Contact is not valid.', $validator->validate( [ $this->field( 'contact', 'email_address', [ 'input_type' => 'email' ] ) ], [ 'contact' => [ 'x@' ] ] ) );
         $this->assertSame( '', $validator->validate( [ $this->field( 'colors', 'checkbox_field', [ 'input_type' => 'checkbox' ] ) ], [ 'colors' => [ 'red', 'blue' ] ] ) );
     }
     public function test_content_limits_count_as_the_form_counts() {
@@ -230,7 +230,7 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
     public function test_url_needs_http_or_https() {
         $validator = new Submission_Validator();
         $url       = $this->field( 'site', 'website_url', [ 'input_type' => 'url' ] );
-        $message   = 'Enter a web address starting with http:// or https:// in “Site”.';
+        $message   = 'Enter a web address starting with http:// or https:// in Site.';
 
         $this->assertSame( $message, $validator->validate( [ $url ], [ 'site' => 'notaurl' ] ), 'was stored as http://notaurl' );
         $this->assertSame( $message, $validator->validate( [ $url ], [ 'site' => 'ftp://example.com' ] ) );
@@ -241,7 +241,7 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
     public function test_choices_must_be_options_except_values_already_stored() {
         $validator = new Submission_Validator();
         $options   = [ 'red' => 'Red', 'blue' => 'Blue' ];
-        $message   = 'Choose one of the options in “Colour”.';
+        $message   = 'Choose one of the options in Colour.';
 
         foreach ( [ 'dropdown_field', 'radio_field' ] as $template ) {
             $field = $this->field( 'colour', $template, [ 'options' => $options ] );

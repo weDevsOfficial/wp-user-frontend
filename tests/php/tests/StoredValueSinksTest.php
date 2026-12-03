@@ -181,8 +181,8 @@ class StoredValueSinksTest extends WP_UnitTestCase {
         ];
         $plain     = array_merge( $price, [ 'name' => 'note', 'label' => 'Note', 'min_value_field' => '' ] );
 
-        $this->assertSame( '“Regular Price” must be at least 0.', $validator->validate( [ $price ], [ '_regular_price' => '-30.00' ] ) );
-        $this->assertSame( 'Enter a number in “Regular Price”.', $validator->validate( [ $price ], [ '_regular_price' => 'free' ] ) );
+        $this->assertSame( 'Regular Price must be at least 0.', $validator->validate( [ $price ], [ '_regular_price' => '-30.00' ] ) );
+        $this->assertSame( 'Enter a number in Regular Price.', $validator->validate( [ $price ], [ '_regular_price' => 'free' ] ) );
         $this->assertSame( '', $validator->validate( [ $price ], [ '_regular_price' => '19.99' ] ) );
         $this->assertSame( '', $validator->validate( [ $plain ], [ 'note' => 'any text' ] ) );
     }

@@ -49,19 +49,19 @@ export const CHOICE_TEMPLATES = [ 'dropdown_field', 'radio_field', 'checkbox_fie
  */
 export const messages = {
     /* translators: %s: field label */
-    required: ( label ) => sprintf( __( '“%s” is required.', 'wp-user-frontend' ), label ),
+    required: ( label ) => sprintf( __( '%s is required.', 'wp-user-frontend' ), label ),
     /* translators: %s: field label */
-    email: ( label ) => sprintf( __( 'Enter a valid email address in “%s”.', 'wp-user-frontend' ), label ),
+    email: ( label ) => sprintf( __( 'Enter a valid email address in %s.', 'wp-user-frontend' ), label ),
     /* translators: %s: field label */
-    url: ( label ) => sprintf( __( 'Enter a web address starting with http:// or https:// in “%s”.', 'wp-user-frontend' ), label ),
+    url: ( label ) => sprintf( __( 'Enter a web address starting with http:// or https:// in %s.', 'wp-user-frontend' ), label ),
     /* translators: %s: field label */
-    number: ( label ) => sprintf( __( 'Enter a number in “%s”.', 'wp-user-frontend' ), label ),
+    number: ( label ) => sprintf( __( 'Enter a number in %s.', 'wp-user-frontend' ), label ),
     /* translators: 1: field label, 2: minimum */
-    min: ( label, min ) => sprintf( __( '“%1$s” must be at least %2$s.', 'wp-user-frontend' ), label, min ),
+    min: ( label, min ) => sprintf( __( '%1$s must be at least %2$s.', 'wp-user-frontend' ), label, min ),
     /* translators: 1: field label, 2: maximum */
-    max: ( label, max ) => sprintf( __( '“%1$s” must be at most %2$s.', 'wp-user-frontend' ), label, max ),
+    max: ( label, max ) => sprintf( __( '%1$s must be at most %2$s.', 'wp-user-frontend' ), label, max ),
     /* translators: %s: field label */
-    option: ( label ) => sprintf( __( 'Choose one of the options in “%s”.', 'wp-user-frontend' ), label ),
+    option: ( label ) => sprintf( __( 'Choose one of the options in %s.', 'wp-user-frontend' ), label ),
 };
 
 /**

@@ -47,6 +47,6 @@ class ProUserDirectoryAboutMessageTest extends WP_UnitTestCase {
 
         $this->assertStringNotContainsString( '{login}', $html );
         $this->assertStringContainsString( 'class="wpuf-ud-login-link"', $html );
-        $this->assertStringContainsString( '>log in</a>', $html );
+        $this->assertStringContainsString( '>Log in</a>', $html );
     }
 }

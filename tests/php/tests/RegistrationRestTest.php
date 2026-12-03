@@ -193,7 +193,7 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
 
         $this->assertSame( 'wpuf_submit_rejected', $response->as_error()->get_error_code() );
-        $this->assertMatchesRegularExpression( '/^“.+” is required\.$/u', $response->as_error()->get_error_message() );
+        $this->assertMatchesRegularExpression( '/^.+ is required\.$/u', $response->as_error()->get_error_message() );
         $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
     }
 
@@ -434,13 +434,13 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
 
         $this->assertSame( 'wpuf_submit_rejected', $response->as_error()->get_error_code() );
-        $this->assertSame( '“Biography” is required.', $response->as_error()->get_error_message() );
+        $this->assertSame( 'Biography is required.', $response->as_error()->get_error_message() );
         $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
 
         $input    = $this->registration( [ 'description' => 'About me' ] );
         $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
 
-        $this->assertSame( '“Avatar” is required.', $response->as_error()->get_error_message() );
+        $this->assertSame( 'Avatar is required.', $response->as_error()->get_error_message() );
         $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
     }
 
@@ -490,7 +490,7 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $result = $this->classic_register( $form_id, $input );
 
         $this->assertWPError( $result );
-        $this->assertSame( '“Biography” is required.', $result->get_error_message() );
+        $this->assertSame( 'Biography is required.', $result->get_error_message() );
         $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
     }
 

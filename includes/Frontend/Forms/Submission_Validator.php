@@ -236,7 +236,7 @@ class Submission_Validator {
 
         if ( in_array( $template, self::CHOICES, true ) && ! $this->is_option( $field, $value ) ) {
             /* translators: %s: field label */
-            return sprintf( __( 'Choose one of the options in “%s”.', 'wp-user-frontend' ), $label );
+            return sprintf( __( 'Choose one of the options in %s.', 'wp-user-frontend' ), $label );
         }
 
         if ( is_array( $value ) ) {
@@ -254,13 +254,13 @@ class Submission_Validator {
 
         if ( ( 'email' === $type || 'user_email' === $template ) && ! is_email( $value ) ) {
             /* translators: %s: field label */
-            return sprintf( __( 'Enter a valid email address in “%s”.', 'wp-user-frontend' ), $label );
+            return sprintf( __( 'Enter a valid email address in %s.', 'wp-user-frontend' ), $label );
         }
 
         // An address without http(s):// ("notaurl") was stored as "http://notaurl".
         if ( ( 'url' === $type || in_array( $template, [ 'website_url', 'user_url' ], true ) ) && ( ! preg_match( '#^https?://#i', $value ) || false === filter_var( esc_url_raw( $value ), FILTER_VALIDATE_URL ) ) ) {
             /* translators: %s: field label */
-            return sprintf( __( 'Enter a web address starting with http:// or https:// in “%s”.', 'wp-user-frontend' ), $label );
+            return sprintf( __( 'Enter a web address starting with http:// or https:// in %s.', 'wp-user-frontend' ), $label );
         }
 
         // A text field with a minimum is a number too: the WooCommerce template's price fields.
@@ -330,7 +330,7 @@ class Submission_Validator {
     private function check_number( array $field, $value, $label ) {
         if ( ! is_numeric( $value ) ) {
             /* translators: %s: field label */
-            return sprintf( __( 'Enter a number in “%s”.', 'wp-user-frontend' ), $label );
+            return sprintf( __( 'Enter a number in %s.', 'wp-user-frontend' ), $label );
         }
 
         $number = (float) $value;
@@ -340,12 +340,12 @@ class Submission_Validator {
 
         if ( null !== $min && $number < $min ) {
             /* translators: 1: field label, 2: minimum */
-            return sprintf( __( '“%1$s” must be at least %2$s.', 'wp-user-frontend' ), $label, $field['min_value_field'] );
+            return sprintf( __( '%1$s must be at least %2$s.', 'wp-user-frontend' ), $label, $field['min_value_field'] );
         }
 
         if ( null !== $max && $number > $max ) {
             /* translators: 1: field label, 2: maximum */
-            return sprintf( __( '“%1$s” must be at most %2$s.', 'wp-user-frontend' ), $label, $field['max_value_field'] );
+            return sprintf( __( '%1$s must be at most %2$s.', 'wp-user-frontend' ), $label, $field['max_value_field'] );
         }
 
         return '';
@@ -533,7 +533,7 @@ class Submission_Validator {
      */
     private function invalid_message( $label ) {
         /* translators: %s: field label */
-        return sprintf( __( '“%s” is not valid.', 'wp-user-frontend' ), $label );
+        return sprintf( __( '%s is not valid.', 'wp-user-frontend' ), $label );
     }
 
     /**
@@ -545,6 +545,6 @@ class Submission_Validator {
      */
     private function required_message( $label ) {
         /* translators: %s: field label */
-        return sprintf( __( '“%s” is required.', 'wp-user-frontend' ), $label );
+        return sprintf( __( '%s is required.', 'wp-user-frontend' ), $label );
     }
 }

@@ -52,28 +52,26 @@ class VersionGuardOldProTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'needs WP User Frontend Pro ' . VersionGuard::REQUIRED_PRO_VERSION . ' or newer', $notice );
         $this->assertStringContainsString( 'Your data is safe', $notice );
 
-        // WordPress updates the older Pro on its own; other plugins keep their own choice.
+        // No forced update: WordPress's own auto-update choice is left alone.
         $guard = new VersionGuard();
-        $pro   = (object) [ 'plugin' => VersionGuard::pro_basename() ];
-        $other = (object) [ 'plugin' => 'akismet/akismet.php' ];
-
-        $this->assertNotSame( '', VersionGuard::pro_basename() );
-        $this->assertNull( $guard->auto_update_pro( null, $pro ), 'auto-updates off for Pro: the opt-out is kept' );
-        update_site_option( 'auto_update_plugins', [ VersionGuard::pro_basename() ] );
-        $this->assertTrue( $guard->auto_update_pro( null, $pro ) );
-        $this->assertFalse( $guard->auto_update_pro( false, $other ) );
-        $this->assertNull( $guard->auto_update_pro( null, $other ) );
-
-        // The automatic updater runs soon, once an hour at most.
+        $this->assertFalse( has_filter( 'auto_update_plugin', [ $guard, 'auto_update_pro' ] ) );
+        // Auto-updates off for Pro: nothing runs on its own.
         delete_transient( 'wpuf_pro_auto_update' );
         wp_clear_scheduled_hook( 'wp_maybe_auto_update' );
+        update_site_option( 'auto_update_plugins', [] );
+        $guard->schedule_pro_update();
+        $this->assertFalse( wp_next_scheduled( 'wp_maybe_auto_update' ), 'no forced update while auto-updates are off' );
+
+        // Auto-updates on for Pro: WordPress's updater runs soon, once an hour at most.
+        add_filter( 'automatic_updater_disabled', '__return_false' );
+        add_filter( 'file_mod_allowed', '__return_true' );
+        add_filter( 'plugins_auto_update_enabled', '__return_true' );
+        update_site_option( 'auto_update_plugins', [ VersionGuard::pro_basename() ] );
         $guard->schedule_pro_update();
         $this->assertNotFalse( wp_next_scheduled( 'wp_maybe_auto_update' ) );
-        $this->assertSame( 1, get_transient( 'wpuf_pro_auto_update' ) );
-
         wp_clear_scheduled_hook( 'wp_maybe_auto_update' );
         $guard->schedule_pro_update();
-        $this->assertFalse( wp_next_scheduled( 'wp_maybe_auto_update' ), 'throttled: no second run within the hour' );
+        $this->assertFalse( wp_next_scheduled( 'wp_maybe_auto_update' ), 'throttled within the hour' );
 
         unset( $_GET['page'] );
 

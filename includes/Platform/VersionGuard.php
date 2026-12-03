@@ -54,7 +54,7 @@ class VersionGuard implements Hookable {
     public function register_hooks() {
         add_action( 'admin_enqueue_scripts', [ $this, 'skip_legacy_pro_builder' ], 999 );
         add_action( 'admin_notices', [ $this, 'pro_update_notice' ] );
-        add_filter( 'auto_update_plugin', [ $this, 'auto_update_pro' ], 10, 2 );
+        add_action( 'admin_post_wpuf_update_pro_now', [ $this, 'update_pro_now' ] );
         add_action( 'admin_init', [ $this, 'schedule_pro_update' ] );
         add_filter( 'the_content', [ $this, 'keep_restricted_content' ], 99 );
     }
@@ -102,43 +102,6 @@ class VersionGuard implements Hookable {
         return plugin_basename( ( new \ReflectionClass( 'WP_User_Frontend_Pro' ) )->getFileName() );
     }
 
-    /**
-     * While Pro is older than this version needs, WordPress updates it on its
-     * own (the update comes from Pro's Appsero updater, so a valid license is
-     * needed). Only where the admin left automatic updates on for Pro: a
-     * per-plugin opt-out is kept.
-     *
-     * @since WPUF_SINCE
-     *
-     * @param bool|null $update Whether to update
-     * @param object    $item   The plugin update offer
-     *
-     * @return bool|null
-     */
-    public function auto_update_pro( $update, $item ) {
-        if ( isset( $item->plugin ) && self::pro_needs_update() && self::pro_basename() === $item->plugin && in_array( $item->plugin, (array) get_site_option( 'auto_update_plugins', [] ), true ) ) {
-            return true;
-        }
-
-        return $update;
-    }
-
-    /**
-     * Run WordPress's automatic updater soon (it runs twice a day otherwise),
-     * at most once an hour, so Pro catches up minutes after free updated.
-     *
-     * @since WPUF_SINCE
-     *
-     * @return void
-     */
-    public function schedule_pro_update() {
-        if ( ! self::pro_needs_update() || get_transient( 'wpuf_pro_auto_update' ) ) {
-            return;
-        }
-
-        set_transient( 'wpuf_pro_auto_update', 1, HOUR_IN_SECONDS );
-        wp_schedule_single_event( time() + MINUTE_IN_SECONDS, 'wp_maybe_auto_update' );
-    }
 
     /**
      * The one-click "Update now" URL for Pro when WordPress has an update for it.
@@ -148,14 +111,68 @@ class VersionGuard implements Hookable {
      * @return string
      */
     private function pro_update_url() {
-        $plugin  = self::pro_basename();
-        $updates = get_site_transient( 'update_plugins' );
-
-        if ( '' === $plugin || ! current_user_can( 'update_plugins' ) || empty( $updates->response[ $plugin ] ) ) {
+        if ( '' === self::pro_basename() || ! current_user_can( 'update_plugins' ) ) {
             return '';
         }
 
-        return wp_nonce_url( self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . rawurlencode( $plugin ) ), 'upgrade-plugin_' . $plugin );
+        return wp_nonce_url( admin_url( 'admin-post.php?action=wpuf_update_pro_now' ), 'wpuf_update_pro_now' );
+    }
+
+    /**
+     * WordPress auto-updates: when the admin turned automatic updates on for
+     * Pro, run WordPress's updater soon (it runs twice a day otherwise), at
+     * most once an hour, so Pro follows free within minutes. With automatic
+     * updates off nothing runs on its own; the notice's button is the way.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function schedule_pro_update() {
+        $plugin = self::pro_basename();
+
+        if ( ! self::pro_needs_update() || '' === $plugin || get_transient( 'wpuf_pro_auto_update' ) ) {
+            return;
+        }
+
+        if ( ! wp_is_auto_update_enabled_for_type( 'plugin' ) || ! in_array( $plugin, (array) get_site_option( 'auto_update_plugins', [] ), true ) ) {
+            return;
+        }
+
+        set_transient( 'wpuf_pro_auto_update', 1, HOUR_IN_SECONDS );
+        wp_schedule_single_event( time() + MINUTE_IN_SECONDS, 'wp_maybe_auto_update' );
+    }
+
+    /**
+     * The notice's "Update now" button: ask for a fresh update offer, then run
+     * WordPress's own plugin update for Pro. Without an offer (no valid license,
+     * no connection) the admin is sent back with the reason.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function update_pro_now() {
+        check_admin_referer( 'wpuf_update_pro_now' );
+
+        $plugin = self::pro_basename();
+
+        if ( '' === $plugin || ! current_user_can( 'update_plugins' ) ) {
+            wp_die( esc_html__( 'Sorry, you are not allowed to update plugins.', 'wp-user-frontend' ), 403 );
+        }
+
+        delete_site_transient( 'update_plugins' );
+        wp_update_plugins();
+
+        $updates = get_site_transient( 'update_plugins' );
+
+        if ( ! empty( $updates->response[ $plugin ] ) ) {
+            wp_safe_redirect( wp_nonce_url( self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . rawurlencode( $plugin ) ), 'upgrade-plugin_' . $plugin ) );
+            exit;
+        }
+
+        wp_safe_redirect( add_query_arg( 'wpuf_pro_update', 'none', self_admin_url( 'plugins.php' ) ) );
+        exit;
     }
 
     /**
@@ -320,12 +337,13 @@ class VersionGuard implements Hookable {
             esc_html(
                 sprintf(
                     /* translators: 1: WP User Frontend version, 2: required WP User Frontend Pro version */
-                    __( 'WP User Frontend %1$s needs WP User Frontend Pro %2$s or newer. Pro features are paused until WP User Frontend Pro is updated; WordPress updates it automatically when your license allows. Your data is safe.', 'wp-user-frontend' ),
+                    __( 'WP User Frontend %1$s needs WP User Frontend Pro %2$s or newer. Pro features are paused until WP User Frontend Pro is updated. Your data is safe.', 'wp-user-frontend' ),
                     WPUF_VERSION,
                     self::REQUIRED_PRO_VERSION
                 )
             ),
-            $url ? sprintf( '<p><a class="button button-primary" href="%s">%s</a></p>', esc_url( $url ), esc_html__( 'Update WP User Frontend Pro now', 'wp-user-frontend' ) ) : '' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_url() / esc_html__().
+            ( $url ? sprintf( '<p><a class="button button-primary" href="%s">%s</a></p>', esc_url( $url ), esc_html__( 'Update WP User Frontend Pro now', 'wp-user-frontend' ) ) : '' ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_url() / esc_html__().
+            . ( isset( $_GET['wpuf_pro_update'] ) ? '<p>' . esc_html__( 'No update for WP User Frontend Pro was offered. Check that your license is active (WP User Frontend > License), then try again.', 'wp-user-frontend' ) . '</p>' : '' ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.EscapeOutput.OutputNotEscaped -- display flag only; escaped above.
         );
     }
 }

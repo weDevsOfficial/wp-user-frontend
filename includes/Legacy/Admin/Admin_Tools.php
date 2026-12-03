@@ -643,7 +643,7 @@ class Admin_Tools {
      */
     public function shortcodes_page() {
         $shortcodes    = $this->get_all_shortcodes();
-        $is_pro_active = class_exists( 'WP_User_Frontend_Pro' );
+        $is_pro_active = wpuf_is_pro_active();
         ?>
         <div class="wpuf-shortcodes-wrapper">
             <p class="description" style="margin-bottom: 15px;">

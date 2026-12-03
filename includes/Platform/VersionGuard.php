@@ -56,6 +56,34 @@ class VersionGuard implements Hookable {
         add_action( 'admin_notices', [ $this, 'pro_update_notice' ] );
         add_filter( 'auto_update_plugin', [ $this, 'auto_update_pro' ], 10, 2 );
         add_action( 'admin_init', [ $this, 'schedule_pro_update' ] );
+        add_filter( 'the_content', [ $this, 'keep_restricted_content' ], 99 );
+    }
+
+    /**
+     * While an older Pro is stopped, its content restriction does not run: a post
+     * Pro restricts to members stays hidden from visitors instead of going public.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $content Post content
+     *
+     * @return string
+     */
+    public function keep_restricted_content( $content ) {
+        $post = get_post();
+
+        if ( ! $post || ! self::pro_needs_update() || current_user_can( 'manage_options' ) ) {
+            return $content;
+        }
+
+        $display_to = get_post_meta( $post->ID, '_wpuf_res_display', true );
+
+        // Logged-in only stays open to members; a subscription check needs Pro, so it stays closed.
+        if ( ! in_array( $display_to, [ 'loggedin', 'subscription' ], true ) || ( 'loggedin' === $display_to && is_user_logged_in() ) ) {
+            return $content;
+        }
+
+        return '<div class="wpuf-info wpuf-restrict-message">' . esc_html__( 'This content is available to members only.', 'wp-user-frontend' ) . '</div>';
     }
 
     /**
@@ -77,8 +105,8 @@ class VersionGuard implements Hookable {
     /**
      * While Pro is older than this version needs, WordPress updates it on its
      * own (the update comes from Pro's Appsero updater, so a valid license is
-     * needed). Sites that turned automatic updates off keep them off: WordPress
-     * checks that before it asks this filter.
+     * needed). Only where the admin left automatic updates on for Pro: a
+     * per-plugin opt-out is kept.
      *
      * @since WPUF_SINCE
      *
@@ -88,7 +116,7 @@ class VersionGuard implements Hookable {
      * @return bool|null
      */
     public function auto_update_pro( $update, $item ) {
-        if ( isset( $item->plugin ) && self::pro_needs_update() && self::pro_basename() === $item->plugin ) {
+        if ( isset( $item->plugin ) && self::pro_needs_update() && self::pro_basename() === $item->plugin && in_array( $item->plugin, (array) get_site_option( 'auto_update_plugins', [] ), true ) ) {
             return true;
         }
 

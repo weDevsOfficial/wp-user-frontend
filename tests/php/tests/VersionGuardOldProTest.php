@@ -58,6 +58,8 @@ class VersionGuardOldProTest extends WP_UnitTestCase {
         $other = (object) [ 'plugin' => 'akismet/akismet.php' ];
 
         $this->assertNotSame( '', VersionGuard::pro_basename() );
+        $this->assertNull( $guard->auto_update_pro( null, $pro ), 'auto-updates off for Pro: the opt-out is kept' );
+        update_site_option( 'auto_update_plugins', [ VersionGuard::pro_basename() ] );
         $this->assertTrue( $guard->auto_update_pro( null, $pro ) );
         $this->assertFalse( $guard->auto_update_pro( false, $other ) );
         $this->assertNull( $guard->auto_update_pro( null, $other ) );
@@ -74,5 +76,25 @@ class VersionGuardOldProTest extends WP_UnitTestCase {
         $this->assertFalse( wp_next_scheduled( 'wp_maybe_auto_update' ), 'throttled: no second run within the hour' );
 
         unset( $_GET['page'] );
+
+        // Pro's post restriction stays in force while Pro is stopped.
+        $members = self::factory()->post->create( [ 'post_content' => 'Members text' ] );
+        $paid    = self::factory()->post->create( [ 'post_content' => 'Paid text' ] );
+        update_post_meta( $members, '_wpuf_res_display', 'loggedin' );
+        update_post_meta( $paid, '_wpuf_res_display', 'subscription' );
+
+        $shown = function ( $post_id ) use ( $guard ) {
+            $GLOBALS['post'] = get_post( $post_id );
+
+            return $guard->keep_restricted_content( 'BODY' );
+        };
+
+        wp_set_current_user( 0 );
+        $this->assertStringContainsString( 'members only', $shown( $members ) );
+        $this->assertStringContainsString( 'members only', $shown( $paid ) );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $this->assertSame( 'BODY', $shown( $members ) );
+        $this->assertStringContainsString( 'members only', $shown( $paid ) );
     }
 }

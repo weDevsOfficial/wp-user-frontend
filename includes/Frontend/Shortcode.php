@@ -53,7 +53,7 @@ class Shortcode {
      *
      * @return string
      */
-    public function pro_restriction_fallback( $atts, $content = null ) {
+    public static function pro_restriction_fallback( $atts, $content = null ) {
         unset( $atts );
 
         if ( current_user_can( 'manage_options' ) ) {
@@ -70,7 +70,7 @@ class Shortcode {
      *
      * @return string
      */
-    public function pro_profile_fallback() {
+    public static function pro_profile_fallback() {
         $message = current_user_can( 'manage_options' )
             ? __( 'This registration or profile form needs WP User Frontend Pro, which is not active.', 'wp-user-frontend' )
             : __( 'This form is not available right now.', 'wp-user-frontend' );

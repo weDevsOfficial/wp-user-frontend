@@ -30,5 +30,18 @@ class Shortcode {
         add_shortcode( 'wpuf_sub_pack', [ $subscription, 'subscription_packs' ] );
         add_shortcode( 'wpuf-edit-users', 'wpuf_edit_users' );
         add_shortcode( 'wpuf-meta', 'wpuf_meta_shortcode' );
+
+        // Added for 5.0: a stopped older Pro leaves its shortcodes unregistered, as on the new UI.
+        if ( ! wpuf_is_pro_active() ) {
+            foreach ( [ 'wpuf_partial_restriction', 'wpuf_restrict' ] as $tag ) {
+                if ( ! shortcode_exists( $tag ) ) {
+                    add_shortcode( $tag, [ \WeDevs\Wpuf\Frontend\Shortcode::class, 'pro_restriction_fallback' ] );
+                }
+            }
+
+            if ( ! shortcode_exists( 'wpuf_profile' ) ) {
+                add_shortcode( 'wpuf_profile', [ \WeDevs\Wpuf\Frontend\Shortcode::class, 'pro_profile_fallback' ] );
+            }
+        }
     }
 }

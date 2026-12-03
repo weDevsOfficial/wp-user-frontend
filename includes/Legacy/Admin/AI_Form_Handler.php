@@ -220,7 +220,7 @@ class AI_Form_Handler {
             'provider'             => $ai_settings['ai_provider'] ?? 'openai',
             'model'                => $ai_settings['ai_model'] ?? 'gpt-3.5-turbo',
             'hasApiKey'            => $show_api_status ? !empty($ai_settings['ai_api_key']) : null,
-            'isProActive'          => class_exists( 'WP_User_Frontend_Pro' ),
+            'isProActive'          => wpuf_is_pro_active(),
             'temperature'          => floatval( $ai_settings['temperature'] ?? 0.7 ),
             'maxTokens'            => intval( $ai_settings['max_tokens'] ?? 2000 ),
             'promptTemplates'      => $ai_manager->get_all_prompt_templates(),

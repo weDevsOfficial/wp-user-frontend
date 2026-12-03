@@ -53,7 +53,7 @@ $theme_css      = isset( $form_settings['use_theme_css'] ) ? $form_settings['use
         </td>
     </tr>
 
-    <?php if ( class_exists( 'WP_User_Frontend_Pro' ) ) { ?>
+    <?php if ( wpuf_is_pro_active() && defined( 'WPUF_PRO_ASSET_URI' ) ) { ?>
         <tr class="wpuf-form-layouts">
             <th><?php esc_html_e( 'Form Style', 'wp-user-frontend' ); ?></th>
             <td>

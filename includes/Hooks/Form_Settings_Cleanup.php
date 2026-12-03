@@ -28,7 +28,8 @@ class Form_Settings_Cleanup {
      * @param int $form_id Form ID
      */
     public function cleanup_pro_settings( $form_id ) {
-        if ( wpuf_is_pro_active() ) {
+        // A stopped older Pro still owns these settings: keep them for when it is updated.
+        if ( class_exists( 'WP_User_Frontend_Pro', false ) ) {
             return;
         }
 
@@ -53,7 +54,7 @@ class Form_Settings_Cleanup {
      * @param \WP_Post $post    Post object
      */
     public function cleanup_form_meta_pro_settings( $post_id, $post ) {
-        if ( wpuf_is_pro_active() || $post->post_type !== 'wpuf_forms' ) {
+        if ( class_exists( 'WP_User_Frontend_Pro', false ) || $post->post_type !== 'wpuf_forms' ) {
             return;
         }
 

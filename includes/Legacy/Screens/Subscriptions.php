@@ -62,7 +62,7 @@ class Subscriptions {
                 'siteUrl'         => site_url(),
                 'currencySymbol'  => wpuf_get_currency( 'symbol' ),
                 'supportUrl'      => esc_url( 'https://wedevs.com/contact/?utm_source=wpuf-subscription' ),
-                'isProActive'     => class_exists( 'WP_User_Frontend_Pro' ),
+                'isProActive'     => wpuf_is_pro_active(),
                 'upgradeUrl'      => esc_url( 'https://wedevs.com/wp-user-frontend-pro/pricing/?utm_source=wpuf-subscription' ),
                 'nonce'           => wp_create_nonce( 'wp_rest' ),
                 'rest_url'        => esc_url_raw( rest_url() ),

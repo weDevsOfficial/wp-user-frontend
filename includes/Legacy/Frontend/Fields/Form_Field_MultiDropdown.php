@@ -197,7 +197,7 @@ class Form_Field_MultiDropdown extends Form_Field_Dropdown {
     private function enqueue_multiselect_assets() {
         // Check if we're in the frontend. The custom-multiselect script and style
         // are both registered by Pro, so only enqueue them when Pro is active.
-        if ( ! is_admin() && class_exists( 'WP_User_Frontend_Pro' ) ) {
+        if ( ! is_admin() && wpuf_is_pro_active() ) {
             wp_enqueue_script( 'wpuf-custom-multiselect' );
             wp_enqueue_style( 'wpuf-custom-multiselect' );
         }

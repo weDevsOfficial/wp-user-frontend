@@ -330,7 +330,7 @@ class Payment {
                                     // (it has get_payment_object()); older Pro priced every coupon from a pack.
                                     $coupon_item_id = $pack_id ? $pack_id : ( method_exists( 'WeDevs\Wpuf\Pro\Coupons', 'get_payment_object' ) ? $post_id : 0 );
 
-                                    if ( $coupon_item_id && class_exists( 'WeDevs\Wpuf\Pro\Coupons' ) ) {
+                                    if ( $coupon_item_id && wpuf_is_pro_active() && class_exists( 'WeDevs\Wpuf\Pro\Coupons' ) ) {
                                         ?>
                                         <a href="#" class="wpuf-coupon-show"><?php esc_html_e( 'Have a discount code?', 'wp-user-frontend' ); ?></a>
 

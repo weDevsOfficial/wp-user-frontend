@@ -2008,3 +2008,18 @@
     background: rgba(127, 127, 127, .15);
     color: inherit;
 }
+
+/* Repeat Field shown as rows: the column heading is the visible label, each
+   cell keeps its field label for screen readers only. */
+.wpuf-frontend.wpuf-form-root .wpuf-repeat-table .wpuf-repeat-cell .wpuf-label {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}

@@ -55,9 +55,8 @@ const SubscriptionBox = ({ subscription, onEdit, onChanged }) => {
 								<Lock size={ 16 } className="text-gray-400" aria-label={ __( 'Password protected', 'wp-user-frontend' ) } />
 							)}
 						</div>
-						{ summary && (
-							<span className="mt-1.5 line-clamp-2 block text-[13px] leading-5 text-gray-500">{ summary }</span>
-						) }
+						{ /* Always two lines high, so the prices line up across the cards. */ }
+						<span className="mt-1.5 line-clamp-2 block min-h-10 text-[13px] leading-5 text-gray-500">{ summary }</span>
 						<p className="text-gray-900 text-2xl font-bold leading-8 mt-3 mb-0">{billingAmount}</p>
 					</div>
 				</div>
@@ -134,10 +133,13 @@ const SubscriptionBox = ({ subscription, onEdit, onChanged }) => {
 							</a>
 						) ) }
 						{ subscription.card_coupons.all > 0 && (
-							<span>
+							<span title={ __( 'Coupons that apply to every pack', 'wp-user-frontend' ) }>
 								{ sprintf(
-									/* translators: %d: number of coupons for every pack */
-									_n( '+ %d coupon for all packs', '+ %d coupons for all packs', subscription.card_coupons.all, 'wp-user-frontend' ),
+									subscription.card_coupons.only.length
+										/* translators: %d: number of coupons for every pack */
+										? _n( '+ %d more coupon applies', '+ %d more coupons apply', subscription.card_coupons.all, 'wp-user-frontend' )
+										/* translators: %d: number of coupons for every pack */
+										: _n( '%d coupon applies', '%d coupons apply', subscription.card_coupons.all, 'wp-user-frontend' ),
 									subscription.card_coupons.all
 								) }
 							</span>

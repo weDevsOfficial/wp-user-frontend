@@ -177,9 +177,8 @@ const SubscriptionList = () => {
 		trash: __( 'Review deleted subscriptions. Restore or permanently delete them as required.', 'wp-user-frontend' ),
 	} ), [] );
 
-	// develop's ListHeader title per status (its "All" shows the plain "Subscriptions").
+	// develop's ListHeader title per status ("All" has the page title only).
 	const headerTitle = {
-		all: __( 'Subscriptions', 'wp-user-frontend' ),
 		publish: __( 'Published', 'wp-user-frontend' ),
 		draft: __( 'Drafts', 'wp-user-frontend' ),
 		trash: __( 'Trash', 'wp-user-frontend' ),
@@ -259,8 +258,11 @@ const SubscriptionList = () => {
 		<div className="rounded-[10px] border border-solid border-gray-200 bg-white shadow-sm">
 			<div className="flex flex-wrap items-center justify-between gap-3 border-0 border-b border-solid border-gray-200 px-4 py-3">
 				<div className="min-w-0">
-					<h3 className="m-0 text-base font-semibold text-gray-900">{ headerTitle[ currentSubscriptionStatus ] || __( 'Subscriptions', 'wp-user-frontend' ) }</h3>
-					<p className="m-0 mt-1 text-sm text-gray-500">
+					{ /* "All" is the page title already ("Subscriptions"): no second heading. */ }
+					{ 'all' !== currentSubscriptionStatus && (
+						<h3 className="m-0 mb-1 text-base font-semibold text-gray-900">{ headerTitle[ currentSubscriptionStatus ] || __( 'Subscriptions', 'wp-user-frontend' ) }</h3>
+					) }
+					<p className="m-0 text-sm text-gray-500">
 						{ headerMessage[ currentSubscriptionStatus ] || __( 'Explore and manage all subscriptions in one place', 'wp-user-frontend' ) }
 					</p>
 				</div>

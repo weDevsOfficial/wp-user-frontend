@@ -1,7 +1,7 @@
 <?php
 /**
  * The pay page's checkout (Checkout_Service): the classic page's gates in
- * order, the free pack, the order with its filters, recurring gateways, the
+ * order, the free pack, the order with its filters, the offered gateways, the
  * React boot data with every checkout hook fired as the classic page fires
  * it, and which render the pay page gets.
  *
@@ -193,14 +193,17 @@ class CheckoutServiceTest extends WP_UnitTestCase {
         $this->assertSame( [ 3.0, $post ], end( $amounts ), 'the post id goes with the amount, as before' );
     }
 
-    public function test_recurring_packs_drop_gateways_without_subscriptions() {
+    public function test_recurring_packs_offer_every_gateway_as_the_classic_page() {
         $this->request( [ 'type' => 'pack', 'pack_id' => $this->pack( 5, 'yes' ) ] );
 
-        $this->assertSame( [ 'paypal' ], array_keys( $this->resolve()['gateways'] ), 'Bank takes no recurring payment' );
+        $this->assertSame( [ 'paypal', 'bank' ], array_keys( $this->resolve()['gateways'] ), 'Bank takes the first payment of a recurring pack' );
 
-        $this->request( [ 'type' => 'pack', 'pack_id' => $this->pack( 5 ) ] );
+        update_option( 'wpuf_payment', array_merge( get_option( 'wpuf_payment' ), [ 'active_gateways' => [ 'bank' => 'bank' ] ] ) );
 
-        $this->assertSame( [ 'paypal', 'bank' ], array_keys( $this->resolve()['gateways'] ) );
+        $resolved = $this->resolve();
+
+        $this->assertSame( 'open', $resolved['status'], 'a bank-only site sells a recurring pack' );
+        $this->assertSame( [ 'bank' ], array_keys( $resolved['gateways'] ) );
     }
 
     public function test_tax_row_has_the_rate_and_the_amount_of_the_discounted_subtotal() {

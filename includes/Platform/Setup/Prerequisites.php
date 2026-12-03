@@ -383,9 +383,9 @@ class Prerequisites {
 
         foreach ( $active as $id ) {
             if ( isset( $available[ $id ] ) && empty( $available[ $id ]['is_pro_preview'] ) ) {
-                // As the checkout decides (Checkout_Service::recurring_gateways()): a
-                // gateway registered with the manager says so (Bank does not); one added
-                // only through `wpuf_payment_gateways` (Pro Stripe) handles recurring itself.
+                // Whether it renews a recurring pack: a gateway registered with the
+                // manager says so (Bank does not); one added only through
+                // `wpuf_payment_gateways` (Pro Stripe) handles recurring itself.
                 $gateway    = function_exists( 'wpuf_get_gateway' ) ? wpuf_get_gateway( $id ) : null;
                 $out[ $id ] = [
                     'label'                 => isset( $available[ $id ]['admin_label'] ) ? wp_strip_all_tags( (string) $available[ $id ]['admin_label'] ) : $id,

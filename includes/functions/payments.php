@@ -1408,3 +1408,33 @@ function wpuf_subscription_pack_features( $pack ) {
      */
     return (array) apply_filters( 'wpuf_subscription_pack_features', $features, $pack );
 }
+
+/**
+ * Read a product price a form stored and drop it when it is not a valid price
+ *
+ * A price comes from the submitter. A negative one would take money off every
+ * other line of a cart, so anything that is not a number of zero or more is
+ * emptied in the post meta, which WooCommerce treats as "no price".
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int    $post_id  product id
+ * @param string $meta_key price meta key, e.g. _regular_price
+ *
+ * @return string the valid price, or '' when there is none
+ */
+function wpuf_clean_product_price( $post_id, $meta_key ) {
+    $price = get_post_meta( $post_id, $meta_key, true );
+
+    if ( '' === $price || null === $price || false === $price ) {
+        return '';
+    }
+
+    if ( ! is_numeric( $price ) || (float) $price < 0 ) {
+        update_post_meta( $post_id, $meta_key, '' );
+
+        return '';
+    }
+
+    return (string) $price;
+}

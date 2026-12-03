@@ -318,12 +318,16 @@ Edit URL: {editlink}'
      * @return void
      */
     public function update_price( $post_id ) {
-        $regular_price = (float) get_post_meta( $post_id, '_regular_price', true );
-        $sale_price    = (float) get_post_meta( $post_id, '_sale_price', true );
-        if ( $sale_price && $regular_price > $sale_price ) {
-            update_post_meta( $post_id, '_price', $sale_price );
+        $regular_price = wpuf_clean_product_price( $post_id, '_regular_price' );
+        $sale_price    = wpuf_clean_product_price( $post_id, '_sale_price' );
+
+        if ( '' === $regular_price ) {
+            // No valid price: an empty _price keeps the product out of carts.
+            update_post_meta( $post_id, '_price', '' );
+        } elseif ( (float) $sale_price && (float) $regular_price > (float) $sale_price ) {
+            update_post_meta( $post_id, '_price', (float) $sale_price );
         } else {
-            update_post_meta( $post_id, '_price', $regular_price );
+            update_post_meta( $post_id, '_price', (float) $regular_price );
         }
     }
 

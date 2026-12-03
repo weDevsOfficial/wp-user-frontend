@@ -182,7 +182,10 @@ class Submission_Validator {
             return sprintf( __( '%s: please enter a valid URL.', 'wp-user-frontend' ), $label );
         }
 
-        if ( 'numeric_text_field' === $template || 'numeric_text' === $type ) {
+        // A text field with a minimum is a number too: the WooCommerce template's price fields.
+        $has_min = isset( $field['min_value_field'] ) && is_numeric( $field['min_value_field'] );
+
+        if ( 'numeric_text_field' === $template || 'numeric_text' === $type || ( 'text_field' === $template && $has_min ) ) {
             return $this->check_number( $field, $value, $label );
         }
 

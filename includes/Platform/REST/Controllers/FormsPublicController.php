@@ -107,7 +107,7 @@ class FormsPublicController extends RestController {
         );
         $this->route( '/forms/(?P<id>\d+)/submissions', WP_REST_Server::CREATABLE, 'create_submission', [ $this, 'can_submit' ], $id );
         $this->route( '/forms/(?P<id>\d+)/submissions/(?P<post_id>\d+)', WP_REST_Server::EDITABLE, 'update_submission', [ $this, 'can_edit' ], $id );
-        $this->route( '/forms/(?P<id>\d+)/drafts', WP_REST_Server::CREATABLE, 'create_draft', [ $this, 'can_edit' ], $id );
+        $this->route( '/forms/(?P<id>\d+)/drafts', WP_REST_Server::CREATABLE, 'create_draft', [ $this, 'can_draft' ], $id );
         $this->route(
             '/forms/(?P<id>\d+)/terms', WP_REST_Server::READABLE, 'get_terms', [ $this, 'can_read' ], $id + [
 				'taxonomy' => [
@@ -210,6 +210,32 @@ class FormsPublicController extends RestController {
         }
 
         return new WP_Error( 'wpuf_rest_unauthorized', __( 'You must be logged in.', 'wp-user-frontend' ), [ 'status' => 401 ] );
+    }
+
+    /**
+     * Saving a draft: logged in, and (as `can_submit`) a draft or trashed form takes no
+     * entries; its editors may still test it.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return true|WP_Error
+     */
+    public function can_draft( WP_REST_Request $request ) {
+        $edit = $this->can_edit( $request );
+
+        if ( true !== $edit ) {
+            return $edit;
+        }
+
+        $form_id = (int) $request['id'];
+
+        if ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( 'edit_post', $form_id ) ) {
+            return $this->error( 'not_found', __( 'Your selected form is no longer available.', 'wp-user-frontend' ), 404 );
+        }
+
+        return true;
     }
 
     /**

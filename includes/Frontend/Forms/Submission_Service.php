@@ -228,6 +228,14 @@ class Submission_Service {
                 return $can_edit;
             }
 
+            // As on submit: a post is drafted with the form that made it (another form would
+            // bring its own post type and payment rules). An admin may still move a post.
+            $post_form_id = Stores::submissions()->form_id( $update_post_id );
+
+            if ( $post_form_id && $post_form_id !== $form_id && 'wpuf_forms' === get_post_type( $post_form_id ) && ! current_user_can( wpuf_admin_role() ) ) {
+                return new WP_Error( 'wpuf_draft_invalid_form', __( 'Invalid form.', 'wp-user-frontend' ), [ 'status' => 403 ] );
+            }
+
             $existing_post             = get_post( $update_post_id );
             $postarr['ID']             = $update_post_id;
             $postarr['post_author']    = (int) $existing_post->post_author;

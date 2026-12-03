@@ -31,7 +31,7 @@ class UserDirectoryMemberPrivacyTest extends WP_UnitTestCase {
         // The admin lets members control these two fields (a profile form opts them in).
         $form = $factory->post->create( [ 'post_type' => 'wpuf_profile', 'post_status' => 'publish' ] );
 
-        foreach ( [ 'wpuf_profile_phone', 'address' ] as $i => $name ) {
+        foreach ( [ 'wpuf_profile_phone', 'address', 'wpuf_social_linkedin' ] as $i => $name ) {
             $factory->post->create(
                 [
                     'post_type'    => 'wpuf_input',
@@ -49,6 +49,7 @@ class UserDirectoryMemberPrivacyTest extends WP_UnitTestCase {
 
         update_user_meta( self::$member, 'wpuf_field_visibility_wpuf_profile_phone', 'only_me' );
         update_user_meta( self::$member, 'wpuf_field_visibility_address', 'only_me' );
+        update_user_meta( self::$member, 'wpuf_field_visibility_wpuf_social_linkedin', 'only_me' );
     }
 
     public function set_up() {
@@ -61,7 +62,8 @@ class UserDirectoryMemberPrivacyTest extends WP_UnitTestCase {
 
     private function card() {
         return [
-            'phone' => '555-0101',
+            'phone'   => '555-0101',
+            'socials' => [ [ 'key' => 'linkedin', 'url' => 'https://linkedin.com/in/x' ], [ 'key' => 'facebook', 'url' => 'https://facebook.com/x' ] ],
             'cells' => [ 'meta:wpuf_profile_phone' => '555-0101', 'meta:city' => 'Dhaka', 'role' => 'Subscriber' ],
         ];
     }
@@ -77,6 +79,8 @@ class UserDirectoryMemberPrivacyTest extends WP_UnitTestCase {
         // A field the member did not hide stays.
         $this->assertSame( 'Dhaka', $row['cells']['meta:city'] );
         $this->assertSame( 'Subscriber', $row['cells']['role'] );
+        // The hidden LinkedIn goes, the public Facebook stays.
+        $this->assertSame( [ 'facebook' ], wp_list_pluck( $row['socials'], 'key' ) );
 
         $this->assertSame( '', $privacy->profile( [ 'address' => 'Secret Street 1' ], $user )['address'] );
     }
@@ -88,6 +92,7 @@ class UserDirectoryMemberPrivacyTest extends WP_UnitTestCase {
         foreach ( [ self::$member, self::$admin ] as $viewer ) {
             wp_set_current_user( $viewer );
             $this->assertSame( '555-0101', $privacy->row( $this->card(), $user )['phone'] );
+            $this->assertCount( 2, $privacy->row( $this->card(), $user )['socials'] );
             $this->assertSame( 'Secret Street 1', $privacy->profile( [ 'address' => 'Secret Street 1' ], $user )['address'] );
         }
     }

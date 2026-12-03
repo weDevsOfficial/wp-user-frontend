@@ -692,7 +692,6 @@ export class RegFormPage extends Base {
         await this.assertionValidate(Selectors.vendorRegistrationForms.wcfmMember.validateAddressField);
         await this.assertionValidate(Selectors.vendorRegistrationForms.wcfmMember.validateField('_vendor_fb_profile'));
         await this.assertionValidate(Selectors.vendorRegistrationForms.wcfmMember.validateField('_vendor_twitter_profile'));
-        await this.assertionValidate(Selectors.vendorRegistrationForms.wcfmMember.validateField('_vendor_google_plus_profile'));
         await this.assertionValidate(Selectors.vendorRegistrationForms.wcfmMember.validateField('_vendor_linkdin_profile'));
         await this.assertionValidate(Selectors.vendorRegistrationForms.wcfmMember.validateField('_vendor_youtube'));
         await this.assertionValidate(Selectors.vendorRegistrationForms.wcfmMember.validateField('_vendor_instagram'));
@@ -810,7 +809,6 @@ export class RegFormPage extends Base {
         await this.validateAndFillStrings(Selectors.vendorRegistrationForms.wcfmMember.frontendForm.stateField, VendorRegistrationForm.wcfmMemberState);
         await this.validateAndFillStrings(Selectors.vendorRegistrationForms.wcfmMember.frontendForm.facebookField, VendorRegistrationForm.wcfmMemberFacebook = `https://www.facebook.com/${this.generateWordWithMinLength(5)}`);
         await this.validateAndFillStrings(Selectors.vendorRegistrationForms.wcfmMember.frontendForm.twitterField, VendorRegistrationForm.wcfmMemberTwitter = `https://www.x.com/${this.generateWordWithMinLength(5)}`);
-        await this.validateAndFillStrings(Selectors.vendorRegistrationForms.wcfmMember.frontendForm.googleField, VendorRegistrationForm.wcfmMemberGoogle = `https://www.google.com/${this.generateWordWithMinLength(5)}`);
         await this.validateAndFillStrings(Selectors.vendorRegistrationForms.wcfmMember.frontendForm.linkedinField, VendorRegistrationForm.wcfmMemberLiknkedin = `https://www.linkedin.com/${this.generateWordWithMinLength(5)}`);
         await this.validateAndFillStrings(Selectors.vendorRegistrationForms.wcfmMember.frontendForm.youtubeField, VendorRegistrationForm.wcfmMemberYoutube = `https://www.youtube.com/${this.generateWordWithMinLength(5)}`);
         await this.validateAndFillStrings(Selectors.vendorRegistrationForms.wcfmMember.frontendForm.instagramField, VendorRegistrationForm.wcfmMemberInstagram = `https://www.instagram.com/${this.generateWordWithMinLength(5)}`);

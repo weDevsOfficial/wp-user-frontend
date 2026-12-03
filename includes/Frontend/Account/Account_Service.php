@@ -655,8 +655,14 @@ class Account_Service {
 
         $label = trim( wp_strip_all_tags( (string) ob_get_clean() ) );
 
-        // The rows say "Draft" like the Drafts tab; the classic "Offline" stays in the classic list, a filtered label stays as filtered.
-        return 'draft' === $status && __( 'Offline', 'wp-user-frontend' ) === $label ? __( 'Draft', 'wp-user-frontend' ) : $label;
+        // The rows say "Draft" like the Drafts tab and "Published" like the admin screens; the classic
+        // "Offline" and "Live" stay in the classic list, a filtered label stays as filtered.
+        $renamed = [
+            'draft'   => [ __( 'Offline', 'wp-user-frontend' ), __( 'Draft', 'wp-user-frontend' ) ],
+            'publish' => [ __( 'Live', 'wp-user-frontend' ), __( 'Published', 'wp-user-frontend' ) ],
+        ];
+
+        return isset( $renamed[ $status ] ) && $renamed[ $status ][0] === $label ? $renamed[ $status ][1] : $label;
     }
 
     /**

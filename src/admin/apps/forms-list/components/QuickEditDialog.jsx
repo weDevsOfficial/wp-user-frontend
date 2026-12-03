@@ -18,7 +18,7 @@ const LABELS = {
 };
 
 const STATUSES = [
-    { value: 'publish', label: __( 'Saved', 'wp-user-frontend' ) },
+    { value: 'publish', label: __( 'Active', 'wp-user-frontend' ) },
     { value: 'draft', label: __( 'Draft', 'wp-user-frontend' ) },
 ];
 

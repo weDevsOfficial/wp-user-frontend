@@ -685,7 +685,7 @@ class Dashboard_Overview {
      */
     private function status_label( $status ) {
         $labels = [
-            'publish' => __( 'Live', 'wp-user-frontend' ),
+            'publish' => __( 'Published', 'wp-user-frontend' ),
             'pending' => __( 'Pending review', 'wp-user-frontend' ),
             'draft'   => __( 'Drafts', 'wp-user-frontend' ),
             'future'  => __( 'Scheduled', 'wp-user-frontend' ),

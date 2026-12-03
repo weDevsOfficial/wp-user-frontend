@@ -1483,7 +1483,7 @@ function wpuf_get_forms_counts_with_status( $post_type = 'wpuf_forms' ) {
         'wpuf_post_forms_list_table_post_statuses',
         [
             'all'     => __( 'All', 'wp-user-frontend' ),
-            'publish' => __( 'Saved', 'wp-user-frontend' ),
+            'publish' => __( 'Active', 'wp-user-frontend' ),
             'draft'   => __( 'Drafts', 'wp-user-frontend' ),
             'trash'   => __( 'Trash', 'wp-user-frontend' ),
         ]

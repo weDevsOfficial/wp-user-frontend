@@ -333,7 +333,7 @@ test.describe('Post Form Settings Tests', () => {
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.validateSubmittedPostStatusFE(postTitle, postContent, postExcerpt, 'Live');
+        await postFormSettings.validateSubmittedPostStatusFE(postTitle, postContent, postExcerpt, 'Published');
     });
 
     test('PFS0026 : Admin is enabling post saving as draft', { tag: ['@Lite'] }, async () => {
@@ -386,7 +386,7 @@ test.describe('Post Form Settings Tests', () => {
         // normally first so the edit below really exercises Edit Post Status.
         const submittedTitle = faker.word.words(3);
         const submittedContent = faker.lorem.paragraph();
-        await postFormSettings.validateSubmittedPostStatusFE(submittedTitle, submittedContent, submittedContent, 'Live');
+        await postFormSettings.validateSubmittedPostStatusFE(submittedTitle, submittedContent, submittedContent, 'Published');
 
         postTitle = faker.word.words(3);
         postContent = faker.lorem.paragraph();
@@ -404,7 +404,7 @@ test.describe('Post Form Settings Tests', () => {
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
         await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Awaiting Approval');
-        await postFormSettings.pendingToLive(postTitle,'Live');
+        await postFormSettings.pendingToLive(postTitle,'Published');
     });
 
     test('PFS0037 : Admin is setting post update status to private', { tag: ['@Lite'] }, async () => {
@@ -443,7 +443,7 @@ test.describe('Post Form Settings Tests', () => {
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Live');
+        await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Published');
     });
 
     test('PFS0043 : Admin is setting successful redirection to updated post', { tag: ['@Lite'] }, async () => {

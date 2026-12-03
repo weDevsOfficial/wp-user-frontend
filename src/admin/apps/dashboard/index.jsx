@@ -333,7 +333,7 @@ function RecentForms( { data } ) {
                                         </span>
                                     </span>
                                     <Badge tone={ 'publish' === form.status ? 'success' : 'neutral' }>
-                                        { 'publish' === form.status ? __( 'Published', 'wp-user-frontend' ) : __( 'Draft', 'wp-user-frontend' ) }
+                                        { 'publish' === form.status ? __( 'Active', 'wp-user-frontend' ) : __( 'Draft', 'wp-user-frontend' ) }
                                     </Badge>
                                 </a>
                             </li>

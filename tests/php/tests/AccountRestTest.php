@@ -133,7 +133,7 @@ class AccountRestTest extends WP_UnitTestCase {
         $this->assertSame( 2, $data['total'] );
         $this->assertSame( '2', $response->get_headers()['X-WP-Total'] );
         $this->assertEqualSets( $mine, wp_list_pluck( $data['items'], 'id' ) );
-        $this->assertSame( 'Live', $data['items'][0]['status_label'] );
+        $this->assertSame( 'Published', $data['items'][0]['status_label'] );
         $this->assertTrue( $data['items'][0]['can_delete'] );
 
         update_option( 'wpuf_frontend_posting', [ 'edit_page_id' => self::factory()->post->create( [ 'post_type' => 'page' ] ) ] );

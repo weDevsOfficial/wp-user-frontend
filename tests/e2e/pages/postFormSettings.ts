@@ -586,7 +586,7 @@ export class PostFormSettingsPage extends Base {
         if (value == 'Private') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn('Private: ' + postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn('Private: ' + postTitle, value, '//a', '//..'));
-        } else if (value == 'Live') {
+        } else if (value == 'Published') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn(postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn(postTitle, value, '//a', '//..'));
         } else {
@@ -993,7 +993,7 @@ export class PostFormSettingsPage extends Base {
         if (value == 'Private') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn('Private: ' + postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn('Private: ' + postTitle, value, '//a', '//..'));
-        } else if (value == 'Live') {
+        } else if (value == 'Published') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn(postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn(postTitle, value, '//a', '//..'));
         } else {
@@ -1018,7 +1018,7 @@ export class PostFormSettingsPage extends Base {
         if (value == 'Private') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn('Private: ' + postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn('Private: ' + postTitle, value, '//a', '//..'));
-        } else if (value == 'Live') {
+        } else if (value == 'Published') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn(postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn(postTitle, value, '//a', '//..'));
         } else {
@@ -1415,7 +1415,7 @@ export class PostFormSettingsPage extends Base {
 
         await this.navigateToURL(this.wpufPostPage);
 
-        await this.assertionValidate(Selectors.postFormSettings.postStatusColumn(postTitle, 'Live', '//a', '//..'));
+        await this.assertionValidate(Selectors.postFormSettings.postStatusColumn(postTitle, 'Published', '//a', '//..'));
 
     }
 

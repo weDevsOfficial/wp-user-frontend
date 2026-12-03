@@ -173,7 +173,7 @@ export default function ListPage( { context } ) {
 
     const tabs = [
         { id: 'all', label: __( 'All', 'wp-user-frontend' ), count: counts.all },
-        { id: 'publish', label: __( 'Saved', 'wp-user-frontend' ), count: counts.publish },
+        { id: 'publish', label: __( 'Active', 'wp-user-frontend' ), count: counts.publish },
         { id: 'trash', label: __( 'Trash', 'wp-user-frontend' ), count: counts.trash },
     ];
 

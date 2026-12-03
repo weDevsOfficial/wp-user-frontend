@@ -110,7 +110,7 @@ const FormsTable = ( {
             render: ( form ) => (
                 <td key="form_status" className={ TD + ' whitespace-nowrap' }>
                     <Badge tone={ 'publish' === form.form_status ? 'primary' : 'neutral' }>
-                        { 'publish' === form.form_status ? __( 'Saved', 'wp-user-frontend' ) : statusLabel( form.form_status ) }
+                        { 'publish' === form.form_status ? __( 'Active', 'wp-user-frontend' ) : statusLabel( form.form_status ) }
                     </Badge>
                 </td>
             ),

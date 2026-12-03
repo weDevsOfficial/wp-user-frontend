@@ -20,14 +20,9 @@ const builderData = () => window.wpuf_form_builder || {};
 // header, 12px between the parts), so these dialogs look like every other
 // admin dialog: the standard 40px icon, no large pictures or 20px text.
 const PRIMARY = '#059669';
-const BODY = { margin: 0, display: 'flex', flexDirection: 'column', gap: 12, fontSize: 14, lineHeight: '20px', color: '#6b7280', textAlign: 'left' };
-const TEXT = { margin: 0, fontSize: 'inherit', lineHeight: 'inherit', color: 'inherit' };
-const LINK = { border: 0, background: 'none', padding: 0, font: 'inherit', fontWeight: 600, color: PRIMARY, cursor: 'pointer' };
 const IMAGE = { display: 'block', width: '100%', borderRadius: 8, border: '1px solid #e5e7eb', boxSizing: 'border-box' };
 
 const proMessage = () => proMessageText( ( builderData().i18n || {} ).pro_feature_msg );
-
-const assetUrl = () => ( window.wpuf_admin_script || {} ).asset_url || builderData().asset_url || '';
 
 /**
  * Markup from the plugin's own PHP config (translated strings with links).
@@ -54,55 +49,15 @@ export function showOops( message ) {
 }
 
 /**
- * "Do you want to show custom field data inside your post?" after a meta
- * field is added.
+ * The Frontend Posting settings (where "Show custom fields in post" is): in the
+ * admin app its Settings route, else the classic settings page.
  *
- * @param {number} fieldId The added field.
- *
- * @return {Promise<string|Object|undefined>} 'hide' (don't show again), { advanced: fieldId } or undefined.
+ * @return {string} URL.
  */
-export function openCustomFieldTooltip( fieldId ) {
-    const data = builderData();
+export function frontendPostingUrl() {
     const adminUrl = ( window.ajaxurl || '' ).replace( 'admin-ajax.php', '' );
-    // In the admin app: the Settings route on the Frontend Posting section (no redirect hop).
-    const settingsUrl = adminUrl + ( inApp() ? 'admin.php?page=wp-user-frontend#/settings?tab=wpuf_frontend_posting' : 'admin.php?page=wpuf-settings#wpuf_frontend_posting' );
 
-    return dialogs.open( ( { close } ) => (
-        <ConfirmDialog
-            open
-            title={ __( 'Do you want to show custom field data inside your post?', 'wp-user-frontend' ) }
-            icon="info"
-            cancelText={ __( "Don't show again", 'wp-user-frontend' ) }
-            confirmText={ __( 'OK', 'wp-user-frontend' ) }
-            tone="primary"
-            onCancel={ () => close( 'hide' ) }
-            onConfirm={ () => close() }
-            onDismiss={ () => close() }
-        >
-            <div style={ BODY }>
-                <p style={ TEXT }>
-                    { __( 'Navigate through', 'wp-user-frontend' ) }{ ' ' }
-                    <a href={ settingsUrl } target="_blank" rel="noreferrer" style={ { fontWeight: 600, color: PRIMARY } }>
-                        { __( 'WP-admin > WPUF > Settings > Frontend Posting', 'wp-user-frontend' ) }
-                    </a>{ ' ' }
-                    { __( '- there you have to check the checkbox: "Show custom field data in the post content area', 'wp-user-frontend' ) }"
-                </p>
-                <img src={ assetUrl() + '/images/custom-fields/settings.png' } alt="" style={ IMAGE } />
-                <p style={ TEXT }>
-                    { __( 'Edit the custom field inside the post form and on the right side you will see ', 'wp-user-frontend' ) }
-                    <button type="button" style={ LINK } onClick={ () => close( { advanced: fieldId } ) }>
-                        { __( '"Advanced Options".', 'wp-user-frontend' ) }
-                    </button>
-                    { __( ' Expand that, scroll down and you will see ', 'wp-user-frontend' ) }
-                    <button type="button" style={ LINK } onClick={ () => close( { advanced: fieldId } ) }>
-                        { __( '"Show data on post"', 'wp-user-frontend' ) }
-                    </button>
-                    { __( ' - set this yes.', 'wp-user-frontend' ) }
-                </p>
-                <img src={ assetUrl() + '/images/custom-fields/advance.png' } alt="" style={ IMAGE } />
-            </div>
-        </ConfirmDialog>
-    ) );
+    return adminUrl + ( inApp() ? 'admin.php?page=wp-user-frontend#/settings?tab=wpuf_frontend_posting' : 'admin.php?page=wpuf-settings#wpuf_frontend_posting' );
 }
 
 /**

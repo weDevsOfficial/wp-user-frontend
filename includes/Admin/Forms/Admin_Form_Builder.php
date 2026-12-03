@@ -328,6 +328,8 @@ class Admin_Form_Builder {
                 'roles'            => wp_list_pluck( get_editable_roles(), 'name' ),
                 'subscriptions'    => $this->get_subscriptions(),
                 'preview_url'      => get_wpuf_preview_page(),
+                // Settings > Frontend Posting > Custom Fields in post: the hint under "Show Data in Post".
+                'cf_show_front'    => 'on' === wpuf_get_option( 'cf_show_front', 'wpuf_frontend_posting', 'off' ),
                 // Prerequisites the builder points out (WPUF_SINCE): the Turnstile
                 // switch, WordPress registration, the Account page post types.
                 'turnstile_enabled'     => wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' ) ),

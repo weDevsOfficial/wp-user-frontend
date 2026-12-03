@@ -19,6 +19,8 @@ import IconSelectorInput from './inputs/IconSelectorInput';
 import ProFeatureAlert from './inputs/ProFeatureAlert';
 import FieldConditionalLogic from '../ConditionalLogic/FieldConditionalLogic';
 import { revealedDefault } from '../../utils/revealedDefault';
+import { frontendPostingUrl } from '../../common/BuilderDialogs';
+import { __ } from '@wordpress/i18n';
 
 const INPUT_MAP = {
     text: TextInput,
@@ -101,7 +103,7 @@ export default function SettingInput( { optionField, field } ) {
         return null;
     }
 
-    return (
+    const input = (
         <InputComponent
             optionField={ optionField }
             field={ field }
@@ -109,5 +111,23 @@ export default function SettingInput( { optionField, field } ) {
             onChange={ handleChange }
             builderClassNames={ builderClassNames }
         />
+    );
+
+    // "Show Data in Post" does nothing while the site setting is off: say so here
+    // (it was a pop-up on every custom field added).
+    if ( 'show_in_post' !== optionField.name || ( window.wpuf_form_builder || {} ).cf_show_front ) {
+        return input;
+    }
+
+    return (
+        <>
+            { input }
+            <p className="wpuf-show-in-post-hint mt-1 mb-4 text-xs leading-5 text-gray-500">
+                { __( 'Shown on posts only when Custom Fields in post is on in', 'wp-user-frontend' ) }{ ' ' }
+                <a href={ frontendPostingUrl() } target="_blank" rel="noreferrer" className="font-medium text-primary underline">
+                    { __( 'Settings > Frontend Posting', 'wp-user-frontend' ) }
+                </a>.
+            </p>
+        </>
     );
 }

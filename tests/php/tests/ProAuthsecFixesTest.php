@@ -72,4 +72,51 @@ class ProAuthsecFixesTest extends WP_Ajax_UnitTestCase {
         $this->assertNotSame( 'Your selected form is no longer available.', $answer['data']['error'] ?? '' );
         $this->assertFalse( email_exists( 'classic' . $post_form . '@example.org' ) );
     }
+
+    private function pm_upload( callable $upload, $content ) {
+        $tmp = wp_tempnam( 'note.txt' );
+        file_put_contents( $tmp, $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+
+        $ids = $upload(
+            [
+                'name'     => [ 'note.txt' ],
+                'tmp_name' => [ $tmp ],
+                'size'     => [ strlen( $content ) ],
+                'type'     => [ 'text/plain' ],
+            ]
+        );
+
+        return get_attached_file( $ids[0] );
+    }
+
+    /** A private message attachment with a name already in uploads gets its own file (new UI service and classic AJAX). */
+    public function test_private_message_attachments_never_overwrite() {
+        $pm = WPUF_PRO_ROOT . '/modules/private-message/includes/';
+
+        require_once $pm . 'class-message-service.php';
+        require_once WPUF_PRO_ROOT . '/includes/Legacy/modules/private-message/class-private-message-ajax.php';
+
+        $legacy = new ReflectionMethod( WPUF_Private_Message_Ajax::class, 'upload_files' );
+        $legacy->setAccessible( true );
+        $legacy_object = ( new ReflectionClass( WPUF_Private_Message_Ajax::class ) )->newInstanceWithoutConstructor();
+
+        $uploaders = [
+            [ ( new ReflectionClass( WPUF_Message_Service::class ) )->newInstanceWithoutConstructor(), 'upload_files' ],
+            function ( $files ) use ( $legacy, $legacy_object ) {
+                return $legacy->invoke( $legacy_object, $files );
+            },
+        ];
+
+        foreach ( $uploaders as $upload ) {
+            $first  = $this->pm_upload( $upload, 'first note' );
+            $second = $this->pm_upload( $upload, 'second note' );
+
+            $this->assertNotSame( $first, $second );
+            $this->assertSame( 'first note', file_get_contents( $first ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+            $this->assertSame( 'second note', file_get_contents( $second ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+
+            wp_delete_file( $first );
+            wp_delete_file( $second );
+        }
+    }
 }

@@ -352,6 +352,14 @@ class Form_Schema implements Form_Schema_Provider {
                 'message' => esc_html__( 'Please log in to update your profile.', 'wp-user-frontend' ),
                 'actions' => $this->login_actions( false ),
             ];
+        } elseif ( 'registration' === $mode && $this->is_admin_preview( $form_id ) ) {
+            // The builder's Preview: the admin sees the form a visitor gets, the submit stays locked.
+            $state = [
+                'open'    => true,
+                'reason'  => '',
+                'message' => '',
+                'locked'  => true,
+            ];
         } elseif ( 'registration' === $mode && is_user_logged_in() ) {
             $state = [ 'open' => false, 'reason' => 'logged_in', 'message' => __( 'You are already logged in!', 'wp-user-frontend' ) ];
         } elseif ( 'registration' === $mode && ! ( is_multisite() ? in_array( Stores::settings()->wp_option( 'registration', false, true ), [ 'user', 'all' ], true ) : 1 === (int) Stores::settings()->wp_option( 'users_can_register' ) ) ) {
@@ -528,6 +536,23 @@ class Form_Schema implements Form_Schema_Provider {
         }
 
         return $form_id;
+    }
+
+    /**
+     * Whether this request is the form builder's Preview of this form by an
+     * admin (`?wpuf_preview=1&form_id=N`, the same check as Form_Preview).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $form_id Form id
+     *
+     * @return bool
+     */
+    private function is_admin_preview( $form_id ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $preview_id = isset( $_GET['wpuf_preview'], $_GET['form_id'] ) ? absint( wp_unslash( $_GET['form_id'] ) ) : 0;
+
+        return $preview_id && (int) $form_id === $preview_id && current_user_can( wpuf_admin_role() );
     }
 
     /**

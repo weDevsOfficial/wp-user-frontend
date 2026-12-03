@@ -94,7 +94,13 @@ class Form_Preview {
             return __( 'Invalid form ID.', 'wp-user-frontend' );
         }
 
-        return do_shortcode( sprintf( '[wpuf_form id="%d"]', $form_id ) );
+        $note = '';
+
+        if ( 'wpuf_profile' === get_post_type( $form_id ) ) {
+            $note = '<div class="wpuf-info">' . esc_html__( 'Preview: this is the form visitors see. You are logged in, so it can not be submitted here.', 'wp-user-frontend' ) . '</div>';
+        }
+
+        return $note . do_shortcode( sprintf( '[wpuf_form id="%d"]', $form_id ) );
     }
 
     /**

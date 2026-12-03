@@ -503,6 +503,22 @@ function wpuf_builder_layout_has_shortcode( $shortcode, $post_id ) {
 }
 
 /**
+ * Escape square brackets as HTML entities so do_shortcode() can not find a tag
+ *
+ * The browser shows the same text; WordPress never decodes the entities before
+ * it parses shortcodes.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $text
+ *
+ * @return string
+ */
+function wpuf_escape_shortcode_brackets( $text ) {
+    return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], (string) $text );
+}
+
+/**
  * Remove every registered shortcode from user input, until none is left
  *
  * strip_shortcodes() makes a single pass, so a shortcode split by another one
@@ -533,7 +549,7 @@ function wpuf_strip_shortcodes_fully( $content ) {
     } while ( $content !== $previous && $passes < WPUF_STRIP_SHORTCODE_PASSES );
 
     if ( $content !== $previous ) {
-        $content = str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $content );
+        $content = wpuf_escape_shortcode_brackets( $content );
     }
 
     if ( false !== strpos( $content, '<' ) ) {
@@ -545,7 +561,7 @@ function wpuf_strip_shortcodes_fully( $content ) {
                     return $tag[0];
                 }
 
-                return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $tag[0] );
+                return wpuf_escape_shortcode_brackets( $tag[0] );
             },
             $content
         );

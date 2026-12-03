@@ -66,4 +66,47 @@ class StoredValueSinksTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'zoom: 1,', $bad );
         $this->assertStringContainsString( 'LatLng(23.8103, 90.4125)', $good );
     }
+
+    public function test_attachment_text_in_custom_fields_never_runs_shortcodes() {
+        add_shortcode(
+            'wpuf_test_canary', function () {
+                return 'CANARY_FIRED';
+            }
+        );
+        update_option( 'wpuf_frontend_posting', [ 'cf_show_front' => 'on', 'image_caption' => 'on' ] );
+
+        $form_id = self::factory()->post->create( [ 'post_type' => 'wpuf_forms' ] );
+        wpuf_legacy_insert_form_field(
+            $form_id, [
+                'input_type'   => 'file_upload',
+                'template'     => 'file_upload',
+                'name'         => 'docs',
+                'label'        => 'Docs',
+                'is_meta'      => 'yes',
+                'show_in_post' => 'yes',
+            ]
+        );
+
+        $post_id = self::factory()->post->create();
+        update_post_meta( $post_id, '_wpuf_form_id', $form_id );
+
+        // Stored before the save side stripped shortcodes: the render must hold on its own.
+        $file_id = self::factory()->attachment->create_object(
+            'doc.pdf', $post_id, [
+                'post_mime_type' => 'application/pdf',
+                'post_title'     => 'Doc [wpuf_test_canary]',
+                'post_excerpt'   => 'Caption [wpuf_test_canary]',
+                'post_content'   => 'About [wpuf_test_canary]',
+            ]
+        );
+        update_post_meta( $post_id, 'docs', [ $file_id ] );
+        $this->as_current_post( $post_id );
+
+        $html = do_shortcode( wpuf_show_custom_fields( '' ) );
+
+        $this->assertStringNotContainsString( 'CANARY_FIRED', $html );
+        $this->assertStringContainsString( 'Caption &#91;wpuf_test_canary&#93;', $html );
+        $this->assertStringContainsString( 'About &#91;wpuf_test_canary&#93;', $html );
+        $this->assertStringContainsString( 'Doc &#91;wpuf_test_canary&#93;', $html );
+    }
 }

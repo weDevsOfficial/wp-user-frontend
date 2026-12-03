@@ -489,7 +489,7 @@ function wpuf_show_custom_fields( $content ) {
                     $image_html = '<li style="list-style-type:none;">';
 
                     if ( 'no' === $hide_label ) {
-                        $image_html .= '<label>' . $attr['label'] . ':</label> ';
+                        $image_html .= '<label>' . esc_html( $attr['label'] ) . ':</label> ';
                     }
 
                     if ( $field_value ) {
@@ -506,8 +506,11 @@ function wpuf_show_custom_fields( $content ) {
                                 $image_size = wpuf_get_option( 'insert_photo_size', 'wpuf_frontend_posting', 'thumbnail' );
                                 $thumb      = wp_get_attachment_image( $attachment_id, $image_size );
                             } else {
-                                $thumb = get_post_field( 'post_title', $attachment_id );
+                                $thumb = esc_html( get_post_field( 'post_title', $attachment_id ) );
                             }
+
+                            // Attachment text comes from the submitter: keep its brackets from running as shortcodes in the_content.
+                            $thumb = wpuf_escape_shortcode_brackets( $thumb );
 
                             $full_size = wp_get_attachment_url( $attachment_id );
                             $path      = parse_url( $full_size, PHP_URL_PATH );
@@ -546,22 +549,22 @@ function wpuf_show_custom_fields( $content ) {
 
                                     $image_html .= '</div>';
                                 } else {
-                                    $image_html .= sprintf( '<a href="%s">%s</a> ', $full_size, $thumb );
+                                    $image_html .= sprintf( '<a href="%s">%s</a> ', esc_url( $full_size ), $thumb );
                                 }
 
                                 if ( 'on' === $show_caption ) {
                                     $post_detail = get_post( $attachment_id );
 
                                     if ( ! empty( $post_detail->post_title ) ) {
-                                        $image_html .= '<br /><label>' . __( 'Title', 'wp-user-frontend' ) . ':</label> <span class="image_title">' . esc_html( $post_detail->post_title ) . '</span>';
+                                        $image_html .= '<br /><label>' . __( 'Title', 'wp-user-frontend' ) . ':</label> <span class="image_title">' . wpuf_escape_shortcode_brackets( esc_html( $post_detail->post_title ) ) . '</span>';
                                     }
 
                                     if ( ! empty( $post_detail->post_excerpt ) ) {
-                                        $image_html .= '<br /><label>' . __( 'Caption', 'wp-user-frontend' ) . ':</label> <span class="image_caption">' . esc_html( $post_detail->post_excerpt ) . '</span>';
+                                        $image_html .= '<br /><label>' . __( 'Caption', 'wp-user-frontend' ) . ':</label> <span class="image_caption">' . wpuf_escape_shortcode_brackets( esc_html( $post_detail->post_excerpt ) ) . '</span>';
                                     }
 
                                     if ( ! empty( $post_detail->post_content ) ) {
-                                        $image_html .= '<br /><label>' . __( 'Description', 'wp-user-frontend' ) . ':</label> <span class="image_description">' . esc_html( $post_detail->post_content ) . '</span>';
+                                        $image_html .= '<br /><label>' . __( 'Description', 'wp-user-frontend' ) . ':</label> <span class="image_description">' . wpuf_escape_shortcode_brackets( esc_html( $post_detail->post_content ) ) . '</span>';
                                     }
                                 }
                             }

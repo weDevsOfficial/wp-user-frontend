@@ -49,12 +49,19 @@ export function markInvalid( row, id, invalid, errorId ) {
     }
 
     targets.forEach( ( el ) => {
-        const ids = ( el.getAttribute( 'aria-describedby' ) || '' ).split( /\s+/ ).filter( ( token ) => token && token !== errorId && ! token.endsWith( '-error' ) );
+        // Only undo what this function set: a field may manage its own (address parts).
+        if ( ! invalid && ! el.hasAttribute( 'data-wpuf-invalid' ) ) {
+            return;
+        }
+
+        const ids = ( el.getAttribute( 'aria-describedby' ) || '' ).split( /\s+/ ).filter( ( token ) => token && token !== el.getAttribute( 'data-wpuf-invalid' ) && token !== errorId );
 
         if ( invalid ) {
             el.setAttribute( 'aria-invalid', 'true' );
+            el.setAttribute( 'data-wpuf-invalid', errorId || '' );
         } else {
             el.removeAttribute( 'aria-invalid' );
+            el.removeAttribute( 'data-wpuf-invalid' );
         }
 
         if ( invalid && errorId ) {

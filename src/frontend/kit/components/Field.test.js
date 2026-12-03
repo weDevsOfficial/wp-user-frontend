@@ -52,10 +52,16 @@ describe( 'markInvalid', () => {
     test( 'flags the labelled control, keeps its help id and adds the message id', () => {
         const input = element( { 'aria-describedby': 'help_5' } );
         markInvalid( rowWith( input ), 'title_5', true, 'title_5-error' );
-        expect( input.attrs ).toEqual( { 'aria-invalid': 'true', 'aria-describedby': 'help_5 title_5-error' } );
+        expect( input.attrs ).toEqual( { 'aria-invalid': 'true', 'aria-describedby': 'help_5 title_5-error', 'data-wpuf-invalid': 'title_5-error' } );
 
         markInvalid( rowWith( input ), 'title_5', false, undefined );
         expect( input.attrs ).toEqual( { 'aria-describedby': 'help_5' } );
+    } );
+
+    test( 'leaves alone what a field set itself', () => {
+        const part = element( { 'aria-invalid': 'true', 'aria-describedby': 'addr_5_city-error' } );
+        markInvalid( rowWith( null, [ part ] ), 'addr_5', false, undefined );
+        expect( part.attrs ).toEqual( { 'aria-invalid': 'true', 'aria-describedby': 'addr_5_city-error' } );
     } );
 
     test( 'a row without a control under the id flags every control in it (term checklist)', () => {

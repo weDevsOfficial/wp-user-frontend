@@ -61,11 +61,14 @@ export default function LogoutMenuTool( { tools } ) {
                             { copied ? __( 'Copied!', 'wp-user-frontend' ) : __( 'Copy', 'wp-user-frontend' ) }
                         </Button>
                     </div>
-                    <p className="m-0 mt-2 text-xs text-gray-500">{ __( 'Note: The logout URL contains a security nonce that may expire. For dynamic logout URLs, consider using a shortcode or widget.', 'wp-user-frontend' ) }</p>
+                    { /* The menu link never expires: wpuf_filter_logout_menu_items() and
+                       wpuf_refresh_logout_navigation_link() give each member a fresh one. */ }
+                    <p className="m-0 mt-2 text-xs text-gray-500">{ __( 'The link keeps working: every logged-in member gets a logout link made for their own session, and visitors who are not logged in do not see it.', 'wp-user-frontend' ) }</p>
                     <div className="mt-4 flex flex-wrap gap-2">
-                        <Button variant="secondary" onClick={ () => window.location.assign( tools.menusUrl ) }>{ __( 'Go to Menus', 'wp-user-frontend' ) }</Button>
-                        { tools.isBlockTheme && (
+                        { tools.isBlockTheme ? (
                             <Button variant="secondary" onClick={ () => window.location.assign( tools.siteEditorUrl ) }>{ __( 'Go to Site Editor Navigation', 'wp-user-frontend' ) }</Button>
+                        ) : (
+                            <Button variant="secondary" onClick={ () => window.location.assign( tools.menusUrl ) }>{ __( 'Go to Menus', 'wp-user-frontend' ) }</Button>
                         ) }
                     </div>
                 </div>
@@ -78,7 +81,7 @@ export default function LogoutMenuTool( { tools } ) {
                                 <li>{ __( 'Go to Appearance > Editor > Navigation', 'wp-user-frontend' ) }</li>
                                 <li>{ __( 'Click the + button to add a new item', 'wp-user-frontend' ) }</li>
                                 <li>{ __( 'Select "Custom Link"', 'wp-user-frontend' ) }</li>
-                                <li>{ __( 'Use the URL and label below', 'wp-user-frontend' ) }</li>
+                                <li>{ __( 'Paste the logout URL and name the link, for example "Log out"', 'wp-user-frontend' ) }</li>
                             </ol>
                         </Notice>
                     ) }

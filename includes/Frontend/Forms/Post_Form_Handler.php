@@ -122,6 +122,17 @@ class Post_Form_Handler {
                 }
             }
 
+            // A Media Library pick is only taken off this post and out of the field: the image stays in the library.
+            if ( $post_id_for_edit > 0 && in_array( $attach_id, self::picked_attachments( $post_id_for_edit ), true ) ) {
+                if ( $post_id_for_edit === (int) $attachment->post_parent ) {
+                    wpuf_associate_attachment( $attach_id, 0 );
+                }
+
+                $this->drop_from_posted_files( $attach_id );
+
+                continue;
+            }
+
             wp_delete_attachment( $attach_id, true );
         }
 
@@ -650,6 +661,35 @@ class Post_Form_Handler {
         do_action( 'wpuf_add_post_after_insert', $post_id, $form_id, $this->form_settings, $meta_vars ); // plugin API to extend the functionality
 
         return $response;
+    }
+
+    /**
+     * Take an attachment id out of every posted upload field (`wpuf_files`),
+     * so a detached Media Library pick is not stored again by this save.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $attach_id Attachment id
+     *
+     * @return void
+     */
+    private function drop_from_posted_files( $attach_id ) {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nonce checked by submit_post(); ids only compared and removed.
+        if ( empty( $_POST['wpuf_files'] ) || ! is_array( $_POST['wpuf_files'] ) ) {
+            return;
+        }
+
+        foreach ( $_POST['wpuf_files'] as $name => $ids ) {
+            $_POST['wpuf_files'][ $name ] = array_values(
+                array_filter(
+                    (array) $ids,
+                    function ( $id ) use ( $attach_id ) {
+                        return absint( $id ) !== $attach_id;
+                    }
+                )
+            );
+        }
+        // phpcs:enable
     }
 
     /**

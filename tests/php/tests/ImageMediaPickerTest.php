@@ -93,11 +93,11 @@ class ImageMediaPickerTest extends WP_UnitTestCase {
         );
     }
 
-    private function send( $route, array $files ) {
-        $request = new WP_REST_Request( 'POST', '/wpuf/v1/forms/' . $this->form_id . '/' . $route );
+    private function send( $route, array $files, array $extra = [], $method = 'POST' ) {
+        $request = new WP_REST_Request( $method, '/wpuf/v1/forms/' . $this->form_id . '/' . $route );
 
         foreach (
-            [
+            $extra + [
                 'form_id'      => $this->form_id,
                 'post_title'   => 'zz-media1978 post',
                 'post_content' => 'Body',
@@ -248,5 +248,96 @@ class ImageMediaPickerTest extends WP_UnitTestCase {
 
         $_REQUEST['query']['wpuf_field'] = 'post_title';
         $this->assertSame( [ 0 ], apply_filters( 'ajax_query_attachments_args', $base )['post__in'] );
+    }
+
+    /**
+     * An image uploaded through the form (Upload_Handler marks every WPUF upload).
+     */
+    private function uploaded_image( $author ) {
+        $id = $this->image( $author );
+        update_post_meta( $id, '_wpuf_attachment', 1 );
+
+        return $id;
+    }
+
+    /**
+     * Submit a new post with these images, then edit it removing $removed.
+     */
+    private function submit_then_remove( array $ids, $removed, array $kept ) {
+        $response = $this->send( 'submissions', $ids );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $post_id = $this->made_post( $response );
+
+        $edit = $this->send(
+            'submissions/' . $post_id,
+            // The removed id is posted again too: a detached pick must not be stored back.
+            [ $removed ] + $kept,
+            [
+                'post_id'            => $post_id,
+                'delete_attachments' => [ (string) $removed ],
+            ],
+            'PUT'
+        );
+        $this->assertSame( 200, $edit->get_status(), wp_json_encode( $edit->get_data() ) );
+
+        return $post_id;
+    }
+
+    public function test_picked_image_removed_on_edit_is_detached_and_kept() {
+        $picked   = $this->image( $this->author );
+        $uploaded = $this->uploaded_image( $this->author );
+
+        $response = $this->send( 'submissions', [ $picked, $uploaded ] );
+        $this->assertSame( 200, $response->get_status() );
+        $post_id = $this->made_post( $response );
+        $this->assertSame( [ $picked ], get_post_meta( $post_id, '_wpuf_picked_attachments', true ), 'only the pick is recorded' );
+        $this->assertSame( $post_id, (int) get_post( $picked )->post_parent );
+
+        $edit = $this->send(
+            'submissions/' . $post_id,
+            [ $picked, $uploaded ],
+            [
+                'post_id'            => $post_id,
+                'delete_attachments' => [ (string) $picked ],
+            ],
+            'PUT'
+        );
+        $this->assertSame( 200, $edit->get_status(), wp_json_encode( $edit->get_data() ) );
+
+        $this->assertInstanceOf( WP_Post::class, get_post( $picked ), 'the picked image stays in the library' );
+        $this->assertSame( 0, (int) get_post( $picked )->post_parent, 'and is detached from the post' );
+        $this->assertSame( [ $uploaded ], $this->stored_ids( $post_id ), 'and is out of the field' );
+    }
+
+    public function test_uploaded_image_removed_on_edit_is_deleted_as_before() {
+        $uploaded = $this->uploaded_image( $this->author );
+        $post_id  = $this->submit_then_remove( [ $uploaded ], $uploaded, [] );
+
+        $this->assertNull( get_post( $uploaded ) );
+        $this->assertSame( '', get_post_meta( $post_id, '_wpuf_picked_attachments', true ) );
+        $this->assertSame( [], array_filter( $this->stored_ids( $post_id ) ) );
+    }
+
+    public function test_draft_records_the_picks() {
+        $picked   = $this->image( $this->author );
+        $uploaded = $this->uploaded_image( $this->author );
+
+        $response = $this->send( 'drafts', [ $picked, $uploaded ] );
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( [ $picked ], get_post_meta( $this->made_post( $response ), '_wpuf_picked_attachments', true ) );
+    }
+
+    public function test_deleting_the_post_keeps_picked_images() {
+        $picked  = $this->image( $this->author );
+        $trashed = $this->image( $this->author );
+
+        $post_id = $this->made_post( $this->send( 'submissions', [ $picked ] ) );
+        $this->assertSame( [ $picked ], $this->stored_ids( $post_id ) );
+        wp_delete_post( $post_id, true );
+        $this->assertInstanceOf( WP_Post::class, get_post( $picked ) );
+
+        $post_id = $this->made_post( $this->send( 'submissions', [ $trashed ] ) );
+        wp_trash_post( $post_id );
+        $this->assertInstanceOf( WP_Post::class, get_post( $trashed ) );
     }
 }

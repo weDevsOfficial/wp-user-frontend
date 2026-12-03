@@ -300,7 +300,8 @@ class Submission_Validator {
         $post_id  = isset( $this->entry['post_id'] ) ? (int) $this->entry['post_id'] : 0;
 
         foreach ( $ids as $id ) {
-            if ( $post_id && $post_id === (int) wp_get_post_parent_id( $id ) ) {
+            // Already on the post being edited, or not an attachment (the save drops those, as before).
+            if ( 'attachment' !== get_post_type( $id ) || ( $post_id && $post_id === (int) wp_get_post_parent_id( $id ) ) ) {
                 continue;
             }
 

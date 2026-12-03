@@ -648,6 +648,10 @@ trait FieldableTrait {
             }
         }
 
+        // Media Library picks of this post (never deleted, only detached when removed).
+        $picked       = self::picked_attachments( $post_id );
+        $picked_count = count( $picked );
+
         // save any files attached
         foreach ( $files as $file_input ) {
             // delete any previous value
@@ -665,6 +669,11 @@ trait FieldableTrait {
 
                 if ( self::is_attachment_associable( $attachment_id, $post_id ) ) {
                     $valid_ids[] = $attachment_id;
+
+                    // Not uploaded through a form (no WPUF upload marker) and not yet on this post: picked from the library.
+                    if ( ! in_array( $attachment_id, $picked, true ) && ! get_post_meta( $attachment_id, '_wpuf_attachment', true ) && 0 === (int) get_post_field( 'post_parent', $attachment_id ) ) {
+                        $picked[] = $attachment_id;
+                    }
                 }
             }
 
@@ -689,6 +698,11 @@ trait FieldableTrait {
 
                 //if file numbers are greated than allowed number, prevent it from being uploaded
                 if ( $file_numbers >= $file_input['count'] ) {
+                    // A Media Library pick over the limit is left out, never deleted.
+                    if ( in_array( $attachment_id, $picked, true ) ) {
+                        continue;
+                    }
+
                     // Only ever delete an over-limit file the requester actually
                     // owns (their own fresh upload) or can delete. A crafted
                     // wpuf_files value that repeats an attachment id past the
@@ -727,9 +741,29 @@ trait FieldableTrait {
 
                     update_post_meta( $attachment_id, '_wp_attachment_image_alt', $file_data['title'] );
                 }
-                $file_numbers++;
+                ++$file_numbers;
             }
         }
+
+        if ( count( $picked ) !== $picked_count ) {
+            update_post_meta( $post_id, '_wpuf_picked_attachments', $picked );
+        }
+    }
+
+    /**
+     * The attachments of a post that were picked from the Media Library (not
+     * uploaded through the form): removing one detaches it, never deletes it.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $post_id Post id
+     *
+     * @return int[]
+     */
+    public static function picked_attachments( $post_id ) {
+        $ids = $post_id ? get_post_meta( (int) $post_id, '_wpuf_picked_attachments', true ) : [];
+
+        return is_array( $ids ) ? array_values( array_filter( array_map( 'absint', $ids ) ) ) : [];
     }
 
     /**
@@ -887,22 +921,22 @@ trait FieldableTrait {
             if ( isset( $taxonomy_name ) && $taxonomy_name != 0 && $taxonomy_name != -1 ) {
                 // Auto-register post_tag taxonomy for tribe_events if not already registered
                 if ( 'tribe_events' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'post_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( ( $this->form_settings['post_type'] ?? '' ), $taxonomy['name'] ) ) {
+                    'post_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( ( $this->form_settings['post_type'] ?? '' ), $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'post_tag', 'tribe_events' );
                 }
 
                 // Auto-register product_tag taxonomy for product if not already registered
                 if ( 'product' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'product_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
+                    'product_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'product_tag', 'product' );
                 }
 
                 // Auto-register download_tag taxonomy for download if not already registered
                 if ( 'download' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'download_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
+                    'download_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'download_tag', 'download' );
                 }
 

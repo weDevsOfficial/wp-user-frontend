@@ -120,6 +120,21 @@ class ProAdversarialReviewFixesTest extends WP_UnitTestCase {
             $this->markTestSkipped( 'The user activity module is not loaded.' );
         }
 
+        // A member is public only while a directory lists them (ProUserDirectoryScopeTest).
+        if ( ! function_exists( 'wpuf_ud_is_listed_member' ) ) {
+            require_once WPUF_PRO_ROOT . '/modules/user-directory/includes/Blocks.php';
+            require_once WPUF_PRO_ROOT . '/modules/user-directory/functions/users.php';
+        }
+
+        if ( ! post_type_exists( \WeDevs\Wpuf\Platform\Stores\UserDirectoryStore::POST_TYPE ) ) {
+            register_post_type( \WeDevs\Wpuf\Platform\Stores\UserDirectoryStore::POST_TYPE, [ 'public' => false ] );
+        }
+
+        wpuf()->platform()->get( \WeDevs\Wpuf\Platform\Stores\UserDirectoryStore::class )->create(
+            'Members',
+            array_merge( wpuf()->platform()->get( \WeDevs\Wpuf\Platform\UserDirectory\DirectoryService::class )->defaults(), [ 'roles' => [ 'all' ] ] )
+        );
+
         $module = new ReflectionClass( 'WPUF_User_Activity' );
         $module = $module->newInstanceWithoutConstructor();
         $admin  = self::factory()->user->create( [ 'role' => 'administrator' ] );

@@ -79,6 +79,11 @@ class UserDirectoryPrivacyScopeTest extends WP_UnitTestCase {
     }
 
     public function test_classic_search_is_rate_limited() {
+        // With Pro loaded the free module (and its API class) does not boot.
+        if ( ! class_exists( \WeDevs\Wpuf\Modules\User_Directory\Api\Directory::class ) ) {
+            $this->markTestSkipped( 'The free User Directory module is not loaded.' );
+        }
+
         $controller = new \WeDevs\Wpuf\Modules\User_Directory\Api\Directory();
 
         add_filter(

@@ -43,7 +43,7 @@ These printed HTML into the old builder/settings markup. On React screens:
 
 Bridge rules: output of third-party listeners is captured and shown inside the matching React panel or next to the matching field; its inputs keep their names and are saved with the form in the same shape the old screen posted. Output that cannot work there (scripts, Vue markup) is replaced by a notice in that panel.
 
-## Hooks and handles added or changed on the branch
+## Hooks and handles added or changed in 5.0.0
 | Hook / handle | Kind | Where | Note |
 |---|---|---|---|
 | `wpuf_forms_list_post_types` | filter | `Platform/REST/Controllers/FormListController::get_items` | post types the forms list REST lists (default `wpuf_forms`, `wpuf_profile`; others get 400) |

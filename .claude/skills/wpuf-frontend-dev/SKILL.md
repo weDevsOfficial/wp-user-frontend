@@ -1,11 +1,11 @@
 ---
 name: wpuf-frontend-dev
-description: Add or modify WPUF JavaScript and CSS on the v5.0.0 platform: React admin apps (webpack.admin.config.js, @wpuf/components on plugin-ui, @wordpress/data stores, wp.hooks), React frontend apps (webpack.frontend.config.js, @wpuf/frontend-kit, scoped .wpuf-frontend CSS), the classic jQuery frontend, builds with pnpm and jest tests. Use when creating or changing components, screens, stores, JS hooks, styles or build configuration.
+description: Add or modify WPUF JavaScript and CSS on the 5.x platform: React admin apps (webpack.admin.config.js, @wpuf/components on plugin-ui, @wordpress/data stores, wp.hooks), React frontend apps (webpack.frontend.config.js, @wpuf/frontend-kit, scoped .wpuf-frontend CSS), the classic jQuery frontend, builds with pnpm and jest tests. Use when creating or changing components, screens, stores, JS hooks, styles or build configuration.
 ---
 
 # WPUF Frontend Development
 
-How to write JS and CSS for WP User Frontend as built on `feature/react-admin-revamp` (release 5.0.0). Every admin screen is React; the site frontend has React apps plus the classic jQuery files they replace where a theme override, the block or Elementor needs them. There is no Vue and no Vite left. Read `docs/architecture.md`, `docs/hooks/js.md` and `docs/slots/README.md` first when you touch a screen you do not know.
+How to write JS and CSS for WP User Frontend 5.x. Every admin screen is React; the site frontend has React apps plus the classic jQuery files they replace where a theme override, the block or Elementor needs them. There is no Vue and no Vite left in the new UI. A site switched to the classic UI runs develop's built files committed under `assets/legacy/` (Vue builders included); those are frozen copies, not edited here (`bin/build.sh --legacy`, see `docs/build-and-test.md`). Bugs and enhancements go into the new UI; a security fix in shared or classic JS covers the classic copy in the same PR. Read `docs/architecture.md`, `docs/hooks/js.md` and `docs/slots/README.md` first when you touch a screen you do not know.
 
 ## When to use
 
@@ -23,32 +23,33 @@ Invoke before you:
 |---|---|---|---|---|
 | Admin apps | React 18, `@wordpress/element`, `@wordpress/data`, `@wordpress/hooks`, `@wedevs/plugin-ui` | `src/admin/apps/<app>/`, shell `src/admin/app/`, shared `src/admin/shared/` | `webpack.admin.config.js` (wp-scripts) | `assets/js/screens/<name>.js` + `.asset.php` (admin entries import no CSS; screen sheets come from `build:admin-css`) |
 | Admin screen CSS | Tailwind 4, plain classes (no prefix), scoped `:where(.wpuf-admin-screen)` | `tools/admin-css/src/*.css` | `node tools/admin-css/build.mjs <entry>` | `assets/css/settings-screen.css`, `assets/css/admin/*-screen.css`, ... |
-| Frontend apps | React 18, `@wpuf/frontend-kit` (alias of `src/frontend/kit`), lucide-react | `src/frontend/{forms,account,login,plans,checkout}/`, kit `src/frontend/kit/` | `webpack.frontend.config.js` | `assets/js/frontend/<name>.js`, `assets/css/frontend/<name>.css` |
+| Frontend apps | React 18, `@wpuf/frontend-kit` (alias of `src/frontend/kit`), lucide-react | `src/frontend/{forms,account,login,plans,checkout,dashboard,user-directory}/`, kit `src/frontend/kit/` | `webpack.frontend.config.js` | `assets/js/frontend/<name>.js`, `assets/css/frontend/<name>.css` |
 | Frontend CSS | Plain hand-scoped CSS under `.wpuf-frontend`, autoprefixer only (no Tailwind) | `src/frontend/**/*.css` | part of `build:frontend`, checked by `tools/frontend-css/check.mjs` | `assets/css/frontend/*.css` |
 | Classic frontend | jQuery, plain CSS | `assets/js/*.js`, `assets/css/*` (tracked, served as written) | none | same files |
 | Classic account sheet | Tailwind 3, `wpuf-` prefix | `src/css/frontend/account.css` (Gruntfile maps it for `templates/account.php`) | `grunt tailwind` (`build:tailwind`) | `assets/css/frontend/account.css` |
 | Classic plans sheet | Tailwind 3 | `assets/css/frontend-subscriptions.css` | `grunt tailwind-minify` (`build:tailwind-minify`) | `assets/css/frontend-subscriptions.min.css` |
 | Post form block | wp-scripts | `src/js/blocks/` | `webpack.config.js` (`build:blocks`) | `assets/js/blocks/` |
-| User Directory | own npm project, not edited by the revamp | `modules/user-directory/` | `build:user-directory` (npm) | module assets |
+| User Directory module | own npm project | `modules/user-directory/` | `build:user-directory` (npm inside the module) | module assets |
 
 Pro has the same admin model: `wpuf-pro/webpack.admin.config.js` (`pnpm exec webpack`, per-entry scripts like `build:form-builder-pro`, `build:coupons-screen`) and its own `tools/admin-css`.
 
 ## Package manager and builds
 
-pnpm on this branch (`packageManager` pins the version; Node 26). Never `npm install` in the plugin root; `modules/user-directory` keeps npm.
+pnpm only: `packageManager` pins the pnpm version, `.nvmrc` / `engines.node` the Node version. Never `npm install` in the plugin root and never commit a `package-lock.json` there; `modules/user-directory` keeps npm.
 
 ```bash
 pnpm install --frozen-lockfile
 
 # Admin: one app (form-builder | forms-list-screen | subscriptions | settings-screen |
 # ai-form-builder | admin-app | registration-promo | onboarding | welcome | help | tools |
-# transactions | coupons-promo | modules-preview | admin-runtime | admin-ui)
+# transactions | user-directories | coupons-promo | modules-preview | premium | dashboard |
+# admin-runtime | admin-ui)
 WPUF_ENTRY=tools pnpm run build:admin
 WPUF_ENTRY=form-builder pnpm run dev:admin          # watch
 pnpm run build:form-builder                          # aliases exist for some apps
 node tools/admin-css/build.mjs forms                 # one admin sheet: settings | subscriptions | forms | forms-list | onboarding | pages | ai-form-builder
 
-# Frontend: one app (runtime | forms | account-page | login | plans | checkout)
+# Frontend: one app (runtime | forms | account-page | login | plans | checkout | dashboard | user-directory)
 WPUF_ENTRY=forms pnpm run build:frontend
 WPUF_ENTRY=account-page pnpm run dev:frontend
 

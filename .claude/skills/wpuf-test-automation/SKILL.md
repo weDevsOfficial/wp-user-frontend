@@ -1,6 +1,6 @@
 ---
 name: wpuf-test-automation
-description: Author, extend, and run automated tests for WP User Frontend (Lite + Pro, v5.0.0 platform) across all layers: PHPUnit (tests/php), jest (React admin and frontend), Playwright e2e (UI), REST API tests (wpuf/v1), the develop-vs-branch parity suite and contract snapshots. Use when writing new test cases, filling coverage gaps, detecting locators (via the Playwright MCP), stabilizing flaky tests, or wiring tests into the CI/CD release pipeline. Trigger on "write wpuf tests", "add e2e/api test", "test coverage", "automate <feature>", "/wpuf-test-automation".
+description: Author, extend, and run automated tests for WP User Frontend (Lite + Pro, 5.x platform) across all layers: PHPUnit (tests/php), jest (React admin and frontend), Playwright e2e (UI), REST API tests (wpuf/v1), the develop-vs-branch parity suite and contract snapshots. Use when writing new test cases, filling coverage gaps, detecting locators (via the Playwright MCP), stabilizing flaky tests, or wiring tests into the CI/CD release pipeline. Trigger on "write wpuf tests", "add e2e/api test", "test coverage", "automate <feature>", "/wpuf-test-automation".
 ---
 
 # WPUF Test Automation
@@ -9,7 +9,7 @@ Owns the automated test strategy for **WP User Frontend Lite + Pro**. Layers, ch
 
 | Layer | Where | Run |
 |---|---|---|
-| PHPUnit 9.6 (WordPress test library) | `tests/php/tests/*Test.php`, bootstrap `tests/php/bootstrap.php`, helpers `tests/php/src/` | `WP_TESTS_DIR=$HOME/Sites/parity-db/wp-tests-lib vendor/bin/phpunit --filter <Test>` (add `WPUF_TESTS_WITH_PRO=1` to load the sibling `wpuf-pro`) |
+| PHPUnit 9.6 (WordPress test library) | `tests/php/tests/*Test.php`, bootstrap `tests/php/bootstrap.php`, helpers `tests/php/src/` | `WP_TESTS_DIR=<tests lib> WP_CORE_DIR=<wp core> php vendor/bin/phpunit -c phpunit.xml.dist --filter <Test>` on PHP 8.x (add `WPUF_TESTS_WITH_PRO=1` to load the sibling `wpuf-pro`; Pro has no suite of its own) |
 | jest | `src/admin/shared`, `src/admin/apps/*`, `src/frontend` | `pnpm run test:shared`, `test:stores`, `test:form-builder`, `test:ai-form-builder`, `test:frontend` |
 | Playwright e2e (UI) | `tests/e2e/tests/*.spec.ts`, POM `tests/e2e/pages/` | project `e2e` (sharded) after project `setup` |
 | REST API (`wpuf/v1`, no browser) | `tests/e2e/tests/api/wpufRestApi.spec.ts` (AP0001-AP0015), client `pages/api/WpufApi.ts` | project `api` |
@@ -59,7 +59,7 @@ Current state and priority gaps (keep in sync with `coverage-gap.md` as you add 
 | Onboarding wizard | ✅ | `onboardingTest`; parity `onboarding` |
 | AI form builder (with the AI mock) | ✅ | `aiFormBuilderTest`; parity `aiFormBuilder` |
 | Post form block, frontend login, QR field (Pro), MailPoet on registration | ✅ / 🟡 | `blockFormTest`, `frontendLoginTest`, `qrCodeFieldTestPro`, `mailpoetRegistrationTestPro` |
-| Release package smoke (screens mount, no JS errors, no asset 4xx/5xx) | ✅ | `releaseSmokeTest` (RS0001-RS0005) |
+| Release package smoke (screens mount, no JS errors, no asset 4xx/5xx) | ✅ | `releaseSmokeTest` (RS0001-RS0008) |
 | REST API (`wpuf/v1`) | 🟡 AP0001-AP0015 | `tests/api/wpufRestApi.spec.ts`; per-route permissions in PHPUnit (`RestRoutesPermissionTest`, `PlatformRestTest`) |
 | Hooks keep firing / stored data unchanged | ✅ | parity `hookBridge`, `noopSave`, `contracts`, `security`, `health`; PHPUnit `ClassicHooksKeptTest`, store tests |
 | Subscriptions (free/paid/recurring, limits, cancel) | 🟡 bank transfer only | `subscriptionTest` |
@@ -147,9 +147,11 @@ routes are rate limited (`Platform\REST\Rate_Limit`). Pro adds its own controlle
 ## Running
 
 ```bash
-# PHPUnit and jest (plugin root)
-WP_TESTS_DIR=$HOME/Sites/parity-db/wp-tests-lib vendor/bin/phpunit --filter FormsRestTest
-WPUF_TESTS_WITH_PRO=1 WP_TESTS_DIR=$HOME/Sites/parity-db/wp-tests-lib vendor/bin/phpunit --filter PlatformRestTest
+# PHPUnit and jest (plugin root). php = a PHP 8.x binary (8.2 locally). Create the test library
+# and an own scratch database once: tests/php/bin/install-wp-tests.sh <db> <user> <pass> [host] [wp-version]
+# (the database is dropped and recreated: never a site's or a shared one).
+WP_TESTS_DIR=/tmp/wpuf-tests-lib WP_CORE_DIR=/tmp/wpuf-wordpress php vendor/bin/phpunit -c phpunit.xml.dist --filter FormsRestTest
+WPUF_TESTS_WITH_PRO=1 WP_TESTS_DIR=/tmp/wpuf-tests-lib WP_CORE_DIR=/tmp/wpuf-wordpress php vendor/bin/phpunit -c phpunit.xml.dist --filter PlatformRestTest
 pnpm run test:shared && pnpm run test:stores   # + test:form-builder / test:ai-form-builder / test:frontend
 
 # Playwright (one config: tests/e2e/playwright.config.ts, projects setup / e2e / api / parity)
@@ -179,16 +181,36 @@ would rerun per shard). `SHARD_INDEX` / `E2E_PHASE` only pick report paths.
 Release package check: `QA_BASE_URL=http://site.test WPUF_E2E_WP_PATH=/path/to/site npx playwright test tests/releaseSmokeTest.spec.ts tests/aiFormBuilderTest.spec.ts --project=e2e`
 on a fresh site with the built zip(s) and `wp/wpuf-ai-mock.php` in mu-plugins, Pro on and off.
 
+### Local e2e runs (the normal way)
+
+- Run e2e locally on `wp-env` sites (`tests/e2e/.wp-env.json`, PHP 8.3). For parallel work use one copy of the
+  plugins per run, each with its own wp-env ports, `.env` (`QA_BASE_URL`), output dir and `SHARD_INDEX`; keep
+  the API keys in one `.env` and copy it to each copy, never hand-edit a copy.
+- A fresh wp-env site needs the Pro licence seeded before setup (see `tests/e2e/CLAUDE.md`, "Fresh local site").
+- **After a fix, rerun the failed test alone first** (`--grep @Test_<ID>`, plus the tests that create its state),
+  then its CI group's spec files, then a full run. Do not start with the whole suite.
+- Fix the product, not the test, unless the test is wrong: compare with the last release (old UI) and the
+  new design before changing a spec.
+
+### Test site after each package build
+
+When a package is built for QA, install it on the shared test site in this order: upload the free zip
+(Plugins > Add New > Upload, replace the current version), then the Pro plan zip used for testing (the
+AppSumo plan on our test site). Uploading a newer free can pause an older Pro through the version guard:
+re-activate Pro after its zip is in, then open the admin once to confirm both versions and the notices.
+Credentials for that site live with the owner, never in the repo or in a test file.
+
 ## CI/CD for production releases
 
-- **`.github/workflows/e2e-wpuf.yml`** (Ubuntu 22.04, PHP 8.3, Node from `.nvmrc` (22), pnpm):
+- **`.github/workflows/e2e-wpuf.yml`** (Ubuntu 22.04, PHP 8.3, Node from `.nvmrc`, pnpm):
   checkout free → clone + build **wpuf-pro** (`ACCESS_TOKEN` secret, inputs `pro_repo` /
-  `pro_ref`, default `develop`; Pro builds with lite as its sibling) → pin the AppSumo Appsero
+  `pro_ref`, default `develop`; a 5.x Pro builds on its own with pnpm) → pin the AppSumo Appsero
   hash so the license activates → build free (`composer i --no-dev -o`, `pnpm build`) →
   download test plugins (WP Mail Log, WooCommerce, EDD, WC Vendors, WCFM membership, Dokan,
-  MailPoet) → `wp-env start` → per matrix group: `test:setup:ci`, then that group's spec files
-  with `--project=e2e`; the `post` group also runs `test:api:ci`. Groups: `post`,
-  `registration`, `fields-subscription`, `admin-app`, `onboarding`, `blocks` (120 min each).
+  MailPoet) → per-group wp-env plugin override → `wp-env start` → per matrix group:
+  `test:setup:ci`, then that group's spec files with `--project=e2e`. Groups: `fields`,
+  `post-settings`, `registration`, `post-forms`, `form-editor`, `monetization`, `ai-smoke`,
+  `admin-app`, `onboarding`, `blocks` (120 min each, one wp-env per job; the file lists are in the matrix).
   A `merge-reports` job merges blob reports into one HTML report, writes the run summary and
   fails the run when any group failed. Triggers: push/PR to `develop`, weekly schedule
   (Sun 19:00 UTC), `workflow_dispatch`. **Both jobs skip on `weDevsOfficial/wp-user-frontend`
@@ -203,7 +225,7 @@ Release gating:
   `QA_*`, reCAPTCHA / Turnstile / Maps keys, SMTP); never echo them.
 - The merged HTML report is uploaded as `playwright-report`; traces and screenshots are kept
   on failure (`trace: retain-on-failure`, `screenshot: only-on-failure`).
-- Keep CI Node/PHP aligned with the build (`.nvmrc`; the plugin needs PHP 8.0+, CI e2e runs 8.3) so test env == ship env.
+- Keep CI Node/PHP aligned with the build (`.nvmrc`; the plugin needs PHP 8.0+, CI e2e runs 8.3, the release build 8.0) so test env == ship env.
 
 ## Gotchas
 
@@ -216,4 +238,5 @@ Release gating:
   parity command at a time (shared sites); Pro-off checks use `--skip-plugins=wpuf-pro`.
 - A missing JS file 301s to WordPress's HTML 404 with status 200: crawls check the script
   content type, not only 4xx.
-- `tests/e2e/CLAUDE.md` still says the parallel run uses three shards; `package.json` uses four.
+- The suite runs on the new UI. `uiSwitchTest`, `settingsSwitchTest`, `uiParityTest` and `udParityTest`
+  cover the classic switch; a spec that switches a site to classic must switch it back.

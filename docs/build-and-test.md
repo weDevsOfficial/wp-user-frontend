@@ -26,8 +26,8 @@ pnpm run dev:user-directory          # Dev mode for user directory module
 ```
 
 `WPUF_ENTRY` names (an unknown name throws and lists the valid ones):
-- `webpack.admin.config.js`: apps `form-builder`, `forms-list-screen`, `subscriptions`, `settings-screen`, `ai-form-builder`, `admin-app` (the app shell), `registration-promo`, `onboarding`, `welcome`, `help`, `tools`, `transactions`, `coupons-promo`, `modules-preview`; shared layer `admin-runtime`, `admin-ui`. Output `assets/js/screens/<name>.js` + `.asset.php` (+ lazy chunks). Admin entries import no CSS: screen sheets come only from `tools/admin-css`.
-- `webpack.frontend.config.js`: apps `forms`, `account-page`, `login`, `plans`, `checkout`; shared `runtime` (the kit). Output `assets/js/frontend/<name>.js` + `.asset.php` and `assets/css/frontend/<name>.css` + `-rtl.css`.
+- `webpack.admin.config.js`: apps `form-builder`, `forms-list-screen`, `subscriptions`, `settings-screen`, `ai-form-builder`, `admin-app` (the app shell), `registration-promo`, `onboarding`, `welcome`, `help`, `tools`, `transactions`, `user-directories`, `coupons-promo`, `modules-preview`, `premium`, `dashboard`; shared layer `admin-runtime`, `admin-ui`. Output `assets/js/screens/<name>.js` + `.asset.php` (+ lazy chunks). Admin entries import no CSS: screen sheets come only from `tools/admin-css`.
+- `webpack.frontend.config.js`: apps `forms`, `account-page`, `login`, `plans`, `checkout`, `dashboard`, `user-directory`; shared `runtime` (the kit). Output `assets/js/frontend/<name>.js` + `.asset.php` and `assets/css/frontend/<name>.css` + `-rtl.css`.
 
 ## Jest
 
@@ -45,7 +45,19 @@ pnpm run test:frontend               # src/frontend (kit, form store, payload, a
 pnpm release                         # install, clean, build once, POT, zip + zip checks (bin/zip.mjs)
 pnpm zip                             # zip + checks only, on the current build
 pnpm run i18n                        # POT only (bin/make-pot.mjs, needs WP-CLI)
+pnpm version:stamp                   # bin/version-replace.mjs: WPUF_SINCE -> WPUF_VERSION from wpuf.php (or --version x.y.z)
+pnpm version:check                   # list files that still carry WPUF_SINCE (deploy-org.yml fails the tag on any)
 ```
+
+Full steps: the `wpuf-release` skill.
+
+### Local build traps
+
+- **POT on a machine whose default `php` is old.** `bin/make-pot.mjs` runs `wp` (or the path in `$WP_CLI`). WP-CLI must run on PHP 8.x with no memory limit: parsing the built bundles peaks near 1 GB. Point `WP_CLI` at a small wrapper script, for example one that runs `exec /path/to/php8x -d memory_limit=-1 /path/to/wp-cli.phar "$@"`.
+- **Composer on an old default `php`.** The lock file targets PHP 8.0+, so `composer install` under PHP 7.4 fails with "Your lock file does not contain a compatible set of packages". Run Composer through a PHP 8.x binary. Pro's `grunt zip-*` tasks call plain `composer`, so for a local Pro `pnpm release` put a `php` shim for PHP 8.x first on `PATH`.
+- **User Directory module (Pro).** `modules/user-directory` has no `composer.lock`, and its dev tools are pinned to stable ranges (a `dev-master` pin once broke fresh installs). Its npm build is separate (`pnpm run build:user-directory`).
+- **Build only your entry while developing**, the full `pnpm build` once before handoff and for every release package.
+- **Test packages from a fresh clone of the pushed branch**, never from a working checkout (local leftovers hide missing or untracked files).
 
 ## PHP
 
@@ -78,18 +90,25 @@ composer phpcbf                      # Auto-fix PHP code style
   diff. A missing JS file 301s to an HTML 404 with status 200, so crawls check the script
   content type, not only 4xx.
 - **PHPUnit 9.6** (`phpunit/phpunit` 9.6.37 + `yoast/phpunit-polyfills`): `tests/php/tests/*Test.php`,
-  bootstrap `tests/php/bootstrap.php`, config `phpunit.xml.dist`. Runs against a WordPress test
-  library given by `WP_TESTS_DIR` (default `/tmp/wpuf-tests-lib`; `composer test:install` creates
-  one with a scratch database). Run the tests related to your change, not the whole suite, while iterating:
+  bootstrap `tests/php/bootstrap.php`, config `phpunit.xml.dist`. Runs on PHP 8.x against a WordPress
+  test library given by `WP_TESTS_DIR` (default `/tmp/wpuf-tests-lib`) and a WordPress core in
+  `WP_CORE_DIR` (default `/tmp/wpuf-wordpress`). Create them once with your own scratch database:
+  `tests/php/bin/install-wp-tests.sh <db-name> <db-user> <db-pass> [db-host] [wp-version]`
+  (`composer test:install` is the same with root and no password). Never point it at a site's
+  database or at a database another run is using: it is dropped and recreated.
+  Run the tests related to your change, not the whole suite, while iterating:
   ```bash
-  WP_TESTS_DIR=$HOME/Sites/parity-db/wp-tests-lib vendor/bin/phpunit --filter FormsRestTest
-  WPUF_TESTS_WITH_PRO=1 WP_TESTS_DIR=$HOME/Sites/parity-db/wp-tests-lib vendor/bin/phpunit --filter PlatformRestTest   # loads the sibling wpuf-pro too
+  WP_TESTS_DIR=/tmp/wpuf-tests-lib WP_CORE_DIR=/tmp/wpuf-wordpress php vendor/bin/phpunit -c phpunit.xml.dist --filter FormsRestTest
+  WPUF_TESTS_WITH_PRO=1 WP_TESTS_DIR=/tmp/wpuf-tests-lib WP_CORE_DIR=/tmp/wpuf-wordpress php vendor/bin/phpunit -c phpunit.xml.dist --filter PlatformRestTest   # loads the sibling wpuf-pro too
   ```
+  Use a PHP 8.x binary for `php` (8.2 is what the team runs locally). Pro has no PHPUnit suite of its
+  own: Pro behaviour is tested from here with `WPUF_TESTS_WITH_PRO=1`.
 
 ## Package manager
 
-pnpm on branch `feature/react-admin-revamp` (like FlyHR): `pnpm install --frozen-lockfile && pnpm build`
-(pnpm 12.8.1 from `packageManager`, Node 26+). `pnpm build` ends with `bin/verify-build.mjs`
+pnpm only (like FlyHR): `pnpm install --frozen-lockfile && pnpm build`, with the pnpm version
+pinned in `packageManager` and Node from `.nvmrc` (`engines.node`). Never `npm install` in the root
+and never commit a `package-lock.json` there. `pnpm build` ends with `bin/verify-build.mjs`
 (fails on a missing/empty generated asset, a React `.asset.php` without deps, or an unresolved
 import). `pnpm build` runs, in order: `build:tailwind`, `build:admin`, `build:frontend`,
 `build:tailwind-minify`, `build:admin-css`, `build:user-directory`, `build:blocks`, `build:sanitize`,
@@ -133,19 +152,19 @@ The site-wide switch (ADR 0010) serves either the new UI or the classic one: dev
 | `pnpm run build:legacy` | Classic stage only. |
 | `bin/build.sh --legacy=v4.3.16` | Classic stage from a release tag (any git ref). |
 
-The classic stage builds `<ref>` in a temporary worktree on develop's Node (its `.nvmrc`, via nvm: `~/.nvm` or Herd's) with npm, refreshes every file under `assets/legacy` from that build, and prints the develop PHP files the `includes/Legacy` copies come from that changed since `includes/Legacy/DEVELOP_REF`. Re-sync those by hand: the copies carry marked changes ("Added to / Changed in develop's copy"), so the script never overwrites PHP. It then moves `DEVELOP_REF` to `<ref>`. Run it after every 4.x release before 5.0.0. Pro has the same script, `wpuf-pro/tools/build.sh` (`pnpm run build:all` / `build:legacy` there), for its `assets/legacy`, `includes/Legacy` and `includes/Legacy/modules`; its classic stage also checks out the free plugin at `--free-ref=<ref>` (default `upstream/develop`) next to it, since develop's Pro forms list imports free's Vue components. Both scripts install the pnpm version `packageManager` pins when the active Node has none (Node 25+ ships no corepack).
+The classic stage builds `<ref>` in a temporary worktree on develop's Node (its `.nvmrc`, via nvm: `~/.nvm` or Herd's) with npm, refreshes every file under `assets/legacy` from that build, and prints the develop PHP files the `includes/Legacy` copies come from that changed since `includes/Legacy/DEVELOP_REF`. Re-sync those by hand: the copies carry marked changes ("Added to / Changed in develop's copy"), so the script never overwrites PHP. It then moves `DEVELOP_REF` to `<ref>`. This was run after every 4.x release until 5.0.0; 4.3.16 / 4.2.21 were the last 4.x releases and shipped inside 5.0.0, so it is only needed again if another 4.x release is ever cut. Pro has the same script, `wpuf-pro/tools/build.sh` (`pnpm run build:all` / `build:legacy` there), for its `assets/legacy`, `includes/Legacy` and `includes/Legacy/modules`; its classic stage also checks out the free plugin at `--free-ref=<ref>` (default `upstream/develop`) next to it, since develop's Pro forms list imports free's Vue components. Both scripts install the pnpm version `packageManager` pins when the active Node has none (Node 25+ ships no corepack).
 
 ## Release build check (local)
 
 Generated assets are gitignored, so a release only works if CI builds every React part. Check it locally before tagging:
 
-1. Clean clones of free and Pro (siblings). Free: `pnpm release` (the steps of `deploy-org.yml`: one build, POT, then `bin/zip.mjs`, which copies through `.distignore` like the deploy, installs production Composer packages in the copy and checks the unpacked zip: versions agree, one folder, every generated asset, no sources / dev files / maps / dot-files / dev Composer packages, every PHP file lints). The zip is in `dist/`.
+1. Fresh clones of the pushed free and Pro branches (siblings). Free: `pnpm release` (the steps of `deploy-org.yml`: one build, POT, then `bin/zip.mjs`, which copies through `.distignore` like the deploy, installs production Composer packages in the copy and checks the unpacked zip: versions agree, one folder, every generated asset, no sources / dev files / maps / dot-files / dev Composer packages, every PHP file lints). The zip is in `dist/`.
 2. Pro: `pnpm release` (build, user-directory build, POT, `zip:all`, `verify:zips`), or one plan with `pnpm run zip:plan -- professional`. `tools/verify-zips.mjs` checks the unpacked zips: versions agree, one folder, plan header / `$plan` / Appsero key, exactly the plan's modules, built assets, POT, autoloaders, no sources / lockfiles / maps / dev files / dev Composer packages, PHP lint (4 known user-directory layout files are reported as warnings).
-3. Install the package and one plan zip on a fresh site with the AI mock (`tests/e2e/wp/wpuf-ai-mock.php` in mu-plugins) and run, with Pro on and off:
+3. Install the free zip, then the Pro plan zip, on a test site (a fresh one, and one updated from the last release). Uploading the free zip can pause an older Pro (version guard): re-activate Pro after its zip is in. Then put the AI mock (`tests/e2e/wp/wpuf-ai-mock.php`) in mu-plugins and run, with Pro on and off:
    `QA_BASE_URL=http://site.test WPUF_E2E_WP_PATH=/path/to/site npx playwright test tests/releaseSmokeTest.spec.ts tests/aiFormBuilderTest.spec.ts --project=e2e`
-   `releaseSmokeTest` (RS0001-RS0005) fails when a React screen does not mount, logs a JS error or a plugin asset returns 4xx/5xx.
+   `releaseSmokeTest` (RS0001-RS0008) fails when a React screen does not mount, logs a JS error or a plugin asset returns 4xx/5xx.
 
 ## Before Committing
-1. `composer phpcs` on changed PHP files.
+1. `composer phpcs` on changed PHP files (CI lints whole changed files on PHP 8.0).
 2. Build only the touched entry (`WPUF_ENTRY=<entry> pnpm run build:admin` / `build:frontend`, plus `node tools/admin-css/build.mjs <entry>` for admin CSS) and run the related jest suites and PHPUnit tests; full `pnpm build` once before handoff.
 3. Verify Playwright tests still pass for affected features.

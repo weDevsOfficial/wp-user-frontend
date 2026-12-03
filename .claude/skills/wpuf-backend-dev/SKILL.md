@@ -1,11 +1,11 @@
 ---
 name: wpuf-backend-dev
-description: Add or modify WPUF backend PHP code on the v5.0.0 platform (container + service providers, Stores, REST controllers on Platform\REST\RestController with Caps, admin Screens, frontend Renderer / Form_Schema, hook bridges, deprecation shims) following project conventions. Use when creating or changing classes, services, REST routes, stores, hooks, screens or any backend PHP.
+description: Add or modify WPUF backend PHP code on the 5.x platform (container + service providers, Stores, REST controllers on Platform\REST\RestController with Caps, admin Screens, frontend Renderer / Form_Schema, hook bridges, deprecation shims) following project conventions. Use when creating or changing classes, services, REST routes, stores, hooks, screens or any backend PHP.
 ---
 
 # WPUF Backend Development
 
-How to write PHP for WP User Frontend as built on `feature/react-admin-revamp` (release 5.0.0). Read `docs/architecture.md` (boot flow, "where is X" map) before touching a subsystem you do not know, and `docs/hooks/php.md` before adding, moving or retiring a hook.
+How to write PHP for WP User Frontend 5.x (free and Pro). Read `docs/architecture.md` (boot flow, "where is X" map) before touching a subsystem you do not know, and `docs/hooks/php.md` before adding, moving or retiring a hook.
 
 ## When to use
 
@@ -25,6 +25,16 @@ Invoke before you:
 5.  **Old admin URLs keep working**: they redirect to their app route after their load step ran.
 6.  **Frontend output stays identical** to develop for the classic render paths.
 7.  **Scope discipline**: no drive-by refactors; note unrelated issues separately.
+8.  **PHP 8.0 is the floor.** Composer `config.platform.php` is 8.0 and PHPCompatibility checks `testVersion` 8.0-: PHP 8.0 syntax is fine, nothing from 8.1+ (enums, `readonly`, `never`, first-class callables, `new` in initializers).
+
+## Two UIs: where a fix goes
+
+Every site runs the new UI unless an admin switched it to the classic one (`wpuf_general[admin_ui]`, `Admin\Ui_Switch::is_classic_site()`, Pro `Pro\Legacy\Bootstrap::classic()`). The classic UI is develop's code frozen under `includes/Legacy/` (free and Pro) and `assets/legacy/`.
+
+-   **Bugs and enhancements**: fix them in the new code (`includes/Platform/**`, `includes/Frontend/**`, `includes/Builder/**`, the REST controllers, React under `src/`). Change a `Legacy/` copy only when the bug sits in code both UIs run.
+-   **Security fixes: every path, same PR.** Grep the sink and its callers in both plugins and both UIs (new code, shared classes such as `includes/Fields/*`, `Lib/Gateway/*`, templates, and the `Legacy/` copies) and fix each one.
+-   Edits inside a `Legacy/` copy are marked with a short comment ("Added to / Changed in develop's copy") so a later re-sync can keep them.
+-   New code never calls into `includes/Legacy/`.
 
 ## Layers at a glance
 
@@ -289,15 +299,15 @@ Hooks: keep firing through `apply_filters_deprecated( $name, $args, WPUF_SINCE, 
 ## Commands
 
 ```bash
-vendor/bin/phpcs -q -n path/to/changed.php                    # PHPCS, errors only; CI lints whole changed files
+vendor/bin/phpcs -q -n path/to/changed.php                    # PHPCS, errors only; CI lints whole changed files (Pro: --standard=phpcs.xml.dist)
 vendor/bin/phpcbf path/to/changed.php                         # auto-fix
-WP_TESTS_DIR=$HOME/Sites/parity-db/wp-tests-lib vendor/bin/phpunit --filter FormsRestTest
-WPUF_TESTS_WITH_PRO=1 WP_TESTS_DIR=$HOME/Sites/parity-db/wp-tests-lib vendor/bin/phpunit --filter PlatformRestTest
+WP_TESTS_DIR=/tmp/wpuf-tests-lib WP_CORE_DIR=/tmp/wpuf-wordpress php vendor/bin/phpunit -c phpunit.xml.dist --filter FormsRestTest
+WPUF_TESTS_WITH_PRO=1 WP_TESTS_DIR=/tmp/wpuf-tests-lib WP_CORE_DIR=/tmp/wpuf-wordpress php vendor/bin/phpunit -c phpunit.xml.dist --filter PlatformRestTest
 php tests/contracts/static-hooks.php <free-dir> <pro-dir>     # hook call sites + arg counts vs develop
 php tests/contracts/diff.php <develop-dir> <branch-dir>       # runtime hooks lost (must be 0)
 ```
 
-PHPUnit suites live in `tests/php/tests/*Test.php` (bootstrap `tests/php/bootstrap.php`; `composer test:install` creates a test library when you have none). Run the tests related to your change, not the whole suite, while iterating.
+Run PHPCS and PHPUnit with a PHP 8.x binary (8.2 locally). PHPUnit suites live in `tests/php/tests/*Test.php` (bootstrap `tests/php/bootstrap.php`); create the test library and a scratch database once with `tests/php/bin/install-wp-tests.sh <db> <user> <pass> [host] [wp-version]` (the database is dropped and recreated, so never use a site's or a shared one). Pro is tested from the free suite with `WPUF_TESTS_WITH_PRO=1` (Pro checked out beside free). Run the tests related to your change, not the whole suite, while iterating. Full reference: `docs/build-and-test.md`.
 
 ## Code Review Prevention Checklist
 
@@ -422,7 +432,8 @@ Every `do_action()` / `apply_filters()` name starts with `wpuf_` (Pro: `wpuf_pro
 11. [ ] Services built in providers, hooks only in `register_hooks()`
 12. [ ] snake_case methods, `@since WPUF_SINCE` / `WPUF_PRO_SINCE` docblocks
 13. [ ] `/* translators: */` comments, correct text domain, `wpuf_` hook prefix, WP spacing
-14. [ ] `vendor/bin/phpcs -q -n` clean on every touched file; related PHPUnit tests green (free, and with `WPUF_TESTS_WITH_PRO=1` when Pro is involved)
+14. [ ] Security fix: every path covered, new UI and classic copies, free and Pro
+15. [ ] `vendor/bin/phpcs -q -n` clean on every touched file; related PHPUnit tests green (free, and with `WPUF_TESTS_WITH_PRO=1` when Pro is involved)
 
 ## Key reference files
 

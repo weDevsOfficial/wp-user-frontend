@@ -3,7 +3,7 @@ Read before injecting UI into the builder, forms list, subscriptions or settings
 
 # Slots (target)
 
-Slots are added with the admin platform (branch `feature/react-admin-revamp`). Until a slot exists in `src/admin/shared/filters.ts` (`WPUF_SLOTS`), treat it as planned.
+Slots came with the 5.0.0 admin platform. Until a slot exists in `src/admin/shared/filters.js` (`SLOTS`), treat it as planned.
 
 ## Usage
 ```js

@@ -1,11 +1,11 @@
 ---
 name: wpuf-code-review
-description: Review WPUF code changes and pull requests (free and Pro, v5.0.0 platform) for coding standards, security, and architectural compliance: REST permissions via Caps, rate limits on public routes, store-only data access, hooks that must keep firing, deprecation shims, React admin / frontend conventions, PHPCS, PHPUnit and jest. Use when reviewing PRs, performing code audits, or checking code quality.
+description: Review WPUF code changes and pull requests (free and Pro, 5.x platform) for coding standards, security, and architectural compliance: REST permissions via Caps, rate limits on public routes, store-only data access, hooks that must keep firing, deprecation shims, React admin / frontend conventions, PHPCS, PHPUnit and jest. Use when reviewing PRs, performing code audits, or checking code quality.
 ---
 
 # WPUF Code Review
 
-Review changes against WP User Frontend's standards as built on `feature/react-admin-revamp` (release 5.0.0). The detailed patterns live in the `wpuf-backend-dev` and `wpuf-frontend-dev` skills; this skill is the checklist and the output format.
+Review changes against WP User Frontend's standards for 5.x (free and Pro; Pro has its own `wpuf-pro-code-review` skill with the Pro-only points). The detailed patterns live in the `wpuf-backend-dev` and `wpuf-frontend-dev` skills; this skill is the checklist and the output format.
 
 ## Pre-review steps
 
@@ -15,16 +15,19 @@ Review changes against WP User Frontend's standards as built on `feature/react-a
 
     ```bash
     vendor/bin/phpcs -q -n $(git diff --name-only --diff-filter=d develop...HEAD -- '*.php')
-    WP_TESTS_DIR=$HOME/Sites/parity-db/wp-tests-lib vendor/bin/phpunit --filter <RelatedTest>
-    WPUF_TESTS_WITH_PRO=1 WP_TESTS_DIR=$HOME/Sites/parity-db/wp-tests-lib vendor/bin/phpunit --filter <RelatedTest>
+    WP_TESTS_DIR=<tests lib> WP_CORE_DIR=<wp core> php vendor/bin/phpunit -c phpunit.xml.dist --filter <RelatedTest>
+    WPUF_TESTS_WITH_PRO=1 WP_TESTS_DIR=<tests lib> WP_CORE_DIR=<wp core> php vendor/bin/phpunit -c phpunit.xml.dist --filter <RelatedTest>
     pnpm run test:shared && pnpm run test:stores        # plus test:form-builder / test:ai-form-builder / test:frontend as touched
     WPUF_ENTRY=<entry> pnpm run build:admin             # or build:frontend for frontend entries
     ```
 
-    CI's PHPCS (`.github/workflows/phpcs.yml`) lints **whole changed files**, so legacy debt in a touched file fails the PR: flag it.
+    Use a PHP 8.x binary for `php`. CI's PHPCS (`.github/workflows/phpcs.yml`, PHP 8.0) lints **whole changed files**, so legacy debt in a touched file fails the PR: flag it.
 4.  **Diff awareness.** Separate newly introduced issues from pre-existing ones and mark the latter `(pre-existing)`.
 
-## Critical on this branch (flag as CRITICAL)
+## Critical (flag as CRITICAL)
+
+-   **A security fix that covers only one UI.** Every site can run the new UI or the classic one (`includes/Legacy/**` in free and Pro, `assets/legacy/`). A security fix must close every path in the same PR: the new code, shared classes (fields, gateways, templates, AJAX handlers) and the classic copies, in free and in Pro. Grep the sink and its callers in both plugins before approving.
+-   **PHP newer than 8.0.** The floor is PHP 8.0 (Composer platform, header, PHPCompatibility `testVersion` 8.0-): enums, `readonly`, `never`, first-class callables or `new` in initializers fatal on supported sites.
 
 -   **A hook stopped firing.** A WPUF PHP or JS hook that fired on develop no longer fires on the changed path, or fires at a different point, with different args or in a different order. Check `docs/hooks/php-index.md`, `php tests/contracts/static-hooks.php <free> <pro>` and the runtime diff (`php tests/contracts/diff.php <develop-dir> <branch-dir>`, 0 hooks lost).
 -   **A hook was retired without a shim** (`apply_filters_deprecated` / `do_action_deprecated` with `WPUF_SINCE` and a replacement, entry in `docs/hooks/migration-vue-to-react.md`).
@@ -35,6 +38,7 @@ Review changes against WP User Frontend's standards as built on `feature/react-a
 -   **Storage bypassing the stores**: new direct `get_post_meta` / `update_option` / `$wpdb` calls in controllers, screens or services for data a `Stores::*()` store owns.
 -   **Submission run outside `Submission_Context`**: a REST path calling a classic submit handler directly (third-party submit hooks and field classes expect the admin-ajax context).
 -   **Edits inside `wpuf-pro/modules/*` or `modules/user-directory`** to fix a core regression.
+-   **New code calling into `includes/Legacy/`**, or a bug fix or enhancement made only in the classic copy when the new UI has the same code path (bugs are fixed in the new UI; the classic copy changes only for shared code or security).
 -   **A filter Pro listens to that free never applies** (JS or PHP).
 
 ## Backend PHP checks

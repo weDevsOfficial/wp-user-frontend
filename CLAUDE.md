@@ -1,8 +1,10 @@
-# WP User Frontend — CLAUDE.md
+# WP User Frontend: CLAUDE.md
 
 ## What This Is
 
-WP User Frontend (WPUF) is a WordPress plugin that enables frontend content management: post submission, user registration/login, dashboards, subscriptions, guest posting, content restriction, and AI form building. Requires PHP 8.0+ and WordPress 6.6+ (`wpuf.php` header).
+WP User Frontend (WPUF) is a WordPress plugin that enables frontend content management: post submission, user registration/login, dashboards, subscriptions, guest posting, content restriction, and AI form building. Requires PHP 8.0+ and WordPress 6.6+ (`wpuf.php` header, `WPUF_MIN_PHP`, Composer `config.platform.php` 8.0); on an older PHP the plugin shows a notice and switches itself off. Building needs Node from `.nvmrc` (`engines.node`) and the pnpm version pinned in `packageManager`.
+
+Since 5.0.0 free and Pro are released together with the same version: each one refuses an older partner (platform version checks in free's `Platform\VersionGuard` and Pro's `Platform_Guard`, ADR 0006) and shows a notice with a one-click "Update ... now" button (a fresh update check, then WordPress's own plugin upgrade). Nothing is force-updated; in either case free keeps running as the free plugin and Pro stays off until both versions match. Details: `docs/architecture.md`, boot flow step 4.
 
 ## Skill Routing (invoke these, don't re-explain them)
 
@@ -13,6 +15,9 @@ The `.claude/skills/` directory has procedural HOW-TOs. **Invoke the matching sk
 | Write or modify PHP | [`wpuf-backend-dev`](.claude/skills/wpuf-backend-dev/SKILL.md) |
 | Write or modify React / JS / CSS | [`wpuf-frontend-dev`](.claude/skills/wpuf-frontend-dev/SKILL.md) |
 | Review a PR or code change | [`wpuf-code-review`](.claude/skills/wpuf-code-review/SKILL.md) |
+| Write or run tests (PHPUnit, jest, Playwright e2e, REST) | [`wpuf-test-automation`](.claude/skills/wpuf-test-automation/SKILL.md) |
+| Cut a free release (with the Pro companion release) | [`wpuf-release`](.claude/skills/wpuf-release/SKILL.md); Pro has `wpuf-pro-release` in its own repo |
+| Sharpen a fuzzy plan into a glossary and ADRs | [`grill-with-docs`](.claude/skills/grill-with-docs/SKILL.md) |
 
 ## Deeper Docs (read on demand)
 
@@ -26,26 +31,30 @@ The `.claude/skills/` directory has procedural HOW-TOs. **Invoke the matching sk
 | Settings React | [`docs/settings-screen.md`](docs/settings-screen.md) | Before adding or changing a setting |
 
 Per-directory `CLAUDE.md` files auto-load when Claude works in that path:
-- [`includes/Fields/CLAUDE.md`](includes/Fields/CLAUDE.md) — form field contract & conventions
-- [`tests/e2e/CLAUDE.md`](tests/e2e/CLAUDE.md) — Playwright patterns
+- [`includes/Fields/CLAUDE.md`](includes/Fields/CLAUDE.md): form field contract & conventions
+- [`tests/e2e/CLAUDE.md`](tests/e2e/CLAUDE.md): Playwright patterns
 
 ## Non-Negotiables
 
-- **Preserve existing behavior.** Hooks, filters, public methods, REST routes, template paths, and shortcodes are contracts — don't change signatures or drop parameters silently.
+- **Preserve existing behavior.** Hooks, filters, public methods, REST routes, template paths, and shortcodes are contracts: don't change signatures or drop parameters silently.
 - **Legacy code stays.** The site frontend, field types and payments coexist with the React admin platform intentionally. (Not the same as `includes/Legacy/`: that folder is the frozen develop copy of the classic UI, see below.) Don't rewrite legacy code without explicit permission; renamed classes keep a `class_alias` stub at the old name.
 - **Free/Pro split matters.** Never assume Pro features exist. Detect with `class_exists('WP_User_Frontend_Pro')`.
 - **Scope discipline.** No drive-by refactors. Note unrelated issues separately instead of fixing them inline.
 
-## Admin platform revamp (branch `feature/react-admin-revamp`)
+## Admin platform (5.x)
 
-Every admin screen runs on a FlyHR-style platform (`includes/Platform/`, `includes/Admin/Screens/`, `src/admin/`, `@wedevs/plugin-ui` with the old Vue look, Dokan-style hooks) as one React app on `admin.php?page=wp-user-frontend`; old admin URLs redirect to their route. Read [`docs/architecture.md`](docs/architecture.md) first (boot flow and the "where is X" map). Rules: stored data frozen (untouched save changes nothing), WPUF keeps firing every hook it owns, Pro modules and User Directory are not edited, every in-scope button is the shared `Button` wrapper, pnpm on that branch, tracked docs are committed with the work. Plan and evidence: `openspec/changes/revamp-admin-react-flyhr/` in the dev site.
+Every admin screen runs on a FlyHR-style platform (`includes/Platform/`, `includes/Admin/Screens/`, `src/admin/`, `@wedevs/plugin-ui` with the old Vue look, Dokan-style hooks) as one React app on `admin.php?page=wp-user-frontend`; old admin URLs redirect to their route. Read [`docs/architecture.md`](docs/architecture.md) first (boot flow and the "where is X" map). Rules: stored data frozen (untouched save changes nothing), WPUF keeps firing every hook it owns, Pro modules and User Directory are not edited to fix a core regression, every button is the shared `Button` wrapper, pnpm only (no `package-lock.json` in the root), tracked docs are committed with the work. Planning docs (`docs/adr/`, `docs/CONTEXT.md`, `openspec/`) are local and stay out of git.
 
-**Classic UI (ADR 0010).** A site can run develop's classic UI instead, admin and frontend together: `wpuf_general[admin_ui]` = new|classic, `Admin\Ui_Switch`. The classic code is a frozen copy of develop under `includes/Legacy/` (free and Pro) and `assets/legacy/`; it loads only when `Ui_Switch::is_classic_site()` (Pro `Pro\Legacy\Bootstrap::classic()`), never on a new-UI site, and new code never calls into it. Do not edit the copies except for marked "Added to develop's copy" fixes; re-sync them from each 4.x release with `bin/build.sh --legacy=<tag>` (Pro `tools/build.sh`). A fix to a field, a frontend part or a builder may need porting to both the new code and the copy.
+**Two UIs: new and classic (ADR 0010).** Every site, fresh or updated from 4.x, runs the new UI unless an admin chose the classic one: `wpuf_general[admin_ui]` = new|classic (nothing stored means new), `Admin\Ui_Switch`, filter `wpuf_ui`. The Settings screen shows a "Switch to the classic design" notice and every User Frontend admin screen has a footer switch; one choice covers the admin and the frontend. The classic code is a frozen copy of develop under `includes/Legacy/` (free and Pro) and `assets/legacy/`; it loads only when `Ui_Switch::is_classic_site()` (Pro `Pro\Legacy\Bootstrap::classic()`), never on a new-UI site, and new code never calls into it. Do not edit the copies except for marked "Added to / Changed in develop's copy" fixes. They were re-synced from every 4.x release with `bin/build.sh --legacy=<tag>` (Pro `tools/build.sh`); no further 4.x releases are planned (4.3.16 / 4.2.21 shipped inside 5.0.0), and the copies go away in a later major release.
+
+Where to fix what:
+- **Bugs and enhancements**: fix them in the new UI (React under `src/`, PHP under `includes/Platform/`, `includes/Frontend/`, the REST controllers). Touch `includes/Legacy/` only when the bug sits in code both UIs run.
+- **Security fixes cover both UIs in the same PR**: find every path (grep both plugins, both UIs: the new code, the shared classes and the `Legacy/` copies) and fix each one.
 
 ## Quick Reference
 
 ### Entry Point
-- `wpuf.php` — Main plugin file, defines constants, loads autoloader, bootstraps `WP_User_Frontend` singleton
+- `wpuf.php`: Main plugin file, defines constants, loads autoloader, bootstraps `WP_User_Frontend` singleton
 
 ### Initialization Flow
 1. `wpuf.php` loads Composer autoloader (`vendor/autoload.php`)
@@ -110,13 +119,13 @@ wp-user-frontend/
 ```
 
 ### Key PHP Files
-- `wpuf-functions.php` — loads the global helpers split by domain under `includes/functions/`
-- `includes/Assets.php` — Script/style registration and enqueuing
-- `includes/Frontend_Render_Form.php` / `includes/Render_Form.php` — Core form rendering engine
-- `includes/User_Subscription.php` — Subscription plan management
-- `includes/Installer.php` — Plugin activation, DB table creation
-- `includes/API.php` — builds the three frozen REST controllers (`wpuf()->api`); routes are registered by `Platform\REST\Manager`
-- `includes/AI_Manager.php` — AI form builder orchestration
+- `wpuf-functions.php`: loads the global helpers split by domain under `includes/functions/`
+- `includes/Assets.php`: Script/style registration and enqueuing
+- `includes/Frontend_Render_Form.php` / `includes/Render_Form.php`: Core form rendering engine
+- `includes/User_Subscription.php`: Subscription plan management
+- `includes/Installer.php`: Plugin activation, DB table creation
+- `includes/API.php`: builds the three frozen REST controllers (`wpuf()->api`); routes are registered by `Platform\REST\Manager`
+- `includes/AI_Manager.php`: AI form builder orchestration
 
 ### Service Container
 The platform container (`WeDevs\Wpuf\Platform\Container`) builds every service: `wpuf()->platform()->get( Class::class )`. Service providers in `includes/Platform/Providers/` (`Plugin`, `Core`, `Store`, `Rest`, `Admin`, `Frontend`, `Ai`) register them; Pro adds its providers on `wpuf_platform_loaded`. Storage goes through the stores (`Platform\Stores\Stores::forms()`, `::fields()`, `::subscriptions()`, `::settings()`, `::transactions()`, `::subscribers()`, `::user_packs()`, `::submissions()`, `::users()`).
@@ -134,9 +143,9 @@ Namespace `wpuf/v1`. Controllers live in `includes/Platform/REST/Controllers/` o
 
 ### Payment System
 Payment gateways managed through `Lib/Gateway/`:
-- `Gateway_Manager.php` — Gateway registration and orchestration
-- `Paypal_Gateway.php` / `Paypal.php` — PayPal integration
-- `Bank_Gateway.php` / `Bank.php` — Bank transfer support
+- `Gateway_Manager.php`: Gateway registration and orchestration
+- `Paypal_Gateway.php` / `Paypal.php`: PayPal integration
+- `Bank_Gateway.php` / `Bank.php`: Bank transfer support
 - Frontend payment handling via `includes/Frontend/Payment.php`
 
 ### Form Fields System
@@ -146,7 +155,7 @@ Text, Textarea, Email, URL, Dropdown, MultiDropdown, Checkbox, Radio, Image, Fea
 ## Coding Standards
 
 - **PHP**: WordPress Coding Standards (WPCS) via PHPCS
-- **JS**: JSHint (legacy), Prettier for formatting
+- **JS**: `@wordpress/scripts` (webpack), Prettier for formatting; jest for unit tests
 - **CSS**: Tailwind 4 (admin screens, `tools/admin-css`), plain scoped CSS (React frontend), Tailwind 3 with DaisyUI (classic account and subscription sheets only)
 - **PHP Namespace**: `WeDevs\Wpuf\` for `includes/`, `WeDevs\Wpuf\Lib\` for `Lib/`
 
@@ -155,29 +164,29 @@ Text, Textarea, Email, URL, Dropdown, MultiDropdown, Checkbox, Radio, Image, Fea
 - **Singleton pattern** via `WeDevs\WpUtils\SingletonTrait` for main plugin class
 - **Platform container**: `wpuf()->platform()->get()`, service providers, Stores for all storage; the legacy `$container[]` keys with magic `__get()` stay for back compat
 - **WordPress hooks** extensively used for extensibility (actions & filters)
-- **Overridable templates** — themes can override templates from `templates/` directory
-- **Free/Pro split** — `includes/Free/Free_Loader.php` loads free-only features; Pro version detected via `WP_User_Frontend_Pro` class
-- **Form field contract** — all form fields implement `Field_Contract` for consistent rendering
-- **Legacy + modern coexistence** — classic jQuery frontend (plain JS and CSS) alongside the React frontend, Grunt (Tailwind CLI) alongside wp-scripts
-- **Third-party integrations** — Dokan, WC Vendors, WC Marketplace, ACF, n8n, Events Calendar
+- **Overridable templates**: themes can override templates from `templates/` directory
+- **Free/Pro split**: `includes/Free/Free_Loader.php` loads free-only features; Pro version detected via `WP_User_Frontend_Pro` class
+- **Form field contract**: all form fields implement `Field_Contract` for consistent rendering
+- **Legacy + modern coexistence**: classic jQuery frontend (plain JS and CSS) alongside the React frontend, Grunt (Tailwind CLI) alongside wp-scripts
+- **Third-party integrations**: Dokan, WC Vendors, WC Marketplace, ACF, n8n, Events Calendar
 
 ## Testing
 
 - **Playwright** for E2E tests in `tests/e2e/`
   - A single `tests/e2e/playwright.config.ts` with `setup` / `e2e` / `api` / `parity` projects (select via `--project`; `parity` compares a develop site with the branch site, local gate)
   - The `e2e` project is sharded via Playwright's native `--shard=i/n`
-- **PHPUnit 9.6** suite in `tests/php` (`WP_TESTS_DIR=$HOME/Sites/parity-db/wp-tests-lib vendor/bin/phpunit --filter <Test>`, add `WPUF_TESTS_WITH_PRO=1` to load Pro)
+- **PHPUnit 9.6** suite in `tests/php`, run on PHP 8.x: `WP_TESTS_DIR=<tests lib> WP_CORE_DIR=<wp core> php vendor/bin/phpunit --filter <Test>`; add `WPUF_TESTS_WITH_PRO=1` to load the sibling `wpuf-pro`. Create the library once with `tests/php/bin/install-wp-tests.sh <db> <user> <pass> [host] [wp-version]` (own scratch database)
 - **Jest**: `pnpm run test:shared|test:stores|test:form-builder|test:ai-form-builder|test:frontend`
 
 ## Integrations
 
 WPUF integrates with several marketplace and third-party plugins:
-- **Dokan** — Vendor registration forms and dashboard integration
-- **WC Vendors** — Vendor frontend forms
-- **WC Marketplace** — Marketplace compatibility
-- **ACF** — Advanced Custom Fields compatibility
-- **n8n** — Workflow automation integration
-- **Events Calendar** — Event post type support
+- **Dokan**: Vendor registration forms and dashboard integration
+- **WC Vendors**: Vendor frontend forms
+- **WC Marketplace**: Marketplace compatibility
+- **ACF**: Advanced Custom Fields compatibility
+- **n8n**: Workflow automation integration
+- **Events Calendar**: Event post type support
 
 ## Code Review Prevention (MANDATORY)
 
@@ -185,22 +194,22 @@ WPUF integrates with several marketplace and third-party plugins:
 
 ### Zero-Tolerance Rules
 
-1. **Strict comparisons only** — `===`/`!==` always, never `==`/`!=`
-2. **`in_array()`/`array_search()` strict** — always pass `true` as 3rd arg
-3. **Superglobals** — `wp_unslash()` + sanitize every `$_POST/$_GET/$_REQUEST/$_SERVER` access. Use `sanitize_text_field(wp_unslash(...))`, `absint()`, `sanitize_email(wp_unslash(...))`, `esc_url_raw(wp_unslash(...))`, `sanitize_key(wp_unslash(...))`
-4. **Escape all output** — `esc_html()` for text, `esc_attr()` for attributes, `esc_url()` for URLs, `wp_kses_post()` for HTML
-5. **SQL safety** — `$wpdb->prepare()` for ALL dynamic values. Allowlist column names for ORDER BY
-6. **Nonce + permission** — every form/AJAX: `check_ajax_referer()` + `current_user_can(wpuf_admin_role())`
+1. **Strict comparisons only**: `===`/`!==` always, never `==`/`!=`
+2. **`in_array()`/`array_search()` strict**: always pass `true` as 3rd arg
+3. **Superglobals**: `wp_unslash()` + sanitize every `$_POST/$_GET/$_REQUEST/$_SERVER` access. Use `sanitize_text_field(wp_unslash(...))`, `absint()`, `sanitize_email(wp_unslash(...))`, `esc_url_raw(wp_unslash(...))`, `sanitize_key(wp_unslash(...))`
+4. **Escape all output**: `esc_html()` for text, `esc_attr()` for attributes, `esc_url()` for URLs, `wp_kses_post()` for HTML
+5. **SQL safety**: `$wpdb->prepare()` for ALL dynamic values. Allowlist column names for ORDER BY
+6. **Nonce + permission**: every form/AJAX: `check_ajax_referer()` + `current_user_can(wpuf_admin_role())`
 
 ### Required Standards
 
-7. **snake_case methods** — never camelCase in PHP
-8. **DocBlocks** — `@since WPUF_SINCE` on every new public/protected method
-9. **Translator comments** — `/* translators: */` before every `sprintf()` with `__()`
-10. **Text domain** — `'wp-user-frontend'` (free), `'wpuf-pro'` (pro), never `'wpuf'`
-11. **Hook prefix** — all `do_action()`/`apply_filters()` names start with `wpuf_`
-12. **WP spacing** — `if ( $x )` not `if($x)`, `! $x` not `!$x`
+7. **snake_case methods**: never camelCase in PHP
+8. **DocBlocks**: `@since WPUF_SINCE` on every new public/protected method
+9. **Translator comments**: `/* translators: */` before every `sprintf()` with `__()`
+10. **Text domain**: `'wp-user-frontend'` (free), `'wpuf-pro'` (pro), never `'wpuf'`
+11. **Hook prefix**: all `do_action()`/`apply_filters()` names start with `wpuf_`
+12. **WP spacing**: `if ( $x )` not `if($x)`, `! $x` not `!$x`
 
 ### Pre-PR Checklist
 
-Run `composer phpcs` — zero violations before submitting. See `wpuf-backend-dev` skill for full examples.
+Run `composer phpcs`: zero violations before submitting. See `wpuf-backend-dev` skill for full examples.

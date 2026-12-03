@@ -4,15 +4,15 @@ Read before adding or modifying end-to-end tests.
 
 ## Layout
 
-- `playwright.config.ts` — the **single** config for the whole suite. Phases are
+- `playwright.config.ts`: the **single** config for the whole suite. Phases are
   `projects` selected from the CLI: `--project=setup`, `--project=e2e` (sharded via
-  native `--shard=i/n`), `--project=api` (REST layer, no browser).
-- `tests/` — test specs
-- `pages/` — Page Object Model classes
-- `utils/` — helpers (summary generators, auth, etc.)
-- `features-map/` — feature-to-test mapping references
-- `uploadeditems/` — fixture files for upload-field tests
-- `Field_Options_Coverage_Analysis.md` — coverage notes for field option tests
+  native `--shard=i/n`), `--project=api` (REST layer, no browser), `--project=parity`.
+- `tests/`: test specs
+- `pages/`: Page Object Model classes
+- `utils/`: helpers (summary generators, auth, etc.)
+- `features-map/`: feature-to-test mapping references
+- `uploadeditems/`: fixture files for upload-field tests
+- `Field_Options_Coverage_Analysis.md`: coverage notes for field option tests
 
 ## Running
 
@@ -28,11 +28,11 @@ pnpm run test:sharded     # setup + shards in sequence
 
 CI variants append `:ci` (`test:setup:ci`, `test:parallel:ci`, `test:sharded:ci`) and drop `--headed`.
 
-## One config, three projects
+## One config, four projects
 
 Everything runs from `playwright.config.ts`. The old per-phase configs
 (`playwright.setup/parallel/api.config.ts`) and the earlier `parallel-one/two/three`
-configs are gone — phases are now **projects** selected with `--project`:
+configs are gone: phases are now **projects** selected with `--project`:
 
 - `--project=setup` → `alphaSetupTest.spec.ts` (run first, once)
 - `--project=e2e` → the stateful UI suite, split via native `--shard=i/n`
@@ -43,7 +43,7 @@ configs are gone — phases are now **projects** selected with `--project`:
 at once. `pnpm run test:parallel` invokes `--project=e2e` four times
 (`--shard=1/4` to `4/4`) **sequentially** against the single wp-env.
 
-- We deliberately do **not** wire `dependencies: ['setup']` — under `--shard` a setup
+- We deliberately do **not** wire `dependencies: ['setup']`: under `--shard` a setup
   dependency reruns the heavy, destructive site reset once per shard. Setup stays a
   separate script step, preserving "reset once, then shard".
 - Playwright keeps whole spec files together per shard (never splits a file), so each
@@ -53,15 +53,18 @@ at once. `pnpm run test:parallel` invokes `--project=e2e` four times
   per-shard `outputDir` so sequential invocations don't clobber each other. They do not
   decide which tests run. `utils/sharded-summary.js` auto-discovers all
   `parallel-results/shard-*-results.json`, so shard count is free to change.
-- Real parallel speedup (shards on separate runners) would need a CI matrix with a
-  wp-env per job + `playwright merge-reports`; today shards are sequential.
+- Locally the shards run sequentially against one wp-env. CI (`.github/workflows/e2e-wpuf.yml`)
+  instead runs a matrix of named groups, each with its own wp-env and an explicit spec file list,
+  and merges the blob reports (`merge-reports` job). A new spec file must be added to a group there.
+- e2e CI runs only on forks (both jobs skip on the `weDevsOfficial` repos). Run the suite locally
+  before handing work over; see "Reruns and local runs" below.
 
 ## Conventions
 
 - ES modules (`"type": "module"` in package.json) + TypeScript.
-- Use the Page Object Model in `pages/` — don't put selectors directly in specs.
+- Use the Page Object Model in `pages/`: don't put selectors directly in specs.
 - Fixtures and auth state land in `setup/` (gitignored). Don't commit generated state.
-- Screenshots and artifacts go to `test-results/` and `playwright-report/` — both gitignored.
+- Screenshots and artifacts go to `test-results/` and `playwright-report/`: both gitignored.
 
 ## Session persistence (login reuse)
 
@@ -69,13 +72,13 @@ at once. `pnpm run test:parallel` invokes `--project=e2e` four times
 
 - On the first login for a role it does the normal UI login, then caches the
   `storageState` to `.auth/<role-slug>.json` (keyed by username/email).
-- On later logins for that role — even in a fresh context in another spec — it
+- On later logins for that role, even in a fresh context in another spec, it
   re-injects the saved cookies instead of retyping credentials, then verifies it
   actually landed logged-in. If the saved session is stale (expired / logged out
   server-side) it self-heals: clears it and falls back to a UI login + re-save.
-- No spec changes needed — every existing `basicLogin()` / `basicLoginAndPluginVisit()`
+- No spec changes needed: every existing `basicLogin()` / `basicLoginAndPluginVisit()`
   call benefits automatically. First run reproduces the original behavior exactly.
-- `.auth/` is gitignored via the suite-local `tests/e2e/.gitignore` — **never commit it**
+- `.auth/` is gitignored via the suite-local `tests/e2e/.gitignore`: **never commit it**
   (it holds live auth cookies). Note: the plugin-root `.gitignore`'s bare `.auth/` rule
   does **not** actually match this nested dir, which is why the local `.gitignore` exists.
 
@@ -95,21 +98,21 @@ at once. `pnpm run test:parallel` invokes `--project=e2e` four times
 
 Two areas need external services configured or they fail regardless of code:
 
-- **Google Maps** — the WPUF Google Map field only renders its "Search address" box after
+- **Google Maps**: the WPUF Google Map field only renders its "Search address" box after
   the Maps JS API loads *in the browser*. The key must have `http://localhost:8889` (and the
   CI base URL) in its **referer allowlist**, with Maps JS + Places APIs enabled. Where the map
   is optional (post form) the fill is best-effort (`base.ts::fillStringIfAvailable`). Where it
   is **required** (Dokan vendor store), the Register button stays disabled without it, so
   **RF0009 self-skips** (and RF0010/RF0011 with it) when the map can't render.
-- **MailPoet + SMTP** — `EM0004` registers on a form with MailPoet **subscription** enabled;
+- **MailPoet + SMTP**: `EM0004` registers on a form with MailPoet **subscription** enabled;
   the subscribe-during-registration call needs a working MailPoet list + SMTP (double-opt-in),
   or the registration AJAX stalls and `wpuf-success` never appears. Base registration itself
-  works without it — only the subscription path needs the mail stack.
+  works without it: only the subscription path needs the mail stack.
 
 Both are QA-environment config, not WPUF bugs. Failures here mean "configure the service,"
 not "fix the code."
 
-**AI form builder** — no real provider in tests. `wp/wpuf-ai-mock.php` (mu-plugin, mapped by
+**AI form builder**: no real provider in tests. `wp/wpuf-ai-mock.php` (mu-plugin, mapped by
 `.wp-env.json`; on a Herd site copy it into `wp-content/mu-plugins/`) answers the OpenAI /
 Anthropic / Google calls ONLY when the stored key is `sk-wpuf-e2e-mock`
 (`AiFormBuilderPage.configureMock()` sets it and `restore()` puts the old `wpuf_ai` back).
@@ -121,7 +124,7 @@ model list (`gemini-mock-flash`, `configureMock(key, 'google')`) and the builder
 (`AiFormBuilderPage.proActive()`), so the specs work on a dev checkout (`wpuf-pro`) and on the
 release zip (`wp-user-frontend-pro`).
 
-**Release smoke** — `tests/releaseSmokeTest.spec.ts` (RS0001-RS0006) opens every React admin
+**Release smoke**: `tests/releaseSmokeTest.spec.ts` (RS0001-RS0008) opens every React admin
 screen and fails on a JS error, a 4xx/5xx plugin asset, a Vue runtime or Vue app, or an asset of
 the removed Vue admin (`VUE_ASSETS` in the spec). Run it on a site with the release
 packages installed (steps in `docs/build-and-test.md`, "Release build check"). Run against a local site with
@@ -167,10 +170,13 @@ The React screens run as one admin app on `admin.php?page=wp-user-frontend`
 (`#/post-forms`, `#/post-forms/:id/edit`, `#/post-forms/new`, `#/post-forms/ai`,
 `#/registration-forms…` with Pro, `#/subscriptions`, `#/settings?tab=&sub=`).
 Old URLs still work: the old page's load step runs (row actions, template
-actions, add-new), then it redirects to the route. There is no switch back to
-per-page screens (they were removed). App tests: `adminAppTest.spec.ts`
-(APP0001-APP0014); release smoke RS0007 (no reload across menu rows) and RS0008
-(reload on each route).
+actions, add-new), then it redirects to the route. A site can switch to the
+classic UI (develop's per-page screens, frozen under `includes/Legacy/`) from the
+Settings notice or the footer switch; the suite runs on the new UI, and the
+switch is covered by `uiSwitchTest`, `settingsSwitchTest`, `uiParityTest` and
+`udParityTest` (a spec that switches to classic switches back). App tests:
+`adminAppTest.spec.ts` (APP0001-APP0014); release smoke RS0007 (no reload across
+menu rows) and RS0008 (reload on each route).
 
 - **Builder URLs have two shapes**: the old builder page (`action=edit&id=N`,
   redirects) and the route (`#/post-forms/N/edit`). Wait with `BUILDER_URL` and read the id
@@ -192,6 +198,10 @@ per-page screens (they were removed). App tests: `adminAppTest.spec.ts`
 
 ## Reruns and local runs: what breaks and why
 
+- **After a fix, rerun the failed test alone first** (`--grep @Test_<ID>` plus the
+  tests that create its state, see the next point), then its CI group's spec files,
+  then the full run. Fix the product unless the test is wrong.
+
 - **Partial runs (`--grep`) must include the tests that create state**: a spec's
   first test logs in and creates the form (FOS0001, PFS0001, PF0001, RFS0001).
   Some tests continue on the page the previous one left (FOS0084 needs FOS0083
@@ -203,7 +213,7 @@ per-page screens (they were removed). App tests: `adminAppTest.spec.ts`
   account page can keep an old one. Delete old copies before rerunning.
   PFS0094 expects the admin to still get the form with role-based "Subscriber":
   Administrator is an always-selected role on the React builder (develop dropped
-  it and locked admins out, a develop bug fixed on this branch).
+  it and locked admins out, a 4.x bug fixed in 5.0.0).
   `regFormTestPro`: RF0004 logs the admin out before RF0005 registers a visitor
   (else "You are already logged in!"), and RF0002 re-adds non-single fields on
   every rerun; rerun from RF0004 without RF0002.
@@ -222,7 +232,7 @@ per-page screens (they were removed). App tests: `adminAppTest.spec.ts`
 - A test failing in a few **milliseconds** with "Target page, context or browser
   has been closed" means the browser window was closed; just rerun. Same for a
   one-off `page.goto: net::ERR_ABORTED` (navigation interrupted, seen on PFS0040).
-- **Builder save goes over REST on the branch** (`POST wpuf/v1/admin/forms/{id}`), AJAX on develop:
+- **Builder save goes over REST in the new UI** (`POST wpuf/v1/admin/forms/{id}`), AJAX in the classic UI and on 4.x:
   wait for either (`ParityPage.doSaveBuilder()`), never only `admin-ajax.php`.
 - **Parity specs that change site options must restore them** (SEC0001 restores
   `wpuf_general`): a leftover key changed CTR0001's count from 65 to 78.
@@ -250,12 +260,10 @@ per-page screens (they were removed). App tests: `adminAppTest.spec.ts`
 - Leftover subscription packs restrict post content ("Access Restricted"): run the
   post form specs before, or on a different site than, the subscription spec.
 
-## Full parallel run in one go (2026-10-16, branch `feature/react-admin-revamp`)
+## Full parallel run in one go
 
-The method that took a full local 4-shard run from 7 failures to a clean run on
-`feature/react-admin-revamp` (free PR #1993, Pro PR #1732). Full runbook with
-commands, ratio script and failure table: openspec
-`revamp-admin-react-flyhr/testing.md`, section "Full parallel run in one go".
+The method that first took a full local 4-shard run from 7 failures to a clean
+run (2026-10-16, during the 5.0.0 work); use it for every full local run.
 
 - One wp-env copy per shard, `wp-env clean all` before every run, setup project,
   then `--shard=N/4 --global-timeout=3600000` (no hang). Sync code only between runs.

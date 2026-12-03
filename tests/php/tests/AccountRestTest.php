@@ -224,6 +224,15 @@ class AccountRestTest extends WP_UnitTestCase {
         $this->assertTrue( wp_check_password( 'new-pass-456', get_user_by( 'id', $user_id )->user_pass, $user_id ) );
     }
 
+    public function test_password_change_refuses_a_list_for_the_new_password() {
+        $user_id  = $this->user();
+        $response = $this->request( 'PUT', '/wpuf/v1/account/password', [ 'current_password' => 'old-pass-123', 'pass1' => [ 'x' ], 'pass2' => [ 'y' ] ] );
+
+        $this->assertSame( 422, $response->get_status() );
+        $this->assertSame( 'pass1', $response->get_data()['data']['field'] );
+        $this->assertTrue( wp_check_password( 'old-pass-123', get_user_by( 'id', $user_id )->user_pass, $user_id ) );
+    }
+
     public function test_default_tab_falls_back_to_the_first_section() {
         $this->user();
         $saved = get_option( 'wpuf_my_account' );

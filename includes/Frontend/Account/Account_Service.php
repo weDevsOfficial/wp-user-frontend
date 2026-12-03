@@ -949,10 +949,11 @@ class Account_Service {
      * @return true|WP_Error
      */
     public function change_password( array $input ) {
+        // A password is text: a list (pass1[]=...) would be cast to the word "Array".
         $current_user     = wp_get_current_user();
-        $current_password = ! empty( $input['current_password'] ) ? (string) $input['current_password'] : '';
-        $pass1            = ! empty( $input['pass1'] ) ? (string) $input['pass1'] : '';
-        $pass2            = ! empty( $input['pass2'] ) ? (string) $input['pass2'] : '';
+        $current_password = ! empty( $input['current_password'] ) && is_string( $input['current_password'] ) ? $input['current_password'] : '';
+        $pass1            = ! empty( $input['pass1'] ) && is_string( $input['pass1'] ) ? $input['pass1'] : '';
+        $pass2            = ! empty( $input['pass2'] ) && is_string( $input['pass2'] ) ? $input['pass2'] : '';
 
         if ( ! $current_user->ID ) {
             return new WP_Error( 'wpuf_account_login', __( 'You must be logged in.', 'wp-user-frontend' ), [ 'status' => 401 ] );

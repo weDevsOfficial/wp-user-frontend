@@ -379,9 +379,14 @@ class FormsRestTest extends WP_UnitTestCase {
             $this->assertStringContainsString( $case[1], $result->get_error_message() );
         }
 
-        // A hidden setting (other redirect choice) and an untouched save are not checked.
+        // A hidden setting (other redirect choice) is not checked; an untouched save is.
         $this->assertNotInstanceOf( WP_Error::class, $save( [ 'submit_text' => 'Go', 'redirect_to' => 'post', 'page_id' => '' ] ) );
+        $this->assertSame( 'wpuf_form_required_settings', $save( [ 'submit_text' => '' ], '' )->get_error_code() );
+
+        // A form stored with the setting empty still re-saves (grandfathered).
+        update_post_meta( $form_id, 'wpuf_form_settings', [ 'post_type' => 'post', 'submit_text' => '' ] );
         $this->assertNotInstanceOf( WP_Error::class, $save( [ 'submit_text' => '' ], '' ) );
+        $this->assertNotInstanceOf( WP_Error::class, $save( [ 'submit_text' => '' ] ) );
         $this->assertNotInstanceOf( WP_Error::class, $save( [ 'submit_text' => 'Go', 'redirect_to' => 'url', 'url' => 'https://example.com/thanks' ] ) );
     }
 

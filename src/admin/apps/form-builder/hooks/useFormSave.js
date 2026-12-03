@@ -38,6 +38,19 @@ const confirmOverwrite = () => dialogs.confirm( {
     cancelText: __( 'Cancel', 'wp-user-frontend' ),
 } );
 
+// The form as stored, per builder boot data (the admin app swaps it per form):
+// a problem the stored form already has does not block its re-save.
+const storedForms = new WeakMap();
+const storedForm = () => {
+    const data = window.wpuf_form_builder || {};
+
+    if ( ! storedForms.has( data ) ) {
+        storedForms.set( data, { fields: data.form_fields || [], settings: data.form_settings || {}, title: ( data.post || {} ).post_title || '' } );
+    }
+
+    return storedForms.get( data );
+};
+
 // Event FormBuilder (tab) and FormSettings (section) follow to show a problem.
 export const REVEAL_EVENT = 'wpuf-form-builder-reveal';
 
@@ -139,16 +152,30 @@ export default function useFormSave() {
             return;
         }
 
-        // Validate required fields exist
+        const stored = storedForm();
+        const titleInput = document.querySelector( '#wpuf-form-builder [name="post_title"]' );
+
+        // A form needs a name (a form stored without one still re-saves).
+        if ( titleInput && ! String( titleInput.value || '' ).trim() && String( stored.title ).trim() ) {
+            openSaveValidationError( __( 'Give the form a name before saving.', 'wp-user-frontend' ), formType );
+            return;
+        }
+
+        // Registration forms need the e-mail field (a stored form without one still
+        // re-saves); a post form without title, content or excerpt only gets a warning.
         const requiredError = validateRequiredFields( formFields, formType );
 
-        if ( requiredError ) {
+        if ( requiredError && 'wpuf_profile' === formType && ! ( stored.fields.length && validateRequiredFields( stored.fields, formType ) ) ) {
             openSaveValidationError( requiredError, formType );
             return;
         }
 
+        if ( requiredError && 'wpuf_profile' !== formType ) {
+            showToast( requiredError, 'warning' );
+        }
+
         const metaFields = [];
-        const metaError = validateFieldMetaKeys( formFields, metaFields );
+        const metaError = validateFieldMetaKeys( formFields, metaFields, stored.fields );
 
         if ( metaError ) {
             openSaveValidationError( metaError, formType ).then( () => revealProblem( { fieldId: metaFields[ 0 ], inputId: 'name' } ) );
@@ -161,12 +188,15 @@ export default function useFormSave() {
 
         // Required settings left empty (button texts, redirect page / URL / message,
         // registration e-mails): say which and where instead of storing them empty.
+        const items = ( window.wpuf_form_builder || {} ).settings_items || {};
+        // Settings the stored form already has empty or wrong do not block its re-save.
+        const storedInvalid = invalidRequiredSettings( { settings: stored.settings, formType, items, isVisible: ( key ) => isFieldShown( key, stored.settings ) } ).map( ( item ) => item.key );
         const invalidSettings = invalidRequiredSettings( {
             settings: saveSettings,
             formType,
-            items: ( window.wpuf_form_builder || {} ).settings_items || {},
+            items,
             isVisible: ( key ) => isFieldShown( key, saveSettings ),
-        } );
+        } ).filter( ( item ) => ! storedInvalid.includes( item.key ) );
 
         if ( invalidSettings.length ) {
             openSaveValidationError( invalidSettingsMessage( invalidSettings ), formType ).then( () => revealProblem( { setting: invalidSettings[ 0 ].key, inputId: invalidSettings[ 0 ].key } ) );
@@ -242,6 +272,13 @@ export default function useFormSave() {
                 if ( keep && response.form_fields ) {
                     setFormFields( response.form_fields );
                 }
+
+                // What is stored now: the next save is checked against it.
+                storedForms.set( window.wpuf_form_builder || {}, {
+                    fields: response.form_fields || sent.formFields,
+                    settings: response.form_settings || saveSettings,
+                    title: sent.title || '',
+                } );
 
                 if ( keep && response.form_settings ) {
                     setFormSettings( response.form_settings );

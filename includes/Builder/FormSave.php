@@ -122,6 +122,14 @@ class FormSave {
             return new WP_Error( 'wpuf_form_invalid_payload', __( 'The form could not be saved: its fields or settings are missing.', 'wp-user-frontend' ), [ 'status' => 400 ] );
         }
 
+        // What the save would break that the stored form did not have yet (a form
+        // saved before with such a problem still opens and re-saves).
+        $problem = $this->new_form_problem( $form_id, $form_data, $form_fields );
+
+        if ( $problem ) {
+            return $problem;
+        }
+
         // Edited save (the builder was changed): the values the screen shows while
         // nothing is stored are stored, as develop's form post did. An untouched
         // save changes nothing stored (G3); a new form has them from its creation.
@@ -150,10 +158,13 @@ class FormSave {
             }
         }
 
-        // Required settings the builder checks too (direct REST saves): an edited
-        // React save never stores them empty.
-        if ( $touched && isset( $post_data['settings'] ) ) {
-            $missing = $this->missing_required_settings( $settings, get_post_type( $form_id ) );
+        // Required settings the builder checks too (direct REST saves), on every
+        // save: only a setting the stored form had right may not be stored empty.
+        if ( isset( $post_data['settings'] ) ) {
+            $missing = array_diff(
+                $this->missing_required_settings( $settings, get_post_type( $form_id ) ),
+                $this->missing_required_settings( (array) Stores::forms()->read_meta( $form_id, $form_settings_key ), get_post_type( $form_id ) )
+            );
 
             if ( $missing ) {
                 return new WP_Error(
@@ -368,6 +379,146 @@ class FormSave {
         }
 
         return $missing;
+    }
+
+    /**
+     * The first problem this save adds to the form, compared with the stored
+     * form: an empty name, a custom field without a meta key, two fields
+     * sharing a meta key, a registration form without the e-mail field.
+     * A problem the stored form already has is not refused (grandfathered).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int   $form_id     Form id
+     * @param array $form_data   Builder form fields (`post_title`)
+     * @param array $form_fields Posted fields
+     *
+     * @return WP_Error|null
+     */
+    private function new_form_problem( $form_id, array $form_data, array $form_fields ) {
+        $title = isset( $form_data['post_title'] ) && is_scalar( $form_data['post_title'] ) ? trim( (string) $form_data['post_title'] ) : '';
+
+        if ( '' === $title && '' !== trim( (string) get_the_title( $form_id ) ) ) {
+            return new WP_Error( 'wpuf_form_title_required', __( 'Give the form a name before saving.', 'wp-user-frontend' ), [ 'status' => 400 ] );
+        }
+
+        $stored_fields = ( new \WeDevs\Wpuf\Admin\Forms\Form( $form_id ) )->get_fields();
+        $now           = $this->meta_key_problems( $form_fields );
+        $before        = $this->meta_key_problems( (array) $stored_fields );
+
+        if ( count( $now['missing'] ) > count( $before['missing'] ) ) {
+            return new WP_Error(
+                'wpuf_form_meta_key_required',
+                /* translators: %s: field labels */
+                sprintf( __( 'These fields have no meta key: %s', 'wp-user-frontend' ), implode( ', ', $now['missing'] ) ),
+                [ 'status' => 400 ]
+            );
+        }
+
+        foreach ( $now['keys'] as $key => $labels ) {
+            if ( count( $labels ) > max( 1, isset( $before['keys'][ $key ] ) ? count( $before['keys'][ $key ] ) : 0 ) ) {
+                return new WP_Error(
+                    'wpuf_form_meta_key_duplicate',
+                    /* translators: 1: field labels, 2: meta key */
+                    sprintf( __( '%1$s use the same meta key "%2$s". Give each field its own meta key.', 'wp-user-frontend' ), implode( ', ', $labels ), substr( $key, strpos( $key, '|' ) + 1 ) ),
+                    [ 'status' => 400 ]
+                );
+            }
+        }
+
+        // A registration form needs the e-mail field: refused for a new form and
+        // when the edit removes it, not for an old form stored without one.
+        if ( 'wpuf_profile' === get_post_type( $form_id ) && ! $this->has_template( $form_fields, 'user_email' ) && ( ! $stored_fields || $this->has_template( (array) $stored_fields, 'user_email' ) ) ) {
+            return new WP_Error( 'wpuf_form_email_required', __( 'Form must contain a User Email field.', 'wp-user-frontend' ), [ 'status' => 400 ] );
+        }
+
+        return null;
+    }
+
+    /**
+     * The custom fields without a meta key (their labels) and the meta keys in
+     * use (`group|key` => labels), as the builder's validateFieldMetaKeys():
+     * fields of a column belong to the form, a repeat field is its own group,
+     * keys match without case, captchas store nothing.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array  $fields Form fields
+     * @param string $group  Group of these fields
+     *
+     * @return array { missing: string[], keys: array }
+     */
+    private function meta_key_problems( array $fields, $group = 'form' ) {
+        $found = [
+            'missing' => [],
+            'keys'    => [],
+        ];
+
+        foreach ( $fields as $field ) {
+            if ( ! is_array( $field ) ) {
+                continue;
+            }
+
+            $template = isset( $field['template'] ) ? (string) $field['template'] : '';
+            $name     = isset( $field['name'] ) && is_scalar( $field['name'] ) ? trim( (string) $field['name'] ) : '';
+
+            if ( ! empty( $field['inner_fields'] ) && is_array( $field['inner_fields'] ) ) {
+                $inner_group = 'repeat_field' === $template ? 'repeat:' . $name : $group;
+                $lists       = isset( $field['inner_fields'][0] ) ? [ $field['inner_fields'] ] : $field['inner_fields'];
+
+                foreach ( $lists as $list ) {
+                    $inner            = $this->meta_key_problems( (array) $list, $inner_group );
+                    $found['missing'] = array_merge( $found['missing'], $inner['missing'] );
+                    $found['keys']    = array_merge_recursive( $found['keys'], $inner['keys'] );
+                }
+            }
+
+            if ( ! isset( $field['is_meta'] ) || 'yes' !== $field['is_meta'] || in_array( $template, [ 'recaptcha', 'cloudflare_turnstile', 'really_simple_captcha', 'math_captcha' ], true ) ) {
+                continue;
+            }
+
+            $label = ! empty( $field['label'] ) && is_scalar( $field['label'] ) ? wp_strip_all_tags( (string) $field['label'] ) : $template;
+
+            if ( '' === $name ) {
+                $found['missing'][] = $label;
+            } else {
+                $found['keys'][ $group . '|' . strtolower( $name ) ][] = $label;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Whether a field of this template is on the form (inside columns too).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array  $fields   Form fields
+     * @param string $template Field template
+     *
+     * @return bool
+     */
+    private function has_template( array $fields, $template ) {
+        foreach ( $fields as $field ) {
+            if ( ! is_array( $field ) ) {
+                continue;
+            }
+
+            if ( isset( $field['template'] ) && $template === $field['template'] ) {
+                return true;
+            }
+
+            if ( ! empty( $field['inner_fields'] ) && is_array( $field['inner_fields'] ) ) {
+                foreach ( $field['inner_fields'] as $list ) {
+                    if ( is_array( $list ) && $this->has_template( isset( $list['template'] ) ? [ $list ] : $list, $template ) ) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

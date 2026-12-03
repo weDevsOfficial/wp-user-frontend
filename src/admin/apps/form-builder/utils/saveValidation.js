@@ -123,14 +123,64 @@ const NO_VALUE_TEMPLATES = [ 'recaptcha', 'cloudflare_turnstile', 'really_simple
  * (the second overwrites the first's value; keys match without case). Fields of a repeat field are their
  * own group; column fields belong to the form.
  *
+ * A form saved before with such a problem still saves (`before`): only a
+ * problem the edit adds is refused (more fields without a key, a key shared
+ * that was not shared before).
+ *
  * @since WPUF_SINCE
  *
- * @param {Array} formFields Form fields.
- * @param {Array} [offending] Filled with the ids of the fields to fix (first one first).
+ * @param {Array}      formFields Form fields.
+ * @param {Array}      [offending] Filled with the ids of the fields to fix (first one first).
+ * @param {Array|null} [before]   The fields as stored (null: check everything).
  * @return {string|null} Error message (HTML, escaped) or null if valid.
  */
-export function validateFieldMetaKeys( formFields, offending = [] ) {
+export function validateFieldMetaKeys( formFields, offending = [], before = null ) {
     const escape = ( text ) => String( text ).replace( /[&<>"']/g, ( c ) => ( { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ c ] ) );
+    const { missing, groups } = metaKeyProblems( formFields );
+    const stored = Array.isArray( before ) ? metaKeyProblems( before ) : null;
+    // How many fields shared the key when stored: only more of them is refused.
+    const sharedBefore = ( group, name ) => ( stored ? ( stored.groups[ group ]?.[ name ] || [] ).length : 0 );
+
+    // Fields without a key: refused only when the edit adds one.
+    if ( stored && missing.length <= stored.missing.length ) {
+        missing.length = 0;
+    }
+
+    missing.forEach( ( item ) => offending.push( item.id ) );
+
+    const rows = missing.map( ( { label } ) => '<li>' + escape(
+        /* translators: %s: field label */
+        sprintf( __( '%s has no meta key.', 'wp-user-frontend' ), label )
+    ) + '</li>' );
+
+    Object.entries( groups ).forEach( ( [ group, names ] ) => Object.entries( names ).forEach( ( [ name, labels ] ) => {
+        if ( labels.length > Math.max( 1, sharedBefore( group, name ) ) ) {
+            offending.push( labels[ 1 ].id );
+            rows.push( '<li>' + escape(
+                /* translators: 1: field labels, 2: meta key */
+                sprintf( __( '%1$s use the same meta key "%2$s".', 'wp-user-frontend' ), labels.map( ( item ) => sprintf(
+                    /* translators: 1: field label, 2: position of the field on the form */
+                    __( '%1$s (row %2$d)', 'wp-user-frontend' ), item.label, item.row
+                ) ).join( ', ' ), name )
+            ) + '</li>' );
+        }
+    } ) );
+
+    if ( ! rows.length ) {
+        return null;
+    }
+
+    return '<p>' + escape( __( 'Each custom field needs its own meta key (field options, Meta Key):', 'wp-user-frontend' ) ) + '</p><ul style="list-style:disc;padding-left:1.25rem;margin:0">' + rows.join( '' ) + '</ul>';
+}
+
+/**
+ * The custom fields of a form without a meta key, and its meta keys per group
+ * (the form, each repeat field) with the fields using them.
+ *
+ * @param {Array} formFields Form fields.
+ * @return {Object} { missing: [ { label, id } ], groups: { group: { key: [ { label, row, id } ] } } }
+ */
+function metaKeyProblems( formFields ) {
     const missing = [];
     const groups = { form: {} };
 
@@ -161,8 +211,7 @@ export function validateFieldMetaKeys( formFields, offending = [] ) {
             const label = field.label || field.template || __( 'A field', 'wp-user-frontend' );
 
             if ( ! name ) {
-                missing.push( label );
-                offending.push( field.id );
+                missing.push( { label, id: field.id } );
                 return;
             }
 
@@ -173,29 +222,7 @@ export function validateFieldMetaKeys( formFields, offending = [] ) {
 
     collect( formFields, 'form', 0 );
 
-    const rows = missing.map( ( label ) => '<li>' + escape(
-        /* translators: %s: field label */
-        sprintf( __( '%s has no meta key.', 'wp-user-frontend' ), label )
-    ) + '</li>' );
-
-    Object.values( groups ).forEach( ( names ) => Object.entries( names ).forEach( ( [ name, labels ] ) => {
-        if ( labels.length > 1 ) {
-            offending.push( labels[ 1 ].id );
-            rows.push( '<li>' + escape(
-                /* translators: 1: field labels, 2: meta key */
-                sprintf( __( '%1$s use the same meta key "%2$s".', 'wp-user-frontend' ), labels.map( ( item ) => sprintf(
-                    /* translators: 1: field label, 2: position of the field on the form */
-                    __( '%1$s (row %2$d)', 'wp-user-frontend' ), item.label, item.row
-                ) ).join( ', ' ), name )
-            ) + '</li>' );
-        }
-    } ) );
-
-    if ( ! rows.length ) {
-        return null;
-    }
-
-    return '<p>' + escape( __( 'Each custom field needs its own meta key (field options, Meta Key):', 'wp-user-frontend' ) ) + '</p><ul style="list-style:disc;padding-left:1.25rem;margin:0">' + rows.join( '' ) + '</ul>';
+    return { missing, groups };
 }
 
 /**

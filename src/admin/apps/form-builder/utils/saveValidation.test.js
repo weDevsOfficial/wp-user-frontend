@@ -89,4 +89,14 @@ describe( 'validateFieldMetaKeys', () => {
             { template: 'repeat_field', is_meta: 'yes', name: 'rows', label: 'Rows', inner_fields: [ { template: 'text_field', is_meta: 'yes', name: 'phone', label: 'Row phone' } ] },
         ] ) ).toBeNull();
     } );
+    test( 'a form stored with the problem still saves; an edit that adds one is refused', () => {
+        const noKey = { template: 'text_field', is_meta: 'yes', name: '', label: 'Phone' };
+        const phone = ( label ) => ( { template: 'text_field', is_meta: 'yes', name: 'phone', label } );
+
+        expect( validateFieldMetaKeys( [ noKey ], [], [ noKey ] ) ).toBeNull();
+        expect( validateFieldMetaKeys( [ noKey, { ...noKey, label: 'Fax' } ], [], [ noKey ] ) ).toContain( 'has no meta key' );
+        expect( validateFieldMetaKeys( [ phone( 'A' ), phone( 'B' ) ], [], [ phone( 'A' ), phone( 'B' ) ] ) ).toBeNull();
+        expect( validateFieldMetaKeys( [ phone( 'A' ), phone( 'B' ), phone( 'C' ) ], [], [ phone( 'A' ), phone( 'B' ) ] ) ).toContain( 'use the same meta key' );
+        expect( validateFieldMetaKeys( [ phone( 'A' ), phone( 'B' ) ], [], [ phone( 'A' ) ] ) ).toContain( 'use the same meta key' );
+    } );
 } );

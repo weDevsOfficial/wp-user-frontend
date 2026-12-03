@@ -24,6 +24,12 @@ class Posting {
     protected $tribe_events_custom_fields = [];
 
     public function __construct() {
+        // The container builds this service, so let init() hand back the same
+        // instance instead of a second one that registers every hook again.
+        if ( ! self::$_instance ) {
+            self::$_instance = $this;
+        }
+
         $this->tribe_events_custom_fields = [
             '_EventAllDay',
             '_EventStartDate',
@@ -908,6 +914,12 @@ class Posting {
             return;
         }
 
+        // A revision or autosave shares the parent's $_POST, and core maps its
+        // meta calls to the parent, so saving here would wipe the parent's files.
+        if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+            return $post_id;
+        }
+
         if ( empty( $wpuf_cf_update ) ) {
             return $post_id;
         }
@@ -921,7 +933,7 @@ class Posting {
             return $post_id;
         }
 
-        list( $post_vars, $tax_vars, $meta_vars ) = ( new Posting )->get_input_fields( $wpuf_cf_form_id );
+        list( $post_vars, $tax_vars, $meta_vars ) = self::get_input_fields( $wpuf_cf_form_id );
 
         $meta_vars = array_filter( $meta_vars, function( $field ) {
             return !in_array( $field['name'], $this->tribe_events_custom_fields );

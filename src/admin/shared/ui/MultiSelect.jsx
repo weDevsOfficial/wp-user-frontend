@@ -68,7 +68,7 @@ export default function MultiSelect( { value, options, onChange, placeholder, cl
     }
 
     return (
-        <div ref={ wrap } className="contents">
+        <div ref={ wrap } style={ { display: 'contents' } }>
             <SmartMultiSelect
                 options={ choices }
                 hideSelectAll={ choices.length < 2 }

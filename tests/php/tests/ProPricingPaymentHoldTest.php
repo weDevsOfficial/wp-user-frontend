@@ -2,13 +2,14 @@
 /**
  * A post paid through its pricing fields ("Enable Pricing Fields Payment")
  * waits as pending with an order id and payment status pending until the
- * payment is received; with nothing to pay it is not held. Runs with
- * WPUF_TESTS_WITH_PRO=1.
+ * payment is received; with nothing to pay it is not held. Both the new UI
+ * and the classic UI copies. Runs with WPUF_TESTS_WITH_PRO=1.
  *
  * @package WP_User_Frontend
  */
 
 use WeDevs\Wpuf\Pro\Pricing_Field_Payment;
+use WeDevs\Wpuf\Pro\Legacy\Frontend\Pricing_Field_Payment as Legacy_Pricing_Field_Payment;
 
 class ProPricingPaymentHoldTest extends WP_UnitTestCase {
 
@@ -51,8 +52,18 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
         parent::tear_down();
     }
 
-    public function test_a_post_with_a_price_waits_until_paid() {
-        $payment  = new Pricing_Field_Payment();
+    public function copies() {
+        return [
+            'new UI'     => [ Pricing_Field_Payment::class ],
+            'classic UI' => [ Legacy_Pricing_Field_Payment::class ],
+        ];
+    }
+
+    /**
+     * @dataProvider copies
+     */
+    public function test_a_post_with_a_price_waits_until_paid( $class ) {
+        $payment  = new $class();
         $settings = wpuf_get_form_settings( $this->form_id );
         $_POST    = [ 'form_id' => $this->form_id, 'extras' => [ 'a' ] ];
 
@@ -68,8 +79,11 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
         $this->assertNotEmpty( get_post_meta( $post_id, '_wpuf_order_id', true ), 'the received payment finds it by order id' );
     }
 
-    public function test_nothing_to_pay_or_setting_off_is_not_held() {
-        $payment  = new Pricing_Field_Payment();
+    /**
+     * @dataProvider copies
+     */
+    public function test_nothing_to_pay_or_setting_off_is_not_held( $class ) {
+        $payment  = new $class();
         $settings = wpuf_get_form_settings( $this->form_id );
 
         $_POST = [ 'form_id' => $this->form_id ];

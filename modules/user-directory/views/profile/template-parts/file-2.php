@@ -6,41 +6,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 $user_id = $user->ID;
 $tab_title = ! empty( $tab_title ) ? $tab_title : __( 'Files', 'wp-user-frontend' );
 
-// Get private message attachment IDs to exclude them from public files
-$private_message_attachment_ids = [];
-global $wpdb;
-$message_table = $wpdb->prefix . 'wpuf_message';
-$table_exists = $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $message_table ) );
-if ( $table_exists ) {
-    $messages = $wpdb->get_results( $wpdb->prepare(
-        "SELECT message FROM {$message_table} WHERE (`from` = %d OR `to` = %d)",
-        $user_id, $user_id
-    ) );
-    
-    foreach ( $messages as $message ) {
-        $message_data = wpuf_safe_unserialize( $message->message );
-        if ( is_array( $message_data ) && ! empty( $message_data['files'] ) && is_array( $message_data['files'] ) ) {
-            $private_message_attachment_ids = array_merge( $private_message_attachment_ids, $message_data['files'] );
-        }
-    }
-    $private_message_attachment_ids = array_unique( array_map( 'intval', $private_message_attachment_ids ) );
-}
-
-// Get user uploaded files from attachments (cap at 200 to prevent memory issues)
-$all_files = get_posts([
-    'post_type'      => 'attachment',
-    'author'         => $user_id,
-    'posts_per_page' => 200,
-    'post_status'    => 'inherit',
-]);
-
-// Filter out private message attachments
-$files = [];
-foreach ( $all_files as $file ) {
-    if ( ! in_array( $file->ID, $private_message_attachment_ids, true ) ) {
-        $files[] = $file;
-    }
-}
+// Public uploads only: on published posts, not sent in private messages, not in "Only me" fields.
+$files = ( new \WeDevs\Wpuf\Platform\Stores\MemberContentStore() )->files( $user_id );
 
 // Get profile size from template data or use default
 $gallery_image_size = 150; // Default size

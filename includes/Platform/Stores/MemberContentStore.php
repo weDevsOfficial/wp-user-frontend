@@ -110,8 +110,9 @@ class MemberContentStore {
     }
 
     /**
-     * The member's uploads anyone may see: unattached, or attached to a
-     * published post; files sent in private messages left out.
+     * The member's uploads anyone may see: attached to a published post;
+     * unattached uploads (profile fields, messages), files sent in private
+     * messages and files of fields the member keeps private left out.
      *
      * @since WPUF_SINCE
      *
@@ -126,7 +127,8 @@ class MemberContentStore {
                 'author'                 => (int) $user_id,
                 'post_status'            => 'inherit',
                 'posts_per_page'         => self::FILES_CAP,
-                'exclude'                => $this->message_files( $user_id ),
+                'post_parent__not_in'    => [ 0 ],
+                'exclude'                => array_merge( $this->message_files( $user_id ), $this->hidden_files( $user_id ) ),
                 'update_post_term_cache' => false,
             ]
         );
@@ -141,10 +143,30 @@ class MemberContentStore {
             array_filter(
                 $files,
                 function ( $file ) {
-                    return ! $file->post_parent || 'publish' === get_post_status( $file->post_parent );
+                    return $file->post_parent && 'publish' === get_post_status( $file->post_parent );
                 }
             )
         );
+    }
+
+    /**
+     * Attachment ids the viewer may not see: held by profile fields the
+     * member set to "Only me" (Pro's field privacy fills this in).
+     *
+     * @param int $user_id Member
+     *
+     * @return int[]
+     */
+    private function hidden_files( $user_id ) {
+        /**
+         * Filters the attachment ids of a member that the current viewer may not see.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param int[] $ids     Attachment ids
+         * @param int   $user_id Member
+         */
+        return array_map( 'intval', (array) apply_filters( 'wpuf_ud_member_hidden_file_ids', [], (int) $user_id ) );
     }
 
     /**

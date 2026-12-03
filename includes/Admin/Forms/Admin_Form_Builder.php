@@ -338,8 +338,9 @@ class Admin_Form_Builder {
                 // Site payment setup, for the settings recommendations: a form
                 // that charges needs payments on, a gateway and a payment page.
                 'site_payments'         => [
-                    'enabled'      => wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_payment', 'wpuf_payment', 'off' ) ),
-                    'gateways'     => count( array_filter( (array) wpuf_get_option( 'active_gateways', 'wpuf_payment', [] ) ) ),
+                    'enabled'      => wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Checkout\Checkout_Service::class )->payments_on(),
+                    // Gateways the checkout offers (ticked and set up).
+                    'gateways'     => count( wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Checkout\Checkout_Service::class )->ready_gateways() ),
                     'payment_page' => (bool) wpuf_get_option( 'payment_page', 'wpuf_payment', 0 ),
                     'settings_url' => wpuf_admin_app_url( '/settings', [ 'tab' => 'wpuf_payment' ] ),
                     'plans_url'    => wpuf_admin_app_url( '/subscriptions', [ 'action' => 'new' ] ),

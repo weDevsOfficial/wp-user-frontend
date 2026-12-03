@@ -46,7 +46,7 @@ class Subscription_Preview extends Pro_Prompt {
         // gateway card UI based on the is_pro_preview flag, so embedding badge
         // markup here would only show up as escaped text in the card grid.
         $gateways['stripe'] = [
-            'admin_label'    => __( 'Credit Card', 'wp-user-frontend' ),
+            'admin_label'    => __( 'Stripe (credit card)', 'wp-user-frontend' ),
             'checkout_label' => __( 'Credit Card', 'wp-user-frontend' ),
             'label_class'    => 'pro-preview',
             'is_pro_preview' => true,

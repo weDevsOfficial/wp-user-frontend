@@ -537,7 +537,7 @@ class Registration {
      * @return bool
      */
     public function is_activated_subscription_on_registration() {
-        $enable_payment        = wpuf_get_option( 'enable_payment', 'wpuf_payment' );
+        $enable_payment        = wpuf_get_option( 'enable_payment', 'wpuf_payment', 'on' );
         $register_subscription = wpuf_get_option( 'register_subscription', 'wpuf_payment' );
         if ( wpuf_validate_boolean( $enable_payment ) && wpuf_validate_boolean( $register_subscription ) ) {
             return true;

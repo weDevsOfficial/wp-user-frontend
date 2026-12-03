@@ -8,6 +8,7 @@
 
 namespace WeDevs\Wpuf\Platform\Setup;
 
+use WeDevs\Wpuf\Frontend\Checkout\Checkout_Service;
 use WeDevs\Wpuf\Frontend\Payment;
 use WeDevs\Wpuf\Platform\Onboarding\Pages;
 use WeDevs\Wpuf\Platform\Stores\Stores;
@@ -206,7 +207,7 @@ class Prerequisites {
         $settings = Stores::settings();
         $checks   = [];
 
-        $payments_on = 'on' === $settings->get( 'wpuf_payment', 'enable_payment', 'on' );
+        $payments_on = wpuf()->platform()->get( Checkout_Service::class )->payments_on();
 
         $checks[] = [
             'id'          => 'payments',
@@ -281,13 +282,30 @@ class Prerequisites {
                 'description' => __( 'Payments go to the PayPal sandbox and no real money is charged. Switch PayPal to live mode when the site goes live.', 'wp-user-frontend' ),
                 'section'     => 'wpuf_payment',
             ];
+        }
 
+        // A ticked gateway the checkout leaves out until its keys are in.
+        $ticked = Stores::settings()->get( 'wpuf_payment', 'active_gateways', [] );
+        $ticked = is_array( $ticked ) ? $ticked : [];
+
+        if ( array_key_exists( 'paypal', $ticked ) && ! isset( $gateways['paypal'] ) ) {
             $checks[] = [
                 'id'          => 'paypal_credentials',
-                'ok'          => '' !== trim( (string) $settings->get( 'wpuf_payment', 'paypal_email', '' ) ) || '' !== trim( (string) $settings->get( 'wpuf_payment', 'paypal_client_id', '' ) ),
+                'ok'          => false,
                 'severity'    => 'warning',
-                'title'       => __( 'PayPal is active but not set up', 'wp-user-frontend' ),
-                'description' => __( 'Add your PayPal email or API credentials in the payment settings.', 'wp-user-frontend' ),
+                'title'       => __( 'PayPal is ticked but not set up', 'wp-user-frontend' ),
+                'description' => __( 'Add the PayPal client id and secret in the payment settings. Until then the checkout does not offer PayPal.', 'wp-user-frontend' ),
+                'section'     => 'wpuf_payment',
+            ];
+        }
+
+        if ( array_key_exists( 'stripe', $ticked ) && ! isset( $gateways['stripe'] ) && isset( Payment::get_payment_gateways()['stripe'] ) ) {
+            $checks[] = [
+                'id'          => 'stripe_credentials',
+                'ok'          => false,
+                'severity'    => 'warning',
+                'title'       => __( 'Stripe is ticked but not set up', 'wp-user-frontend' ),
+                'description' => __( 'Add the Stripe publishable key and secret key in the payment settings. Until then the checkout does not offer Stripe.', 'wp-user-frontend' ),
                 'section'     => 'wpuf_payment',
             ];
         }
@@ -350,16 +368,16 @@ class Prerequisites {
     }
 
     /**
-     * The active gateways that exist on this site (a Pro gateway left
-     * active after Pro was turned off does not count).
+     * The active gateways the checkout offers (Checkout_Service::ready_gateways()):
+     * ticked, registered on this site and set up (PayPal with its client id and
+     * secret, Pro Stripe with both keys).
      *
      * @since WPUF_SINCE
      *
      * @return array id => [ 'label' => string, 'supports_subscription' => bool ]
      */
     public function active_gateways() {
-        $active    = Stores::settings()->get( 'wpuf_payment', 'active_gateways', [] );
-        $active    = is_array( $active ) ? array_keys( array_filter( $active ) ) : [];
+        $active    = array_keys( wpuf()->platform()->get( Checkout_Service::class )->ready_gateways() );
         $available = class_exists( Payment::class ) ? (array) Payment::get_payment_gateways() : [];
         $out       = [];
 

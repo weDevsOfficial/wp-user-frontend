@@ -8,6 +8,7 @@
 
 namespace WeDevs\Wpuf\Platform\Onboarding;
 
+use WeDevs\Wpuf\Frontend\Checkout\Checkout_Service;
 use WeDevs\Wpuf\Platform\Stores\Stores;
 
 /**
@@ -302,7 +303,6 @@ class Step_Data {
     public function checklist() {
         $posting = Stores::settings()->read( 'wpuf_frontend_posting' );
         $profile = Stores::settings()->read( 'wpuf_profile' );
-        $payment = Stores::settings()->read( 'wpuf_payment' );
         $rows    = [];
 
         if ( $this->wizard->wants( 'post_form' ) ) {
@@ -318,7 +318,8 @@ class Step_Data {
         }
 
         if ( $this->wizard->wants( 'payments' ) ) {
-            $ready  = ! empty( $payment['enable_payment'] ) && wpuf_is_checkbox_or_toggle_on( $payment['enable_payment'] ) && $this->has_ready_gateway( $payment );
+            // Ready = the checkout offers a gateway (payments on, keys in).
+            $ready  = (bool) wpuf()->platform()->get( Checkout_Service::class )->gateways();
             $rows[] = [ __( 'Payments ready', 'wp-user-frontend' ), $ready, wpuf_admin_app_url( '/settings', [ 'tab' => 'wpuf_payment' ] ), __( 'Payments', 'wp-user-frontend' ) ];
         }
 
@@ -335,38 +336,6 @@ class Step_Data {
             },
             $rows
         );
-    }
-
-    /**
-     * Whether an active gateway can take money now: Bank Payment always,
-     * PayPal and Stripe once their credentials are in (a ticked PayPal with
-     * no keys is not "ready"); another plugin's gateway counts as ready.
-     *
-     * @since WPUF_SINCE
-     *
-     * @param array $payment The `wpuf_payment` settings.
-     *
-     * @return bool
-     */
-    private function has_ready_gateway( array $payment ) {
-        $active = isset( $payment['active_gateways'] ) && is_array( $payment['active_gateways'] ) ? array_keys( array_filter( $payment['active_gateways'] ) ) : [];
-        $filled = function ( $key ) use ( $payment ) {
-            return isset( $payment[ $key ] ) && '' !== trim( (string) $payment[ $key ] );
-        };
-
-        foreach ( $active as $id ) {
-            if ( 'paypal' === $id && ! $filled( 'paypal_email' ) && ! $filled( 'paypal_client_id' ) ) {
-                continue;
-            }
-
-            if ( 'stripe' === $id && ! $filled( 'stripe_api_secret' ) ) {
-                continue;
-            }
-
-            return true;
-        }
-
-        return false;
     }
 
     /**
@@ -387,7 +356,7 @@ class Step_Data {
 
         if ( ! isset( $gateways['stripe'] ) ) {
             $gateways['stripe'] = [
-                'admin_label'    => __( 'Credit Card', 'wp-user-frontend' ),
+                'admin_label'    => __( 'Stripe (credit card)', 'wp-user-frontend' ),
                 'icon'           => '',
                 'is_pro_preview' => ! wpuf_is_pro_active(),
                 // Pro is here, so the gateway exists; its module is off.

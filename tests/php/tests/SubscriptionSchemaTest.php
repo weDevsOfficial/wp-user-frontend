@@ -29,7 +29,13 @@ class SubscriptionSchemaTest extends WP_UnitTestCase {
         update_post_meta( $this->pack, '_billing_amount', '12' );
         update_post_meta( $this->pack, '_recurring_pay', 'no' );
         update_post_meta( $this->pack, '_post_type_name', [ 'post' => '3' ] );
-        update_option( 'wpuf_payment', [ 'payment_page' => self::factory()->post->create( [ 'post_type' => 'page' ] ) ] );
+        update_option(
+            'wpuf_payment',
+            [
+                'payment_page'    => self::factory()->post->create( [ 'post_type' => 'page' ] ),
+                'active_gateways' => [ 'bank' => 'bank' ],
+            ]
+        );
     }
 
     public function tear_down() {
@@ -73,6 +79,24 @@ class SubscriptionSchemaTest extends WP_UnitTestCase {
 
         $this->assertStringContainsString( 'action=wpuf_pay', $card['url'], 'logged-in users go to the payment page' );
         $this->assertSame( 'Buy Now', $card['button'] );
+    }
+
+    public function test_paid_pack_has_no_buy_link_while_the_checkout_offers_no_gateway() {
+        update_option( 'wpuf_payment', array_merge( get_option( 'wpuf_payment' ), [ 'active_gateways' => [] ] ) );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+
+        $data = $this->schema()->packs();
+        $card = $this->card( $data );
+
+        $this->assertSame( '', $card['url'], 'no button that leads to "No Payment gateway found"' );
+        $this->assertSame( 'Not available yet', $card['button'] );
+        $this->assertSame( [], $data['notices'], 'the setup hint is for administrators only' );
+
+        update_post_meta( $this->pack, '_billing_amount', '0' );
+        $this->assertNotSame( '', $this->card( $this->schema()->packs() )['url'], 'a free pack needs no gateway' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $this->assertSame( 'Paid plans can not be bought yet', $this->schema()->packs()['notices'][0]['title'] );
     }
 
     public function test_free_pack_button_is_an_action_not_the_price() {

@@ -412,7 +412,7 @@ class Dashboard_Service {
             'category'  => 'on' === $atts['category'],
             'excerpt'   => 'on' === $atts['excerpt'],
             'meta'      => $this->meta_columns( $atts['meta'] ),
-            'payment'   => 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment' ) && 'off' !== $atts['payment_column'],
+            'payment'   => 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) && 'off' !== $atts['payment_column'],
         ];
     }
 

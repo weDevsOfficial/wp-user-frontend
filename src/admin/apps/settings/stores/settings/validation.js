@@ -39,7 +39,7 @@ export function paymentProblems( payment ) {
     }
 
     if ( gateways.includes( 'stripe' ) && ( blank( payment.stripe_api_key ) || blank( payment.stripe_api_secret ) ) ) {
-        problems.push( __( 'Credit Card (Stripe): enter the Publishable Key and Secret Key, or untick Credit Card.', 'wp-user-frontend' ) );
+        problems.push( __( 'Stripe (credit card): enter the Publishable Key and Secret Key, or untick Stripe.', 'wp-user-frontend' ) );
     }
 
     return problems;

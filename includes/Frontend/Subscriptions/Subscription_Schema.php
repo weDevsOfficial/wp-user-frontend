@@ -9,6 +9,7 @@
 namespace WeDevs\Wpuf\Frontend\Subscriptions;
 
 use WeDevs\Wpuf\Admin\Subscription;
+use WeDevs\Wpuf\Frontend\Checkout\Checkout_Service;
 use WeDevs\Wpuf\Platform\Stores\Stores;
 use WeDevs\Wpuf\User_Subscription;
 
@@ -108,11 +109,13 @@ class Subscription_Schema {
 
         $action = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
         $cards  = [];
+        // The checkout offers no gateway: a paid pack can not be bought, so its button leads nowhere.
+        $can_pay = (bool) wpuf()->platform()->get( Checkout_Service::class )->gateways();
 
         // On the payment page the classic cards print nothing (pack-details.php gate).
         if ( 'wpuf_pay' !== $action ) {
             foreach ( $packs as $pack ) {
-                $cards[] = $this->card( $subscription->pack_view_data( $pack, $details_meta, $current_id ? (string) $current_id : '' ) );
+                $cards[] = $this->card( $subscription->pack_view_data( $pack, $details_meta, $current_id ? (string) $current_id : '' ), $can_pay );
             }
         }
 
@@ -124,7 +127,7 @@ class Subscription_Schema {
             'cards'   => $cards,
             // The pay page lists no cards (and so no "no packs" line either).
             'pay'     => 'wpuf_pay' === $action,
-            'notices' => $this->list_notices( $action ),
+            'notices' => $this->list_notices( $action, $can_pay ),
             'active'  => $this->active_pack( $current_pack, $user_id ),
             'color'   => $button_color ? $button_color : '',
             'slots'   => [
@@ -195,11 +198,12 @@ class Subscription_Schema {
     /**
      * One card from Pack_Display::pack_view_data().
      *
-     * @param array $view View data (after wpuf_subscription_pack_details_args)
+     * @param array $view    View data (after wpuf_subscription_pack_details_args)
+     * @param bool  $can_pay Whether the checkout offers a gateway
      *
      * @return array
      */
-    private function card( array $view ) {
+    private function card( array $view, $can_pay = true ) {
         $pack   = $view['pack'];
         $amount = isset( $view['billing_amount'] ) ? (string) $view['billing_amount'] : '0.00';
         $free   = '0.00' === $amount || 0.0 === (float) $amount;
@@ -218,6 +222,11 @@ class Subscription_Schema {
 
         if ( ! in_array( $button, array_filter( $custom ), true ) && in_array( $button, [ __( 'Free', 'wp-user-frontend' ), __( 'Sign Up', 'wp-user-frontend' ), __( 'Buy Now', 'wp-user-frontend' ), '' ], true ) ) {
             $button = $free ? __( 'Get Started', 'wp-user-frontend' ) : __( 'Buy Now', 'wp-user-frontend' );
+        }
+
+        if ( ! $free && ! $can_pay ) {
+            $button = __( 'Not available yet', 'wp-user-frontend' );
+            $url    = '';
         }
 
         return [
@@ -246,12 +255,22 @@ class Subscription_Schema {
     /**
      * The notices the classic list prints above the cards.
      *
-     * @param string $action ?action
+     * @param string $action  ?action
+     * @param bool   $can_pay Whether the checkout offers a gateway
      *
      * @return array[] kind, title, text
      */
-    private function list_notices( $action ) {
+    private function list_notices( $action, $can_pay = true ) {
         $notices  = [];
+
+        if ( ! $can_pay && current_user_can( wpuf_admin_role() ) ) {
+            $notices[] = [
+                'kind'  => 'info',
+                'title' => __( 'Paid plans can not be bought yet', 'wp-user-frontend' ),
+                'text'  => __( 'No payment method is ready: turn payments on and tick a gateway with its keys in User Frontend > Settings > Payments. Only administrators see this notice.', 'wp-user-frontend' ),
+            ];
+        }
+
         $pack_msg = isset( $_GET['pack_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['pack_msg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
         $ppp_msg  = isset( $_GET['ppp_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['ppp_msg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 

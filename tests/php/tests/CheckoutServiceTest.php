@@ -40,11 +40,13 @@ class CheckoutServiceTest extends WP_UnitTestCase {
         update_option(
             'wpuf_payment',
             [
-                'payment_page'    => $this->pay_page,
-                'active_gateways' => [
+                'payment_page'         => $this->pay_page,
+                'active_gateways'      => [
                     'paypal' => 'paypal',
                     'bank'   => 'bank',
                 ],
+                'paypal_client_id'     => 'client-id',
+                'paypal_client_secret' => 'client-secret',
             ]
         );
         wp_set_current_user( $this->user );
@@ -284,5 +286,45 @@ class CheckoutServiceTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'data-wpuf-mount="checkout"', $html );
         $this->assertTrue( wp_script_is( 'wpuf-frontend-checkout', 'enqueued' ) );
         $this->assertTrue( $this->service()->is_checkout( $post ) );
+    }
+
+    public function test_gateways_follow_the_payments_switch_and_the_paypal_keys() {
+        $this->assertSame( [ 'paypal', 'bank' ], array_keys( $this->service()->gateways() ) );
+
+        $payment = get_option( 'wpuf_payment' );
+
+        update_option( 'wpuf_payment', array_merge( $payment, [ 'paypal_client_secret' => ' ' ] ) );
+        $this->assertSame( [ 'bank' ], array_keys( $this->service()->gateways() ), 'PayPal without its secret takes no payment' );
+
+        update_option( 'wpuf_payment', array_merge( $payment, [ 'enable_payment' => 'off' ] ) );
+        $this->assertSame( [], $this->service()->gateways(), 'payments turned off: nothing is offered' );
+        $this->assertSame( [ 'paypal', 'bank' ], array_keys( $this->service()->ready_gateways() ), 'the setup checks still see the set-up gateways' );
+
+        $this->request( [ 'type' => 'pack', 'pack_id' => $this->pack( 5 ) ] );
+        $this->assertSame( 'no_gateways', $this->resolve()['status'] );
+
+        update_option( 'wpuf_payment', array_merge( $payment, [ 'enable_payment' => 'on' ] ) );
+        $this->assertSame( 'open', $this->resolve()['status'], 'an unsaved switch is on, as the settings screen shows it' );
+    }
+
+    public function test_setup_checks_match_the_checkout() {
+        $prerequisites = new \WeDevs\Wpuf\Platform\Setup\Prerequisites();
+        $payment       = get_option( 'wpuf_payment' );
+
+        update_option( 'wpuf_payment', array_merge( $payment, [ 'active_gateways' => [ 'paypal' => 'paypal' ], 'paypal_client_id' => '', 'paypal_email' => 'shop@example.com' ] ) );
+
+        $checks = wp_list_pluck( $prerequisites->subscription_checks(), 'ok', 'id' );
+
+        $this->assertSame( [], $prerequisites->active_gateways(), 'an e-mail alone does not make PayPal ready' );
+        $this->assertFalse( $checks['gateway'] );
+        $this->assertFalse( $checks['paypal_credentials'] );
+
+        update_option( 'wpuf_payment', array_merge( $payment, [ 'enable_payment' => 'off' ] ) );
+
+        $checks = wp_list_pluck( $prerequisites->subscription_checks(), 'ok', 'id' );
+
+        $this->assertFalse( $checks['payments'] );
+        $this->assertTrue( $checks['gateway'], 'the gateways are set up, only the switch is off' );
+        $this->assertArrayNotHasKey( 'paypal_credentials', $checks );
     }
 }

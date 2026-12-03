@@ -84,7 +84,7 @@
         $len_id            = count( $meta_id );
         $featured_img      = wpuf_get_option( 'show_ft_image', 'wpuf_dashboard' );
         $featured_img_size = wpuf_get_option( 'ft_img_size', 'wpuf_dashboard' );
-        $enable_payment    = wpuf_get_option( 'enable_payment', 'wpuf_payment' );
+        $enable_payment    = wpuf_get_option( 'enable_payment', 'wpuf_payment', 'on' );
         $dashboard_user    = wpuf_get_user();
         $user_subscription = new WeDevs\Wpuf\User_Subscription( $dashboard_user );
         $user_sub          = $user_subscription->current_pack();

@@ -358,13 +358,37 @@ class Checkout_Service {
     }
 
     /**
-     * The active gateways that may show on the checkout.
+     * The active gateways that may show on the checkout: none while "Enable
+     * Payments" (Settings > Payments) is off.
      *
      * @since WPUF_SINCE
      *
      * @return array id => gateway (`label`, `icon`, ...)
      */
     public function gateways() {
+        return $this->payments_on() ? $this->ready_gateways() : [];
+    }
+
+    /**
+     * Whether "Enable Payments" is on (on by default, as the settings screen).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return bool
+     */
+    public function payments_on() {
+        return wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) );
+    }
+
+    /**
+     * The ticked gateways that can take a payment now, whether payments are
+     * on or not (the setup checks read it).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return array id => gateway (`label`, `icon`, ...)
+     */
+    public function ready_gateways() {
         $active   = Stores::settings()->get( 'wpuf_payment', 'active_gateways' );
         $active   = is_array( $active ) ? $active : [];
         $gateways = [];
@@ -374,6 +398,11 @@ class Checkout_Service {
             if ( empty( $gateway['is_pro_preview'] ) && array_key_exists( $id, $active ) ) {
                 $gateways[ $id ] = $gateway;
             }
+        }
+
+        // PayPal takes every payment through its API: no client id and secret, no payment.
+        if ( isset( $gateways['paypal'] ) && ( '' === trim( (string) Stores::settings()->get( 'wpuf_payment', 'paypal_client_id', '' ) ) || '' === trim( (string) Stores::settings()->get( 'wpuf_payment', 'paypal_client_secret', '' ) ) ) ) {
+            unset( $gateways['paypal'] );
         }
 
         /**

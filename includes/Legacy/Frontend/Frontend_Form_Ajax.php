@@ -332,6 +332,14 @@ class Frontend_Form_Ajax {
                 wpuf()->ajax->send_error( $can_edit->get_error_message() );
             }
 
+            // Edit only with the form that made the post (as the new handler): another form
+            // would save fields and settings the post was never meant to get. Admins are exempt.
+            $post_form_id = (int) get_post_meta( $post_id, self::$config_id, true );
+
+            if ( $post_form_id && $post_form_id !== $form_id && 'wpuf_forms' === get_post_type( $post_form_id ) && ! current_user_can( wpuf_admin_role() ) ) {
+                wpuf()->ajax->send_error( __( 'Invalid form.', 'wp-user-frontend' ) );
+            }
+
             $post = get_post( $post_id );
             $post_author_id = (int) $post->post_author;
 
@@ -390,6 +398,14 @@ class Frontend_Form_Ajax {
             } else {
                 $postarr['post_category'] = [ $this->form_settings['default_cat'] ];
             }
+        }
+
+        // The browser's checks (required, e-mail, URL, number) again on the server, as the new
+        // handler does. Conditional, hidden-by-visibility and skipped-step fields are not checked.
+        $error = ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->validate( $this->form_fields, wp_unslash( $_POST ), $form_id ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked above; values only compared, never stored.
+
+        if ( '' !== $error ) {
+            wpuf()->ajax->send_error( $error );
         }
 
         // validation filter

@@ -17,8 +17,11 @@ function wpuf_edit_users() {
                 case 'edit':
                     //if user exists
                     if ( $user_id && $userdata ) {
-                        if ( ! empty( wpuf()->free_loader->edit_profile ) ) {
-                            wpuf()->free_loader->edit_profile->show_form( $user_id );
+                        // With Pro active there is no free loader: the same service from the platform.
+                        $edit_profile = ! empty( wpuf()->free_loader->edit_profile ) ? wpuf()->free_loader->edit_profile : wpuf()->platform()->get( \WeDevs\Wpuf\Free\Edit_Profile::class );
+
+                        if ( ! empty( $edit_profile ) ) {
+                            $edit_profile->show_form( $user_id );
                         } else {
                             printf( esc_html( __( "User doesn't exists", 'wp-user-frontend' ) ) );
                         }

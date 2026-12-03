@@ -28,6 +28,8 @@ class Shortcode {
         $subscription = new Subscription_Shortcodes();
         add_shortcode( 'wpuf_sub_info', [ $subscription, 'subscription_info' ] );
         add_shortcode( 'wpuf_sub_pack', [ $subscription, 'subscription_packs' ] );
+        // Free_Loader loads it only without Pro; the shortcode works with Pro too.
+        require_once WPUF_INCLUDES . '/functions/user/edit-user.php';
         add_shortcode( 'wpuf-edit-users', 'wpuf_edit_users' );
         add_shortcode( 'wpuf-meta', 'wpuf_meta_shortcode' );
 

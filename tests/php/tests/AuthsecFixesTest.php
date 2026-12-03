@@ -114,4 +114,43 @@ class AuthsecFixesTest extends WP_Ajax_UnitTestCase {
         $this->assertStringContainsString( '<strong>Tip</strong>', $field['help'] );
         $this->assertStringNotContainsString( 'onerror', $field['help'] );
     }
+
+    /**
+     * The front-end edit grant for post authors stays on pages and wpuf/v1
+     * routes, but not on core REST routes. Own process: it defines REST_REQUEST.
+     *
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function test_author_edit_grant_skips_core_rest_routes() {
+        $author = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $form   = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish' ] );
+        $post   = self::factory()->post->create( [ 'post_author' => $author, 'post_status' => 'publish' ] );
+
+        update_post_meta( $post, '_wpuf_form_id', $form );
+        update_option( 'wpuf_frontend_posting', [ 'edit_page_id' => self::factory()->post->create( [ 'post_type' => 'page' ] ) ] );
+
+        $grant = function ( $class ) use ( $author, $post ) {
+            $handler = ( new ReflectionClass( $class ) )->newInstanceWithoutConstructor();
+            $caps    = $handler->map_capabilities_for_post_authors( [], [ 'edit_published_posts' ], [ 'edit_post', $author, $post ], get_userdata( $author ) );
+
+            return ! empty( $caps['edit_published_posts'] );
+        };
+
+        $classes = [ \WeDevs\Wpuf\Frontend\Frontend_Form::class, \WeDevs\Wpuf\Legacy\Frontend\Frontend_Form::class ];
+
+        foreach ( $classes as $class ) {
+            $this->assertTrue( $grant( $class ), $class . ' on a page' );
+        }
+
+        define( 'REST_REQUEST', true );
+
+        foreach ( $classes as $class ) {
+            $GLOBALS['wp']->query_vars['rest_route'] = '/wp/v2/posts/' . $post;
+            $this->assertFalse( $grant( $class ), $class . ' on /wp/v2' );
+
+            $GLOBALS['wp']->query_vars['rest_route'] = '/wpuf/v1/frontend/posts/' . $post;
+            $this->assertTrue( $grant( $class ), $class . ' on /wpuf/v1' );
+        }
+    }
 }

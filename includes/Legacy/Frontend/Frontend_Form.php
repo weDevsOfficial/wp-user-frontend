@@ -630,6 +630,14 @@ class Frontend_Form extends Frontend_Render_Form {
             return $allcaps;
         }
 
+        // Front-end pages and WPUF's own wpuf/v1 routes only: a core REST request
+        // (/wp/v2 and the like) must not let the author edit the post past the form.
+        $rest_route = isset( $GLOBALS['wp']->query_vars['rest_route'] ) ? ltrim( (string) $GLOBALS['wp']->query_vars['rest_route'], '/' ) : '';
+
+        if ( defined( 'REST_REQUEST' ) && REST_REQUEST && 0 !== strpos( $rest_route, 'wpuf/' ) ) {
+            return $allcaps;
+        }
+
         $post_id = absint( $args[2] );
         $post    = get_post( $post_id );
 

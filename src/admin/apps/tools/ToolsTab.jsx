@@ -178,7 +178,7 @@ export default function ToolsTab( { tools } ) {
                         </DangerRow>
                     ) ) }
 
-                    <DangerRow title={ __( 'Delete Transactions', 'wp-user-frontend' ) } text={ __( 'This tool will delete all the transactions from the transaction table.', 'wp-user-frontend' ) }>
+                    <DangerRow title={ __( 'Delete Transactions', 'wp-user-frontend' ) } text={ __( 'Every payment record.', 'wp-user-frontend' ) }>
                         <Button
                             variant="destructive"
                             busy={ 'transactions' === busy }

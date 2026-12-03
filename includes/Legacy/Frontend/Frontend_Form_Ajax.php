@@ -171,6 +171,17 @@ class Frontend_Form_Ajax {
                 }
             }
 
+            // A Media Library pick (new UI) is only taken off this post and out of the field: the image stays in the library.
+            if ( $post_id_for_edit > 0 && in_array( $attach_id, array_map( 'absint', (array) get_post_meta( $post_id_for_edit, '_wpuf_picked_attachments', true ) ), true ) ) {
+                if ( $post_id_for_edit === (int) $attachment->post_parent ) {
+                    wpuf_associate_attachment( $attach_id, 0 );
+                }
+
+                $this->drop_from_posted_files( $attach_id );
+
+                continue;
+            }
+
             wp_delete_attachment( $attach_id, true );
         }
 
@@ -520,6 +531,35 @@ class Frontend_Form_Ajax {
         }
 
         wpuf()->ajax->send_error( __( 'Something went wrong', 'wp-user-frontend' ) );
+    }
+
+    /**
+     * Take an attachment id out of every posted upload field (`wpuf_files`),
+     * so a detached Media Library pick is not stored again by this save.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $attach_id Attachment id
+     *
+     * @return void
+     */
+    private function drop_from_posted_files( $attach_id ) {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- nonce checked by submit_post(); ids only compared and removed.
+        if ( empty( $_POST['wpuf_files'] ) || ! is_array( $_POST['wpuf_files'] ) ) {
+            return;
+        }
+
+        foreach ( $_POST['wpuf_files'] as $name => $ids ) {
+            $_POST['wpuf_files'][ $name ] = array_values(
+                array_filter(
+                    (array) $ids,
+                    function ( $id ) use ( $attach_id ) {
+                        return absint( $id ) !== $attach_id;
+                    }
+                )
+            );
+        }
+        // phpcs:enable
     }
 
     public function send_mail_for_guest( $charging_enabled, $post_id, $form_id, $is_update, $post_author, $meta_vars ) {

@@ -599,6 +599,11 @@ trait FieldableTrait {
 
                 //if file numbers are greated than allowed number, prevent it from being uploaded
                 if ( $file_numbers >= $file_input['count'] ) {
+                    // A Media Library pick (new UI) over the limit is left out, never deleted.
+                    if ( in_array( $attachment_id, array_map( 'absint', (array) get_post_meta( $post_id, '_wpuf_picked_attachments', true ) ), true ) ) {
+                        continue;
+                    }
+
                     // Only ever delete an over-limit file the requester actually
                     // owns (their own fresh upload) or can delete. A crafted
                     // wpuf_files value that repeats an attachment id past the

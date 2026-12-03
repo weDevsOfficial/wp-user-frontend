@@ -9,6 +9,7 @@ use WeDevs\Wpuf\Fields\Form_Field_Post_Excerpt;
 use WeDevs\Wpuf\Fields\Form_Field_Post_Tags;
 use WeDevs\Wpuf\Fields\Form_Field_Post_Taxonomy;
 use WeDevs\Wpuf\Fields\Form_Field_Post_Title;
+use WeDevs\Wpuf\Frontend\Forms\Submission_Validator;
 
 trait FieldableTrait {
     /**
@@ -178,6 +179,63 @@ trait FieldableTrait {
     }
 
     /**
+     * On edit, the post columns a read-only field shows keep their stored
+     * value: the field's input is disabled, so the form posts nothing for it
+     * and an empty title, content or term list would overwrite the post.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $postarr Post arguments for wp_insert_post() (with `ID`)
+     *
+     * @return array
+     */
+    public function without_read_only_columns( array $postarr ) {
+        if ( empty( $postarr['ID'] ) ) {
+            return $postarr;
+        }
+
+        $columns = [
+            'post_title'     => 'post_title',
+            'post_content'   => 'post_content',
+            'post_excerpt'   => 'post_excerpt',
+            'tags'           => 'tags_input',
+            'category'       => 'post_category',
+            'featured_image' => '_thumbnail_id',
+        ];
+        $fields  = [];
+
+        foreach ( (array) $this->form_fields as $field ) {
+            if ( isset( $field['template'] ) && 'column_field' === $field['template'] && ! empty( $field['inner_fields'] ) ) {
+                foreach ( (array) $field['inner_fields'] as $column ) {
+                    $fields = array_merge( $fields, (array) $column );
+                }
+
+                continue;
+            }
+
+            $fields[] = $field;
+        }
+
+        foreach ( $fields as $field ) {
+            if ( ! is_array( $field ) || ! isset( $field['name'], $columns[ $field['name'] ] ) || ! Submission_Validator::is_read_only( $field ) ) {
+                continue;
+            }
+
+            $column = $columns[ $field['name'] ];
+
+            // wp_insert_post() fills a missing title / content / excerpt with '', so those
+            // are set to the stored text; missing terms and thumbnail are left as they are.
+            if ( 0 === strpos( $column, 'post_' ) && 'post_category' !== $column ) {
+                $postarr[ $column ] = get_post_field( $column, (int) $postarr['ID'], 'raw' );
+            } else {
+                unset( $postarr[ $column ] );
+            }
+        }
+
+        return $postarr;
+    }
+
+    /**
      * Get input fields
      *
      * @param array $form_vars
@@ -204,7 +262,8 @@ trait FieldableTrait {
                             }
 
                             // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
-                            if ( ! wpuf()->fields->check_field_visibility( $column_field ) ) {
+                            // So is a read-only one: its input is disabled, so the form never posts it.
+                            if ( ! wpuf()->fields->check_field_visibility( $column_field ) || Submission_Validator::is_read_only( $column_field ) ) {
                                 continue;
                             }
 
@@ -237,7 +296,8 @@ trait FieldableTrait {
             }
 
             // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
-            if ( ! wpuf()->fields->check_field_visibility( $value ) ) {
+            // So is a read-only one: its input is disabled, so the form never posts it.
+            if ( ! wpuf()->fields->check_field_visibility( $value ) || Submission_Validator::is_read_only( $value ) ) {
                 continue;
             }
 

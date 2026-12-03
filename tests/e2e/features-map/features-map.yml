@@ -849,7 +849,7 @@ features:
   - id: FL0001
     name: Login form renders with all controls on the shortcode page
   - id: FL0002
-    name: Empty submit is rejected ("Username is required.")
+    name: Empty submit is rejected ("Enter your username or email.")
   - id: FL0003
     name: Invalid credentials are rejected, visitor stays logged out
   - id: FL0004

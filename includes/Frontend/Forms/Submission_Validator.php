@@ -89,6 +89,18 @@ class Submission_Validator {
     const UPLOADS = [ 'image_upload', 'file_upload', 'featured_image', 'profile_photo', 'cover_photo', 'avatar' ];
 
     /**
+     * Templates whose value must be one of the field's options.
+     */
+    const CHOICES = [ 'dropdown_field', 'radio_field', 'checkbox_field', 'multiple_select' ];
+
+    /**
+     * The post or user being edited (`post_id` / `user_id`), for the values already stored.
+     *
+     * @var array
+     */
+    private $entry = [];
+
+    /**
      * The first problem with the posted values, '' when there is none.
      *
      * @since WPUF_SINCE
@@ -96,10 +108,14 @@ class Submission_Validator {
      * @param array $fields  Form fields (settings arrays, as Form::get_fields())
      * @param array $posted  The posted values (unslashed)
      * @param int   $form_id Form id: the fields go through `wpuf_render_fields` as on screen
+     * @param array $entry   On edit, `[ 'post_id' => id ]` or `[ 'user_id' => id ]`: a value
+     *                       already stored there is never refused (an option removed later).
      *
      * @return string Error message
      */
-    public function validate( array $fields, array $posted, $form_id = 0 ) {
+    public function validate( array $fields, array $posted, $form_id = 0, array $entry = [] ) {
+        $this->entry = $entry;
+
         if ( $form_id ) {
             /** This filter is documented in includes/Admin/Forms/Field_Manager.php */
             $fields = (array) apply_filters( 'wpuf_render_fields', $fields, $form_id );
@@ -188,7 +204,8 @@ class Submission_Validator {
         $template = isset( $field['template'] ) ? (string) $field['template'] : '';
         $type     = isset( $field['input_type'] ) ? (string) $field['input_type'] : '';
 
-        if ( '' === $name || in_array( $template, self::PASSIVE, true ) || 'hidden' === $type || $this->is_conditional( $field ) ) {
+        // A read-only field posts nothing (its input is disabled) and keeps its stored value.
+        if ( '' === $name || in_array( $template, self::PASSIVE, true ) || 'hidden' === $type || $this->is_conditional( $field ) || self::is_read_only( $field ) ) {
             return '';
         }
 
@@ -217,6 +234,11 @@ class Submission_Validator {
             return $this->is_required( $field ) ? $this->required_message( $label ) : '';
         }
 
+        if ( in_array( $template, self::CHOICES, true ) && ! $this->is_option( $field, $value ) ) {
+            /* translators: %s: field label */
+            return sprintf( __( 'Choose one of the options in “%s”.', 'wp-user-frontend' ), $label );
+        }
+
         if ( is_array( $value ) ) {
             // The form posts one value here; a list would be stored as nothing.
             return in_array( $template, self::SCALARS, true ) || in_array( $type, [ 'email', 'url', 'numeric_text' ], true ) ? $this->invalid_message( $label ) : '';
@@ -232,12 +254,13 @@ class Submission_Validator {
 
         if ( ( 'email' === $type || 'user_email' === $template ) && ! is_email( $value ) ) {
             /* translators: %s: field label */
-            return sprintf( __( '%s: please enter a valid e-mail address.', 'wp-user-frontend' ), $label );
+            return sprintf( __( 'Enter a valid email address in “%s”.', 'wp-user-frontend' ), $label );
         }
 
-        if ( 'url' === $type && false === filter_var( esc_url_raw( $value ), FILTER_VALIDATE_URL ) ) {
+        // An address without http(s):// ("notaurl") was stored as "http://notaurl".
+        if ( ( 'url' === $type || in_array( $template, [ 'website_url', 'user_url' ], true ) ) && ( ! preg_match( '#^https?://#i', $value ) || false === filter_var( esc_url_raw( $value ), FILTER_VALIDATE_URL ) ) ) {
             /* translators: %s: field label */
-            return sprintf( __( '%s: please enter a valid URL.', 'wp-user-frontend' ), $label );
+            return sprintf( __( 'Enter a web address starting with http:// or https:// in “%s”.', 'wp-user-frontend' ), $label );
         }
 
         // A text field with a minimum is a number too: the WooCommerce template's price fields.
@@ -307,7 +330,7 @@ class Submission_Validator {
     private function check_number( array $field, $value, $label ) {
         if ( ! is_numeric( $value ) ) {
             /* translators: %s: field label */
-            return sprintf( __( '%s: please enter a number.', 'wp-user-frontend' ), $label );
+            return sprintf( __( 'Enter a number in “%s”.', 'wp-user-frontend' ), $label );
         }
 
         $number = (float) $value;
@@ -317,12 +340,12 @@ class Submission_Validator {
 
         if ( null !== $min && $number < $min ) {
             /* translators: 1: field label, 2: minimum */
-            return sprintf( __( '%1$s: the value must be at least %2$s.', 'wp-user-frontend' ), $label, $field['min_value_field'] );
+            return sprintf( __( '“%1$s” must be at least %2$s.', 'wp-user-frontend' ), $label, $field['min_value_field'] );
         }
 
         if ( null !== $max && $number > $max ) {
             /* translators: 1: field label, 2: maximum */
-            return sprintf( __( '%1$s: the value must be at most %2$s.', 'wp-user-frontend' ), $label, $field['max_value_field'] );
+            return sprintf( __( '“%1$s” must be at most %2$s.', 'wp-user-frontend' ), $label, $field['max_value_field'] );
         }
 
         return '';
@@ -411,6 +434,97 @@ class Submission_Validator {
     }
 
     /**
+     * Whether the field's "Read Only" setting is on (the React form's isReadOnly():
+     * the builder stores true, older forms "yes" or [ "yes" ], AI templates "no").
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field Field settings
+     *
+     * @return bool
+     */
+    public static function is_read_only( array $field ) {
+        $value = isset( $field['read_only'] ) ? $field['read_only'] : '';
+
+        return is_array( $value ) ? ! empty( $value ) : ( ! empty( $value ) && 'no' !== $value );
+    }
+
+    /**
+     * Whether every posted pick is one of the field's options, or a value
+     * already stored for the entry being edited.
+     *
+     * @param array $field Field settings
+     * @param mixed $value Posted value
+     *
+     * @return bool
+     */
+    private function is_option( array $field, $value ) {
+        $options = isset( $field['options'] ) && is_array( $field['options'] ) ? $field['options'] : [];
+        $object  = function_exists( 'wpuf' ) && is_object( wpuf()->fields ) ? wpuf()->fields->get_field( $field['template'] ) : null;
+
+        // The Events Calendar venue / organizer lists swap their options as the form shows them.
+        if ( isset( Form_Schema::EVENT_LISTS[ $field['name'] ] ) && is_object( $object ) && method_exists( $object, 'get_posts' ) ) {
+            $options = (array) $object->get_posts( Form_Schema::EVENT_LISTS[ $field['name'] ] );
+        }
+
+        // No options in the settings: the list comes from somewhere this check can not see.
+        if ( ! $options ) {
+            return true;
+        }
+
+        $allowed = array_map( 'strval', array_keys( $options ) );
+        $stored  = $this->stored_values( $field['name'] );
+
+        foreach ( (array) $value as $pick ) {
+            $pick = is_scalar( $pick ) ? trim( (string) $pick ) : null;
+
+            if ( null === $pick ) {
+                return false;
+            }
+
+            if ( '' !== $pick && '-1' !== $pick && ! in_array( $pick, $allowed, true ) && ! in_array( $pick, $stored, true ) ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The values stored under the field's meta key for the entry being edited,
+     * split the way the fields store a list ("a | b", serialized).
+     *
+     * @param string $name Meta key
+     *
+     * @return string[]
+     */
+    private function stored_values( $name ) {
+        if ( ! empty( $this->entry['post_id'] ) ) {
+            $rows = get_post_meta( (int) $this->entry['post_id'], $name, false );
+        } elseif ( ! empty( $this->entry['user_id'] ) ) {
+            $rows = get_user_meta( (int) $this->entry['user_id'], $name, false );
+        } else {
+            return [];
+        }
+
+        $values = [];
+
+        foreach ( (array) $rows as $row ) {
+            if ( is_string( $row ) && is_serialized( $row ) ) {
+                $row = wpuf_safe_unserialize( $row );
+            }
+
+            foreach ( is_array( $row ) ? $row : explode( '|', (string) $row ) as $item ) {
+                if ( is_scalar( $item ) ) {
+                    $values[] = trim( (string) $item );
+                }
+            }
+        }
+
+        return $values;
+    }
+
+    /**
      * The "not valid" message (the React form's own).
      *
      * @param string $label Field label
@@ -419,7 +533,7 @@ class Submission_Validator {
      */
     private function invalid_message( $label ) {
         /* translators: %s: field label */
-        return sprintf( __( '%s is not valid', 'wp-user-frontend' ), $label );
+        return sprintf( __( '“%s” is not valid.', 'wp-user-frontend' ), $label );
     }
 
     /**
@@ -431,6 +545,6 @@ class Submission_Validator {
      */
     private function required_message( $label ) {
         /* translators: %s: field label */
-        return sprintf( __( '%s is required.', 'wp-user-frontend' ), $label );
+        return sprintf( __( '“%s” is required.', 'wp-user-frontend' ), $label );
     }
 }

@@ -180,8 +180,40 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
 
         $this->assertSame( 'wpuf_submit_rejected', $response->as_error()->get_error_code() );
-        $this->assertSame( "Password didn't match", $response->as_error()->get_error_message() );
+        $this->assertSame( 'The two passwords do not match.', $response->as_error()->get_error_message() );
         $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
+    }
+
+    public function test_register_needs_the_repeat_password_when_the_form_has_one() {
+        $form_id = $this->form();
+        $input   = $this->registration();
+
+        unset( $input['pass2'] );
+
+        $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
+
+        $this->assertSame( 'wpuf_submit_rejected', $response->as_error()->get_error_code() );
+        $this->assertMatchesRegularExpression( '/^“.+” is required\.$/u', $response->as_error()->get_error_message() );
+        $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
+    }
+
+    public function test_register_counts_the_password_length_in_characters() {
+        $form_id = $this->form();
+        $fields  = wpuf_get_form_fields( $form_id );
+
+        foreach ( $fields as $field ) {
+            if ( 'password' === $field['template'] ) {
+                $field['min_length'] = '6';
+                wp_update_post( [ 'ID' => $field['id'], 'post_content' => maybe_serialize( $field ) ] );
+            }
+        }
+
+        // Five letters, fifteen bytes: strlen() let it through.
+        $input    = $this->registration( [ 'pass1' => 'ছবিটা', 'pass2' => 'ছবিটা' ] );
+        $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
+
+        $this->assertSame( 'wpuf_submit_rejected', $response->as_error()->get_error_code() );
+        $this->assertMatchesRegularExpression( '/must be at least 6 characters long\.$/', $response->as_error()->get_error_message() );
     }
 
     public function test_register_refuses_an_empty_or_list_password() {
@@ -402,13 +434,13 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
 
         $this->assertSame( 'wpuf_submit_rejected', $response->as_error()->get_error_code() );
-        $this->assertSame( 'Biography is required.', $response->as_error()->get_error_message() );
+        $this->assertSame( '“Biography” is required.', $response->as_error()->get_error_message() );
         $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
 
         $input    = $this->registration( [ 'description' => 'About me' ] );
         $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $input );
 
-        $this->assertSame( 'Avatar is required.', $response->as_error()->get_error_message() );
+        $this->assertSame( '“Avatar” is required.', $response->as_error()->get_error_message() );
         $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
     }
 
@@ -458,7 +490,7 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $result = $this->classic_register( $form_id, $input );
 
         $this->assertWPError( $result );
-        $this->assertSame( 'Biography is required.', $result->get_error_message() );
+        $this->assertSame( '“Biography” is required.', $result->get_error_message() );
         $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
     }
 

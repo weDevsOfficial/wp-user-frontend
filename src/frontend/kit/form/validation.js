@@ -8,8 +8,8 @@
  */
 import { applyFilters } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
-import { LIMIT_ERROR } from '../components/Field';
-import { limitState, stripTags } from '../fields/basic';
+import { LIMIT_ERROR, isReadOnly } from '../components/Field';
+import { limitState, optionsOf, stripTags } from '../fields/basic';
 
 const on = ( value ) => 'yes' === value || 'on' === value || true === value || 'true' === value;
 
@@ -36,7 +36,57 @@ const CLASSIC_URL = /^(http:\/\/www\.|https:\/\/www\.|http:\/\/|https:\/\/){1}[a
 
 /** The fields the classic form checks as e-mail (`data-type="email"`) and URL (`data-type="url"`). */
 export const EMAIL_TEMPLATES = [ 'email_address', 'secondary_email', 'user_email' ];
-export const URL_TEMPLATES = [ 'website_url' ];
+export const URL_TEMPLATES = [ 'website_url', 'user_url' ];
+
+/** Fields whose value must be one of their options (Submission_Validator::CHOICES). */
+export const CHOICE_TEMPLATES = [ 'dropdown_field', 'radio_field', 'checkbox_field', 'multiple_select' ];
+
+/**
+ * The field messages, word for word the ones Submission_Validator sends, so
+ * a message reads the same whether the browser or the server finds it. The
+ * label is quoted: pasted into a sentence as is, "Set a Thumbnail is
+ * required" read as an instruction.
+ */
+export const messages = {
+    /* translators: %s: field label */
+    required: ( label ) => sprintf( __( '“%s” is required.', 'wp-user-frontend' ), label ),
+    /* translators: %s: field label */
+    email: ( label ) => sprintf( __( 'Enter a valid email address in “%s”.', 'wp-user-frontend' ), label ),
+    /* translators: %s: field label */
+    url: ( label ) => sprintf( __( 'Enter a web address starting with http:// or https:// in “%s”.', 'wp-user-frontend' ), label ),
+    /* translators: %s: field label */
+    number: ( label ) => sprintf( __( 'Enter a number in “%s”.', 'wp-user-frontend' ), label ),
+    /* translators: 1: field label, 2: minimum */
+    min: ( label, min ) => sprintf( __( '“%1$s” must be at least %2$s.', 'wp-user-frontend' ), label, min ),
+    /* translators: 1: field label, 2: maximum */
+    max: ( label, max ) => sprintf( __( '“%1$s” must be at most %2$s.', 'wp-user-frontend' ), label, max ),
+    /* translators: %s: field label */
+    option: ( label ) => sprintf( __( 'Choose one of the options in “%s”.', 'wp-user-frontend' ), label ),
+};
+
+/**
+ * Whether every picked value is one of the field's options. A value already
+ * stored for this post or user stays allowed (an option removed later must
+ * not block saving an old entry), as on the server.
+ *
+ * @param {Object} field Field settings (`value` holds the stored value on edit).
+ * @param {*}      value Current value.
+ * @return {boolean} Whether the value is allowed.
+ */
+export const isOption = ( field, value ) => {
+    const allowed = optionsOf( field ).map( ( option ) => option.value );
+
+    // No options in the settings: the list comes from somewhere this check can not see.
+    if ( ! allowed.length ) {
+        return true;
+    }
+    const stored = ( Array.isArray( field.value ) ? field.value : [ field.value ] ).filter( ( v ) => null !== v && undefined !== v ).map( String );
+
+    return ( Array.isArray( value ) ? value : [ value ] )
+        .map( ( v ) => String( v ?? '' ) )
+        .filter( ( v ) => '' !== v && '-1' !== v )
+        .every( ( v ) => allowed.includes( v ) || stored.includes( v ) );
+};
 
 /** frontend-form.js editorContainingShortcode(): the first protected shortcode the content uses. */
 export const protectedShortcode = ( html, shortcodes ) => {
@@ -69,14 +119,16 @@ export function validateField( field, value, context = {} ) {
         return '';
     }
 
-    const required = on( field.required );
+    // A read-only field posts nothing; on edit the server keeps what is stored.
+    if ( isReadOnly( field ) ) {
+        return '';
+    }
 
-    // The classic messages: "<label> is required" / "<label> is not valid".
-    const label = field.label || __( 'This field', 'wp-user-frontend' );
+    const required = on( field.required );
+    const label = String( field.label || '' ).trim() || __( 'This field', 'wp-user-frontend' );
 
     if ( required && isEmpty( value, field ) ) {
-        /* translators: %s: field label */
-        return sprintf( __( '%s is required', 'wp-user-frontend' ), label );
+        return messages.required( label );
     }
 
     if ( isEmpty( value, field ) ) {
@@ -86,13 +138,15 @@ export function validateField( field, value, context = {} ) {
     const text = Array.isArray( value ) ? value.join( ' ' ) : String( value );
 
     if ( EMAIL_TEMPLATES.includes( field.template ) && ! CLASSIC_EMAIL.test( text ) ) {
-        /* translators: %s: field label */
-        return sprintf( __( '%s is not valid', 'wp-user-frontend' ), label );
+        return messages.email( label );
     }
 
     if ( URL_TEMPLATES.includes( field.template ) && ! CLASSIC_URL.test( text.trim() ) ) {
-        /* translators: %s: field label */
-        return sprintf( __( '%s is not valid', 'wp-user-frontend' ), label );
+        return messages.url( label );
+    }
+
+    if ( CHOICE_TEMPLATES.includes( field.template ) && ! isOption( field, value ) ) {
+        return messages.option( label );
     }
 
     // Numbers: the input's own min / max stop a one-page form in the browser, but on a
@@ -105,18 +159,15 @@ export function validateField( field, value, context = {} ) {
         const max = '' !== ( field.max_value_field ?? '' ) && 0 !== Number( field.max_value_field ) ? Number( field.max_value_field ) : null;
 
         if ( Number.isNaN( number ) ) {
-            /* translators: %s: field label */
-            return sprintf( __( '%s is not valid', 'wp-user-frontend' ), label );
+            return messages.number( label );
         }
 
         if ( null !== min && number < min ) {
-            /* translators: 1: field label, 2: minimum */
-            return sprintf( __( '%1$s must be at least %2$s', 'wp-user-frontend' ), label, min );
+            return messages.min( label, field.min_value_field );
         }
 
         if ( null !== max && number > max ) {
-            /* translators: 1: field label, 2: maximum */
-            return sprintf( __( '%1$s must be at most %2$s', 'wp-user-frontend' ), label, max );
+            return messages.max( label, field.max_value_field );
         }
     }
 

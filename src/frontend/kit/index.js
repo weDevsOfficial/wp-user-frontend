@@ -20,7 +20,7 @@ import confirmDialog, { alertDialog, loginDialog } from './components/confirm';
 import FormRenderer from './form/FormRenderer';
 import useForm, { flatten } from './form/useForm';
 import { isVisible, submitAllowed, visibleNames } from './form/conditions';
-import { validateAll, validateField } from './form/validation';
+import { messages as validationMessages, validateAll, validateField } from './form/validation';
 import { afterSubmit, buildPayload } from './form/payload';
 import { mergeFormInputs } from './form/formData';
 import { fieldComponent, registerField, registry } from './fields';
@@ -116,6 +116,7 @@ export {
     visibleNames,
     validateAll,
     validateField,
+    validationMessages,
     afterSubmit,
     buildPayload,
     mergeFormInputs,

@@ -10,8 +10,8 @@ import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import useDokanShopUrl from './useDokanShopUrl';
 import { captchaHtml, withFieldHtml } from './captchaSlots';
 import { applyFilters, doAction } from '@wordpress/hooks';
-import { __, sprintf } from '@wordpress/i18n';
-import { FormRenderer, ServerHtml, StateCard, afterSubmit, alertDialog, api, buildPayload, flatten, loginDialog, mergeFormInputs, submitAllowed, useForm } from '@wpuf/frontend-kit';
+import { __ } from '@wordpress/i18n';
+import { FormRenderer, ServerHtml, StateCard, afterSubmit, alertDialog, api, buildPayload, flatten, loginDialog, mergeFormInputs, submitAllowed, useForm, validationMessages as messages } from '@wpuf/frontend-kit';
 
 export default function PostForm( { schema: boot, root } ) {
     const filtered = applyFilters( 'wpuf.frontend.form.schema', boot );
@@ -232,13 +232,14 @@ export default function PostForm( { schema: boot, root } ) {
 
         if ( schema.guest?.fields ) {
             if ( ! guest.guest_name.trim() ) {
-                /* translators: %s: field label */
-                errors.guest_name = sprintf( __( '%s is required', 'wp-user-frontend' ), schema.guest.name_label );
+                errors.guest_name = messages.required( schema.guest.name_label );
             }
 
-            if ( ! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test( guest.guest_email ) ) {
-                /* translators: %s: field label */
-                errors.guest_email = sprintf( __( '%s is not valid', 'wp-user-frontend' ), schema.guest.email_label );
+            // Empty is "required"; only a typed value can be "not valid".
+            if ( ! guest.guest_email.trim() ) {
+                errors.guest_email = messages.required( schema.guest.email_label );
+            } else if ( ! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test( guest.guest_email ) ) {
+                errors.guest_email = messages.email( schema.guest.email_label );
             }
 
             form.setErrors( ( current ) => ( { ...current, ...errors } ) );

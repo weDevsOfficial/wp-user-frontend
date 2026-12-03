@@ -73,7 +73,7 @@ test.describe('Frontend Login ([wpuf-login])', () => {
     /**
      * @Test_Scenarios : [FRONTEND LOGIN — [wpuf-login] shortcode + lost password]
      * @Test_FL0001 : Login form renders with all controls on the shortcode page
-     * @Test_FL0002 : Empty submit is rejected ("Username is required." under the field)
+     * @Test_FL0002 : Empty submit is rejected ("Enter your username or email." under the field)
      * @Test_FL0003 : Invalid credentials are rejected, visitor stays logged out
      * @Test_FL0004 : Lost password with an unknown email gets the same neutral answer as a real account
      * @Test_FL0005 : Lost password for a known user reaches the mailer (env-gated)

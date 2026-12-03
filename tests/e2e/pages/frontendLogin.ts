@@ -35,7 +35,7 @@ export class FrontendLoginPage extends Base {
         await this.navigateToURL(loginUrl);
         await this.page.locator(S.submitButton).click();
         await expect(this.page.locator(S.fieldError).first()).toBeVisible();
-        await expect(this.page.locator(S.fieldError).first()).toContainText(/username is required/i);
+        await expect(this.page.locator(S.fieldError).first()).toContainText(/enter your username or email/i);
         await expect(this.page.locator(S.loginForm)).toBeVisible();
     }
 

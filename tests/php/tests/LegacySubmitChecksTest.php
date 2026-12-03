@@ -107,7 +107,7 @@ class LegacySubmitChecksTest extends WP_Ajax_UnitTestCase {
 
         $response = $this->submit( [ 'form_id' => $form_id ] );
         $this->assertFalse( $response['success'] );
-        $this->assertSame( 'Colour is required.', $this->error( $response ) );
+        $this->assertSame( '“Colour” is required.', $this->error( $response ) );
         $this->assertSame( [], get_posts( [ 'title' => 'Classic post', 'post_status' => 'any' ] ) );
 
         $response = $this->submit( [ 'form_id' => $form_id, 'colour' => 'Blue' ] );

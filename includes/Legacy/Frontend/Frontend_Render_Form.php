@@ -465,7 +465,7 @@ class Frontend_Render_Form {
                             }
 
                             // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
-                            if ( ! wpuf()->fields->check_field_visibility( $column_field ) ) {
+                            if ( ! wpuf()->fields->check_field_visibility( $column_field ) || \WeDevs\Wpuf\Frontend\Forms\Submission_Validator::is_read_only( $column_field ) ) {
                                 continue;
                             }
 
@@ -498,7 +498,7 @@ class Frontend_Render_Form {
             }
 
             // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
-            if ( ! wpuf()->fields->check_field_visibility( $value ) ) {
+            if ( ! wpuf()->fields->check_field_visibility( $value ) || \WeDevs\Wpuf\Frontend\Forms\Submission_Validator::is_read_only( $value ) ) {
                 continue;
             }
 

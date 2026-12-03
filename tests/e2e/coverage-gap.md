@@ -384,7 +384,7 @@ provider **API stub/sandbox** or provider API assertion; avoid hitting live prov
 `wpuf_general.enable_turnstile` for the spec (the `.env` Turnstile keys are stubs and would
 block every login) and restores it after. No dependence on setup-phase fixtures.
 - `FL0001` form renders (username/password/remember-me/submit/lost-password link).
-- `FL0002` empty submit rejected ("Username is required.") *(negative)*.
+- `FL0002` empty submit rejected ("Enter your username or email.") *(negative)*.
 - `FL0003` invalid credentials rejected, visitor stays logged out *(negative)*.
 - `FL0004` lost-password with unknown email rejected *(negative)*.
 - `FL0005` lost-password for a known user — WPUF's lookup/reset-key path proven; when the env

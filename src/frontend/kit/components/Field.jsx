@@ -9,6 +9,7 @@
  *
  * @since WPUF_SINCE
  */
+import { useEffect, useRef } from '@wordpress/element';
 import { cx } from './primitives';
 
 /** The error of a broken content limit: the row turns red, the message is in the word-limit span. */
@@ -23,6 +24,50 @@ export const LIMIT_ERROR = 'wpuf-content-limit';
  * @return {string|undefined} Error element id.
  */
 export const describedBy = ( id, error ) => ( id && error && LIMIT_ERROR !== error ? `${ id }-error` : undefined );
+
+/**
+ * Mark a row's controls invalid and point them at the row's message. Not every
+ * field draws a plain input (rich editor, custom select, upload zone, term
+ * checklist, guest inputs), so the row does it once for all of them: the
+ * group itself when the row is one (radios, checkboxes), else the control the
+ * label points to and the upload trigger, else every control in the box.
+ *
+ * @param {Element} row     The field row.
+ * @param {string}  id      Control id.
+ * @param {boolean} invalid Whether the field failed.
+ * @param {string}  [errorId] The message id.
+ */
+export function markInvalid( row, id, invalid, errorId ) {
+    if ( ! row ) {
+        return;
+    }
+
+    let targets = row.hasAttribute( 'role' ) ? [ row ] : [ id && row.ownerDocument.getElementById( id ), ...row.querySelectorAll( '.wpuf-upload-trigger, .file-selector' ) ].filter( ( el ) => el && row.contains( el ) );
+
+    if ( ! targets.length ) {
+        targets = [ ...row.querySelectorAll( 'input:not([type=hidden]), select:not([aria-hidden=true]), textarea:not([hidden]), [role=combobox], [contenteditable=true]' ) ];
+    }
+
+    targets.forEach( ( el ) => {
+        const ids = ( el.getAttribute( 'aria-describedby' ) || '' ).split( /\s+/ ).filter( ( token ) => token && token !== errorId && ! token.endsWith( '-error' ) );
+
+        if ( invalid ) {
+            el.setAttribute( 'aria-invalid', 'true' );
+        } else {
+            el.removeAttribute( 'aria-invalid' );
+        }
+
+        if ( invalid && errorId ) {
+            ids.push( errorId );
+        }
+
+        if ( ids.length ) {
+            el.setAttribute( 'aria-describedby', ids.join( ' ' ) );
+        } else {
+            el.removeAttribute( 'aria-describedby' );
+        }
+    } );
+}
 
 /** Whether a field setting says "required" (Field_Contract::is_required(): exactly "yes"). */
 export const isRequired = ( field ) => 'yes' === field.required;
@@ -99,9 +144,17 @@ export default function Field( { field, id, error, children, noLabel = false, la
     // print_list_attributes(): the size class only when the field has a width; `row_class`
     // when the field prints its row under another name (Pro's profile fields: `wpuf_<name>`).
     const size = field.width ? `field-size-${ field.width }` : '';
+    const row = useRef( null );
+    const failed = !! ( error || invalid );
+    const errorId = describedBy( id, error );
+
+    useEffect( () => {
+        markInvalid( row.current, id, failed, errorId );
+    } );
 
     return (
         <li
+            ref={ row }
             className={ plain ? className : cx( 'wpuf-el', field.row_class || field.name, size, field.css, isReadOnly( field ) && 'read-only', className ) }
             data-label={ field.label }
             { ...rest }
@@ -112,7 +165,7 @@ export default function Field( { field, id, error, children, noLabel = false, la
                 { children }
                 { ! noHelp && field.help && <span className="wpuf-help" dangerouslySetInnerHTML={ { __html: field.help } } /> }
                 { error && LIMIT_ERROR !== error && (
-                    <div id={ describedBy( id, error ) } className="wpuf-error-msg" role="alert" aria-live="assertive">
+                    <div id={ errorId } className="wpuf-error-msg" role="alert" aria-live="assertive">
                         { error }
                     </div>
                 ) }

@@ -43,11 +43,11 @@ export default function LoginForm( { data, layout = '' } ) {
         const next = {};
 
         if ( ! userRef.current.value.trim() ) {
-            next.log = __( 'Username is required.', 'wp-user-frontend' );
+            next.log = __( 'Enter your username or email.', 'wp-user-frontend' );
         }
 
         if ( ! passRef.current.value ) {
-            next.pwd = __( 'Password is required.', 'wp-user-frontend' );
+            next.pwd = __( 'Enter your password.', 'wp-user-frontend' );
         }
 
         setFieldErrors( next );

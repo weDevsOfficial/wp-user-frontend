@@ -878,13 +878,13 @@ class Simple_Login {
         }
 
         if ( empty( $log ) ) {
-            $this->login_errors[] = __( 'Username is required.', 'wp-user-frontend' );
+            $this->login_errors[] = __( 'Enter your username or email.', 'wp-user-frontend' );
 
             return null;
         }
 
         if ( empty( $pwd ) ) {
-            $this->login_errors[] = __( 'Password is required.', 'wp-user-frontend' );
+            $this->login_errors[] = __( 'Enter your password.', 'wp-user-frontend' );
 
             return null;
         }

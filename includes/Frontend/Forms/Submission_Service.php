@@ -247,7 +247,7 @@ class Submission_Service {
             $postarr['comment_status'] = 'open';
         }
 
-        $postarr = $this->adjust_thumbnail_id( $postarr );
+        $postarr = $this->without_read_only_columns( $this->adjust_thumbnail_id( $postarr ) );
         // Slashed in the store, as wp_insert_post() expects: the stored text stays identical to the checked text.
         $post_id = Stores::submissions()->save_post( $postarr );
 

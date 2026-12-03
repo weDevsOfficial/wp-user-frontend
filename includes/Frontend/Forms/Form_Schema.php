@@ -122,6 +122,15 @@ class Form_Schema implements Form_Schema_Provider {
     const SERVER_RENDERED = [ 'shortcode', 'action_hook', 'really_simple_captcha', 'math_captcha', 'google_map', 'signature_field' ];
 
     /**
+     * The Events Calendar dropdowns whose options are the published venues /
+     * organizers (meta key => post type), as the classic dropdown swaps them.
+     */
+    const EVENT_LISTS = [
+        '_EventVenueID'     => 'tribe_venue',
+        '_EventOrganizerID' => 'tribe_organizer',
+    ];
+
+    /**
      * User fields (Pro profile forms): template => the WP_User property they edit.
      *
      * @since WPUF_SINCE
@@ -1013,13 +1022,8 @@ class Form_Schema implements Form_Schema_Provider {
             // options for the published venues / organizers when it renders.
             // A Multi Select organizer field lists the organizers too (one meta row each).
             if ( in_array( $field['template'], [ 'dropdown_field', 'multiple_select' ], true ) && isset( $field['name'] ) && method_exists( $object, 'get_posts' ) ) {
-                $event_lists = [
-                    '_EventVenueID'     => 'tribe_venue',
-                    '_EventOrganizerID' => 'tribe_organizer',
-                ];
-
-                if ( isset( $event_lists[ $field['name'] ] ) ) {
-                    $field['options'] = $object->get_posts( $event_lists[ $field['name'] ] );
+                if ( isset( self::EVENT_LISTS[ $field['name'] ] ) ) {
+                    $field['options'] = $object->get_posts( self::EVENT_LISTS[ $field['name'] ] );
                 }
             }
 

@@ -266,6 +266,8 @@ export default function TipTapEditor( { id, field, value, onChange, onBlur, onFa
     latest.current = onChange;
     const checked = useRef( false );
     const initial = useRef( load( value ) );
+    const invalidRef = useRef( invalid );
+    invalidRef.current = invalid;
 
     const editor = useEditor( {
         // The toolbar reads isActive() while rendering (TipTap 3 no longer re-renders on each change by default).
@@ -288,16 +290,19 @@ export default function TipTapEditor( { id, field, value, onChange, onBlur, onFa
         content: initial.current,
         editable: ! tinymce.readonly,
         editorProps: {
-            attributes: {
+            // A function, read on every view update: the editor is made once, so a
+            // fixed `aria-invalid` kept the first render's value (Field marks it too).
+            attributes: () => ( {
                 id,
                 class: 'wpuf-tiptap-content wp-exclude-emoji',
                 role: 'textbox',
                 'aria-multiline': 'true',
                 'aria-label': field.label || field.name,
                 'aria-required': 'yes' === field.required ? 'true' : 'false',
-                'aria-invalid': invalid ? 'true' : 'false',
+                'aria-invalid': invalidRef.current ? 'true' : 'false',
+                ...( invalidRef.current ? { 'aria-describedby': `${ id }-error` } : {} ),
                 spellcheck: 'true',
-            },
+            } ),
             handlePaste: ( view, event ) => {
                 if ( ! plain.current ) {
                     return false;
@@ -343,6 +348,15 @@ export default function TipTapEditor( { id, field, value, onChange, onBlur, onFa
 
         onReady && onReady( editor );
     }, [ editor ] ); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Re-read the attributes when the field turns (in)valid without an edit.
+    useEffect( () => {
+        try {
+            editor && ! editor.isDestroyed && editor.view.setProps( {} );
+        } catch ( e ) {
+            // The view is not mounted yet: the first render reads the attributes anyway.
+        }
+    }, [ editor, invalid ] );
 
     useEffect( () => {
         if ( ! full ) {

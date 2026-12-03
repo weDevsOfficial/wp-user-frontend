@@ -97,7 +97,12 @@ class Form_Preview {
         $note = '';
 
         if ( 'wpuf_profile' === get_post_type( $form_id ) ) {
-            $note = '<div class="wpuf-info">' . esc_html__( 'Preview: this is the form visitors see. You are logged in, so it can not be submitted here.', 'wp-user-frontend' ) . '</div>';
+            // The frontend kit's notice (kit.css), as the other notices on the React forms.
+            $note = '<div class="wpuf-frontend"><div class="wpuf-notice wpuf-preview-note" role="status">'
+                . '<svg class="wpuf-preview-note__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>'
+                . '<div class="wpuf-notice__body"><strong>' . esc_html__( 'Preview', 'wp-user-frontend' ) . '</strong> '
+                . esc_html__( 'This is the form your visitors see. You are logged in, so it can not be submitted here.', 'wp-user-frontend' )
+                . '</div></div></div>';
         }
 
         return $note . do_shortcode( sprintf( '[wpuf_form id="%d"]', $form_id ) );

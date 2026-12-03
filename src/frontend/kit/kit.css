@@ -2077,3 +2077,18 @@
         height: 160px;
     }
 }
+
+/* ---- Builder preview note (Form_Preview) ---- */
+.wpuf-frontend .wpuf-preview-note {
+    align-items: center;
+    box-shadow: var(--wpuf-fe-shadow);
+}
+
+.wpuf-frontend .wpuf-preview-note__icon {
+    flex: none;
+    color: var(--wpuf-fe-muted);
+}
+
+.wpuf-frontend .wpuf-preview-note strong {
+    font-weight: 600;
+}

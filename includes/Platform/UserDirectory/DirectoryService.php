@@ -677,6 +677,21 @@ class DirectoryService {
             $title  = '' !== $title ? $title : __( 'Unnamed Directory', 'wp-user-frontend' );
         }
 
+        if ( isset( $input['about_tabs_content'] ) && is_array( $input['about_tabs_content'] ) ) {
+            $problems = $this->about_problems( $input['about_tabs_content'], (array) ( $stored['about_tabs_content'] ?? [] ) );
+
+            if ( $problems ) {
+                return new WP_Error(
+                    'wpuf_user_directory_about_invalid',
+                    __( 'Fix the About tab before saving:', 'wp-user-frontend' ) . "\n• " . implode( "\n• ", $problems ),
+                    [
+                        'status' => 400,
+                        'errors' => $problems,
+                    ]
+                );
+            }
+        }
+
         $settings = array_merge( $stored, $this->sanitize( $input, $stored ) );
 
         /** This filter is documented in modules/user-directory/Api/Directory.php */
@@ -942,6 +957,56 @@ class DirectoryService {
         }
 
         return $keys;
+    }
+
+    /**
+     * About items that may not be saved: an empty label, or an empty meta key
+     * on a meta field or image/file item. An item saved before with the same
+     * empty value is left alone, so an old directory still loads and saves.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $items  Items from the screen.
+     * @param array $stored Items as stored.
+     *
+     * @return string[] One message per problem, naming the item.
+     */
+    private function about_problems( array $items, array $stored ) {
+        $before = [];
+
+        foreach ( $stored as $item ) {
+            if ( is_array( $item ) && isset( $item['id'] ) ) {
+                $before[ (string) $item['id'] ] = $item;
+            }
+        }
+
+        $blank = function ( $item, $key ) {
+            return '' === trim( sanitize_text_field( (string) ( is_array( $item ) && isset( $item[ $key ] ) && is_scalar( $item[ $key ] ) ? $item[ $key ] : '' ) ) );
+        };
+
+        $problems = [];
+        $position = 0;
+
+        foreach ( array_slice( $items, 0, 100 ) as $item ) {
+            if ( ! is_array( $item ) || ! in_array( $item['type'] ?? '', self::ABOUT_TYPES, true ) ) {
+                continue;
+            }
+
+            ++$position;
+            $old = isset( $item['id'] ) && is_scalar( $item['id'] ) && isset( $before[ (string) $item['id'] ] ) ? $before[ (string) $item['id'] ] : null;
+
+            if ( $blank( $item, 'label' ) && ! ( $old && $blank( $old, 'label' ) ) ) {
+                /* translators: %d: position of the item in the About tab list */
+                $problems[] = sprintf( __( 'About item %d: enter a label.', 'wp-user-frontend' ), $position );
+            }
+
+            if ( in_array( $item['type'], [ 'meta_field', 'image_file' ], true ) && $blank( $item, 'meta_key' ) && ! ( $old && $blank( $old, 'meta_key' ) ) ) {
+                /* translators: %d: position of the item in the About tab list */
+                $problems[] = sprintf( __( 'About item %d: choose a meta key.', 'wp-user-frontend' ), $position );
+            }
+        }
+
+        return $problems;
     }
 
     /**

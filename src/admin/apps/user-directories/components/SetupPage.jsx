@@ -226,7 +226,8 @@ export default function SetupPage( { id: routeId, context } ) {
         }
 
         if ( options.pro ) {
-            const about = aboutErrors( draft.about_tabs_content );
+            // Items saved before with an empty label or meta key still save (aboutErrors()).
+            const about = aboutErrors( draft.about_tabs_content, initial ? JSON.parse( initial )[ 1 ]?.about_tabs_content : [] );
 
             if ( Object.keys( about ).length ) {
                 next.about = about;

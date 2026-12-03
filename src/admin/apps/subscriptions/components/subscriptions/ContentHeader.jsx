@@ -15,9 +15,9 @@ const ContentHeader = ( { currentSubscriptionStatus = 'all', allCount = {}, onAd
 
 	return (
 		<div className="flex items-center justify-between mt-6 leading-none">
-			<h3 className="text-2xl font-bold leading-8 text-gray-900 my-0">
+			<h1 className="text-2xl font-bold leading-8 text-gray-900 my-0">
 				{ __( 'Subscriptions', 'wp-user-frontend' ) }
-			</h3>
+			</h1>
 
 			<div className="flex justify-end h-max">
 				{ shouldShowButton && onAddSubscription && (

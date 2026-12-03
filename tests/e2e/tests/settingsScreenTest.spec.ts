@@ -72,7 +72,7 @@ test.describe('React Settings Screen Tests', () => {
 
     test('@Test_SR0003 : Header title reflects Pro/Free', async () => {
         await settings.goto();
-        await expect(page.locator('#wpuf-settings-root h2', { hasText: /WP User Frontend/ }).first()).toBeVisible();
+        await expect(page.locator('#wpuf-settings-root p', { hasText: /^WP User Frontend/ }).first()).toBeVisible();
     });
 
     test('@Test_SR0004 : Tab switch updates the panel title', async () => {

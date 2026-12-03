@@ -512,9 +512,9 @@ const FormsList = ( {
 
             { /* Page title and action buttons */ }
             <div className="flex flex-wrap justify-between items-center gap-3 mt-6">
-                <h3 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">
+                <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">
                     { filteredPageTitle }
-                </h3>
+                </h1>
                 <CreateButtons onAddNew={ openModal } onAIFormBuilder={ aiHandler } />
             </div>
 

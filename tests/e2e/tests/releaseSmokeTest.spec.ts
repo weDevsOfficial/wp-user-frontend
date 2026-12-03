@@ -130,7 +130,7 @@ test.describe('Release smoke: React admin screens', () => {
 
     test('RS0004 : Settings screen mounts', { tag: ['@Lite', '@Test_RS0004'] }, async () => {
         await visit('admin.php?page=wpuf-settings');
-        await expect(page.locator('#wpuf-settings-root h2', { hasText: /WP User Frontend/ }).first()).toBeVisible({ timeout: 30000 });
+        await expect(page.locator('#wpuf-settings-root p', { hasText: /^WP User Frontend/ }).first()).toBeVisible({ timeout: 30000 });
         await expectClean('settings');
     });
 

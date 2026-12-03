@@ -107,11 +107,11 @@ export const Selectors = {
             // WPUF > Pages > Navigation
             // Sidebar
             // PostFormPage
-            clickPostFormMenuOption: '//h3[normalize-space(text())="Post Forms"]',
+            clickPostFormMenuOption: '//h1[normalize-space(text())="Post Forms"]',
             // The top menu opens the Dashboard; the lists are submenu items.
             postFormsSubmenu: '//li[@id="toplevel_page_wp-user-frontend"]//ul//a[normalize-space()="Post Forms"]',
             dashboardWelcome: '//h1[starts-with(normalize-space(), "Welcome back")]',
-            clickRegFormMenuOption: '//h3[normalize-space()="Registration Forms"]',
+            clickRegFormMenuOption: '//h1[normalize-space()="Registration Forms"]',
             wpufPostFormCheckAddButton: '(//*[self::button or self::a][contains(@class,"new-wpuf-form")])[1]',
             wpufRegFormCheckAddButton: '(//*[self::button or self::a][contains(@class,"new-wpuf-form")])[1]',
             noFormMsg: '//*[self::h2 or self::h3 or self::p][normalize-space()="No Post Forms Created Yet"]',
@@ -2303,7 +2303,7 @@ export const Selectors = {
         nav: '#wpuf-settings-root nav.wpuf-space-y-1, #wpuf-settings-root nav',
         // Panel/tab title is the gray-900 h2. The other h2 is the app header
         // ("WP User Frontend [Pro]"), which has no gray-900 class.
-        panelTitle: '#wpuf-settings-root h2.wpuf-text-gray-900, #wpuf-settings-root h2.text-gray-900',
+        panelTitle: '#wpuf-settings-root h1.text-gray-900',
         // The page title is fixed ("Settings", FlyHR); the open tab is the current nav item.
         activeNavItem: '#wpuf-settings-root nav button[aria-current="page"]',
         searchInput: '#wpuf-settings-root input[placeholder^="Search"]',

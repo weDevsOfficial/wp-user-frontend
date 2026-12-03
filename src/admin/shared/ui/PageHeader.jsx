@@ -89,7 +89,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
         >
             <div className="flex min-w-0 justify-start items-center">
                 { boot.assetUrl && <img src={ boot.assetUrl + '/images/wpuf-icon-circle.svg' } alt={ __( 'WPUF Icon', 'wp-user-frontend' ) } className="w-9 h-auto mr-3" /> }
-                <h2 className="m-0 text-lg leading-6 font-semibold text-[#1d2327]">{ isPro ? __( 'WP User Frontend Pro', 'wp-user-frontend' ) : __( 'WP User Frontend', 'wp-user-frontend' ) }</h2>
+                <p className="m-0 text-lg leading-6 font-semibold text-[#1d2327]">{ isPro ? __( 'WP User Frontend Pro', 'wp-user-frontend' ) : __( 'WP User Frontend', 'wp-user-frontend' ) }</p>
                 { /* Badges and button texts give way on phones (the header stays one row). */ }
                 { plan && <span className={ cn( BADGE, 'hidden sm:inline-flex font-semibold' ) }>{ plan }</span> }
                 { version && <span className={ cn( BADGE, 'hidden sm:inline-flex font-medium' ) }>{ 'v' + version }</span> }

@@ -90,7 +90,7 @@ test.describe('Admin app', () => {
         const href = await page.locator('#toplevel_page_wp-user-frontend a', { hasText: 'Settings' }).first().getAttribute('href');
         expect(href).toContain('page=wp-user-frontend#/settings');
         await expect(page).toHaveURL(/page=wp-user-frontend#\/settings/);
-        await expect(page.locator('#wpuf-settings-root h2', { hasText: /WP User Frontend/ }).first()).toBeVisible({ timeout: 30000 });
+        await expect(page.locator('#wpuf-settings-root p', { hasText: /^WP User Frontend/ }).first()).toBeVisible({ timeout: 30000 });
     });
 
     test('APP0002 : Old settings URLs land on that tab inside the app', { tag: ['@Lite', '@Test_APP0002'] }, async () => {

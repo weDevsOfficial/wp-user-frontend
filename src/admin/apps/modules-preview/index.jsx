@@ -211,7 +211,7 @@ function ModulesPreview() {
                 { /* Header card: title and the way to the Pro modules. */ }
                 <header className="flex flex-wrap items-center justify-between gap-6 rounded-[10px] border border-solid border-gray-200 bg-white p-6 shadow-sm">
                     <div className="min-w-0 max-w-xl">
-                        <h2 className="m-0 text-2xl! font-bold leading-8 text-gray-900">{ __( 'Modules', 'wp-user-frontend' ) }</h2>
+                        <h1 className="m-0 text-2xl! font-bold leading-8 text-gray-900">{ __( 'Modules', 'wp-user-frontend' ) }</h1>
                         <p className="m-0 mt-1 text-sm text-gray-500">
                             { __( 'Turn a module on or off. Turning one off keeps its settings and data.', 'wp-user-frontend' ) }
                         </p>

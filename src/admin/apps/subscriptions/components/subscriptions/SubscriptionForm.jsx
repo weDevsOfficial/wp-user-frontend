@@ -211,11 +211,11 @@ const SubscriptionForm = ( { mode = 'add-new', subscriptionId = null } ) => {
 		<div>
 			{/* Title row with the actions on the right (FlyHR page header) */}
 			<div className="flex flex-wrap items-center justify-between gap-4">
-				<h3 className="text-base font-semibold m-0">
+				<h2 className="text-base font-semibold m-0">
 					{ mode === 'edit'
 						? __( 'Edit Subscription', 'wp-user-frontend' )
 						: __( 'New Subscription', 'wp-user-frontend' ) }
-				</h3>
+				</h2>
 				<div className="flex items-center gap-3">
 					<Button variant="secondary" size="lg" onClick={ handleCancel } disabled={ isUpdating }>
 						{ __( 'Cancel', 'wp-user-frontend' ) }

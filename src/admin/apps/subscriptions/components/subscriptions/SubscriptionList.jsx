@@ -260,7 +260,7 @@ const SubscriptionList = () => {
 				<div className="min-w-0">
 					{ /* "All" is the page title already ("Subscriptions"): no second heading. */ }
 					{ 'all' !== currentSubscriptionStatus && (
-						<h3 className="m-0 mb-1 text-base font-semibold text-gray-900">{ headerTitle[ currentSubscriptionStatus ] || __( 'Subscriptions', 'wp-user-frontend' ) }</h3>
+						<h2 className="m-0 mb-1 text-base font-semibold text-gray-900">{ headerTitle[ currentSubscriptionStatus ] || __( 'Subscriptions', 'wp-user-frontend' ) }</h2>
 					) }
 					<p className="m-0 text-sm text-gray-500">
 						{ headerMessage[ currentSubscriptionStatus ] || __( 'Explore and manage all subscriptions in one place', 'wp-user-frontend' ) }

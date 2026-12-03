@@ -20,7 +20,7 @@ const ShortcodeCopy = ( { shortcode, copiedKey, currentCopiedKey, onCopy, compac
             <button
                 type="button"
                 onClick={ () => onCopy( shortcode, copiedKey ) }
-                className="p-0 bg-transparent border-0 cursor-pointer text-gray-500 hover:text-gray-700 rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
+                className="-m-1 p-1 bg-transparent border-0 cursor-pointer text-gray-500 hover:text-gray-700 rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
                 title={ __( 'Copy shortcode', 'wp-user-frontend' ) }
                 aria-label={ __( 'Copy shortcode', 'wp-user-frontend' ) }
             >

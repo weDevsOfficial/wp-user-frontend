@@ -243,6 +243,13 @@ body.wpuf-admin-screen .pui-root :is(button, [role="checkbox"], [role="switch"],
     outline-offset: 2px !important;
 }
 
+/* plugin-ui gives checkboxes and radios an absolute ::after as a larger tap area,
+   but its inset utilities are not in our build, so the area was 0px and the
+   tap target stayed 18x18. 4px around makes it 26x26 (#1942). */
+body.wpuf-admin-screen :is([data-slot="checkbox"], [data-slot="radio"])::after {
+    inset: -4px;
+}
+
 /* The outline starts emerald, so a `transition` element does not fade in from
    the link's blue text colour when it gets focus. */
 body.wpuf-admin-screen #wpbody-content *,

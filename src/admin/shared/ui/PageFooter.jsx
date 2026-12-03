@@ -47,7 +47,7 @@ export default function PageFooter( { children, className, classic, classicArgs 
                 { classicUrl && (
                     // Right edge of the footer, centred on the logo row: the footer keeps its height.
                     <a
-                        className="wpuf-switch-classic text-xs text-gray-500 no-underline hover:text-gray-700 hover:underline focus:text-gray-700 focus:shadow-none sm:absolute sm:right-5 sm:top-1/2 sm:-translate-y-1/2"
+                        className="wpuf-switch-classic inline-block py-1 text-xs text-gray-500 no-underline hover:text-gray-700 hover:underline focus:text-gray-700 focus:shadow-none sm:absolute sm:right-5 sm:top-1/2 sm:-translate-y-1/2"
                         href={ classicUrl }
                     >
                         { ! classicBase && 'classic' === boot.siteUi

@@ -84,25 +84,33 @@ class ReportDataTest extends WP_UnitTestCase {
         }
 
         $this->assertSame( gmdate( 'Y-m-01', strtotime( $today ) ), $ranges['this_month']['from'] );
-        $this->assertSame( gmdate( 'Y-m-t', strtotime( $today ) ), $ranges['this_month']['to'] );
+        // A running period stops at today and compares the same days of the period before.
+        $same_day = function ( $months ) use ( $year, $month, $today ) {
+            $last_end = gmdate( 'Y-m-t', mktime( 0, 0, 0, $month - $months, 1, $year ) );
+
+            return substr( $last_end, 0, 8 ) . sprintf( '%02d', min( (int) substr( $today, 8, 2 ), (int) substr( $last_end, 8, 2 ) ) );
+        };
+        $this->assertSame( $today, $ranges['this_month']['to'], 'the chart stops at today' );
         $this->assertSame( 'day', $ranges['this_month']['group'] );
-        $this->assertSame( gmdate( 'Y-m-t', strtotime( $ranges['this_month']['from'] . ' -1 day' ) ), $ranges['this_month']['last_to'] );
+        $this->assertSame( gmdate( 'Y-m-01', mktime( 0, 0, 0, $month - 1, 1, $year ) ), $ranges['this_month']['last_from'] );
+        $this->assertSame( $same_day( 1 ), $ranges['this_month']['last_to'], 'December 1-3 against November 1-3' );
 
         $this->assertSame( gmdate( 'Y-m-01', mktime( 0, 0, 0, $month - 1, 1, $year ) ), $ranges['last_month']['from'] );
         $this->assertSame( gmdate( 'Y-m-t', mktime( 0, 0, 0, $month - 1, 1, $year ) ), $ranges['last_month']['to'] );
 
         $quarter_month = ( (int) ceil( $month / 3 ) - 1 ) * 3 + 1;
         $this->assertSame( gmdate( 'Y-m-01', mktime( 0, 0, 0, $quarter_month, 1, $year ) ), $ranges['this_quarter']['from'] );
-        $this->assertSame( gmdate( 'Y-m-t', mktime( 0, 0, 0, $quarter_month + 2, 1, $year ) ), $ranges['this_quarter']['to'] );
+        $this->assertSame( $today, $ranges['this_quarter']['to'] );
         $this->assertSame( 'month', $ranges['this_quarter']['group'] );
-        $this->assertSame( $ranges['last_quarter']['to'], $ranges['this_quarter']['last_to'] );
+        $this->assertSame( $same_day( 3 ), $ranges['this_quarter']['last_to'] );
         $this->assertSame( $ranges['last_quarter']['from'], $ranges['this_quarter']['last_from'] );
 
         $this->assertSame( gmdate( 'Y-m-01', mktime( 0, 0, 0, $month - 6, 1, $year ) ), $ranges['last_6_month']['from'] );
         $this->assertSame( $ranges['last_month']['to'], $ranges['last_6_month']['to'] );
 
         $this->assertSame( "$year-01-01", $ranges['this_year']['from'] );
-        $this->assertSame( "$year-12-31", $ranges['this_year']['to'] );
+        $this->assertSame( $today, $ranges['this_year']['to'] );
+        $this->assertSame( $same_day( 12 ), $ranges['this_year']['last_to'] );
         $this->assertSame( ( $year - 1 ) . '-01-01', $ranges['last_year']['from'] );
         $this->assertSame( ( $year - 1 ) . '-12-31', $ranges['last_year']['to'] );
         $this->assertSame( $ranges['last_year']['from'], $ranges['this_year']['last_from'] );

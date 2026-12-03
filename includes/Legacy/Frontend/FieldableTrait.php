@@ -286,7 +286,8 @@ trait FieldableTrait {
         }
         // check recaptcha
         if ( $check_recaptcha ) {
-            if ( isset( $_POST['g-recaptcha-response'] ) ) {
+            // A v2 or invisible reCAPTCHA posted without its token fails too, it does not skip the check.
+            if ( isset( $_POST['g-recaptcha-response'] ) || 'enable_no_captcha' === $recaptcha_type || 'invisible_recaptcha' === $recaptcha_type ) {
                 if ( empty( $_POST['g-recaptcha-response'] ) && $check_recaptcha[0]['recaptcha_type'] !== 'invisible_recaptcha' ) {
                     wpuf()->ajax->send_error( __( 'Empty reCaptcha Field', 'wp-user-frontend' ) );
                 }

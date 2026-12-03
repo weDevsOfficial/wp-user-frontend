@@ -238,7 +238,8 @@ class Frontend_Form_Ajax {
             }
         }
 
-        if ( ! isset( $_POST['post_id'] ) ) {
+        // A saved draft's first Submit is new too: it shows the captcha, so it is checked (#1848).
+        if ( $is_new_submission ) {
             $this->on_edit_no_check_recaptcha( $post_vars );
         }
 

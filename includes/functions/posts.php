@@ -1198,6 +1198,26 @@ function wpuf_form_posts_count( $form_id ) {
 }
 
 /**
+ * Whether a post is a draft saved with Save Draft and not submitted yet.
+ *
+ * Its first Submit is a new submission, so the captcha is shown and checked
+ * there. A published, scheduled or private post has a GMT date (drafts and
+ * pending posts do not), so a flag left over from an earlier Save Draft does
+ * not count.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int $post_id Post id
+ *
+ * @return bool
+ */
+function wpuf_is_draft_pending( $post_id ) {
+    return $post_id
+        && get_post_meta( $post_id, '_wpuf_draft_pending', true )
+        && '0000-00-00 00:00:00' === get_post_field( 'post_date_gmt', $post_id );
+}
+
+/**
  * Get terms of related taxonomy
  *
  * @since  2.8.5

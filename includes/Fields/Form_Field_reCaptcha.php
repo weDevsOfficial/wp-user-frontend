@@ -23,7 +23,8 @@ class Form_Field_reCaptcha extends Field_Contract {
      * @return void
      */
     public function render( $field_settings, $form_id, $type = 'post', $post_id = null ) {
-        if ( $post_id ) {
+        // Not on an edit form, apart from a saved draft's first Submit, which checks it.
+        if ( $post_id && ! ( 'post' === $type && wpuf_is_draft_pending( $post_id ) ) ) {
             return;
         }
         $recaptcha_site = wpuf_get_option( 'recaptcha_public', 'wpuf_general' );

@@ -907,6 +907,11 @@ class Form_Schema implements Form_Schema_Provider {
                 continue;
             }
 
+            // As Form_Field_reCaptcha: no reCAPTCHA when editing, apart from a saved draft's first Submit (#1848).
+            if ( 'recaptcha' === $field['template'] && $post_id && 'post' === $type && ! wpuf_is_draft_pending( $post_id ) ) {
+                continue;
+            }
+
             if ( 'column_field' === $field['template'] && ! empty( $field['inner_fields'] ) && is_array( $field['inner_fields'] ) ) {
                 foreach ( $field['inner_fields'] as $column => $column_fields ) {
                     $field['inner_fields'][ $column ] = $this->describe_fields( (array) $column_fields, $post_id, $type, $form_id );

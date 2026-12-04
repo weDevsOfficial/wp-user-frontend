@@ -25,7 +25,7 @@
     --wpuf-fe-info: #2563eb;
     --wpuf-fe-info-soft: #eff6ff;
     --wpuf-fe-radius: 8px;
-    --wpuf-fe-radius-lg: 10px;
+    --wpuf-fe-radius-lg: 12px; /* cards: the account's corner scale (8 / 12 / 16) everywhere */
     --wpuf-fe-radius-xl: 16px;
     /* The profile hero's band when the member has no cover photo. */
     --wpuf-fe-cover: linear-gradient(120deg, var(--wpuf-fe-primary) 0%, #374151 55%, #6b7280 100%);

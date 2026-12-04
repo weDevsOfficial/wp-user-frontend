@@ -841,6 +841,37 @@
     box-shadow: var(--wpuf-fe-focus) !important;
 }
 
+/* X (Twitter) "@" input group on the account scale (40px, account border and focus ring). */
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-social-input-wrapper:has(> .wpuf-at-prefix) {
+    min-height: 40px !important;
+    border: 1px solid var(--wpuf-fe-border) !important;
+    border-radius: var(--wpuf-fe-radius) !important;
+    background: var(--wpuf-fe-surface) !important;
+    box-shadow: none !important;
+}
+
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-social-input-wrapper:has(> .wpuf-at-prefix):focus-within {
+    border-color: var(--wpuf-fe-primary) !important;
+    box-shadow: var(--wpuf-fe-focus) !important;
+}
+
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-social-input-wrapper .wpuf-at-prefix {
+    left: auto !important;
+    padding-left: 12px !important;
+    color: var(--wpuf-fe-muted) !important;
+    font-size: var(--wpuf-fe-size) !important;
+}
+
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-social-input-wrapper input.wpuf-twitter-with-prefix:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="file"]),
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-social-input-wrapper input.wpuf-twitter-with-prefix:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="file"]):focus {
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0 12px 0 4px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
 /* Single-line controls at the kit height (the forms sheet fixes 44px). */
 .wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="file"]),
 .wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields select,

@@ -1231,20 +1231,57 @@
     width: 100%;
 }
 
+/* X (Twitter) "@": an input group (shadcn InputGroup): the wrapper draws the field (border, radius,
+   focus ring), the "@" is an add-on with its own padding, the input inside has no border. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-social-input-wrapper:has(> .wpuf-at-prefix) {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    border: 1px solid var(--wpuf-m-border);
+    border-radius: var(--wpuf-m-radius);
+    background: var(--wpuf-m-input-bg);
+    box-shadow: var(--wpuf-m-shadow);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-social-input-wrapper:has(> .wpuf-at-prefix):focus-within {
+    border-color: var(--wpuf-m-accent);
+    box-shadow: 0 0 0 3px var(--wpuf-m-ring);
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields.has-error .wpuf-social-input-wrapper:has(> .wpuf-at-prefix),
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-social-input-wrapper:has(> .wpuf-at-prefix):has(> input[aria-invalid="true"]) {
+    border-color: #dc2626;
+}
+
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-social-input-wrapper .wpuf-at-prefix {
-    position: absolute;
-    top: 50%;
-    left: 14px;
-    z-index: 1;
-    transform: translateY(-50%);
+    position: static;
+    top: auto;
+    left: auto;
+    z-index: auto;
+    flex: none;
+    transform: none;
+    padding: 0 2px 0 14px;
     color: var(--wpuf-m-muted);
     font-size: 15px;
     line-height: 1;
     pointer-events: none;
+    user-select: none;
 }
 
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-social-input-wrapper input.wpuf-twitter-with-prefix.wpuf-twitter-with-prefix {
-    padding-left: 30px !important;
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-social-input-wrapper input.wpuf-twitter-with-prefix.wpuf-twitter-with-prefix,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-social-input-wrapper input.wpuf-twitter-with-prefix.wpuf-twitter-with-prefix:focus {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 42px !important;
+    margin: 0 !important;
+    padding: 0 14px 0 4px !important;
+    border: 0 !important;
+    border-radius: 0 var(--wpuf-m-radius) var(--wpuf-m-radius) 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 
 /* Choices: native controls in the accent colour, label beside them. */

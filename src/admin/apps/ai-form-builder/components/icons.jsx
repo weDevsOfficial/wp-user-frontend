@@ -37,15 +37,16 @@ export function SparklesIcon() {
 
 /**
  * The AI working: the plugin's sparkles in a soft green circle with a halo
- * breathing out (ai-form-builder.css `.wpuf-ai-orb`; still with reduced motion).
+ * breathing out (still with reduced motion).
  *
  * @param {Object} props
  * @param {string} props.label Accessible name.
  */
 export function AiOrb( { label } ) {
     return (
-        <span className="wpuf-ai-orb relative flex size-20 items-center justify-center rounded-full bg-emerald-50 text-primary ring-8 ring-emerald-50/60" role="img" aria-label={ label }>
-            <span className="flex scale-[1.6]"><SparklesIcon /></span>
+        <span className="relative flex size-20 items-center justify-center rounded-full bg-emerald-50 text-primary ring-8 ring-emerald-50/60" role="img" aria-label={ label }>
+            <span className="absolute -inset-3 rounded-full bg-emerald-100/70 motion-safe:animate-pulse" aria-hidden="true" />
+            <span className="relative flex scale-[1.6]"><SparklesIcon /></span>
         </span>
     );
 }

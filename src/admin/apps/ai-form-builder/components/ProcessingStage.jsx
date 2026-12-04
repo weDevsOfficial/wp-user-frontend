@@ -35,7 +35,7 @@ const STEPS = () => [
 function StepMarker( { state } ) {
     if ( 'done' === state ) {
         return (
-            <span className="wpuf-ai-step-pop flex size-5 items-center justify-center rounded-full bg-emerald-600">
+            <span className="wpuf-page-enter flex size-5 items-center justify-center rounded-full bg-emerald-600">
                 <svg className="size-3 text-white" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                 </svg>
@@ -46,7 +46,12 @@ function StepMarker( { state } ) {
     if ( 'current' === state ) {
         return (
             <span className="flex size-5 items-center justify-center rounded-full bg-emerald-50 ring-1 ring-emerald-200">
-                <span className="wpuf-ai-beep" />
+                { /* The beep: two rings going out of the dot, half a beat apart. */ }
+                <span className="relative flex size-2.5">
+                    <span className="absolute inset-0 rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping" />
+                    <span className="absolute inset-0 rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping motion-safe:[animation-delay:500ms]" />
+                    <span className="relative size-2.5 rounded-full bg-emerald-600" />
+                </span>
             </span>
         );
     }

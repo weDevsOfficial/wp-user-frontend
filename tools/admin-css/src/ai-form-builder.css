@@ -34,15 +34,6 @@
     scrollbar-color: #d1d5db transparent;
 }
 
-/* The quick asks: one row that scrolls sideways, no bar. */
-.wpuf-ai-asks {
-    scrollbar-width: none;
-}
-
-.wpuf-ai-asks::-webkit-scrollbar {
-    display: none;
-}
-
 /* Preview selects: no WordPress core select arrow or sizing. */
 #wpuf-ai-form-builder .wpuf-form-select,
 #wpuf-ai-form-builder .wpuf-form-multiselect {
@@ -163,87 +154,12 @@
     }
 }
 
-/* The AI working (icons.jsx AiOrb): a halo breathes out of the green circle. */
-.wpuf-ai-orb::before {
-    content: "";
-    position: absolute;
-    inset: -8px;
-    border-radius: 9999px;
-    background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0) 70%);
-    animation: wpuf-ai-orb 2.4s ease-in-out infinite;
-}
-
-@keyframes wpuf-ai-orb {
-    0%,
-    100% {
-        opacity: 0.4;
-        transform: scale(1);
-    }
-
-    50% {
-        opacity: 1;
-        transform: scale(1.28);
-    }
-}
-
-/* Generating steps (ProcessingStage): the current step "beeps" (a dot with a
-   ping going out), a finished step's check pops in, the line fills behind it. */
-.wpuf-ai-beep {
-    position: relative;
-    display: block;
-    width: 10px;
-    height: 10px;
-    border-radius: 9999px;
-    background: #059669;
-}
-
-.wpuf-ai-beep::before,
-.wpuf-ai-beep::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 9999px;
-    background: #10b981;
-    animation: wpuf-ai-beep 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
-.wpuf-ai-beep::after {
-    animation-delay: 0.8s;
-}
-
-@keyframes wpuf-ai-beep {
-    0% {
-        opacity: 0.55;
-        transform: scale(1);
-    }
-
-    100% {
-        opacity: 0;
-        transform: scale(3.2);
-    }
-}
-
-.wpuf-ai-step-pop {
-    animation: wpuf-ai-step-pop 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-
-@keyframes wpuf-ai-step-pop {
-    from {
-        opacity: 0;
-        transform: scale(0.5);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .wpuf-ai-confetti-piece {
         display: none;
     }
 
-    .wpuf-ai-celebrate,
-    .wpuf-ai-orb::before,
-    .wpuf-ai-step-pop,
-    .wpuf-ai-beep::before,
-    .wpuf-ai-beep::after {
+    .wpuf-ai-celebrate {
         animation: none;
     }
 }

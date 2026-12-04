@@ -6,6 +6,7 @@
  * Existing components are reused wherever one fits; only radio / radio-cards /
  * html (absent from the kit) are net-new.
  */
+import { cn } from '@wedevs/plugin-ui';
 import TextField from './kit/fields/TextField';
 import NumberField from './kit/fields/NumberField';
 import TextareaField from './kit/fields/TextareaField';
@@ -274,7 +275,7 @@ export default function FieldRenderer( { sectionId, field, value, onChange, forc
             { ! isProInactive && [ 'post_form', 'profile_form' ].includes( QUICK_LINKS[ field.name ] ) && <FormPrerequisite value={ value } /> }
             { /* HtmlField prints the description itself (help texts with links). */ }
             { normalized.__descHtml && HtmlField !== Component && (
-                <RawHTML className="wpuf-setting-help mt-1 text-sm text-gray-500 [&_a]:!text-primary [&_a:hover]:!text-primary [&_a:focus]:!text-primary">{ normalized.__descHtml }</RawHTML>
+                <RawHTML className={ cn( 'mt-1 text-sm text-gray-500 [&_a]:!text-primary [&_a:hover]:!text-primary [&_a:focus]:!text-primary', 'inline' === row && 'min-[782px]:col-[1]! min-[782px]:text-xs! min-[782px]:leading-5!' ) }>{ normalized.__descHtml }</RawHTML>
             ) }
         </div>
     );

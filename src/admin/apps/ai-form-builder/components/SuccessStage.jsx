@@ -264,7 +264,7 @@ export default function SuccessStage( { title, initialFields, initialMessages, s
                     </div>
                     <div className="shrink-0 border-0 border-t border-solid border-gray-100 p-4">
                         { ! locked && (
-                            <div className="wpuf-ai-asks -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
+                            <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                                 { suggestions.map( ( text ) => (
                                     <button
                                         key={ text }

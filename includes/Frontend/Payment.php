@@ -133,17 +133,18 @@ class Payment {
         $this->enqueue_checkout_style();
 
         if ( 'free' === $resolved['status'] ) {
-            return '<div class="wpuf-frontend wpuf-checkout"><div class="wpuf-form-gate"><div class="wpuf-info wpuf-checkout-free">' . esc_html( $resolved['message'] ) . '</div></div></div>';
+            return '<div class="wpuf-frontend wpuf-form-gate wpuf-checkout-gate"><div class="wpuf-info wpuf-checkout-free">' . esc_html( $resolved['message'] ) . '</div></div>';
         }
 
         if ( 'no_gateways' === $resolved['status'] ) {
             // Admins get the reason and the way to fix it (visitors see develop's text only).
             $hint = current_user_can( wpuf_admin_role() )
-                ? ' ' . esc_html__( 'Turn on a payment gateway and fill in its keys (PayPal needs its client id and secret, Stripe its two keys). Only administrators see this notice.', 'wp-user-frontend' )
+                ? '. ' . esc_html__( 'Turn on a payment gateway and fill in its keys (PayPal needs its client id and secret, Stripe its two keys). Only administrators see this notice.', 'wp-user-frontend' )
                     . ' <a href="' . esc_url( admin_url( 'admin.php?page=wp-user-frontend#/settings?tab=wpuf_payment' ) ) . '">' . esc_html__( 'Open payment settings', 'wp-user-frontend' ) . '</a>'
                 : '';
 
-            return '<div class="wpuf-frontend wpuf-checkout"><div class="wpuf-form-gate"><div class="wpuf-info">' . esc_html__( 'No Payment gateway found', 'wp-user-frontend' ) . $hint . '</div></div></div>';
+            // The kit's gate notice (as the "no pack" notice above).
+            return '<div class="wpuf-frontend wpuf-form-gate wpuf-checkout-gate"><div class="wpuf-info">' . esc_html__( 'No Payment gateway found', 'wp-user-frontend' ) . $hint . '</div></div>';
         }
 
         if ( $checkout->renders_react( $post ) ) {

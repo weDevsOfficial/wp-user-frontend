@@ -122,7 +122,7 @@ export default function InputStage( { description, promptId, integration, genera
                         <span className="flex scale-125"><SparklesIcon /></span>
                     </span>
                     <h2 className="m-0 mb-2 text-[30px] font-semibold leading-9 tracking-[-0.01em] text-gray-900">
-                        { __( 'Create a form with AI', 'wp-user-frontend' ) }
+                        { __( 'Create Form with AI', 'wp-user-frontend' ) }
                     </h2>
                     <p className="m-0 max-w-[560px] text-[15px] leading-6 text-gray-500">{ __( 'Describe the form you need in plain words. You can change every field in the builder afterwards.', 'wp-user-frontend' ) }</p>
                 </div>
@@ -178,7 +178,7 @@ export default function InputStage( { description, promptId, integration, genera
                         </div>
                         <div className="ml-auto flex items-center gap-3">
                             <span className={ cn( 'text-xs tabular-nums', description.length >= MAX_DESCRIPTION ? 'text-amber-600' : 'text-gray-400' ) } aria-live="polite">
-                                { description.length } / { MAX_DESCRIPTION }
+                                { description.length }/{ MAX_DESCRIPTION } { __( 'Characters', 'wp-user-frontend' ) }
                             </span>
                             <kbd className="hidden rounded border border-solid border-gray-200 bg-gray-50 px-1.5 py-0.5 font-sans text-[11px] text-gray-500 sm:inline">{ isMac ? '⌘ Enter' : 'Ctrl Enter' }</kbd>
                             <Button

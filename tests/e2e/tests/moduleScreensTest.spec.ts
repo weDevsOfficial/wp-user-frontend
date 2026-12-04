@@ -159,10 +159,11 @@ test.describe('Module screens', () => {
 
         await reports.locator('[role=tab]', { hasText: 'Transactions' }).click();
         await expect(reports.getByText('Total sales')).toBeVisible({ timeout: 30000 });
-        // No breakdown card on Transactions: one trend card, drawn or in its empty state on a site without completed payments.
+        // Transactions: the sales trend and the sales-by-gateway donut; either is in its empty state on a site without completed payments.
         await expect(reports.getByText('Sales and tax')).toBeVisible({ timeout: 30000 });
+        await expect(reports.getByText('Sales by gateway')).toBeVisible({ timeout: 30000 });
         await expect(reports.locator('[role=status][aria-busy=true]')).toHaveCount(0, { timeout: 30000 });
-        expect(await reports.locator('.recharts-surface').count()).toBeLessThanOrEqual(1);
+        expect(await reports.locator('.recharts-surface').count()).toBeLessThanOrEqual(2);
 
         // The period is in the route query and the report reloads behind its skeleton.
         const reload = page.waitForResponse((r) => r.url().includes('/wpuf/v1/reports/transactions') && r.url().includes('range=last_month'));

@@ -225,6 +225,9 @@ Read `docs/architecture.md`, "Frontend UI (Tailwind)", first. In short:
 -   A word in the JS that is not a class but names a utility (`hidden`, `table`, `sticky`) goes in the `@source not inline(...)` list of the entry; take it out when a component uses it.
 -   Keep every `wpuf-` BEM class, `data-*` attribute and id on the element (tests, app sheets, Pro, site CSS).
 -   Check a change by computed style, not only screenshots: hover, focus, disabled and open states as well.
+-   Write the shorthand a sheet used, not a near Tailwind name: `[border:0]`, `[box-shadow:none]`, `rounded-[999px]`, `[background:none]`, `[align-items:start]`, the five `font: inherit` longhands, `[transform:translateY(-50%)]` (the list and why: `docs/architecture.md`, "Shorthand traps").
+-   A class PHP, a Pro template, a block or an Elementor widget prints too stays in the sheet; only markup the app's JSX alone renders moves to utilities.
+-   Pro's React frontend modules: their classes go in Pro's own sheet (`wpuf-pro/tools/admin-css/frontend.mjs`, handle `wpuf-pro-frontend-tw`); free's build does not scan Pro.
 
 ### Frontend CSS rules (`tools/frontend-css/check.mjs` fails the build otherwise)
 

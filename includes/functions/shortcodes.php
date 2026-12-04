@@ -569,3 +569,49 @@ function wpuf_strip_shortcodes_fully( $content ) {
 
     return $content;
 }
+
+/**
+ * Shortcodes of Pro modules that nothing registered (the module or Pro is
+ * off): instead of their raw text, nothing for visitors and a one-line hint
+ * for administrators. Restricted content stays hidden.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return void
+ */
+function wpuf_register_module_off_shortcodes() {
+    $modules = [
+        'wpuf_comments'            => __( 'Comments Manager', 'wp-user-frontend' ),
+        'wpuf_qr'                  => __( 'QR Code', 'wp-user-frontend' ),
+        'wpuf_user_tags'           => __( 'User Directory', 'wp-user-frontend' ),
+        'wpuf_user_listing'        => __( 'User Directory', 'wp-user-frontend' ),
+        'wpuf_user_listing_id'     => __( 'User Directory', 'wp-user-frontend' ),
+        'wpuf_restrict'            => __( 'Content Restriction', 'wp-user-frontend' ),
+        'wpuf_partial_restriction' => __( 'Content Restriction', 'wp-user-frontend' ),
+    ];
+
+    foreach ( $modules as $tag => $module ) {
+        if ( shortcode_exists( $tag ) ) {
+            continue;
+        }
+
+        add_shortcode(
+            $tag,
+            function () use ( $module ) {
+                if ( ! current_user_can( 'manage_options' ) ) {
+                    return '';
+                }
+
+                return '<p class="wpuf-module-off-note">' . esc_html(
+                    sprintf(
+                        /* translators: %s: module name */
+                        __( 'This part needs the %s module of WP User Frontend Pro. Only administrators see this note.', 'wp-user-frontend' ),
+                        $module
+                    )
+                ) . '</p>';
+            }
+        );
+    }
+}
+
+add_action( 'init', 'wpuf_register_module_off_shortcodes', 999 );

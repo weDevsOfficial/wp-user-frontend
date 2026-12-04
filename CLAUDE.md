@@ -136,7 +136,7 @@ The legacy keys stay as an array with magic `__get()` (`wpuf()->service_name`), 
 - **React** for every admin screen (`webpack.admin.config.js`, wp-scripts) and the frontend shortcodes (`webpack.frontend.config.js`: post / edit / registration / profile forms, login screens, account, plans, checkout; mounted by `Frontend\Renderer`); no Vue is left
 - **jQuery** (legacy) for the classic render, which stays where `Frontend\Renderer` does not mount React: a theme template override, the post form block and Elementor widgets, an unbuilt app, and older frontend interactions
 - **Grunt** runs the Tailwind CSS 3 CLI for the classic account sheet (`src/css/frontend/account.css` to `assets/css/frontend/account.css`) and `frontend-subscriptions.min.css`, and the POT step; no LESS, Vite or JS minify step (the classic jQuery files and their CSS are served as written). The React plans and checkout CSS come from the frontend webpack build
-- **CSS**: admin screens use Tailwind 4 with plain classes, scoped per screen (`tools/admin-css`); the React frontend uses plain hand-scoped CSS under `.wpuf-frontend` (no Tailwind); Tailwind 3 with DaisyUI is left only in the two classic Grunt sheets above
+- **CSS**: admin screens use Tailwind 4 with plain classes, scoped per screen (`tools/admin-css`); the React frontend uses Tailwind 4 plain classes scoped under `.wpuf-frontend` (`tools/admin-css/frontend.mjs` -> `assets/css/frontend/tw.css`) on the kit's UI primitives (`src/frontend/kit/ui/`), with hand-scoped CSS only where a primitive cannot own the look (docs/architecture.md, "Frontend UI (Tailwind)"); Tailwind 3 with DaisyUI is left only in the two classic Grunt sheets above
 
 ### REST API
 Namespace `wpuf/v1`. Controllers live in `includes/Platform/REST/Controllers/` on the `Platform\REST\RestController` base: the admin routes (`FormsController`, `ToolsController`, `TransactionsController`, `SubscribersController`, `OnboardingController`, `NoticesController` for notice dismiss and ACF tasks, `FreeModulesController` for free module toggles, `PostLockController` for clearing a frontend edit lock), the frontend routes (`FormsPublicController`, `AccountController`, `UploadsController`, `AuthController` for the Login widget, `LoginController` for the `[wpuf-login]` screens) and the frozen routes (`FormListController`, `SubscriptionController`, `SettingsController`). The AI form builder keeps its controller with its feature (`includes/AI/RestController.php`); Pro adds its own under `wpuf-pro/includes/Platform/<Feature>/`. `Platform\REST\Manager` registers all of them once on `rest_api_init`; permissions come from `Platform\Caps`.
@@ -156,7 +156,7 @@ Text, Textarea, Email, URL, Dropdown, MultiDropdown, Checkbox, Radio, Image, Fea
 
 - **PHP**: WordPress Coding Standards (WPCS) via PHPCS
 - **JS**: `@wordpress/scripts` (webpack), Prettier for formatting; jest for unit tests
-- **CSS**: Tailwind 4 (admin screens, `tools/admin-css`), plain scoped CSS (React frontend), Tailwind 3 with DaisyUI (classic account and subscription sheets only)
+- **CSS**: Tailwind 4 (admin screens and the React frontend, `tools/admin-css`; frontend classes scoped under `.wpuf-frontend`, kit primitives in `src/frontend/kit/ui/`), Tailwind 3 with DaisyUI (classic account and subscription sheets only)
 - **PHP Namespace**: `WeDevs\Wpuf\` for `includes/`, `WeDevs\Wpuf\Lib\` for `Lib/`
 
 ## Key Patterns

@@ -24,7 +24,7 @@ Invoke before you:
 | Admin apps | React 18, `@wordpress/element`, `@wordpress/data`, `@wordpress/hooks`, `@wedevs/plugin-ui` | `src/admin/apps/<app>/`, shell `src/admin/app/`, shared `src/admin/shared/` | `webpack.admin.config.js` (wp-scripts) | `assets/js/screens/<name>.js` + `.asset.php` (admin entries import no CSS; screen sheets come from `build:admin-css`) |
 | Admin screen CSS | Tailwind 4, plain classes (no prefix), scoped `:where(.wpuf-admin-screen)` | `tools/admin-css/src/*.css` | `node tools/admin-css/build.mjs <entry>` | `assets/css/settings-screen.css`, `assets/css/admin/*-screen.css`, ... |
 | Frontend apps | React 18, `@wpuf/frontend-kit` (alias of `src/frontend/kit`), lucide-react | `src/frontend/{forms,account,login,plans,checkout,dashboard,user-directory}/`, kit `src/frontend/kit/` | `webpack.frontend.config.js` | `assets/js/frontend/<name>.js`, `assets/css/frontend/<name>.css` |
-| Frontend CSS | Plain hand-scoped CSS under `.wpuf-frontend`, autoprefixer only (no Tailwind) | `src/frontend/**/*.css` | part of `build:frontend`, checked by `tools/frontend-css/check.mjs` | `assets/css/frontend/*.css` |
+| Frontend look | Tailwind 4 plain classes in the JSX on the kit primitives (`src/frontend/kit/ui/`), scoped `html .wpuf-frontend .x`; hand-scoped CSS under `.wpuf-frontend` only where a primitive cannot own the look | `tools/admin-css/src/frontend.css` (entry), `src/frontend/**/*.css` | part of `build:frontend` (`tools/admin-css/frontend.mjs` writes `tw.css`), sheets checked by `tools/frontend-css/check.mjs` | `assets/css/frontend/*.css` |
 | Classic frontend | jQuery, plain CSS | `assets/js/*.js`, `assets/css/*` (tracked, served as written) | none | same files |
 | Classic account sheet | Tailwind 3, `wpuf-` prefix | `src/css/frontend/account.css` (Gruntfile maps it for `templates/account.php`) | `grunt tailwind` (`build:tailwind`) | `assets/css/frontend/account.css` |
 | Classic plans sheet | Tailwind 3 | `assets/css/frontend-subscriptions.css` | `grunt tailwind-minify` (`build:tailwind-minify`) | `assets/css/frontend-subscriptions.min.css` |
@@ -202,7 +202,8 @@ mountAll( 'forms', ( root, schema ) => {
 `src/frontend/kit/` is built once as the `runtime` entry and published on `window.wpuf.frontend` (handle `wpuf-frontend-runtime`); apps import it by name and it is externalized (`FRONTEND_MAP` in `webpack.wpuf-externals.js`). It holds:
 
 -   `api.js`: REST client for `/wpuf/v1` (apiFetch for JSON, XHR for upload progress); errors carry `code`, `status`, `data`
--   `components/`: `Button`, `Notice`, `Pill`, `Skeleton*`, `Spinner`, `Field`, `Select`, `ServerHtml`, layout, plans
+-   `ui/`: the primitives, one file each, look in variant / size maps: `Button` + `IconButton` (primary, secondary, danger, ghost, link; sm, md, lg; `block`), `Badge` / `Pill` (gray, green, amber, red, blue, black), `Avatar`, `Card` + `CardHeader` / `CardBody` / `CardFooter`, `EmptyState` (section, compact), `Input` / `Textarea` (sm, md, lg; `invalid`), `Notice` (success, error, warning, info), `Pagination`, `Skeleton*`, `Spinner`, `Tabs`, `Select`, `dialog.js`, and `cn.js`
+-   `components/`: composites built from them (`Field`, `ServerHtml`, layout pieces, plans, `PostsTable`, `ProfileHero`, `PhotoControls`); `primitives.jsx`, `layout.jsx`, `Select.jsx`, `confirm.js` re-export the moved names
 -   `fields/`: field components by template with a registry (`registerField( template, Component )`, `fieldComponent()`), uploads, rich text (TipTap editor chunk), taxonomy, captcha
 -   `form/`: `FormRenderer`, `useForm`, `store.js` (`@wordpress/data` form store), `validation.js`, `conditions.js`, `payload.js`
 
@@ -212,11 +213,24 @@ Add shared frontend pieces to the kit, not to one app. App state that spans sect
 
 Fired with `wp.hooks`: `wpuf.frontend.form.schema`, `.fields`, `.validateField`, `.beforeSubmit`, `.payload`, actions `.mounted`, `.submitted`, `.draftSaved`; `wpuf.frontend.account.boot`, `.sections`, `.section.component`, action `wpuf.frontend.account.section`. These are public contracts: never rename or change their arguments.
 
+### Frontend UI (Tailwind)
+
+Read `docs/architecture.md`, "Frontend UI (Tailwind)", first. In short:
+
+-   Compose screens from the kit primitives (`@wpuf/frontend-kit`) plus layout utilities (`flex`, `grid`, `gap-*`, `p-*`). A repeated new look becomes a variant in the primitive's map, not app CSS.
+-   Plain Tailwind class names (no prefix), written in full in the source (the build scans `src/frontend`; built strings are not found), joined with `cn()` (`kit/ui/cn.js`). `cn` does not merge: never let two classes of one element set the same property (one map per property); a caller's `className` adds, an override needs `!`.
+-   Colours, radius and shadow only through the fe tokens (`text-fe-text`, `bg-fe-primary`, `border-fe-border`, `rounded-fe-lg`, `shadow-fe`, `shadow-fe-focus`); new tokens go in `@theme` of `tools/admin-css/src/frontend.css`, mapped to a `--wpuf-fe-*` variable. Sizes in px (`--spacing` is 4px).
+-   A one-side border colours one side (`border-b border-b-fe-border`); `border-0` keeps `border-style: solid`, use `border-none border-current` to reset a theme's `button` border.
+-   Hover that must not apply to a disabled control and must stay below an app's `:hover:not(:disabled)` rule: `[&:where(:not(:disabled)):hover]:bg-...` (0,3,1).
+-   A word in the JS that is not a class but names a utility (`hidden`, `table`, `sticky`) goes in the `@source not inline(...)` list of the entry; take it out when a component uses it.
+-   Keep every `wpuf-` BEM class, `data-*` attribute and id on the element (tests, app sheets, Pro, site CSS).
+-   Check a change by computed style, not only screenshots: hover, focus, disabled and open states as well.
+
 ### Frontend CSS rules (`tools/frontend-css/check.mjs` fails the build otherwise)
 
 -   Every rule's first compound selector is `.wpuf-frontend` (or `:where(.wpuf-frontend)`).
 -   No `:root`, `html`, `body` or `*` rules, no `@font-face`; tokens live on `.wpuf-frontend` (`--wpuf-fe-*` in `kit/kit.css`), the theme's font is inherited, native controls, no preflight.
--   No Tailwind in frontend sheets (`postcss.config.frontend.js` runs autoprefixer only).
+-   No Tailwind in the hand-written frontend sheets (`postcss.config.frontend.js` runs autoprefixer only); Tailwind lives in the JSX and `tw.css`. A sheet keeps only what a primitive cannot own: tokens and base, keyframes, markup the server or another app prints as plain classes, HTML the kit does not render, theme-collision resets, and overrides of those; say why in the section comment.
 -   Classes from the classic markup stay on the React output where theme CSS targets them (`Renderer::markup()` `$classes`).
 
 ### What stays classic
@@ -250,7 +264,7 @@ Add a jest test next to a new store, reducer, payload builder or helper. Browser
 4. [ ] No `||` coercion of stored values; saves send develop's shapes; untouched save sends what was loaded
 5. [ ] New hook / slot names added to `shared/filters.js` first; existing names and args unchanged; free applies every filter Pro listens to
 6. [ ] Admin CSS: plain Tailwind 4 classes, island rules respected (`data-wpuf-ui`), no blue focus
-7. [ ] Frontend CSS scoped under `.wpuf-frontend`, no global rules, no Tailwind; `check.mjs` passes
+7. [ ] Frontend look on kit primitives + Tailwind classes (fe tokens only, no prefix); sheets scoped under `.wpuf-frontend`, no global rules; `check.mjs` passes
 8. [ ] No raw remote / AI / user HTML into `dangerouslySetInnerHTML` or `innerHTML`; the kit's `ServerHtml` (which also runs inline scripts) is only for markup from our own REST routes or boot data
 9. [ ] All strings translated with the right text domain and translator comments
 10. [ ] Built only the touched entries while working; related jest suites green; full `pnpm build` (with `verify-build`) passes once before handoff

@@ -197,7 +197,8 @@ class Prerequisites {
     /**
      * What the subscriptions need before visitors can buy a pack. Each check:
      * id, ok, severity (error | warning | info), title, description and the
-     * quick action (settings section, page id for "Add shortcode" / "Edit page").
+     * quick action (settings section and the field to show there, page id for
+     * "Add shortcode" / "Edit page").
      *
      * @since WPUF_SINCE
      *
@@ -216,6 +217,7 @@ class Prerequisites {
             'title'       => __( 'Payments are turned off', 'wp-user-frontend' ),
             'description' => __( 'Visitors cannot buy subscription packs until payments are enabled.', 'wp-user-frontend' ),
             'section'     => 'wpuf_payment',
+            'field'      => 'enable_payment',
         ];
 
         $plans_page = absint( $settings->get( 'wpuf_payment', 'subscription_page', 0 ) );
@@ -236,6 +238,7 @@ class Prerequisites {
                     ? __( 'Pick the page that lists your packs, so the plugin can link visitors to it.', 'wp-user-frontend' )
                     : __( 'The page picked in the settings does not list the packs. Add the shortcode to it.', 'wp-user-frontend' ) ),
             'section'     => 'wpuf_payment',
+            'field'      => 'subscription_page',
             'page'        => 'missing_shortcode' === $plans ? $plans_page : 0,
             'setting'     => 'subscription_page',
         ];
@@ -249,6 +252,7 @@ class Prerequisites {
             'title'       => __( 'No payment page', 'wp-user-frontend' ),
             'description' => __( 'Buying a paid pack opens the payment page. Pick one in the payment settings.', 'wp-user-frontend' ),
             'section'     => 'wpuf_payment',
+            'field'      => 'payment_page',
         ];
 
         $gateways = $this->active_gateways();
@@ -260,6 +264,7 @@ class Prerequisites {
             'title'       => __( 'No payment gateway is active', 'wp-user-frontend' ),
             'description' => __( 'Paid packs need at least one gateway, for example Bank Payment or PayPal.', 'wp-user-frontend' ),
             'section'     => 'wpuf_payment',
+            'field'      => 'active_gateways',
         ];
 
         if ( $gateways && $this->has_recurring_pack() ) {
@@ -270,6 +275,7 @@ class Prerequisites {
                 'title'       => __( 'No active gateway takes recurring payments', 'wp-user-frontend' ),
                 'description' => __( 'A published pack is recurring, but none of the active gateways can charge again. Activate one that supports recurring payments, such as PayPal or Stripe (Pro).', 'wp-user-frontend' ),
                 'section'     => 'wpuf_payment',
+                'field'      => 'active_gateways',
             ];
         }
 
@@ -281,6 +287,7 @@ class Prerequisites {
                 'title'       => __( 'PayPal is in test mode', 'wp-user-frontend' ),
                 'description' => __( 'Payments go to the PayPal sandbox and no real money is charged. Switch PayPal to live mode when the site goes live.', 'wp-user-frontend' ),
                 'section'     => 'wpuf_payment',
+                'field'      => 'paypal_test_mode',
             ];
         }
 
@@ -296,6 +303,7 @@ class Prerequisites {
                 'title'       => __( 'PayPal is ticked but not set up', 'wp-user-frontend' ),
                 'description' => __( 'Add the PayPal client id and secret in the payment settings. Until then the checkout does not offer PayPal.', 'wp-user-frontend' ),
                 'section'     => 'wpuf_payment',
+                'field'      => 'paypal_client_id',
             ];
         }
 
@@ -307,6 +315,7 @@ class Prerequisites {
                 'title'       => __( 'Stripe is ticked but not set up', 'wp-user-frontend' ),
                 'description' => __( 'Add the Stripe publishable key and secret key in the payment settings. Until then the checkout does not offer Stripe.', 'wp-user-frontend' ),
                 'section'     => 'wpuf_payment',
+                'field'      => 'stripe_api_key',
             ];
         }
 

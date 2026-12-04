@@ -19,12 +19,16 @@ import UnsavedChanges from './components/settings/UnsavedChanges';
 import MessageModal from './components/settings/MessageModal';
 import ErrorBoundary from './components/settings/ErrorBoundary';
 import ModuleOff from './components/settings/ModuleOff';
-import { OPEN_SECTION_EVENT } from './components/settings/navigate';
+import { OPEN_SECTION_EVENT, openSettingsSection } from './components/settings/navigate';
 
 // Register the store.
 import './stores/settings';
 import { STORE_NAME } from './stores/settings/constants';
 import { addRouteGuard, getRouteQuery, inApp, onRouteQuery, registerScreen, setRouteQuery } from '../../app/client';
+import focusSetting from './focusSetting';
+
+// The `?field=` link is used up once its setting was shown.
+const clearField = () => setRouteQuery( { field: null } );
 
 // REST calls go through `@wpuf/api` (api/settings.js), which wraps core's
 // window.wp.apiFetch: REST root and nonce come from core, no extra middleware.
@@ -111,6 +115,11 @@ const SettingsApp = () => {
             setActiveSub( urlSub );
         }
         didInit.current = true;
+
+        // A link to one setting (`?field=<name>`): show it once its tab renders.
+        if ( query.field ) {
+            focusSetting( String( query.field ), clearField );
+        }
     }, [ ia, setActiveTab ] );
 
     // Reflect the active tab + sub-tab in the URL (replaceState — no reload, no
@@ -174,6 +183,13 @@ const SettingsApp = () => {
         () => onRouteQuery( ( query ) => {
             if ( query.tab && ia.find( ( t ) => t.id === query.tab ) ) {
                 selectTabRef.current( query.tab );
+            } else if ( query.tab ) {
+                // A section id (`?tab=wpuf_my_account`), as on the first load.
+                openSettingsSection( query.tab.startsWith( 'wpuf_' ) || 'n8n' === query.tab ? query.tab : `wpuf_${ query.tab }` );
+            }
+
+            if ( query.field ) {
+                focusSetting( String( query.field ), clearField );
             }
         } ),
         [ ia ]

@@ -1,7 +1,8 @@
-import { useState } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import ProBadge from './ProBadge';
 import { settingsData } from '../../../boot';
+import { getRouteQuery, onRouteQuery } from '../../../../../app/client';
 
 const IS_PRO = settingsData().is_pro;
 const UPGRADE_URL =
@@ -56,7 +57,26 @@ export default function PaymentGateways( { fields, renderField, gatewayValue, on
         return found || 'common';
     };
 
-    const [ viewed, setViewed ] = useState( enabled[ 0 ] || gids[ 0 ] || '' );
+    // A link to one gateway's setting (`?field=stripe_api_key`) opens that gateway's card.
+    const gatewayOfName = ( name ) => {
+        const gid = name ? gatewayOf( { name } ) : 'common';
+
+        return gids.includes( gid ) ? gid : '';
+    };
+
+    const [ viewed, setViewed ] = useState( () => gatewayOfName( getRouteQuery().field ) || enabled[ 0 ] || gids[ 0 ] || '' );
+
+    useEffect(
+        () => onRouteQuery( ( query ) => {
+            const gid = gatewayOfName( query.field );
+
+            if ( gid ) {
+                setViewed( gid );
+            }
+        } ),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [ gids.join() ]
+    );
 
     const commonFields = fields.filter( ( f ) => f.name !== 'active_gateways' && gatewayOf( f ) === 'common' );
     const viewedFields = fields.filter( ( f ) => f.name !== 'active_gateways' && gatewayOf( f ) === viewed );
@@ -79,7 +99,7 @@ export default function PaymentGateways( { fields, renderField, gatewayValue, on
         <div>
             { commonFields.map( renderField ) }
 
-            <div className="mt-6">
+            <div className="mt-6" data-setting="active_gateways">
                 { agField && agField.label ? (
                     <label className="text-sm font-medium leading-5 text-gray-700 my-1.5 block">{ agField.label }</label>
                 ) : null }

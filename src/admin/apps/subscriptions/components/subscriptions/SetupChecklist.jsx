@@ -14,8 +14,9 @@ import { openRoute } from '../../../../app/client';
 const TONES = { error: 'error', warning: 'warning', info: 'info' };
 const ORDER = { error: 0, warning: 1, info: 2 };
 
-const openSection = ( section ) => {
-	const route = `/settings?tab=${ section }`;
+// The settings section, scrolled to the check's field with a short highlight (`field`).
+const openSection = ( section, field ) => {
+	const route = `/settings?tab=${ section }` + ( field ? `&field=${ encodeURIComponent( field ) }` : '' );
 	openRoute( route, 'admin.php?page=wp-user-frontend#' + route );
 };
 
@@ -84,7 +85,7 @@ const SetupChecklist = () => {
 								)
 							) ) }
 							{ check.section && (
-								<Button size="sm" variant="secondary" onClick={ () => openSection( check.section ) }>
+								<Button size="sm" variant="secondary" onClick={ () => openSection( check.section, check.field ) }>
 									{ __( 'Open payment settings', 'wp-user-frontend' ) }
 								</Button>
 							) }

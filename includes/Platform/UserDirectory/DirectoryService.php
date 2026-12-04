@@ -483,7 +483,7 @@ class DirectoryService {
                 'message' => __( 'Members viewing their own profile get an Edit Profile button once an account page is set.', 'wp-user-frontend' ),
                 'action'  => [
                     'label' => __( 'Set the account page', 'wp-user-frontend' ),
-                    'url'   => wpuf_admin_app_url( '/settings', [ 'tab' => 'wpuf_my_account' ] ),
+                    'url'   => wpuf_admin_app_url( '/settings', [ 'tab' => 'wpuf_my_account', 'field' => 'account_page' ] ),
                 ],
             ];
         }

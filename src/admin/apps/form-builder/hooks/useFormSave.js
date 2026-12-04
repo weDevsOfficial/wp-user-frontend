@@ -15,6 +15,7 @@ import { isOn, validateFieldMetaKeys, validatePaymentSettings, validateRequiredF
 import { findSettingDef, invalidRequiredSettings, invalidSettingsMessage } from '../utils/requiredSettings';
 import { isFieldShown } from '../components/Settings/useFieldDependencies';
 import { setRouteQuery } from '../../../app/client';
+import { builderData } from '../utils/boot';
 
 // One save at a time for the whole builder: every caller of this hook (the header
 // Save, an add-on's own button) is a separate instance with its own `isSaving`.
@@ -42,7 +43,7 @@ const confirmOverwrite = () => dialogs.confirm( {
 // a problem the stored form already has does not block its re-save.
 const storedForms = new WeakMap();
 const storedForm = () => {
-    const data = window.wpuf_form_builder || {};
+    const data = builderData();
 
     if ( ! storedForms.has( data ) ) {
         storedForms.set( data, { fields: data.form_fields || [], settings: data.form_settings || {}, title: ( data.post || {} ).post_title || '' } );
@@ -85,7 +86,7 @@ function sectionOf( items, key ) {
  * @param {string} args.inputId   Id (or `[key]` name suffix) of the input.
  */
 function revealProblem( { setting, fieldId, inputId } ) {
-    const section = setting ? sectionOf( ( window.wpuf_form_builder || {} ).settings_items, setting ) : '';
+    const section = setting ? sectionOf( builderData().settings_items, setting ) : '';
     const tab = setting ? 'form-settings' : 'form-editor';
 
     // A Settings tab mounted later opens the section from the route query.
@@ -192,11 +193,11 @@ export default function useFormSave() {
 
         // Selects shown with develop's first option are stored (and validated) with
         // it on an edited save; an untouched save changes nothing stored (G3).
-        const saveSettings = isDirty ? withShownFirstOptions( settings, ( window.wpuf_form_builder || {} ).settings_items ) : settings;
+        const saveSettings = isDirty ? withShownFirstOptions( settings, builderData().settings_items ) : settings;
 
         // Required settings left empty (button texts, redirect page / URL / message,
         // registration e-mails): say which and where instead of storing them empty.
-        const items = ( window.wpuf_form_builder || {} ).settings_items || {};
+        const items = builderData().settings_items || {};
         // Settings the stored form already has empty or wrong do not block its re-save.
         const storedInvalid = invalidRequiredSettings( { settings: stored.settings, formType, items, isVisible: ( key ) => isFieldShown( key, stored.settings ) } ).map( ( item ) => item.key );
         const invalidSettings = invalidRequiredSettings( {
@@ -258,7 +259,7 @@ export default function useFormSave() {
             data: {
                 // The form's modified time this builder loaded or last saved: the server
                 // refuses a save over a newer copy (another tab, another user) unless told to overwrite.
-                modified: ( window.wpuf_form_builder || {} ).form_modified || '',
+                modified: builderData().form_modified || '',
                 overwrite: overwrite ? '1' : '',
                 form_data: formData,
                 form_fields: JSON.stringify( stripSessionIds( formFields ) ),
@@ -282,7 +283,7 @@ export default function useFormSave() {
                 }
 
                 // What is stored now: the next save is checked against it.
-                storedForms.set( window.wpuf_form_builder || {}, {
+                storedForms.set( builderData(), {
                     fields: response.form_fields || sent.formFields,
                     settings: response.form_settings || saveSettings,
                     title: sent.title || '',

@@ -21,6 +21,7 @@ import FieldConditionalLogic from '../ConditionalLogic/FieldConditionalLogic';
 import { revealedDefault } from '../../utils/revealedDefault';
 import { frontendPostingUrl } from '../../common/BuilderDialogs';
 import { __ } from '@wordpress/i18n';
+import { builderData } from '../../utils/boot';
 
 const INPUT_MAP = {
     text: TextInput,
@@ -115,7 +116,7 @@ export default function SettingInput( { optionField, field } ) {
 
     // "Show Data in Post" does nothing while the site setting is off: say so here
     // (it was a pop-up on every custom field added).
-    if ( 'show_in_post' !== optionField.name || ( window.wpuf_form_builder || {} ).cf_show_front ) {
+    if ( 'show_in_post' !== optionField.name || builderData().cf_show_front ) {
         return input;
     }
 

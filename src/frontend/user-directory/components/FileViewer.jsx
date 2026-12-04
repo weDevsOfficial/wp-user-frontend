@@ -146,7 +146,7 @@ export default function FileViewer( { files, index, onIndex, onClose } ) {
                     </div>
 
                     <footer className="wpuf-ud-viewer__foot flex flex-none justify-end gap-2.5 py-3 px-5 border-t border-t-[color:var(--wpuf-ud-line)]">
-                        <a className="wpuf-ud-viewer__action inline-flex items-center gap-1.5 min-h-[38px] py-2 px-4 border border-[color:var(--wpuf-ud-border)] rounded-[6px] text-[color:var(--wpuf-ud-text)] text-[14px] font-medium no-underline hover:bg-[#f9fafb] hover:text-[color:var(--wpuf-ud-text)]" href={ file.url } target="_blank" rel="noopener noreferrer">
+                        <a className="wpuf-ud-viewer__action inline-flex items-center gap-1.5 min-h-10 py-2 px-4 border border-[color:var(--wpuf-ud-border)] rounded-fe text-[color:var(--wpuf-ud-text)] text-[14px] font-medium no-underline hover:bg-[#f9fafb] hover:text-[color:var(--wpuf-ud-text)]" href={ file.url } target="_blank" rel="noopener noreferrer">
                             <ExternalLink size={ 16 } aria-hidden="true" />
                             { __( 'Open in new tab', 'wp-user-frontend' ) }
                         </a>

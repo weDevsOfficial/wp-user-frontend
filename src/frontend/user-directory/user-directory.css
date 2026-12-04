@@ -86,10 +86,10 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 38px;
+    min-height: 40px;
     padding: 8px 16px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--wpuf-fe-radius);
     background: var(--wpuf-ud-primary);
     color: var(--wpuf-ud-primary-text);
     font: inherit;
@@ -175,9 +175,9 @@
     align-items: center;
     flex: 1 1 280px;
     max-width: 280px;
-    height: 42px;
+    height: 40px;
     border: 1px solid var(--wpuf-ud-border);
-    border-radius: 6px;
+    border-radius: var(--wpuf-fe-radius);
     background: #fff;
     color: #9ca3af;
     box-sizing: border-box;
@@ -195,7 +195,7 @@
     margin: 0;
     padding: 0 36px 0 42px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--wpuf-fe-radius);
     background: transparent;
     box-shadow: none;
     color: var(--wpuf-ud-text);
@@ -237,7 +237,7 @@
 
 /* Toolbar controls share one height and the field border; icon buttons take the layout colour on hover and focus. */
 .wpuf-frontend .wpuf-ud-toolbar .wpuf-select .wpuf-select__trigger {
-    min-height: 42px;
+    min-height: 40px;
     padding-top: 8px;
     padding-bottom: 8px;
 }
@@ -262,12 +262,12 @@
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     margin: 0;
     padding: 0;
     border: 1px solid var(--wpuf-ud-border);
-    border-radius: 6px;
+    border-radius: var(--wpuf-fe-radius);
     background: #fff;
     box-shadow: none;
     color: var(--wpuf-ud-muted, #4b5563);
@@ -316,7 +316,7 @@
 .wpuf-frontend .wpuf-ud {
     --wpuf-m-accent: var(--wpuf-ud-primary);
     --wpuf-m-ring: color-mix(in srgb, var(--wpuf-ud-primary) 20%, transparent);
-    --wpuf-m-radius: 6px;
+    --wpuf-m-radius: var(--wpuf-fe-radius);
 }
 
 .wpuf-frontend .wpuf-ud-sort .wpuf-select {
@@ -325,14 +325,14 @@
 }
 
 .wpuf-frontend .wpuf-ud-sort .wpuf-select .wpuf-select__trigger {
-    min-height: 42px;
+    min-height: 40px;
     padding: 9px 12px 9px 14px;
     font-size: 14px;
     line-height: 20px;
 }
 
 .wpuf-frontend .wpuf-ud-sort .wpuf-ud-button {
-    min-height: 42px;
+    min-height: 40px;
     padding-inline: 24px;
 }
 
@@ -1425,7 +1425,7 @@
     flex: none;
     overflow: hidden;
     border: 1px solid var(--wpuf-ud-border);
-    border-radius: 6px;
+    border-radius: var(--wpuf-fe-radius);
 }
 
 .wpuf-frontend .wpuf-ud-view-switch button {
@@ -1469,10 +1469,10 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 38px;
+    min-height: 40px;
     padding: 8px 14px;
     border: 1px solid var(--wpuf-ud-border);
-    border-radius: 6px;
+    border-radius: var(--wpuf-fe-radius);
     background: #fff;
     color: var(--wpuf-ud-muted);
     font: inherit;
@@ -1547,7 +1547,7 @@
     margin: 0;
     padding: 8px 12px;
     border: 1px solid var(--wpuf-ud-border);
-    border-radius: 6px;
+    border-radius: var(--wpuf-fe-radius);
     background: #fff;
     box-shadow: none;
     color: #374151;

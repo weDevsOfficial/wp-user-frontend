@@ -23,7 +23,12 @@
  */
 @source not inline("{blur,container,filter,fixed,hidden,inline,invisible,italic,ring,rounded,shadow,static,sticky,table,transform,visible}");
 
-@theme {
+/*
+ * inline: a utility reads the --wpuf-fe-* variable on its own element, so a
+ * part that sets a token on an inner wrapper (the account shell's corner
+ * scale) reaches its utilities, as it reaches the app sheets.
+ */
+@theme inline {
     /* The kit is sized in px: a theme's root font-size must not scale `p-4` (rem). */
     --spacing: 4px;
     --color-fe-text: var(--wpuf-fe-text);

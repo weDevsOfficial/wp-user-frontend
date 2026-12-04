@@ -70,7 +70,7 @@ function HtmlSection( { slug, initial, search } ) {
         return <Notice kind="error">{ state.error }</Notice>;
     }
 
-    return <ServerHtml html={ state.html } slug={ slug } className="wpuf-account-html" />;
+    return <ServerHtml html={ state.html } slug={ slug } className="wpuf-account-html min-w-0" />;
 }
 
 /**
@@ -218,7 +218,7 @@ export default function App( { data, root } ) {
         // Edit Profile (a profile form) and Billing Address in the Change Password look:
         // section header, one card, the form's fields in the kit style (account.css).
         body = card ? (
-            <div className={ `wpuf-account-form-section wpuf-account-form-section--${ section.slug }` }>
+            <div className={ `wpuf-account-form-section wpuf-account-form-section--${ section.slug } flex flex-col gap-6` }>
                 <header className="wpuf-section-head">
                     <h2 className="wpuf-section-head__title">{ card.title }</h2>
                     <p className="wpuf-section-head__lead">{ card.lead }</p>
@@ -233,7 +233,7 @@ export default function App( { data, root } ) {
         // its markup as printed, in the section header and card every section uses.
         if ( ! card && ! section.post_type && ! OWN_SECTIONS.includes( section.slug ) ) {
             body = (
-                <div className={ `wpuf-account-form-section wpuf-account-custom-section wpuf-account-custom-section--${ section.slug }` }>
+                <div className={ `wpuf-account-form-section wpuf-account-custom-section wpuf-account-custom-section--${ section.slug } flex flex-col gap-6` }>
                     <header className="wpuf-section-head">
                         <h2 className="wpuf-section-head__title">{ section.label }</h2>
                     </header>
@@ -246,7 +246,7 @@ export default function App( { data, root } ) {
     }
 
     return (
-        <div className="wpuf-account-container wpuf-account-shell">
+        <div className="wpuf-account-container wpuf-account-shell [--wpuf-fe-radius:8px] [--wpuf-fe-radius-lg:12px] [--wpuf-fe-radius-xl:16px] [--wpuf-fe-cover:linear-gradient(120deg,var(--wpuf-fe-primary)_0%,#374151_55%,#6b7280_100%)] flex flex-col w-full m-0 p-0 bg-fe-surface border border-fe-border rounded-fe-xl shadow-fe overflow-hidden">
             <ProfileHero
                 person={ person }
                 coverActions={ <CoverPhotoActions person={ person } onChange={ setProfile } /> }
@@ -282,9 +282,9 @@ export default function App( { data, root } ) {
                 }
             />
 
-            <div className="wpuf-account-body">
+            <div className="wpuf-account-body flex flex-col items-stretch @min-[760px]/wpuf-account:flex-row">
                 <aside className="wpuf-account-sidebar">
-                    <button type="button" className="wpuf-account-menu-toggle" aria-expanded={ menuOpen } onClick={ () => setMenuOpen( ( open ) => ! open ) }>
+                    <button type="button" className="wpuf-account-menu-toggle [display:none] @max-[760px]/wpuf-account:flex @max-[760px]/wpuf-account:items-center @max-[760px]/wpuf-account:justify-between @max-[760px]/wpuf-account:w-full @max-[760px]/wpuf-account:min-h-11 @max-[760px]/wpuf-account:py-2.5 @max-[760px]/wpuf-account:px-3.5 @max-[760px]/wpuf-account:border @max-[760px]/wpuf-account:border-fe-border @max-[760px]/wpuf-account:rounded-fe-lg @max-[760px]/wpuf-account:bg-fe-surface @max-[760px]/wpuf-account:text-fe-text @max-[760px]/wpuf-account:[font-family:inherit] @max-[760px]/wpuf-account:[font-size:inherit] @max-[760px]/wpuf-account:leading-[inherit] @max-[760px]/wpuf-account:[font-style:inherit] @max-[760px]/wpuf-account:font-semibold @max-[760px]/wpuf-account:cursor-pointer" aria-expanded={ menuOpen } onClick={ () => setMenuOpen( ( open ) => ! open ) }>
                         { section ? section.label : __( 'Menu', 'wp-user-frontend' ) }
                         <icons.ChevronDown size={ 16 } aria-hidden="true" />
                     </button>

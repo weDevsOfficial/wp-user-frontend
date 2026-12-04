@@ -24,7 +24,7 @@ function Input( { id, label, type = 'text', value, onChange, error, required = f
                 { label }
                 { required && <span className="required"> *</span> }
             </label>
-            <div className="wpuf-form-control">
+            <div className="wpuf-form-control relative">
                 <input
                     id={ id }
                     className="wpuf-form-input"
@@ -37,7 +37,7 @@ function Input( { id, label, type = 'text', value, onChange, error, required = f
                     onChange={ ( event ) => onChange( event.target.value ) }
                 />
                 { isPassword && (
-                    <button type="button" className="wpuf-form-eye" aria-label={ shown ? __( 'Hide password', 'wp-user-frontend' ) : __( 'Show password', 'wp-user-frontend' ) } onClick={ () => setShown( ( s ) => ! s ) }>
+                    <button type="button" className="wpuf-form-eye absolute top-1/2 end-2.5 [transform:translateY(-50%)] bg-transparent [border:0] p-1 text-fe-muted cursor-pointer inline-flex" aria-label={ shown ? __( 'Hide password', 'wp-user-frontend' ) : __( 'Show password', 'wp-user-frontend' ) } onClick={ () => setShown( ( s ) => ! s ) }>
                         { shown ? <EyeOff size={ 16 } aria-hidden="true" /> : <Eye size={ 16 } aria-hidden="true" /> }
                     </button>
                 ) }
@@ -87,7 +87,7 @@ function PasswordStrength( { pass1, pass2 } ) {
 
     return (
         <div className={ `wpuf-password-strength is-${ level }` } aria-live="polite">
-            <span className="wpuf-password-strength__bar" aria-hidden="true"><span /></span>
+            <span className="wpuf-password-strength__bar relative flex-[0_0_160px] h-1.5 overflow-hidden rounded-[999px] bg-fe-border" aria-hidden="true"><span className="absolute [inset:0_auto_0_0] w-1/4 rounded-[inherit] bg-[#dc2626] [transition:width_0.2s_ease,background-color_0.2s_ease]" /></span>
             <span className="wpuf-password-strength__label">{ labels[ key ] || words[ key ] }</span>
         </div>
     );
@@ -153,17 +153,17 @@ export function EditProfile( { profile, onSaved } ) {
             { notice && <Notice kind={ notice.kind } onClose={ () => setNotice( null ) }>{ notice.text }</Notice> }
             <Card>
                 <form className="wpuf-form wpuf-edit-profile-form wpuf-update-profile-form" onSubmit={ submit } noValidate>
-                    <div className="wpuf-form-grid">
+                    <div className="wpuf-form-grid grid gap-y-0 gap-x-5 grid-cols-[1fr] sm:grid-cols-2">
                         <Input id={ `${ uid }-first_name` } label={ __( 'First Name', 'wp-user-frontend' ) } value={ values.first_name } onChange={ set( 'first_name' ) } error={ errors.first_name } required autoComplete="given-name" />
                         <Input id={ `${ uid }-last_name` } label={ __( 'Last Name', 'wp-user-frontend' ) } value={ values.last_name } onChange={ set( 'last_name' ) } error={ errors.last_name } required autoComplete="family-name" />
                     </div>
                     <Input id={ `${ uid }-email` } type="email" label={ __( 'Email Address', 'wp-user-frontend' ) } value={ values.email } onChange={ set( 'email' ) } error={ errors.email } required autoComplete="email" />
 
-                    <fieldset className="wpuf-form-fieldset">
-                        <legend>{ __( 'Change password', 'wp-user-frontend' ) }</legend>
+                    <fieldset className="wpuf-form-fieldset mt-2 mx-0 mb-5 p-4 border border-fe-border rounded-fe">
+                        <legend className="py-0 px-1.5 font-semibold text-fe-text">{ __( 'Change password', 'wp-user-frontend' ) }</legend>
                         <p className="wpuf-muted">{ __( 'Leave these empty to keep your current password.', 'wp-user-frontend' ) }</p>
                         <Input id={ `${ uid }-current_password` } type="password" label={ __( 'Current Password', 'wp-user-frontend' ) } value={ values.current_password } onChange={ set( 'current_password' ) } error={ errors.current_password } autoComplete="current-password" />
-                        <div className="wpuf-form-grid">
+                        <div className="wpuf-form-grid grid gap-y-0 gap-x-5 grid-cols-[1fr] sm:grid-cols-2">
                             <Input id={ `${ uid }-pass1` } type="password" label={ __( 'New Password', 'wp-user-frontend' ) } value={ values.pass1 } onChange={ set( 'pass1' ) } error={ errors.pass1 } autoComplete="new-password" />
                             <Input id={ `${ uid }-pass2` } type="password" label={ __( 'Confirm New Password', 'wp-user-frontend' ) } value={ values.pass2 } onChange={ set( 'pass2' ) } error={ errors.pass2 } autoComplete="new-password" />
                         </div>
@@ -247,7 +247,7 @@ export function ChangePassword() {
             <Card>
                 <form className="wpuf-form wpuf-change-password-form" onSubmit={ submit } noValidate>
                     <Input id={ `${ uid }-current_password` } type="password" label={ __( 'Current Password', 'wp-user-frontend' ) } value={ values.current_password } onChange={ set( 'current_password' ) } error={ errors.current_password } required autoComplete="current-password" />
-                    <div className="wpuf-form-grid">
+                    <div className="wpuf-form-grid grid gap-y-0 gap-x-5 grid-cols-[1fr] sm:grid-cols-2">
                         <Input id={ `${ uid }-pass1` } type="password" label={ __( 'New Password', 'wp-user-frontend' ) } value={ values.pass1 } onChange={ set( 'pass1' ) } error={ errors.pass1 } required autoComplete="new-password" />
                         <Input id={ `${ uid }-pass2` } type="password" label={ __( 'Confirm New Password', 'wp-user-frontend' ) } value={ values.pass2 } onChange={ set( 'pass2' ) } error={ errors.pass2 } required autoComplete="new-password" />
                     </div>

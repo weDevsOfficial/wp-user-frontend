@@ -67,19 +67,19 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
     const links = Array.isArray( quickLinks ) ? quickLinks : sections.filter( ( section ) => 'dashboard' !== section.slug );
 
     return (
-        <div className="wpuf-overview">
+        <div className="wpuf-overview flex flex-col gap-6">
             { orderNotice && (
                 <Notice kind="success" onClose={ () => setOrderNotice( false ) }>
                     { __( 'Hi, we have received your order. We will validate the order and will take necessary steps to move forward.', 'wp-user-frontend' ) }
                 </Notice>
             ) }
             { /* The classic dashboard's greeting, in a hero card like the admin dashboard's. */ }
-            <section className="wpuf-overview__greeting">
-                <h2 className="wpuf-overview__greeting-title">
+            <section className="wpuf-overview__greeting relative overflow-hidden m-0 py-7 px-8 rounded-fe-lg bg-fe-primary [background-image:radial-gradient(circle_at_100%_0%,rgba(255,255,255,0.16),transparent_45%),radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] [background-size:auto,14px_14px] text-fe-primary-text shadow-fe">
+                <h2 className="wpuf-overview__greeting-title m-0 p-0 text-inherit text-[22px] font-normal leading-[1.35] [&_strong]:text-inherit [&_strong]:font-bold">
                     { __( 'Hello', 'wp-user-frontend' ) } <strong>{ profile.display_name }</strong>
                 </h2>
                 { profile.logout_url && (
-                    <p className="wpuf-overview__greeting-sub">
+                    <p className="wpuf-overview__greeting-sub mt-1.5 mx-0 mb-0 text-inherit opacity-80 [&_a]:text-inherit [&_a]:font-semibold [&_a]:underline [&_a:hover]:text-inherit [&_a:hover]:font-semibold [&_a:hover]:underline [&_a:focus]:text-inherit [&_a:focus]:font-semibold [&_a:focus]:underline">
                         { /* translators: %s: display name */ }
                         { sprintf( __( 'not %s?', 'wp-user-frontend' ), profile.display_name ) }{ ' ' }
                         <a href={ profile.logout_url }>{ __( 'Log out', 'wp-user-frontend' ) }</a>
@@ -87,7 +87,7 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
                 ) }
             </section>
             { strip.length > 0 && (
-                <div className="wpuf-overview__stats">
+                <div className="wpuf-overview__stats grid gap-4 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
                     { strip.map( ( stat, index ) => (
                         <StatCard
                             key={ stat.id }
@@ -137,7 +137,7 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
             ) }
 
             { links.length > 0 && (
-                <p className="wpuf-overview__links">
+                <p className="wpuf-overview__links m-0 text-fe-muted [&_a]:text-fe-text [&_a]:underline">
                     { __( 'Quick links:', 'wp-user-frontend' ) }{ ' ' }
                     { links.map( ( section, index ) => (
                         <span key={ section.slug }>

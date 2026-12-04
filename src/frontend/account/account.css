@@ -5,25 +5,14 @@
  * beside the section content. Built on the kit's --wpuf-fe-* tokens. Every
  * rule under `.wpuf-frontend`; the classic container classes stay for CSS
  * written against them.
+ *
+ * The parts only the React app renders (frame, body, menu toggle, overview,
+ * form grid, password field, fieldset) are styled with Tailwind classes in
+ * the JSX. What stays here is markup PHP prints too (the boot skeleton, the
+ * classic dashboard templates, the Elementor account widget) and the server
+ * HTML sections the account hosts (profile and billing forms, invoices,
+ * subscription); each section says which.
  */
-
-.wpuf-frontend .wpuf-account-shell {
-    /* One corner scale for the whole account: controls, cards, frame. */
-    --wpuf-fe-radius: 8px;
-    --wpuf-fe-radius-lg: 12px;
-    --wpuf-fe-radius-xl: 16px;
-    --wpuf-fe-cover: linear-gradient(120deg, var(--wpuf-fe-primary) 0%, #374151 55%, #6b7280 100%);
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    background: var(--wpuf-fe-surface);
-    border: 1px solid var(--wpuf-fe-border);
-    border-radius: var(--wpuf-fe-radius-xl);
-    box-shadow: var(--wpuf-fe-shadow);
-    overflow: hidden;
-}
 
 /* The layout keys off the column the theme gives the app root, not the
    viewport: a narrow column stacks the sidebar, a wide one puts it beside. */
@@ -32,7 +21,8 @@
     container-name: wpuf-account;
 }
 
-/* ---- Sidebar ---- */
+/* ---- Sidebar ----
+   CSS: the PHP boot skeleton (Frontend_Account.php) and the Elementor account widget print these classes. */
 .wpuf-frontend .wpuf-account-sidebar {
     display: flex;
     flex-direction: column;
@@ -96,18 +86,8 @@
     color: var(--wpuf-fe-danger);
 }
 
-.wpuf-frontend .wpuf-account-menu-toggle {
-    display: none;
-}
-
-/* ---- Body: sidebar + content ---- */
-.wpuf-frontend .wpuf-account-body {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-}
-
-/* ---- Section content ---- */
+/* ---- Section content ----
+   CSS: the PHP boot skeleton prints `.wpuf-account-content` too. */
 .wpuf-frontend .wpuf-account-content {
     flex: 1;
     min-width: 0;
@@ -121,9 +101,6 @@
 }
 
 @container wpuf-account (min-width: 760px) {
-    .wpuf-frontend .wpuf-account-body {
-        flex-direction: row;
-    }
 
     .wpuf-frontend .wpuf-account-sidebar {
         width: 230px;
@@ -151,21 +128,6 @@
 }
 
 @container wpuf-account (max-width: 759.98px) {
-    .wpuf-frontend .wpuf-account-menu-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        min-height: 44px;
-        padding: 10px 14px;
-        border: 1px solid var(--wpuf-fe-border);
-        border-radius: var(--wpuf-fe-radius-lg);
-        background: var(--wpuf-fe-surface);
-        color: var(--wpuf-fe-text);
-        font: inherit;
-        font-weight: 600;
-        cursor: pointer;
-    }
 
     .wpuf-frontend .wpuf-account-nav {
         display: none;
@@ -184,74 +146,8 @@
     }
 }
 
-/* ---- Overview ---- */
-.wpuf-frontend .wpuf-overview {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-}
-
-.wpuf-frontend .wpuf-overview__stats {
-    display: grid;
-    gap: 16px;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-}
-
-/* Greeting hero: the admin dashboard's "Welcome back" card, in the account colour. */
-.wpuf-frontend .wpuf-overview__greeting {
-    position: relative;
-    overflow: hidden;
-    margin: 0;
-    padding: 28px 32px;
-    border-radius: var(--wpuf-fe-radius-lg);
-    background-color: var(--wpuf-fe-primary);
-    background-image:
-        radial-gradient(circle at 100% 0%, rgba(255, 255, 255, 0.16), transparent 45%),
-        radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-    background-size: auto, 14px 14px;
-    color: var(--wpuf-fe-primary-text);
-    box-shadow: var(--wpuf-fe-shadow);
-}
-
-.wpuf-frontend .wpuf-overview__greeting-title {
-    margin: 0;
-    padding: 0;
-    color: inherit;
-    font-size: 22px;
-    font-weight: 400;
-    line-height: 1.35;
-}
-
-.wpuf-frontend .wpuf-overview__greeting-title strong {
-    color: inherit;
-    font-weight: 700;
-}
-
-.wpuf-frontend .wpuf-overview__greeting-sub {
-    margin: 6px 0 0;
-    color: inherit;
-    opacity: 0.8;
-}
-
-.wpuf-frontend .wpuf-overview__greeting-sub a,
-.wpuf-frontend .wpuf-overview__greeting-sub a:hover,
-.wpuf-frontend .wpuf-overview__greeting-sub a:focus {
-    color: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-}
-
-.wpuf-frontend .wpuf-overview__links {
-    margin: 0;
-    color: var(--wpuf-fe-muted);
-}
-
-.wpuf-frontend .wpuf-overview__links a {
-    color: var(--wpuf-fe-text);
-    text-decoration: underline;
-}
-
-/* ---- Profile forms ---- */
+/* ---- Profile forms ----
+   CSS: the classic templates/dashboard/edit-profile.php and change-password.php print these classes. */
 .wpuf-frontend .wpuf-edit-profile-container,
 .wpuf-frontend .wpuf-change-password-container {
     display: flex;
@@ -266,18 +162,6 @@
     margin: 0 0 20px;
 }
 
-.wpuf-frontend .wpuf-form-grid {
-    display: grid;
-    gap: 0 20px;
-    grid-template-columns: 1fr;
-}
-
-@media (min-width: 640px) {
-    .wpuf-frontend .wpuf-form-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
 .wpuf-frontend .wpuf-form-label {
     font-weight: 600;
     color: var(--wpuf-fe-text);
@@ -285,10 +169,6 @@
 
 .wpuf-frontend .wpuf-form-label .required {
     color: var(--wpuf-fe-danger);
-}
-
-.wpuf-frontend .wpuf-form-control {
-    position: relative;
 }
 
 .wpuf-frontend .wpuf-form-input {
@@ -327,32 +207,6 @@
     box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
 }
 
-.wpuf-frontend .wpuf-form-eye {
-    position: absolute;
-    top: 50%;
-    inset-inline-end: 10px;
-    transform: translateY(-50%);
-    background: transparent;
-    border: 0;
-    padding: 4px;
-    color: var(--wpuf-fe-muted);
-    cursor: pointer;
-    display: inline-flex;
-}
-
-.wpuf-frontend .wpuf-form-fieldset {
-    margin: 8px 0 20px;
-    padding: 16px;
-    border: 1px solid var(--wpuf-fe-border);
-    border-radius: var(--wpuf-fe-radius);
-}
-
-.wpuf-frontend .wpuf-form-fieldset legend {
-    padding: 0 6px;
-    font-weight: 600;
-    color: var(--wpuf-fe-text);
-}
-
 .wpuf-frontend .wpuf-form-actions {
     display: flex;
     justify-content: flex-end;
@@ -381,12 +235,8 @@
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' y1='8' x2='12' y2='12'/%3E%3Cline x1='12' y1='16' x2='12.01' y2='16'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* ---- Server HTML sections keep the classic Tailwind look of their templates ---- */
-.wpuf-frontend .wpuf-account-html {
-    min-width: 0;
-}
-
-/* ---- Boot skeleton (server-rendered before the app mounts) ---- */
+/* ---- Boot skeleton (server-rendered before the app mounts) ----
+   CSS: PHP markup. */
 .wpuf-frontend .wpuf-account-boot {
     display: flex;
     flex-direction: column;
@@ -748,11 +598,6 @@
    the right, no divider. The scope carries an id-level boost
    (`:not(#…)`): the forms sheet, the layout sheets and the registration
    templates style these fields with !important and long class chains. */
-.wpuf-frontend .wpuf-account-form-section {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-}
 
 .wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) .wpuf-reg-form-card,
 .wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) form.wpuf-form-add.wpuf-form-add,
@@ -1004,24 +849,6 @@
     margin: -4px 0 16px;
     font-size: 13px;
     color: var(--wpuf-fe-muted);
-}
-
-.wpuf-frontend .wpuf-password-strength__bar {
-    position: relative;
-    flex: 0 0 160px;
-    height: 6px;
-    overflow: hidden;
-    border-radius: 999px;
-    background: var(--wpuf-fe-border);
-}
-
-.wpuf-frontend .wpuf-password-strength__bar > span {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 25%;
-    border-radius: inherit;
-    background: #dc2626;
-    transition: width 0.2s ease, background-color 0.2s ease;
 }
 
 .wpuf-frontend .wpuf-password-strength.is-bad .wpuf-password-strength__bar > span {

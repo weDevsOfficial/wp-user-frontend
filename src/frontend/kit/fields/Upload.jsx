@@ -290,6 +290,8 @@ export default function UploadField( { field, value, onChange, formId, error, sc
             }
         } );
 
+        // Open on the library list: wp.media starts on "Upload files" while the list is still loading.
+        frame.on( 'open', () => frame.content.mode( 'browse' ) );
         frame.open();
     };
     const dropProps = {

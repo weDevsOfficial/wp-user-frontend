@@ -841,6 +841,11 @@
     box-shadow: var(--wpuf-fe-focus) !important;
 }
 
+/* Phone with the country list: the number starts after the flag (the account padding would put it under it). */
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .iti.iti--allow-dropdown input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="file"]) {
+    padding-left: 52px !important;
+}
+
 /* X (Twitter) "@" input group on the account scale (40px, account border and focus ring). */
 .wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-social-input-wrapper:has(> .wpuf-at-prefix) {
     min-height: 40px !important;
@@ -870,6 +875,61 @@
     border: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
+}
+
+/* The other controls of a profile form on the account look too (the forms sheet gives them the
+   template look: 44-48px, 5px corners, #dcdcdc on #fafafa): selects, the image and file pickers,
+   the upload zone, repeat rows and the secondary buttons. */
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-select:not(.wpuf-select--sm) .wpuf-select__trigger {
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    border: 1px solid var(--wpuf-fe-border) !important;
+    border-radius: var(--wpuf-fe-radius) !important;
+    background: var(--wpuf-fe-surface) !important;
+    box-shadow: none !important;
+    color: var(--wpuf-fe-text) !important;
+    font-size: var(--wpuf-fe-size) !important;
+}
+
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-select:not(.wpuf-select--sm) .wpuf-select__trigger:focus-visible,
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-select.is-open:not(.wpuf-select--sm) .wpuf-select__trigger {
+    border-color: var(--wpuf-fe-primary) !important;
+    box-shadow: var(--wpuf-fe-focus) !important;
+}
+
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-attachment-upload-filelist a.file-selector,
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-attachment-upload-filelist a.wpuf-media-library-picker,
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-btn--secondary {
+    min-height: 40px !important;
+    height: 40px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border: 1px solid var(--wpuf-fe-border) !important;
+    border-radius: var(--wpuf-fe-radius) !important;
+    background: var(--wpuf-fe-surface) !important;
+    box-shadow: none !important;
+    color: var(--wpuf-fe-text) !important;
+    font-size: var(--wpuf-fe-size) !important;
+}
+
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-attachment-upload-filelist a.file-selector:hover,
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-attachment-upload-filelist a.wpuf-media-library-picker:hover,
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-btn--secondary:hover {
+    background: var(--wpuf-fe-hover, #f9fafb) !important;
+}
+
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-attachment-upload-filelist a.file-selector:focus-visible,
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-attachment-upload-filelist a.wpuf-media-library-picker:focus-visible,
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-btn--secondary:focus-visible {
+    outline: none !important;
+    border-color: var(--wpuf-fe-primary) !important;
+    box-shadow: var(--wpuf-fe-focus) !important;
+}
+
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-file-upload-zone,
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields .wpuf-repeat-instance {
+    border-color: var(--wpuf-fe-border) !important;
+    border-radius: var(--wpuf-fe-radius) !important;
 }
 
 /* Single-line controls at the kit height (the forms sheet fixes 44px). */

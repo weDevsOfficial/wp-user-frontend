@@ -1119,7 +1119,9 @@
 
 .wpuf-frontend .wpuf-ud-tabs__nav {
     display: flex;
-    justify-content: center;
+    flex-wrap: nowrap;
+    /* One row that scrolls on phones; centred only while it fits. */
+    justify-content: safe center;
     overflow-x: auto;
     border-bottom: 1px solid var(--wpuf-ud-line);
     scrollbar-width: none;
@@ -1357,12 +1359,17 @@
     }
 
     .wpuf-frontend .wpuf-ud-sort {
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         width: 100%;
         gap: 8px;
     }
 
-    .wpuf-frontend .wpuf-ud-sort > .wpuf-select,
+    /* "Search By" on its own row; Sort By, its order and Reset share the next, so every label fits. */
+    .wpuf-frontend .wpuf-ud-sort > .wpuf-select {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
     .wpuf-frontend .wpuf-ud-sortpair {
         flex: 1 1 0;
         min-width: 0;

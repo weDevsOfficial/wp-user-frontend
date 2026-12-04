@@ -489,12 +489,7 @@ class FormsController extends RestController {
             // A blank form is not in the forms list until the builder's first save
             // publishes it (FormStore::save()); WordPress deletes auto drafts nobody
             // saved. A form from a template is published at once, as develop did.
-            wp_update_post(
-                [
-                    'ID'          => $form_id,
-                    'post_status' => 'auto-draft',
-                ]
-            );
+            $this->forms->update( $form_id, [ 'post_status' => 'auto-draft' ] );
         }
 
         $response = rest_ensure_response(

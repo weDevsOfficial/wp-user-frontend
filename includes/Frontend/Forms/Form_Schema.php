@@ -670,7 +670,7 @@ class Form_Schema implements Form_Schema_Provider {
                 'reason'  => 'closed',
                 'message' => wp_kses_post( (string) $info ),
             ];
-            $plans = (int) wpuf_get_option( 'subscription_page', 'wpuf_payment' );
+            $plans = (int) Stores::settings()->get( 'wpuf_payment', 'subscription_page' );
 
             // A form that needs a plan points at the plans (#1938).
             if ( $plans && 'publish' === get_post_status( $plans ) && $form->is_charging_enabled() && $form->is_enabled_force_pack() ) {
@@ -714,7 +714,7 @@ class Form_Schema implements Form_Schema_Provider {
             ],
         ];
 
-        if ( $register && get_option( 'users_can_register' ) ) {
+        if ( $register && Stores::settings()->wp_option( 'users_can_register' ) ) {
             $actions[] = [
                 'label'   => __( 'Register', 'wp-user-frontend' ),
                 'url'     => wpuf()->frontend->simple_login->get_registration_url(),

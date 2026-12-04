@@ -8,6 +8,8 @@
 
 namespace WeDevs\Wpuf\Frontend\Forms;
 
+use WeDevs\Wpuf\Platform\Stores\Stores;
+
 /**
  * The checks the browser makes before a submit (required fields, e-mail,
  * URL, number), made again on the server so a request that skips the form
@@ -548,9 +550,9 @@ class Submission_Validator {
      */
     private function stored_values( $name ) {
         if ( ! empty( $this->entry['post_id'] ) ) {
-            $rows = get_post_meta( (int) $this->entry['post_id'], $name, false );
+            $rows = Stores::submissions()->meta_values( (int) $this->entry['post_id'], $name );
         } elseif ( ! empty( $this->entry['user_id'] ) ) {
-            $rows = get_user_meta( (int) $this->entry['user_id'], $name, false );
+            $rows = Stores::users()->meta_values( (int) $this->entry['user_id'], $name );
         } else {
             return [];
         }

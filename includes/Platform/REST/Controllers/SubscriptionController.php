@@ -364,16 +364,14 @@ class SubscriptionController extends RestController {
         // The admin cards list the plan's features as the frontend plan card
         // does (read only; a save reads the post fields and `meta_value`).
         $coupons = $this->coupons_by_pack();
+        $counts  = Stores::subscribers()->pack_user_counts( wp_list_pluck( array_filter( $subscriptions, 'is_object' ), 'ID' ) );
 
         foreach ( $subscriptions as $subscription ) {
             if ( is_object( $subscription ) ) {
                 $subscription->card_features = array_values( array_map( 'wp_strip_all_tags', array_map( 'strval', wpuf_subscription_pack_features( $subscription ) ) ) );
 
                 // Subscribers split (no request per card) and the coupons for this pack.
-                $subscription->subscriber_counts = [
-                    'total'     => count( wpuf()->subscription->subscription_pack_users( $subscription->ID ) ),
-                    'cancelled' => count( Stores::subscribers()->user_ids( (int) $subscription->ID, 'Cancel' ) ),
-                ];
+                $subscription->subscriber_counts = $counts[ (int) $subscription->ID ];
                 $subscription->card_coupons      = [
                     'only' => isset( $coupons['packs'][ (int) $subscription->ID ] ) ? $coupons['packs'][ (int) $subscription->ID ] : [],
                     'all'  => $coupons['all'],

@@ -158,6 +158,102 @@ class SubscriberStore implements DataStore {
     }
 
     /**
+     * Each user's newest row of a pack (as query() with the user, id DESC,
+     * number 1), for many users in one read.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int   $pack_id  Pack id
+     * @param int[] $user_ids User ids
+     *
+     * @return object[] User id => row
+     */
+    public function latest_rows( $pack_id, array $user_ids ) {
+        global $wpdb;
+
+        $user_ids = array_values( array_unique( array_filter( array_map( 'absint', $user_ids ) ) ) );
+
+        if ( ! $user_ids ) {
+            return [];
+        }
+
+        $values = array_merge( [ absint( $pack_id ) ], $user_ids );
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.NotPrepared -- the IN list holds only placeholders.
+        $rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}wpuf_subscribers WHERE subscribtion_id = %d AND user_id IN (" . implode( ',', array_fill( 0, count( $user_ids ), '%d' ) ) . ') ORDER BY id DESC', $values ) );
+        // phpcs:enable
+
+        $latest = [];
+
+        foreach ( $rows as $row ) {
+            if ( ! isset( $latest[ (int) $row->user_id ] ) ) {
+                $latest[ (int) $row->user_id ] = $row;
+            }
+        }
+
+        return $latest;
+    }
+
+    /**
+     * Subscriber counts of many packs in one read: `total` the distinct users
+     * of the pack that still exist on the site (as count( subscription_pack_users() )),
+     * `cancelled` the distinct users with a Cancel row (as count( user_ids( $pack, 'Cancel' ) )).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int[] $pack_ids Pack ids
+     *
+     * @return array Pack id => { total: int, cancelled: int }
+     */
+    public function pack_user_counts( array $pack_ids ) {
+        global $wpdb;
+
+        $pack_ids = array_values( array_unique( array_filter( array_map( 'absint', $pack_ids ) ) ) );
+        $counts   = array_fill_keys(
+            $pack_ids,
+            [
+                'total'     => 0,
+                'cancelled' => 0,
+            ]
+        );
+
+        if ( ! $pack_ids ) {
+            return $counts;
+        }
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.NotPrepared -- the IN list holds only placeholders.
+        $rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT subscribtion_id AS pack_id, user_id, MAX( subscribtion_status = 'Cancel' ) AS cancelled FROM {$wpdb->prefix}wpuf_subscribers WHERE subscribtion_id IN (" . implode( ',', array_fill( 0, count( $pack_ids ), '%d' ) ) . ') GROUP BY subscribtion_id, user_id', $pack_ids ) );
+        // phpcs:enable
+
+        $users = [];
+
+        if ( $rows ) {
+            $users = get_users(
+                [
+                    'include' => array_unique( array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) ) ),
+                    'fields'  => 'ID',
+                ]
+            );
+        }
+
+        $users = array_map( 'intval', $users );
+
+        foreach ( $rows as $row ) {
+            $pack = (int) $row->pack_id;
+
+            if ( in_array( (int) $row->user_id, $users, true ) ) {
+                ++$counts[ $pack ]['total'];
+            }
+
+            if ( (int) $row->cancelled ) {
+                ++$counts[ $pack ]['cancelled'];
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
      * Add a row (the columns of COLUMNS, missing ones empty).
      *
      * @since WPUF_SINCE

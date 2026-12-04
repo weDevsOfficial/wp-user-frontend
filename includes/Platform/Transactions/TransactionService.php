@@ -97,21 +97,30 @@ class TransactionService {
      * @return array
      */
     private function hydrate( $rows ) {
-        $tx_ids = [];
+        $tx_ids    = [];
+        $order_ids = [];
 
         foreach ( $rows as $row ) {
             if ( self::KIND_TRANSACTION === $row->kind ) {
                 $tx_ids[] = (int) $row->id;
+            } else {
+                $order_ids[] = (int) $row->id;
             }
         }
 
         $transactions = $tx_ids ? $this->store->read_many( $tx_ids ) : [];
         $items        = [];
 
-        // The posts, packs and coupons the rows link to, in one query (each row reads its title).
+        // The orders with their `_data`, then the posts, packs, coupons and
+        // users the rows link to, each in one query (each row reads its titles and user).
+        _prime_post_caches( $order_ids, false, true );
+
         $linked = [];
+        $users  = [];
 
         foreach ( $transactions as $transaction ) {
+            $users[] = (int) $transaction->user_id;
+
             foreach ( [ 'post_id', 'pack_id', 'coupon_id' ] as $key ) {
                 if ( ! empty( $transaction->$key ) ) {
                     $linked[] = (int) $transaction->$key;
@@ -119,9 +128,16 @@ class TransactionService {
             }
         }
 
-        if ( $linked ) {
-            _prime_post_caches( array_unique( $linked ), false, false );
+        foreach ( $order_ids as $order_id ) {
+            $info = $this->store->order_info( $order_id );
+
+            $users[]  = isset( $info['user_info']['id'] ) ? (int) $info['user_info']['id'] : 0;
+            $linked[] = isset( $info['item_number'] ) ? (int) $info['item_number'] : 0;
+            $linked[] = ! empty( $info['post_data']['coupon_id'] ) ? absint( $info['post_data']['coupon_id'] ) : 0;
         }
+
+        _prime_post_caches( array_unique( array_filter( $linked ) ), false, false );
+        cache_users( array_unique( array_filter( $users ) ) );
 
         foreach ( $rows as $row ) {
             $id = (int) $row->id;

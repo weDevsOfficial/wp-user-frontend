@@ -141,32 +141,35 @@ class SubscribersController extends RestController {
             )
         );
 
+        cache_users( array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) ) );
+
         $items = array_map( [ $this, 'prepare_row' ], $rows );
 
         // Usage (used / remaining of the pack's limits) on each user's current
         // row of this pack: the newest row of a user whose pack is this one.
-        $current = [];
+        $current  = [];
+        $user_ids = array_values( array_filter( array_unique( wp_list_pluck( $items, 'user_id' ) ) ) );
+        $on_pack  = [];
 
-        foreach ( array_unique( wp_list_pluck( $items, 'user_id' ) ) as $user_id ) {
-            $user_pack = $user_id ? Stores::user_packs()->read( $user_id ) : null;
+        foreach ( $user_ids as $user_id ) {
+            $user_pack = Stores::user_packs()->read( $user_id );
 
-            if ( ! is_array( $user_pack ) || (int) ( isset( $user_pack['pack_id'] ) ? $user_pack['pack_id'] : 0 ) !== $pack_id ) {
-                continue;
+            if ( is_array( $user_pack ) && (int) ( isset( $user_pack['pack_id'] ) ? $user_pack['pack_id'] : 0 ) === $pack_id ) {
+                $on_pack[ $user_id ] = $user_pack;
             }
+        }
 
-            $latest = $store->query(
-                [
-                    'pack_id' => $pack_id,
-                    'user_id' => $user_id,
-                    'orderby' => 'id',
-                    'order'   => 'DESC',
-                    'number'  => 1,
-                ]
-            );
+        $latest = $store->latest_rows( $pack_id, array_keys( $on_pack ) );
+        $since  = array_map(
+            function ( $row ) {
+                return (string) $row->starts_from;
+            },
+            $latest
+        );
+        $used   = Stores::submissions()->author_counts_since( array_keys( $this->limits( $pack_id ) ), $since );
 
-            if ( $latest ) {
-                $current[ (int) $latest[0]->id ] = $this->usage( $pack_id, $user_pack, $user_id, (string) $latest[0]->starts_from );
-            }
+        foreach ( $latest as $user_id => $row ) {
+            $current[ (int) $row->id ] = $this->usage( $pack_id, $on_pack[ $user_id ], isset( $used[ $user_id ] ) ? $used[ $user_id ] : [] );
         }
 
         foreach ( $items as $index => $item ) {
@@ -235,17 +238,13 @@ class SubscribersController extends RestController {
      * @since WPUF_SINCE
      *
      * @param int   $pack_id   Pack ID
-     * @param array  $user_pack The user's `_wpuf_subscription_pack` meta
-     * @param int    $user_id   User ID
-     * @param string $since     Subscription start (Y-m-d H:i:s)
+     * @param array $user_pack The user's `_wpuf_subscription_pack` meta
+     * @param int[] $used      The user's posts per type since the subscription started (author_counts_since())
      *
      * @return array { items: [ { type, label, limit, used, remaining } ], featured, expire }
      */
-    private function usage( $pack_id, array $user_pack, $user_id, $since ) {
-        $limits = array_merge(
-            (array) maybe_unserialize( Stores::subscriptions()->meta( $pack_id, '_post_type_name' ) ),
-            (array) maybe_unserialize( Stores::subscriptions()->meta( $pack_id, 'additional_cpt_options' ) )
-        );
+    private function usage( $pack_id, array $user_pack, array $used ) {
+        $limits = $this->limits( $pack_id );
         $left   = isset( $user_pack['posts'] ) && is_array( $user_pack['posts'] ) ? $user_pack['posts'] : [];
         $items  = [];
 
@@ -267,7 +266,7 @@ class SubscribersController extends RestController {
                     continue;
                 }
 
-                $line['used'] = Stores::submissions()->author_count_since( $user_id, $type, $since );
+                $line['used'] = isset( $used[ $type ] ) ? $used[ $type ] : 0;
             }
 
             $items[] = $line;
@@ -282,6 +281,20 @@ class SubscribersController extends RestController {
                 : null,
             'expire'   => isset( $user_pack['expire'] ) ? $this->format_date( (string) $user_pack['expire'] ) : '',
         ];
+    }
+
+    /**
+     * A pack's post limits per type (`_post_type_name` + `additional_cpt_options`).
+     *
+     * @param int $pack_id Pack ID
+     *
+     * @return array Type => limit
+     */
+    private function limits( $pack_id ) {
+        return array_merge(
+            (array) maybe_unserialize( Stores::subscriptions()->meta( $pack_id, '_post_type_name' ) ),
+            (array) maybe_unserialize( Stores::subscriptions()->meta( $pack_id, 'additional_cpt_options' ) )
+        );
     }
 
     /**

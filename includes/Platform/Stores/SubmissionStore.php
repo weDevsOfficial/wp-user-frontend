@@ -764,25 +764,51 @@ class SubmissionStore implements DataStore {
      * @return int
      */
     public function author_count_since( $user_id, $type, $since ) {
-        $args = [
-            'post_type'      => $type,
-            'author'         => (int) $user_id,
-            'post_status'    => [ 'publish', 'pending', 'draft', 'future', 'private' ],
-            'posts_per_page' => 1,
-            'fields'         => 'ids',
-            'no_found_rows'  => false,
-        ];
+        $counts = $this->author_counts_since( [ $type ], [ (int) $user_id => (string) $since ] );
 
-        if ( false !== strtotime( $since ) ) {
-            $args['date_query'] = [
-                [
-                    'after'     => $since,
-                    'inclusive' => true,
-                ],
-            ];
+        return isset( $counts[ (int) $user_id ][ $type ] ) ? $counts[ (int) $user_id ][ $type ] : 0;
+    }
+
+    /**
+     * How many posts of each type each user has since a date (any status but
+     * trash / auto draft; '' or not a date: all time), in one read.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string[] $types Post types
+     * @param string[] $since User id => Y-m-d H:i:s ('' or not a date: all time)
+     *
+     * @return array User id => [ post type => count ] (missing: 0)
+     */
+    public function author_counts_since( array $types, array $since ) {
+        global $wpdb;
+
+        $types = array_values( array_unique( array_filter( array_map( 'sanitize_key', $types ) ) ) );
+
+        if ( ! $types || ! $since ) {
+            return [];
         }
 
-        return (int) ( new WP_Query( $args ) )->found_posts;
+        $date    = new \WP_Date_Query( [] );
+        $authors = [];
+
+        foreach ( $since as $user_id => $from ) {
+            $authors[] = false !== strtotime( $from )
+                ? $wpdb->prepare( '( post_author = %d AND post_date >= %s )', $user_id, $date->build_mysql_datetime( $from, true ) )
+                : $wpdb->prepare( 'post_author = %d', $user_id );
+        }
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the IN list holds only placeholders; the author clauses are prepared above.
+        $rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT post_author, post_type, COUNT(*) AS posts FROM {$wpdb->posts} WHERE post_type IN (" . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ") AND post_status IN ( 'publish', 'pending', 'draft', 'future', 'private' ) AND ( " . implode( ' OR ', $authors ) . ' ) GROUP BY post_author, post_type', $types ) );
+        // phpcs:enable
+
+        $counts = [];
+
+        foreach ( $rows as $row ) {
+            $counts[ (int) $row->post_author ][ $row->post_type ] = (int) $row->posts;
+        }
+
+        return $counts;
     }
 
     /**

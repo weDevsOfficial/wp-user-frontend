@@ -675,7 +675,7 @@
     <label
         class="wpuf-pro-text-alert wpuf-ml-2 wpuf-tooltip-top"
         data-tip="<?php esc_attr_e( 'Available in PRO version', 'wp-user-frontend' ); ?>">
-        <a :href="pro_link" target="_blank"><img src="<?php echo esc_url( wpuf_get_pro_icon() ) ?>" alt="pro icon"></a>
+        <a :href="pro_link" target="_blank"><img src="<?php echo esc_url( WPUF_ASSET_URI . '/images/pro-badge.svg' ); // Changed in develop's copy: wpuf_get_pro_icon() is deprecated in 5.0. ?>" alt="pro icon"></a>
     </label>
 </div>
 </script>

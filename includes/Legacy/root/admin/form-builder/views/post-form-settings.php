@@ -106,7 +106,7 @@
                                 <?php
                                 if ( in_array( $sub_key, $badge_menus, true ) && ! wpuf_is_pro_active() ) {
                                     ?>
-                                    <span><img src="<?php echo esc_url( wpuf_get_pro_icon() ) ?>" alt="pro icon"></span>
+                                    <span><img src="<?php echo esc_url( WPUF_ASSET_URI . '/images/pro-badge.svg' ); // Changed in develop's copy: wpuf_get_pro_icon() is deprecated in 5.0. ?>" alt="pro icon"></span>
                                     <?php
                                 }
                                 ?>

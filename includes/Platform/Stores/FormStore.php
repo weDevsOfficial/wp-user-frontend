@@ -152,7 +152,34 @@ class FormStore implements DataStore {
      * @return Form[]
      */
     public function query( array $args = [] ) {
-        return array_values( array_filter( array_map( [ $this, 'find' ], $this->query_ids( $this->post_types(), $args ) ) ) );
+        $ids = $this->query_ids( $this->post_types(), $args );
+
+        _prime_post_caches( $ids, false, true );
+
+        return array_values( array_filter( array_map( [ $this, 'find' ], $ids ) ) );
+    }
+
+    /**
+     * Titles of the matching forms, without reading their fields.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $args Query args (as query())
+     *
+     * @return string[] Form id => title
+     */
+    public function titles( array $args = [] ) {
+        $ids = $this->query_ids( $this->post_types(), $args );
+
+        _prime_post_caches( $ids, false, false );
+
+        $titles = [];
+
+        foreach ( $ids as $id ) {
+            $titles[ $id ] = (string) get_post( $id )->post_title;
+        }
+
+        return $titles;
     }
 
     /**

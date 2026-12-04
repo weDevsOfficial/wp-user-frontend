@@ -286,10 +286,19 @@ class ToolsService {
     public function forms( $post_type ) {
         $forms = [];
 
-        foreach ( $this->forms->query( [ 'post_type' => $post_type, 'status' => 'publish', 'orderby' => 'title', 'order' => 'ASC' ] ) as $form ) {
+        $titles = $this->forms->titles(
+            [
+                'post_type' => $post_type,
+                'status'    => 'publish',
+                'orderby'   => 'title',
+                'order'     => 'ASC',
+            ]
+        );
+
+        foreach ( $titles as $id => $title ) {
             $forms[] = [
-                'id'    => (int) $form->get_id(),
-                'title' => $form->get_title() ? $form->get_title() : __( '(no title)', 'wp-user-frontend' ),
+                'id'    => (int) $id,
+                'title' => $title ? $title : __( '(no title)', 'wp-user-frontend' ),
             ];
         }
 

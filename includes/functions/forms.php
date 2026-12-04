@@ -67,6 +67,9 @@ function wpuf_get_form_fields( $form_id ) {
             'post_status' => 'publish',
             'post_type'   => 'wpuf_input',
             'numberposts' => '-1',
+            // Field settings live in post_content; their meta and terms are never read.
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
             // ID breaks ties, so fields that share a menu_order (older duplicates) keep their insert order.
             'orderby'     => [
                 'menu_order' => 'ASC',

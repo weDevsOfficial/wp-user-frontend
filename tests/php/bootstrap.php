@@ -54,3 +54,4 @@ require_once __DIR__ . '/src/LegacyFormWriters.php';
 require_once __DIR__ . '/src/FormSnapshot.php';
 require_once __DIR__ . '/src/LegacySubscriptionWriters.php';
 require_once __DIR__ . '/src/LegacySettingsWriters.php';
+require_once __DIR__ . '/src/QueryCount.php';

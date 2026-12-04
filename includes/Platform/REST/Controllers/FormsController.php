@@ -396,10 +396,17 @@ class FormsController extends RestController {
      * @return \WP_REST_Response
      */
     public function get_pages( $request ) {
-        $ids = array_filter( array_map( 'absint', (array) $request['ids'] ), [ $this->forms, 'is_form' ] );
-        $out = [];
+        $ids = array_map( 'absint', (array) $request['ids'] );
 
-        foreach ( $this->forms->embedding_posts( $ids ) as $form_id => $post_ids ) {
+        _prime_post_caches( $ids, false, false );
+
+        $ids      = array_filter( $ids, [ $this->forms, 'is_form' ] );
+        $out      = [];
+        $embedded = $this->forms->embedding_posts( $ids );
+
+        _prime_post_caches( array_merge( [], ...array_values( $embedded ) ), false, false );
+
+        foreach ( $embedded as $form_id => $post_ids ) {
             $out[ $form_id ] = [];
 
             foreach ( $post_ids as $post_id ) {

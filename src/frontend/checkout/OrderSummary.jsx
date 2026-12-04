@@ -64,7 +64,7 @@ function Coupon( { data, coupon, onCoupon } ) {
 
     if ( coupon ) {
         return (
-            <div className="wpuf-coupon-applied" role="status">
+            <div className="wpuf-coupon-applied flex items-center justify-between gap-2 mt-4 py-2.5 px-3.5 rounded-fe bg-fe-success-soft text-[13px] text-[#065f46]" role="status">
                 <Pill tone="green" className="wpuf-coupon-applied-label">
                     <Tag size={ 14 } aria-hidden="true" />
                     { sprintf(
@@ -99,7 +99,7 @@ function Coupon( { data, coupon, onCoupon } ) {
     return (
         <div className="wpuf-coupon-wrap">
             <label className="screen-reader-text" htmlFor="wpuf-coupon-code">{ __( 'Coupon code', 'wp-user-frontend' ) }</label>
-            <div className="wpuf-coupon-row">
+            <div className="wpuf-coupon-row flex gap-2">
                 <input
                     ref={ input }
                     id="wpuf-coupon-code"

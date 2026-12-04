@@ -175,7 +175,7 @@ export default function Checkout( { data } ) {
                 { notice && (
                     <Notice kind="error" className="wpuf-checkout-notice" onClose={ () => setNotice( null ) }>
                         <strong>{ notice.message }</strong>
-                        { notice.detail && <span className="wpuf-checkout-notice__detail">{ notice.detail }</span> }
+                        { notice.detail && <span className="wpuf-checkout-notice__detail block mt-1 text-[13px] opacity-85 wrap-anywhere">{ notice.detail }</span> }
                     </Notice>
                 ) }
                 { data.billing && (
@@ -195,7 +195,7 @@ export default function Checkout( { data } ) {
                                 </>
                             ) }
                         >
-                            <fieldset className="wpuf-checkout-methods">
+                            <fieldset className="wpuf-checkout-methods min-w-0 m-0 p-0 [border:0]">
                                 <legend className="screen-reader-text">{ __( 'Payment method', 'wp-user-frontend' ) }</legend>
 
                                 <ul className="wpuf-payment-gateways">
@@ -279,7 +279,7 @@ export default function Checkout( { data } ) {
                         { ! busy && <Lock size={ 16 } aria-hidden="true" /> }
                         { busy ? __( 'Processing…', 'wp-user-frontend' ) : __( 'Continue to Payment', 'wp-user-frontend' ) }
                     </Button>
-                    <p className="wpuf-checkout-secure">
+                    <p className="wpuf-checkout-secure flex items-center justify-center gap-1.5 mt-2.5 mx-0 mb-0 text-[12px] text-fe-muted">
                         <ShieldCheck size={ 14 } aria-hidden="true" />
                         { __( 'Your payment details are handled by the payment provider.', 'wp-user-frontend' ) }
                     </p>

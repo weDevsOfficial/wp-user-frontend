@@ -4,6 +4,13 @@
  * block in kit.css, shared with the classic markup; the classic layout
  * sheet (frontend-forms.css) does not load on this page, so its layout
  * rules are here, scoped to the app root.
+ *
+ * Plain React-only boxes (notice detail, methods fieldset, coupon row and
+ * applied box, the secure line) are Tailwind classes in the JSX. What stays
+ * here: classes Payment.php and Checkout_Service.php print too (columns,
+ * gateways, summary rows, boot skeleton), the kit field markup inside the
+ * address list (it competes with forms.css `ul.wpuf-form` rules), and
+ * overrides of kit components (card title, coupon pill and remove button).
  */
 
 .wpuf-frontend.wpuf-checkout .wpuf-checkout-wrap {
@@ -38,14 +45,6 @@
 /* The caution after a gateway sent the customer back. */
 .wpuf-frontend.wpuf-checkout .wpuf-checkout-notice {
     margin-bottom: 24px;
-}
-
-.wpuf-frontend.wpuf-checkout .wpuf-checkout-notice__detail {
-    display: block;
-    margin-top: 4px;
-    font-size: 13px;
-    opacity: 0.85;
-    overflow-wrap: anywhere;
 }
 
 /* Section cards (kit Card): icon + title, the checkout's sizes. */
@@ -115,13 +114,6 @@
     flex-shrink: 0;
     position: sticky;
     top: 24px;
-}
-
-.wpuf-frontend.wpuf-checkout .wpuf-checkout-methods {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
 }
 
 .wpuf-frontend.wpuf-checkout ul.wpuf-payment-gateways {
@@ -236,11 +228,6 @@
     margin-top: 16px;
 }
 
-.wpuf-frontend.wpuf-checkout .wpuf-coupon-row {
-    display: flex;
-    gap: 8px;
-}
-
 .wpuf-frontend.wpuf-checkout .wpuf-coupon-row .wpuf-coupon-field {
     flex: 1;
     min-width: 0;
@@ -253,19 +240,6 @@
 
 .wpuf-frontend.wpuf-checkout .wpuf-coupon-show {
     cursor: pointer;
-}
-
-.wpuf-frontend.wpuf-checkout .wpuf-coupon-applied {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 16px;
-    padding: 10px 14px;
-    border-radius: var(--wpuf-fe-radius);
-    background: var(--wpuf-fe-success-soft, #ecfdf5);
-    font-size: 13px;
-    color: #065f46;
 }
 
 .wpuf-frontend.wpuf-checkout .wpuf-coupon-applied-label {
@@ -309,16 +283,6 @@
 .wpuf-frontend.wpuf-checkout .wpuf-checkout-btn:disabled {
     opacity: 0.75;
     cursor: progress;
-}
-
-.wpuf-frontend.wpuf-checkout .wpuf-checkout-secure {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin: 10px 0 0;
-    font-size: 12px;
-    color: var(--wpuf-fe-muted);
 }
 
 /* Gateway forms printed by the gateways (Pro Stripe's card field and its

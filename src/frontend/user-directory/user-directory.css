@@ -1081,8 +1081,10 @@
         gap: 40px;
     }
 
+    /* The avatar overlaps the cover: inset it like the banner layout's. */
     .wpuf-frontend .wpuf-ud-profile--sidebar.has-cover .wpuf-ud-profile__side {
         margin-top: -112px;
+        padding-left: 16px;
     }
 
     .wpuf-frontend .wpuf-ud-profile.is-card .wpuf-ud-profile__side {

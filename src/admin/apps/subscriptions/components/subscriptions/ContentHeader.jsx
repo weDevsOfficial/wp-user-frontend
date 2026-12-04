@@ -6,7 +6,7 @@ import { __ } from '@wordpress/i18n';
 import { Plus } from 'lucide-react';
 import { Button } from '@wpuf/components';
 
-const ContentHeader = ( { currentSubscriptionStatus = 'all', allCount = {}, onAddSubscription } ) => {
+const ContentHeader = ( { currentSubscriptionStatus = 'all', allCount = {}, onAddSubscription, editing = '' } ) => {
 	// Same rule as the Vue ContentHeader: no header button in Trash, nor on an
 	// empty "All" list (the empty state carries its own Add button).
 	const shouldShowButton = ! (
@@ -22,6 +22,12 @@ const ContentHeader = ( { currentSubscriptionStatus = 'all', allCount = {}, onAd
 		trash: __( 'Review deleted subscriptions. Restore or permanently delete them as required', 'wp-user-frontend' ),
 	};
 
+	// The plan editor's own line (new / edit).
+	const editingText = {
+		new: __( 'Set the price, limits and access of the new plan', 'wp-user-frontend' ),
+		edit: __( 'Change the price, limits and access of this plan', 'wp-user-frontend' ),
+	};
+
 	return (
 		<div className="flex items-center justify-between gap-4 mt-6">
 			<div className="min-w-0">
@@ -29,7 +35,7 @@ const ContentHeader = ( { currentSubscriptionStatus = 'all', allCount = {}, onAd
 					{ __( 'Subscriptions', 'wp-user-frontend' ) }
 				</h1>
 				<p className="m-0 mt-1 text-sm text-gray-500">
-					{ descriptions[ currentSubscriptionStatus ] || descriptions.all }
+					{ editing ? editingText[ editing ] : descriptions[ currentSubscriptionStatus ] || descriptions.all }
 				</p>
 			</div>
 

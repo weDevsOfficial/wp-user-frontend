@@ -156,10 +156,12 @@ const SubscriptionsApp = () => {
                 helpUrl="https://wedevs.com/docs/wp-user-frontend-pro/subscription-payment/?utm_source=wpuf-footer-help&utm_medium=text-link&utm_campaign=learn-more-subscription"
                 helpLabel={ __( 'Learn more about Subscription', 'wp-user-frontend' ) }
             />
+            {/* In the plan editor the header neither offers Add Subscription again nor describes the list. */}
             <ContentHeader
                 currentSubscriptionStatus={status}
                 allCount={allCount}
-                onAddSubscription={handleAddSubscription}
+                onAddSubscription={action === 'new' || action === 'edit' ? null : handleAddSubscription}
+                editing={action === 'new' || action === 'edit' ? action : ''}
             />
             {/* develop's layout: the status sidebar stays while the list or the
                 editor (Edit, Add) opens on its right, in the same screen. The

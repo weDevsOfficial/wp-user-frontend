@@ -196,8 +196,8 @@ export default function InputStage( { description, promptId, integration, genera
 
                 { templates.length > 0 && (
                     <div className="mt-12">
-                        <p className="m-0 mb-4 text-sm font-medium text-gray-700">{ __( 'Or start from an example', 'wp-user-frontend' ) }</p>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <p className="m-0 mb-3 text-sm font-medium text-gray-700">{ __( 'Or start from an example', 'wp-user-frontend' ) }</p>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                             { templates.map( ( template ) => {
                                 const active = promptId === template.id;
 
@@ -207,20 +207,17 @@ export default function InputStage( { description, promptId, integration, genera
                                         type="button"
                                         aria-pressed={ active }
                                         onClick={ () => pickPrompt( template ) }
+                                        title={ instructions[ template.id ] || undefined }
                                         className={ cn(
-                                            'group relative flex cursor-pointer items-start gap-3 rounded-xl border border-solid bg-white p-4 text-left transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[0_8px_20px_-12px_rgba(16,24,40,0.25)]',
+                                            'group relative flex cursor-pointer items-center gap-2.5 rounded-xl border border-solid bg-white px-3 py-2.5 text-left transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[0_8px_20px_-12px_rgba(16,24,40,0.25)]',
                                             active ? 'wpuf-prompt-btn-active border-primary shadow-[0_0_0_3px_rgba(16,185,129,0.12)]' : 'border-gray-200 hover:border-gray-300'
                                         ) }
                                     >
-                                        <span className={ cn( 'flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors', active ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500 group-hover:bg-emerald-50 group-hover:text-primary' ) } aria-hidden="true">
-                                            { active ? <Check size={ 16 } /> : <FileText size={ 16 } /> }
+                                        <span className={ cn( 'flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors', active ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500 group-hover:bg-emerald-50 group-hover:text-primary' ) } aria-hidden="true">
+                                            { active ? <Check size={ 14 } /> : <FileText size={ 14 } /> }
                                         </span>
-                                        <span className="min-w-0">
-                                            <span data-prompt-label="" className="block text-sm font-semibold leading-5 text-gray-900">{ template.label }</span>
-                                            { instructions[ template.id ] && (
-                                                <span className="mt-1 line-clamp-2 block text-[13px] leading-5 text-gray-500">{ instructions[ template.id ] }</span>
-                                            ) }
-                                        </span>
+                                        { /* The title only; the full prompt is the tooltip and fills the box on click. */ }
+                                        <span data-prompt-label="" className="min-w-0 truncate text-sm font-medium leading-5 text-gray-900">{ template.label }</span>
                                     </button>
                                 );
                             } ) }

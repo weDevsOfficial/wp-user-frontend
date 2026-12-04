@@ -164,16 +164,17 @@ test.describe( 'Post-Form-Field-Behaviour', () => {
         await page.locator( '//form[contains(@class,"wpuf-form")]//input[@name="post_title"]' ).fill( tocTitle );
         await editor.doFillPostContent( faker.lorem.paragraph() );
 
-        // Field_Toc renders a native `required` checkbox, so the browser blocks
-        // the submit itself — there is no WPUF-rendered error string to read.
-        const consent = page.locator( '//form[contains(@class,"wpuf-form")]//input[@type="checkbox"][@required]' ).first();
+        // The React form marks the box aria-required and checks it on submit with
+        // its own message (the classic form used the browser's `required`).
+        const consent = page.locator( '//form[contains(@class,"wpuf-form")]//input[@type="checkbox"][@required or @aria-required="true"]' ).first();
+        const refusal = page.locator( '//form[contains(@class,"wpuf-form")]//*[contains(@class,"wpuf-error-msg")][contains(normalize-space(),"check this box")]' );
         await expect( consent, 'the Terms & Conditions checkbox is not required' ).toHaveCount( 1 );
-        expect( await consent.evaluate( ( el: HTMLInputElement ) => el.checkValidity() ) ).toBeFalsy();
 
         await editor.doSubmitFrontendForm();
 
-        // Nothing was submitted: the form is still on screen and no post exists.
+        // Nothing was submitted: the form is still on screen, the box says why, no post exists.
         await expect( page.locator( '//form[contains(@class,"wpuf-form")]' ) ).toBeVisible();
+        await expect( refusal.first() ).toBeVisible();
 
         if ( wpCliAvailable() ) {
             expect( getPostIdByTitle( tocTitle ) ).toBe( 0 );
@@ -181,7 +182,7 @@ test.describe( 'Post-Form-Field-Behaviour', () => {
 
         // Accepting it clears the block.
         await consent.check();
-        expect( await consent.evaluate( ( el: HTMLInputElement ) => el.checkValidity() ) ).toBeTruthy();
+        await expect( refusal ).toHaveCount( 0 );
     } );
 
     test( 'PFG0076 : A Ratings value is stored on the post', { tag: [ '@Pro', '@Test_PFG0076' ] }, async () => {

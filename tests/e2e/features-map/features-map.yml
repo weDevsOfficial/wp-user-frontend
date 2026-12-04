@@ -373,7 +373,7 @@ features:
   - id: RFS0001
     name: Admin is setting newly registered user role to administrator
   - id: RFS0002
-    name: Admin is validating newly registered user role to administrator
+    name: An administrator role on the form registers the member with the default role (never administrator)
   - id: RFS0003
     name: Admin is setting newly registered user role to editor
   - id: RFS0004
@@ -838,11 +838,18 @@ features:
     name: GET /wpuf_form pagination contract (per_page/page echoed, capped)
   - id: AP0015
     name: GET /wpuf_form search with no match returns an empty result
+  # Business QA rules (qa-stories business BS-17 / BS-18) — api/businessQaApi.spec.ts
+  - id: AP0016
+    name: Every post form template stores its own key (EDD stored the Events Calendar key)
+  - id: AP0017
+    name: The account logout link is a plain URL (no &amp;) with action + _wpnonce
+  - id: AP0018
+    name: Auto login after a Pro registration answers logged_in and sets the login cookie
   # Frontend login ([wpuf-login] shortcode) — frontendLoginTest.spec.ts
   - id: FL0001
     name: Login form renders with all controls on the shortcode page
   - id: FL0002
-    name: Empty submit is rejected ("Username is required.")
+    name: Empty submit is rejected ("Enter your username or email.")
   - id: FL0003
     name: Invalid credentials are rejected, visitor stays logged out
   - id: FL0004
@@ -851,6 +858,78 @@ features:
     name: Lost password for a known user reaches the mailer (env-gated skip without SMTP)
   - id: FL0006
     name: Valid credentials log the user in (logged-in view shown)
+  # Parity suite (develop vs branch) — parity/*.spec.ts, project `parity`
+  - id: PAR0001
+    name: Seeding a form fixture stores identical data on develop and branch
+  - id: PAR0002
+    name: Untouched builder save keeps the stored form byte-identical (G3)
+  - id: PAR0004
+    name: Filling every builder field option stores the same values on branch as on develop (G2)
+  - id: SEC0001
+    name: Builder page never prints the reCAPTCHA / Turnstile secret keys
+  - id: SEC0002
+    name: Builder save rejects a foreign settings meta key, a non-form post and a missing nonce
+  - id: SEC0003
+    name: Settings REST never returns secrets; masked values keep the stored secret
+  - id: SEC0004
+    name: Subscription REST only acts on packs, limits single-row edits, filters term ids
+  - id: SEC0005
+    name: Profile subscription update only assigns to the saved user, by users who may edit them
+  - id: SEC0006
+    name: Pro tax save and registration template creation need an admin, not just a nonce
+  - id: HLT0001
+    name: Builders and form lists load with no page errors or missing assets
+  - id: SET0001
+    name: Settings save keeps the legacy shapes and untouched data
+  - id: SET0002
+    name: Settings screen posts only the edited field and writes nothing else
+  - id: PAR0005
+    name: Read only stores the develop shape; integrations kept
+  - id: HLT0002
+    name: Registration list shows the Pro shortcode pair and the AI entry
+  - id: HLT0003
+    name: Old subscriptions script handle still prints data localized on it
+  - id: SET0003
+    name: Login colors store nothing by default and preview the chosen layout
+  - id: PAR0006
+    name: Without Pro a builder save keeps hidden custom taxonomy fields
+  - id: PAR0007
+    name: Duplicate copies integrations and version; delete removes the field posts
+  - id: PAR0008
+    name: Forms list REST limits post types and sorts newest first; pack hook fires once
+  - id: PAR0009
+    name: Registration toggle off leaves the key out so the module stops
+  - id: SET0004
+    name: First save stores missing defaults; desc HTML is filtered
+  - id: SET0005
+    name: React settings apply the legacy section hooks, tax and role filters
+  - id: HLT0004
+    name: Builders print the wpuf_single_objects global like develop
+  - id: PAR0010
+    name: Visibility for subscribed users stores the pack id like develop
+  - id: PAR0012
+    name: Registration email body edits through TinyMCE and saves under notification
+  - id: PAR0013
+    name: Opening field options writes nothing
+  - id: PAR0011
+    name: Both subscription save paths store one shape and fire the pack hooks
+  - id: HLT0005
+    name: Subscription notices render and clear
+  - id: SET0006
+    name: Pro settings and Feature_Lock reach WPUF REST routes without a request URL
+  - id: CTR0001
+    name: Admin screens keep the develop runtime contract
+  - id: PAR0014
+    name: Untouched subscription save leaves the pack byte-identical
+  # Business QA on the React frontend (qa-stories business BS-17 / BS-18) — businessQaTest.spec.ts
+  - id: BQ0001
+    name: "[wpuf_dashboard layout=list] shows the posts card only; the full layout keeps the member blocks"
+  - id: BQ0002
+    name: An untouched post form leaves without "leave page?"; a real edit asks
+  - id: BQ0003
+    name: The delete question opened by keyboard starts on Cancel; Enter keeps the post
+  - id: BQ0004
+    name: Keyboard focus on a dashboard link shows the neutral ring, not the browser blue outline
 
   # New post form editor (builder chrome + frontend output) — formEditorTest.spec.ts
   - id: FE0000
@@ -1134,7 +1213,115 @@ features:
     name: Saving as a non-admin is refused
   - id: PFG0103
     name: A malformed field payload does not corrupt the form
+  - id: PFG0104
+    name: Script payloads in label / help / placeholder are escaped
+  - id: PFG0105
+    name: Script payloads in the unauthorized messages are escaped
   - id: PFG0106
     name: Custom HTML renders as authored (documented behaviour)
   - id: PFG0107
     name: A missing captcha answer blocks submit
+
+  # modulesQuickSetupTest.spec.ts
+  - id: MQS0001
+    name: API-key integrations open their settings in a dialog (mail modules on their own card, User Analytics key only)
+  - id: MQS0002
+    name: Other modules link to their screen; modules without settings show none
+  - id: MQS0003
+    name: Saving from a module dialog stores the value
+  - id: MQS0004
+    name: A module turned off loses its Settings control and settings section
+  - id: MQS0005
+    name: Mailchimp old page and route open Email marketing settings, or Modules while off
+
+  # helpUsedOnTest.spec.ts
+  - id: HUO0001
+    name: Help topics carry quick actions that open their screen
+  - id: HUO0002
+    name: A form on one page opens the Used on dialog
+  - id: HUO0003
+    name: A form on no page offers Add to a page
+
+  # userDirectoryTest.spec.ts
+  - id: UDV0001
+    name: Admin creates a directory on the setup page
+  - id: UDV0002
+    name: The shortcode page lists members and search answers
+  - id: UDV0003
+    name: The directory's Used on cell shows its page
+  - id: UDV0004
+    name: Module off shows the state card with Open Modules and the UI switch
+  - id: UDV0005
+    name: Bulk trash, restore and delete permanently
+
+  # uiSwitchTest.spec.ts
+  - id: UIS0001
+    name: The new UI footer switches the whole site to the classic screens
+  - id: UIS0002
+    name: Every switchable screen opens its classic page without errors
+  - id: UIS0003
+    name: A classic site renders the classic post form on the frontend
+  - id: UIS0004
+    name: An untouched classic builder save keeps the form fields
+  - id: UIS0005
+    name: An untouched classic Settings save keeps the stored settings
+  - id: UIS0006
+    name: An untouched classic registration form builder save keeps its fields (Pro)
+  - id: UIS0007
+    name: An untouched classic subscription pack update keeps every stored pack value
+  - id: UIS0008
+    name: Try the new design switches the site back to the new UI
+  - id: UIS0009
+    name: A new site renders the same post form through React
+
+  # settingsSwitchTest.spec.ts
+  - id: SSW0001
+    name: A React save of one field in each settings section (free and Pro) changes only that field
+  - id: SSW0002
+    name: The classic Settings screen shows every value the React screen saved
+  - id: SSW0003
+    name: An untouched save of every classic settings section keeps every stored value
+  - id: SSW0004
+    name: Values saved on the classic Settings screen show on the React screen
+
+  # api/aiModelsApi.spec.ts
+  - id: AM0001
+    name: refresh-models is blocked for visitors and non-admins
+  - id: AM0002
+    name: refresh-models answers an admin with success and message
+  - id: AM0003
+    name: The model list holds chat models only
+
+  # uiParityTest.spec.ts (old vs new for the 4.3.16 / 4.2.21 work, each case on classic and new)
+  - id: UIP0001
+    name: The transactions list shows the Subtotal column with the stored subtotal
+  - id: UIP0002
+    name: Tools Uninstall Settings saves the ticked switches and clears them again
+  - id: UIP0003
+    name: Radio options set to a block list stack on the frontend form (inline = one row)
+  - id: UIP0004
+    name: Dropdown options with numeric values keep their stored order on the frontend form
+  - id: UIP0005
+    name: The builder lays out option columns and centres a section title as stored
+  - id: UIP0006
+    name: The pay page shows the tax rate and the tax amount (Pro tax)
+  - id: UIP0007
+    name: A profile save keeps the member's User Directory tags (Pro User Directory)
+  - id: UIP0008
+    name: The account Security tab starts authenticator setup (2FA)
+
+  # udParityTest.spec.ts (User Directory browse features, each case on classic and new; Pro)
+  - id: UDP0001
+    name: Only me phone and address are hidden from another member (card, table, profile, search) and shown to the owner and an admin
+  - id: UDP0002
+    name: The A-Z index lists only members whose index-by name starts with the letter; empty letters are disabled
+  - id: UDP0003
+    name: URL facets and the directory pre-filters narrow the list; a pre-filter cannot be undone from the URL
+  - id: UDP0004
+    name: wpuf_tag filters with a banner and Clear; the profile shows approved tags only, per show_member_tags and tag visibility
+  - id: UDP0005
+    name: Show Email and Show Phone off keep them off list cards and table cells
+  - id: UDP0006
+    name: The filter Copy link control shows only when the directory allows it
+  - id: UDP0007
+    name: The new UI setup screen saves the A-Z, linked form, visitor filter, pre-filter, copy link, open panel and member tag settings

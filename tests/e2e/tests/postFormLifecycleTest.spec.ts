@@ -1,3 +1,4 @@
+import { fillPostContent } from '../pages/formEditor';
 import { Browser, BrowserContext, Page, test, expect, chromium } from '@playwright/test';
 import { BasicLoginPage } from '../pages/basicLogin';
 import { PostFormPage } from '../pages/postForm';
@@ -67,7 +68,7 @@ test.describe( 'Post-Form-Lifecycle', () => {
         if ( await textarea.isVisible().catch( () => false ) ) {
             await textarea.fill( faker.lorem.paragraph() );
         } else {
-            await userPage.frameLocator( 'form[class*="wpuf-form"] iframe[id$="_ifr"]' ).locator( 'body' ).fill( faker.lorem.paragraph() );
+            await fillPostContent( userPage, faker.lorem.paragraph() );
         }
 
         if ( extra ) {
@@ -162,7 +163,7 @@ test.describe( 'Post-Form-Lifecycle', () => {
             if ( await textarea.isVisible().catch( () => false ) ) {
                 await textarea.fill( faker.lorem.paragraph() );
             } else {
-                await userPage.frameLocator( 'form[class*="wpuf-form"] iframe[id$="_ifr"]' ).locator( 'body' ).fill( faker.lorem.paragraph() );
+                await fillPostContent( userPage, faker.lorem.paragraph() );
             }
 
             await userPage.locator( '//form[contains(@class,"wpuf-form")]//*[contains(@class,"wpuf-draft-button") or normalize-space()="Save Draft"]' ).first().click();
@@ -195,7 +196,7 @@ test.describe( 'Post-Form-Lifecycle', () => {
         await editor.openFormEditor( formId );
         test.skip( ! await editor.isFieldAvailable( 'Step Start' ), 'Multistep requires wpuf-pro' );
 
-        await editor.doOpenSettingsSection( 'Display Settings' );
+        await editor.doOpenSettingsSection( 'General' ); // Multi-Step lives in General on the new builder
         await editor.doToggleSetting( 'enable_multistep', true );
         await editor.doOpenTab( 'Form Editor' );
         await editor.doAddField( 'Step Start' );
@@ -235,7 +236,7 @@ test.describe( 'Post-Form-Lifecycle', () => {
 
         // Leave the shared form single-step for the conditional-logic tests.
         await editor.openFormEditor( formId );
-        await editor.doOpenSettingsSection( 'Display Settings' );
+        await editor.doOpenSettingsSection( 'General' ); // Multi-Step lives in General on the new builder
         await editor.doToggleSetting( 'enable_multistep', false );
         await editor.doOpenTab( 'Form Editor' );
         await editor.doRemoveField( 'step_start' );

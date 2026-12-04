@@ -20,8 +20,22 @@ class Installer {
 
         $installed = get_option( 'wpuf_installed' );
 
-        if ( !$installed ) {
+        if ( ! $installed ) {
             update_option( 'wpuf_installed', time() );
+
+            // Only a site seeing WPUF for the very first time is offered the guided
+            // onboarding. Every later activation, including plugin updates and a
+            // deactivate/reactivate on a site already in use, leaves this unset so
+            // an existing install is never pulled out of what it was doing.
+            set_transient( 'wpuf_onboarding_redirect', true, 30 );
+
+            // A first install starts on the new UI (an updating site gets it too: Ui_Switch::site_ui()).
+            $general = (array) get_option( 'wpuf_general', [] );
+
+            if ( empty( $general['admin_ui'] ) ) {
+                $general['admin_ui'] = 'new';
+                update_option( 'wpuf_general', $general );
+            }
         }
 
         flush_rewrite_rules( false );
@@ -41,11 +55,11 @@ class Installer {
         $collate = '';
 
         if ( $wpdb->has_cap( 'collation' ) ) {
-            if ( !empty( $wpdb->charset ) ) {
+            if ( ! empty( $wpdb->charset ) ) {
                 $collate .= "DEFAULT CHARACTER SET $wpdb->charset";
             }
 
-            if ( !empty( $wpdb->collate ) ) {
+            if ( ! empty( $wpdb->collate ) ) {
                 $collate .= " COLLATE $wpdb->collate";
             }
         }
@@ -102,8 +116,14 @@ class Installer {
      * Schedules the post expiry event
      *
      * @since 2.2.7
+     * @since WPUF_SINCE wpuf_cleanup_logs added
      */
     public function schedule_events() {
         wp_schedule_event( time(), 'daily', 'wpuf_remove_expired_post_hook' );
+
+        // check existence before scheduling a new event
+        if ( ! wp_next_scheduled( 'wpuf_cleanup_logs' ) ) {
+            wp_schedule_event( time() + ( 3 * HOUR_IN_SECONDS ), 'daily', 'wpuf_cleanup_logs' );
+        }
     }
 }

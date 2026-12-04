@@ -280,7 +280,7 @@ test.describe( 'Post-Form-Display-Advanced', () => {
         // so with no module contributing one the group is a heading with nothing to
         // click, and the empty-state panel (gated on Lite or an empty modules item)
         // is not rendered at all.
-        const modulesNavItem = page.locator( '//div[@id="wpuf-form-builder-settings"]//li//a[normalize-space()="Modules"]' ).first();
+        const modulesNavItem = page.locator( '//div[contains(@class,"wpuf-settings-container")]//li[@data-settings][normalize-space()="Modules"]' ).first();
 
         if ( await modulesNavItem.isVisible().catch( () => false ) ) {
             await editor.doOpenSettingsSection( 'Modules' );
@@ -290,10 +290,10 @@ test.describe( 'Post-Form-Display-Advanced', () => {
             if ( await emptyState.isVisible().catch( () => false ) ) {
                 const modulesLink = page.locator( '//a[normalize-space()="Go To Module Page"]' ).first();
                 await expect( modulesLink ).toBeVisible();
-                expect( await modulesLink.getAttribute( 'href' ) ).toContain( 'wpuf-modules' );
+                expect( await modulesLink.getAttribute( 'href' ) ).toMatch( /wpuf-modules|#\/modules/ );
             } else {
                 // Modules are active — the panel lists them instead.
-                await expect( page.locator( '//div[@id="wpuf-form-builder-settings"]' ) ).toBeVisible();
+                await expect( page.locator( '//div[contains(@class,"wpuf-settings-container")]' ) ).toBeVisible();
             }
 
             return;
@@ -301,7 +301,7 @@ test.describe( 'Post-Form-Display-Advanced', () => {
 
         // No clickable entry: the Modules group must still be present as a heading.
         await expect(
-            page.locator( '//div[@id="wpuf-form-builder-settings"]//h2[.//span[normalize-space()="Modules"]]' ).first()
+            page.locator( '//div[contains(@class,"wpuf-settings-container")]//h2[.//span[normalize-space()="Modules"]]' ).first()
         ).toBeVisible();
     } );
 } );

@@ -124,8 +124,15 @@ class Registration {
         $roleencoded = wpuf_encryption( $userrole, $user_nonce );
         $reg_page = $this->get_registration_url();
 
+        // No registration page set: a styled notice, the fix for an admin.
         if ( false === $reg_page ) {
-            return '';
+            wp_enqueue_style( 'wpuf-frontend-tw-style' ); // with the kit sheet (wpuf-frontend-runtime-style) before it
+
+            $text = current_user_can( wpuf_admin_role() )
+                ? __( 'Select a Registration Page in WP User Frontend > Settings > Login / Registration to show the registration form here. Only administrators see this notice.', 'wp-user-frontend' )
+                : __( 'Registration is not available right now. Please contact the site owner.', 'wp-user-frontend' );
+
+            return '<div class="wpuf-frontend wpuf-form-gate"><div class="wpuf-info">' . esc_html( $text ) . '</div></div>';
         }
         ob_start();
         if ( is_user_logged_in() ) {
@@ -168,57 +175,7 @@ class Registration {
      * @return bool
      */
     protected function is_role_allowed_for_registration( $role ) {
-        if ( 'administrator' === $role ) {
-            return false;
-        }
-
-        $role_object = get_role( $role );
-
-        if ( ! $role_object ) {
-            return false;
-        }
-
-        // Capabilities that amount to control of the site: running code on it (plugin,
-        // theme and core install/update/edit), changing its settings, or promoting
-        // yourself. A role holding any of them is never handed out by a public
-        // registration form, whatever the form was configured with.
-        //
-        // Deliberately *not* listed: unfiltered_html, which the stock editor role holds,
-        // and edit_users, which some marketplace plugins grant to store-manager roles.
-        // Including either would refuse roles sites legitimately register into. Verified
-        // against a WooCommerce + Dokan install: no non-administrator role holds any
-        // capability in this list.
-        $default_site_control_caps = [
-            'manage_options',
-            'activate_plugins',
-            'install_plugins',
-            'update_plugins',
-            'edit_plugins',
-            'edit_themes',
-            'update_core',
-            'edit_files',
-            'promote_users',
-            'manage_network',
-        ];
-
-        $site_control_caps = apply_filters(
-            'wpuf_registration_forbidden_capabilities',
-            $default_site_control_caps
-        );
-
-        // A third-party filter returning a non-array must not fatal here, and returning
-        // empty must not silently turn the check off.
-        $site_control_caps = ! empty( $site_control_caps ) && is_array( $site_control_caps )
-            ? $site_control_caps
-            : $default_site_control_caps;
-
-        foreach ( $site_control_caps as $capability ) {
-            if ( ! empty( $role_object->capabilities[ $capability ] ) ) {
-                return false;
-            }
-        }
-
-        return true;
+        return wpuf_is_role_allowed_for_registration( $role );
     }
 
     /**
@@ -333,7 +290,7 @@ class Registration {
 
                 return;
             }
-            if ( get_user_by( 'login', $log ) === $log ) {
+            if ( get_user_by( 'login', $log ) ) {
                 $this->registration_errors[] = '<strong>' . esc_html__(
                     'Error', 'wp-user-frontend'
                 ) . ':</strong> ' . esc_html__( 'A user with same username already exists.', 'wp-user-frontend' );
@@ -580,7 +537,7 @@ class Registration {
      * @return bool
      */
     public function is_activated_subscription_on_registration() {
-        $enable_payment        = wpuf_get_option( 'enable_payment', 'wpuf_payment' );
+        $enable_payment        = wpuf_get_option( 'enable_payment', 'wpuf_payment', 'on' );
         $register_subscription = wpuf_get_option( 'register_subscription', 'wpuf_payment' );
         if ( wpuf_validate_boolean( $enable_payment ) && wpuf_validate_boolean( $register_subscription ) ) {
             return true;

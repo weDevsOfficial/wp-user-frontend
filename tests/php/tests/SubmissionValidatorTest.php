@@ -1,0 +1,302 @@
+<?php
+/**
+ * Server-side checks of a form submission: required fields, e-mail, URL,
+ * number range; conditional and passive fields are not checked.
+ *
+ * @package WP_User_Frontend
+ */
+
+use WeDevs\Wpuf\Frontend\Forms\Submission_Validator;
+
+class SubmissionValidatorTest extends WP_UnitTestCase {
+
+    private function field( $name, $template, array $extra = [] ) {
+        return array_merge(
+            [
+                'name'       => $name,
+                'template'   => $template,
+                'input_type' => 'text',
+                'label'      => ucfirst( str_replace( '_', ' ', $name ) ),
+                'required'   => 'yes',
+                'wpuf_cond'  => [ 'condition_status' => 'no' ],
+            ],
+            $extra
+        );
+    }
+
+    public function test_required_text_rejects_missing_blank_and_spaces_but_accepts_zero() {
+        $validator = new Submission_Validator();
+        $fields    = [ $this->field( 'post_title', 'post_title' ) ];
+
+        $this->assertSame( 'Post title is required.', $validator->validate( $fields, [] ) );
+        $this->assertSame( 'Post title is required.', $validator->validate( $fields, [ 'post_title' => '   ' ] ) );
+        $this->assertSame( '', $validator->validate( $fields, [ 'post_title' => '0' ] ) );
+        $this->assertSame( '', $validator->validate( $fields, [ 'post_title' => 'Hello' ] ) );
+    }
+
+    public function test_select_placeholder_and_empty_arrays_are_empty() {
+        $validator = new Submission_Validator();
+
+        $this->assertSame( 'Category is required.', $validator->validate( [ $this->field( 'category', 'taxonomy', [ 'input_type' => 'taxonomy' ] ) ], [ 'category' => '-1' ] ) );
+        $this->assertSame( 'Colors is required.', $validator->validate( [ $this->field( 'colors', 'checkbox_field', [ 'input_type' => 'checkbox' ] ) ], [ 'colors' => [ '', '' ] ] ) );
+        $this->assertSame( '', $validator->validate( [ $this->field( 'colors', 'checkbox_field', [ 'input_type' => 'checkbox' ] ) ], [ 'colors' => [ 'red' ] ] ) );
+    }
+
+    public function test_optional_fields_pass_empty_but_formats_are_checked_when_filled() {
+        $validator = new Submission_Validator();
+        $email     = $this->field( 'contact', 'email_address', [ 'input_type' => 'email', 'required' => 'no' ] );
+        $url       = $this->field( 'site', 'website_url', [ 'input_type' => 'url', 'required' => 'no' ] );
+
+        $this->assertSame( '', $validator->validate( [ $email, $url ], [] ) );
+        $this->assertSame( 'Enter a valid email address in Contact.', $validator->validate( [ $email ], [ 'contact' => 'not-an-email' ] ) );
+        $this->assertSame( 'Enter a web address starting with http:// or https:// in Site.', $validator->validate( [ $url ], [ 'site' => 'not a url' ] ) );
+        $this->assertSame( '', $validator->validate( [ $email, $url ], [ 'contact' => 'a@example.com', 'site' => 'https://example.com' ] ) );
+    }
+
+    /**
+     * Register a field type the way Pro does (Pro is not loaded in these tests).
+     */
+    private function with_field_type( $type, callable $run ) {
+        $manager  = wpuf()->fields;
+        $manager->get_fields();
+        $property = new ReflectionProperty( $manager, 'fields' );
+        $property->setAccessible( true );
+        $saved = $property->getValue( $manager );
+
+        $property->setValue( $manager, array_merge( $saved, [ $type => new stdClass() ] ) );
+
+        try {
+            $run();
+        } finally {
+            $property->setValue( $manager, $saved );
+        }
+    }
+
+    public function test_unregistered_field_types_are_not_required() {
+        $validator = new Submission_Validator();
+        $logo      = $this->field( 'logo', 'file_upload', [ 'input_type' => 'file_upload', 'required' => 'yes' ] );
+
+        // With Pro loaded the type is registered, so the "Pro off" half only runs on free.
+        if ( ! class_exists( 'WP_User_Frontend_Pro' ) ) {
+            $this->assertSame( '', $validator->validate( [ $logo ], [] ), 'a Pro field while Pro is off is not on the form, so it can not be required' );
+        }
+
+        $this->with_field_type(
+            'file_upload',
+            function () use ( $validator, $logo ) {
+                $this->assertNotSame( '', $validator->validate( [ $logo ], [] ), 'registered (Pro on): required again' );
+            }
+        );
+    }
+
+    public function test_required_signature_needs_an_svg() {
+        $this->with_field_type( 'signature_field', [ $this, 'signature_checks' ] );
+    }
+
+    public function signature_checks() {
+        $validator = new Submission_Validator();
+        $signature = $this->field( 'sign', 'signature_field', [ 'input_type' => 'signature_field' ] );
+
+        $this->assertSame( 'Sign is required.', $validator->validate( [ $signature ], [] ) );
+        $this->assertSame( 'Sign is required.', $validator->validate( [ $signature ], [ 'sign' => '' ] ) );
+        $this->assertSame( 'Sign is required.', $validator->validate( [ $signature ], [ 'sign' => 'not a drawing' ] ) );
+        $this->assertSame( '', $validator->validate( [ $signature ], [ 'sign' => '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>' ] ) );
+
+        $optional = $this->field( 'sign', 'signature_field', [ 'input_type' => 'signature_field', 'required' => 'no' ] );
+        $this->assertSame( '', $validator->validate( [ $optional ], [] ), 'optional signature may stay empty' );
+
+        $conditional = $this->field( 'sign', 'signature_field', [ 'input_type' => 'signature_field', 'wpuf_cond' => [ 'condition_status' => 'yes' ] ] );
+        $this->assertSame( '', $validator->validate( [ $conditional ], [] ), 'conditional logic may hide it' );
+    }
+
+    public function test_number_range() {
+        $this->with_field_type( 'numeric_text_field', [ $this, 'number_range_checks' ] );
+    }
+
+    public function number_range_checks() {
+        $validator = new Submission_Validator();
+        $number    = $this->field( 'age', 'numeric_text_field', [ 'input_type' => 'numeric_text', 'min_value_field' => '18', 'max_value_field' => '0' ] );
+
+        $this->assertSame( 'Enter a number in Age.', $validator->validate( [ $number ], [ 'age' => 'abc' ] ) );
+        $this->assertSame( 'Age must be at least 18.', $validator->validate( [ $number ], [ 'age' => '12' ] ) );
+        $this->assertSame( '', $validator->validate( [ $number ], [ 'age' => '99' ] ), 'max 0 means no maximum' );
+    }
+
+    public function test_uploads_conditional_passive_and_column_children() {
+        $validator = new Submission_Validator();
+        $image     = $this->field( 'photo', 'image_upload', [ 'input_type' => 'image_upload' ] );
+
+        $this->assertSame( 'Photo is required.', $validator->validate( [ $image ], [ 'wpuf_files' => [ 'photo' => [] ] ] ) );
+        $this->assertSame( '', $validator->validate( [ $image ], [ 'wpuf_files' => [ 'photo' => [ '12' ] ] ] ) );
+
+        $conditional = $this->field( 'reason', 'text_field', [ 'wpuf_cond' => [ 'condition_status' => 'yes' ] ] );
+        $this->assertSame( '', $validator->validate( [ $conditional, $this->field( 'note', 'custom_html' ) ], [] ) );
+
+        $column = [
+            'name'         => 'col',
+            'template'     => 'column_field',
+            'inner_fields' => [ 'column-1' => [ $this->field( 'inner_text', 'text_field' ) ], 'column-2' => [] ],
+        ];
+        $this->assertSame( 'Inner text is required.', $validator->validate( [ $column ], [] ) );
+    }
+
+    public function test_fields_inside_a_conditional_column_are_not_required() {
+        $validator = new Submission_Validator();
+        $column    = [
+            'name'         => 'video_col',
+            'template'     => 'column_field',
+            'wpuf_cond'    => [ 'condition_status' => 'yes' ],
+            'inner_fields' => [ 'column-1' => [ $this->field( 'video_url', 'text_field' ) ], 'column-2' => [] ],
+        ];
+
+        $this->assertSame( '', $validator->validate( [ $column ], [] ), 'the column was hidden by its own condition' );
+    }
+
+    public function test_required_content_with_only_media_is_filled() {
+        $validator = new Submission_Validator();
+        $content   = [ $this->field( 'post_content', 'post_content', [ 'input_type' => 'textarea' ] ) ];
+
+        $this->assertSame( '', $validator->validate( $content, [ 'post_content' => '<p><img src="https://example.com/a.jpg" alt="" /></p>' ] ) );
+        $this->assertSame( '', $validator->validate( $content, [ 'post_content' => '<figure><iframe src="https://example.com/v"></iframe></figure>' ] ) );
+        $this->assertSame( '', $validator->validate( $content, [ 'post_content' => '[gallery ids="1,2"]' ] ) );
+        $this->assertSame( 'Post content is required.', $validator->validate( $content, [ 'post_content' => '<p> </p>' ] ) );
+    }
+
+    public function test_fields_hidden_by_visibility_are_not_required() {
+        $validator = new Submission_Validator();
+        $members   = $this->field( 'members_note', 'text_field', [ 'css' => '', 'wpuf_visibility' => [ 'selected' => 'logged_in', 'choices' => [] ] ] );
+
+        wp_set_current_user( 0 );
+        $this->assertSame( '', $validator->validate( [ $members ], [] ), 'a visitor never saw the logged-in-only field' );
+
+        wp_set_current_user( self::factory()->user->create() );
+        $this->assertSame( 'Members note is required.', $validator->validate( [ $members ], [] ) );
+    }
+
+    public function test_render_fields_filter_shapes_the_checked_list() {
+        $validator = new Submission_Validator();
+        $drop      = function ( $fields ) {
+            return array_values( array_filter( $fields, function ( $field ) { return 'extra' !== $field['name']; } ) );
+        };
+
+        add_filter( 'wpuf_render_fields', $drop );
+        $error = $validator->validate( [ $this->field( 'extra', 'text_field' ) ], [], 123 );
+        remove_filter( 'wpuf_render_fields', $drop );
+
+        $this->assertSame( '', $error, 'a field the filter removed from the form is not required' );
+    }
+    public function test_upload_count_is_capped_by_the_field_setting() {
+        $validator = new Submission_Validator();
+        $images    = [ $this->field( 'photos', 'image_upload', [ 'input_type' => 'image_upload', 'count' => '2' ] ) ];
+
+        $this->assertSame( 'You can upload at most 2 files.', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 1, 2, 3 ] ] ] ) );
+        $this->assertSame( '', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 1, 2 ] ] ] ) );
+        $this->assertSame( 'Photos is required.', $validator->validate( $images, [ 'wpuf_files' => [ 'photos' => [ 0, 'x' ] ] ] ) );
+    }
+    public function test_minus_one_is_a_placeholder_only_in_selects() {
+        $this->with_field_type( 'numeric_text_field', [ $this, 'minus_one_checks' ] );
+    }
+
+    public function minus_one_checks() {
+        $validator = new Submission_Validator();
+        $number    = $this->field( 'temperature', 'numeric_text_field', [ 'input_type' => 'numeric_text' ] );
+        $floor     = $this->field( 'floor', 'numeric_text_field', [ 'input_type' => 'numeric_text', 'min_value_field' => '0' ] );
+
+        $this->assertSame( '', $validator->validate( [ $number ], [ 'temperature' => '-1' ] ) );
+        $this->assertSame( 'Floor must be at least 0.', $validator->validate( [ $floor ], [ 'floor' => '-1' ] ) );
+        $this->assertSame( '', $validator->validate( [ $this->field( 'note', 'text_field' ) ], [ 'note' => '-1' ] ) );
+        $this->assertSame( 'Size is required.', $validator->validate( [ $this->field( 'size', 'dropdown_field', [ 'input_type' => 'select' ] ) ], [ 'size' => '-1' ] ) );
+    }
+    public function test_a_list_posted_to_a_one_value_field_is_refused() {
+        $validator = new Submission_Validator();
+
+        $this->assertSame( 'Post title is not valid.', $validator->validate( [ $this->field( 'post_title', 'post_title' ) ], [ 'post_title' => [ 'Hello' ] ] ) );
+        $this->assertSame( 'Contact is not valid.', $validator->validate( [ $this->field( 'contact', 'email_address', [ 'input_type' => 'email' ] ) ], [ 'contact' => [ 'x@' ] ] ) );
+        $this->assertSame( '', $validator->validate( [ $this->field( 'colors', 'checkbox_field', [ 'input_type' => 'checkbox' ] ) ], [ 'colors' => [ 'red', 'blue' ] ] ) );
+    }
+    public function test_content_limits_count_as_the_form_counts() {
+        $validator = new Submission_Validator();
+        $title     = $this->field( 'post_title', 'post_title', [ 'content_restriction' => '5', 'restriction_to' => 'max', 'restriction_type' => 'character' ] );
+        $body      = $this->field( 'post_content', 'post_content', [ 'content_restriction' => '3', 'restriction_to' => 'min', 'restriction_type' => 'word' ] );
+        $column    = $this->field( 'cols', 'column_field', [ 'inner_fields' => [ 'column-1' => [ $this->field( 'note', 'text_field', [ 'content_restriction' => '2', 'restriction_to' => 'max', 'restriction_type' => 'word' ] ) ] ] ] );
+
+        $this->assertSame( '', $validator->validate( [ $title ], [ 'post_title' => 'ছবিটা' ] ), 'five letters, fifteen bytes' );
+        $this->assertSame( 'Maximum 5 character is allowed for Post title', $validator->validate( [ $title ], [ 'post_title' => 'ছবিটাই' ] ) );
+        $this->assertSame( 'Minimum 3 word is required for Post content', $validator->validate( [ $body ], [ 'post_content' => '<p>two words</p>' ] ) );
+        $this->assertSame( '', $validator->validate( [ $body ], [ 'post_content' => '<p>আমার সোনার বাংলা</p>' ] ), 'non-Latin words count' );
+        $this->assertSame( 'Maximum 2 word is allowed for Note', $validator->validate( [ $column ], [ 'note' => 'one two three' ] ), 'fields inside columns are checked' );
+    }
+
+    public function test_url_needs_http_or_https() {
+        $validator = new Submission_Validator();
+        $url       = $this->field( 'site', 'website_url', [ 'input_type' => 'url' ] );
+        $message   = 'Enter a web address starting with http:// or https:// in Site.';
+
+        $this->assertSame( $message, $validator->validate( [ $url ], [ 'site' => 'notaurl' ] ), 'was stored as http://notaurl' );
+        $this->assertSame( $message, $validator->validate( [ $url ], [ 'site' => 'ftp://example.com' ] ) );
+        $this->assertSame( '', $validator->validate( [ $url ], [ 'site' => 'https://example.com/a?b=1' ] ) );
+        $this->assertSame( '', $validator->validate( [ $url ], [ 'site' => 'HTTP://example.com' ] ) );
+    }
+
+    public function test_choices_must_be_options_except_values_already_stored() {
+        $validator = new Submission_Validator();
+        $options   = [ 'red' => 'Red', 'blue' => 'Blue' ];
+        $message   = 'Choose one of the options in Colour.';
+
+        foreach ( [ 'dropdown_field', 'radio_field' ] as $template ) {
+            $field = $this->field( 'colour', $template, [ 'options' => $options ] );
+
+            $this->assertSame( '', $validator->validate( [ $field ], [ 'colour' => 'red' ] ), $template );
+            $this->assertSame( $message, $validator->validate( [ $field ], [ 'colour' => 'green' ] ), $template );
+        }
+
+        foreach ( [ 'checkbox_field', 'multiple_select' ] as $template ) {
+            $field = $this->field( 'colour', $template, [ 'options' => $options ] );
+
+            $this->assertSame( '', $validator->validate( [ $field ], [ 'colour' => [ 'red', 'blue' ] ] ), $template );
+            $this->assertSame( $message, $validator->validate( [ $field ], [ 'colour' => [ 'red', 'pink' ] ] ), $template );
+            $this->assertSame( $message, $validator->validate( [ $field ], [ 'colour' => [ [ 'red' ] ] ] ), $template );
+        }
+
+        // An option removed after the post was saved: the stored value still saves on edit.
+        $post_id = self::factory()->post->create();
+        add_post_meta( $post_id, 'colour', 'red| teal' );
+        $checkbox = $this->field( 'colour', 'checkbox_field', [ 'options' => $options ] );
+
+        $this->assertSame( '', $validator->validate( [ $checkbox ], [ 'colour' => [ 'red', 'teal' ] ], 0, [ 'post_id' => $post_id ] ) );
+        $this->assertSame( $message, $validator->validate( [ $checkbox ], [ 'colour' => [ 'red', 'teal' ] ] ), 'a new post does not get it' );
+
+        $user_id = self::factory()->user->create();
+        update_user_meta( $user_id, 'colour', 'olive' );
+        $dropdown = $this->field( 'colour', 'dropdown_field', [ 'options' => $options ] );
+
+        $this->assertSame( '', $validator->validate( [ $dropdown ], [ 'colour' => 'olive' ], 0, [ 'user_id' => $user_id ] ) );
+    }
+
+    public function test_read_only_fields_are_not_checked_and_not_saved() {
+        $validator = new Submission_Validator();
+        $read_only = $this->field( 'code', 'text_field', [ 'read_only' => true, 'is_meta' => 'yes' ] );
+
+        $this->assertSame( '', $validator->validate( [ $read_only ], [] ), 'posts nothing: its input is disabled' );
+        $this->assertTrue( Submission_Validator::is_read_only( [ 'read_only' => [ 'yes' ] ] ) );
+        $this->assertFalse( Submission_Validator::is_read_only( [ 'read_only' => 'no' ] ) );
+
+        $splitter = new class() {
+            use \WeDevs\Wpuf\Traits\FieldableTrait;
+
+            public $form_fields = [];
+        };
+        $editable = $this->field( 'city', 'text_field', [ 'is_meta' => 'yes' ] );
+
+        $this->assertSame( [ 'city' ], wp_list_pluck( $splitter->get_input_fields( [ $read_only, $editable ] )[2], 'name' ) );
+
+        // On edit the post title shown read-only keeps the stored title.
+        $post_id                = self::factory()->post->create( [ 'post_title' => 'Stored title' ] );
+        $splitter->form_fields  = [ $this->field( 'post_title', 'post_title', [ 'read_only' => 'yes' ] ) ];
+        $postarr                = $splitter->without_read_only_columns( [ 'ID' => $post_id, 'post_title' => '' ] );
+
+        $this->assertSame( 'Stored title', $postarr['post_title'] );
+        $this->assertSame( [ 'post_title' => '' ], $splitter->without_read_only_columns( [ 'post_title' => '' ] ), 'a new post is left alone' );
+    }
+}
+

@@ -2,6 +2,7 @@
 
 namespace WeDevs\Wpuf;
 
+use WeDevs\Wpuf\Platform\Stores\Stores;
 use WP_User;
 
 /**
@@ -81,6 +82,36 @@ class WPUF_User {
     }
 
     /**
+     * Lock or unlock the user's frontend posting, with the reason shown to them.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $locked 'yes' / 'no'
+     * @param string $reason Reason text
+     *
+     * @return void
+     */
+    public function set_post_lock( $locked, $reason ) {
+        update_user_meta( $this->id, 'wpuf_postlock', $locked );
+        update_user_meta( $this->id, 'wpuf_lock_cause', $reason );
+    }
+
+    /**
+     * Lock or unlock the user's frontend editing, with the reason shown to them.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $locked 'yes' / 'no'
+     * @param string $reason Reason text
+     *
+     * @return void
+     */
+    public function set_edit_post_lock( $locked, $reason ) {
+        update_user_meta( $this->id, 'wpuf_edit_postlock', $locked );
+        update_user_meta( $this->id, 'wpuf_edit_post_lock_cause', $reason );
+    }
+
+    /**
      * Handles user subscription
      *
      * @return User_Subscription
@@ -97,7 +128,7 @@ class WPUF_User {
      * @return bool
      */
     public function is_verified() {
-        if ( !metadata_exists( 'user', $this->id, '_wpuf_user_active' ) ) {
+        if ( ! metadata_exists( 'user', $this->id, '_wpuf_user_active' ) ) {
             return true;
         }
 
@@ -138,7 +169,36 @@ class WPUF_User {
      * @return void
      */
     public function set_activation_key( $key ) {
-        update_user_meta( $this->id, '_wpuf_activation_key', $key );
+        // Only a hash is stored, so a leaked database row cannot be used as a link.
+        update_user_meta( $this->id, '_wpuf_activation_key', hash( 'sha256', (string) $key ) );
+        update_user_meta( $this->id, '_wpuf_activation_key_time', time() );
+    }
+
+    /**
+     * Check an activation key from a link against the stored hash
+     *
+     * Keys stored before hashing, and keys older than seven days, are refused;
+     * the user can ask for a new link from the login form.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $key Key from the activation link.
+     *
+     * @return bool
+     */
+    public function check_activation_key( $key ) {
+        $stored = (string) $this->get_activation_key();
+        $issued = (int) get_user_meta( $this->id, '_wpuf_activation_key_time', true );
+
+        if ( '' === (string) $key || '' === $stored || ! $issued ) {
+            return false;
+        }
+
+        if ( time() - $issued > 7 * DAY_IN_SECONDS ) {
+            return false;
+        }
+
+        return hash_equals( $stored, hash( 'sha256', (string) $key ) );
     }
 
     /**
@@ -161,6 +221,7 @@ class WPUF_User {
      */
     public function remove_activation_key() {
         delete_user_meta( $this->id, '_wpuf_activation_key' );
+        delete_user_meta( $this->id, '_wpuf_activation_key_time' );
     }
 
     /**
@@ -177,7 +238,7 @@ class WPUF_User {
             return $address;
         }
 
-        if ( !empty( $address ) ) {
+        if ( ! empty( $address ) ) {
             return implode( ' ,', $address );
         }
 
@@ -192,10 +253,7 @@ class WPUF_User {
      * @return mixed|string
      */
     public function get_transaction_data( $array = false ) {
-        global $wpdb;
-
-        $sql      = "SELECT * FROM {$wpdb->prefix}wpuf_transaction WHERE user_id = $this->id";
-        $txn_data = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}wpuf_transaction WHERE user_id = %d", $this->id ), ARRAY_A );
+        $txn_data = Stores::transactions()->rows_for_user( $this->id, [], 0, 0, true );
 
         return apply_filters( 'wpuf_privacy_transaction_export_data', $txn_data );
     }

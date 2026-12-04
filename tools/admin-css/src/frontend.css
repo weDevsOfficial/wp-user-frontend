@@ -1,0 +1,57 @@
+/**
+ * The React frontend apps (src/frontend: kit, account, dashboard, plans,
+ * checkout, login, user directory): Tailwind CSS 4 entry, built by
+ * frontend.mjs into assets/css/frontend/tw.css.
+ *
+ * Plain Tailwind classes (`flex`, `hover:bg-fe-hover`), as in the admin
+ * build; frontend.mjs scopes every utility under `html .wpuf-frontend`, so
+ * they only act inside a frontend app and a theme's own `.flex` or `.hidden`
+ * outside it is untouched. No preflight: the kit's own base in
+ * kit.css stays. Colours, radius and shadow come from the kit tokens
+ * (--wpuf-fe-*), so Settings > Appearance still drives them.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@source "../../../src/frontend";
+
+/*
+ * Words in the JS that are not used as classes ('hidden' input type, the
+ * 'table' layout, 'sticky' option, ...) would still make a utility; skip
+ * them, so server or theme HTML inside an app that carries such a class
+ * keeps its look. Take a word out of this list when a component uses it.
+ */
+@source not inline("{blur,container,filter,fixed,hidden,inline,invisible,italic,ring,rounded,shadow,static,sticky,table,transform,visible}");
+
+/*
+ * inline: a utility reads the --wpuf-fe-* variable on its own element, so a
+ * part that sets a token on an inner wrapper (the account shell's corner
+ * scale) reaches its utilities, as it reaches the app sheets.
+ */
+@theme inline {
+    /* The kit is sized in px: a theme's root font-size must not scale `p-4` (rem). */
+    --spacing: 4px;
+    --color-fe-text: var(--wpuf-fe-text);
+    --color-fe-muted: var(--wpuf-fe-muted);
+    --color-fe-faint: var(--wpuf-fe-faint);
+    --color-fe-border: var(--wpuf-fe-border);
+    --color-fe-soft: var(--wpuf-fe-soft);
+    --color-fe-hover: var(--wpuf-fe-hover);
+    --color-fe-surface: var(--wpuf-fe-surface);
+    --color-fe-primary: var(--wpuf-fe-primary);
+    --color-fe-primary-hover: var(--wpuf-fe-primary-hover);
+    --color-fe-primary-text: var(--wpuf-fe-primary-text);
+    --color-fe-danger: var(--wpuf-fe-danger);
+    --color-fe-danger-soft: var(--wpuf-fe-danger-soft);
+    --color-fe-success: var(--wpuf-fe-success);
+    --color-fe-success-soft: var(--wpuf-fe-success-soft);
+    --color-fe-warning: var(--wpuf-fe-warning);
+    --color-fe-warning-soft: var(--wpuf-fe-warning-soft);
+    --color-fe-info: var(--wpuf-fe-info);
+    --color-fe-info-soft: var(--wpuf-fe-info-soft);
+    --radius-fe: var(--wpuf-fe-radius);
+    --radius-fe-lg: var(--wpuf-fe-radius-lg);
+    --radius-fe-xl: var(--wpuf-fe-radius-xl);
+    --shadow-fe: var(--wpuf-fe-shadow);
+    --shadow-fe-focus: var(--wpuf-fe-focus);
+}

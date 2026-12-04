@@ -2,7 +2,7 @@
 
 namespace WeDevs\Wpuf\Fields;
 
-use WeDevs\Wpuf\Ajax\Upload_Ajax;
+use WeDevs\Wpuf\Frontend\Forms\Upload_Handler;
 
 /**
  * Image Field Class
@@ -63,7 +63,7 @@ class Form_Field_Image extends Field_Contract {
                             <?php
                             if ( $has_images ) {
                                 foreach ( $images as $attach_id ) {
-                                    echo Upload_Ajax::attach_html( $attach_id, $field_settings['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                    echo Upload_Handler::attach_html( $attach_id, $field_settings['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                                 }
                             }
                             ?>
@@ -124,6 +124,16 @@ class Form_Field_Image extends Field_Contract {
                 'priority'      => 22,
                 'help_text'     => __( 'Enter a label for the Select button', 'wp-user-frontend' ),
             ],
+            [
+                'name'          => 'media_library',
+                'title'         => __( 'Media Library', 'wp-user-frontend' ),
+                'type'          => 'checkbox',
+                'options'       => [ 'yes' => __( 'Allow choosing from the Media Library', 'wp-user-frontend' ) ],
+                'is_single_opt' => true,
+                'section'       => 'advanced',
+                'priority'      => 22,
+                'help_text'     => __( 'Logged-in users who can upload files may pick an image already in the Media Library. Users without the Edit Others Posts capability see only their own unattached images.', 'wp-user-frontend' ),
+            ],
         ];
 
         return array_merge( $default_options, $settings );
@@ -154,16 +164,21 @@ class Form_Field_Image extends Field_Contract {
     /**
      * Prepare entry
      *
-     * @param $field
+     * @param array $field Field settings.
      *
-     * @return @return mixed
+     * @return int[] Sanitized attachment IDs for the field.
      */
     public function prepare_entry( $field ) {
         check_ajax_referer( 'wpuf_form_add' );
 
-        $raw_files = isset( $_POST['wpuf_files'] ) ? wp_unslash( $_POST['wpuf_files'] ) : [];
-        $wpuf_files = array_map( 'absint', $raw_files );
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Every ID is cast with absint() below.
+        $raw_files = isset( $_POST['wpuf_files'] ) && is_array( $_POST['wpuf_files'] ) ? wp_unslash( $_POST['wpuf_files'] ) : [];
 
-        return isset( $wpuf_files[ $field['name'] ] ) ? $wpuf_files[ $field['name'] ] : [];
+        if ( ! isset( $raw_files[ $field['name'] ] ) ) {
+            return [];
+        }
+
+        // Each field holds an array of attachment IDs, so sanitize every ID individually.
+        return array_map( 'absint', (array) $raw_files[ $field['name'] ] );
     }
 }

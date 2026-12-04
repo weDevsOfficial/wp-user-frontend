@@ -541,12 +541,16 @@
 }
 
 .wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-list .wpuf-ud-avatar,
-.wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-list .wpuf-avatar--initials {
+.wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-list .wpuf-avatar--initials,
+.wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-table .wpuf-ud-avatar,
+.wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-table .wpuf-avatar--initials {
     border-radius: 20px;
 }
 
 .wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-list .wpuf-ud-avatar,
-.wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-list .wpuf-avatar--initials {
+.wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-list .wpuf-avatar--initials,
+.wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-table .wpuf-ud-avatar,
+.wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-table .wpuf-avatar--initials {
     border-radius: 10px;
 }
 

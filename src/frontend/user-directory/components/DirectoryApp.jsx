@@ -52,7 +52,11 @@ export default function DirectoryApp( { mountKey, boot } ) {
     const columns = slice.members?.columns || boot.columns || [];
     const grid = layoutOf( boot.gridLayout || boot.layout, boot.pro );
     // The list keeps the directory's own colour, so switching views does not recolour the page.
-    const layout = 'list' === query.view && columns.length ? { ...layoutOf( 'layout-1', boot.pro ), tone: grid.tone } : grid;
+    // The Grid / List switch's list: the table in the grid's colour and avatar shape (a square
+    // grid stays square), its photos at a row's size (`switched`, MemberList).
+    const layout = 'list' === query.view && columns.length && 'table' !== grid.kind
+        ? { ...layoutOf( 'layout-1', boot.pro ), tone: grid.tone, avatar: grid.avatar, switched: true }
+        : grid;
 
     const remember = ( view, url, replace = false, extra = {} ) => {
         const state = { wpufUd: mountKey, view, query, ...extra };

@@ -41,6 +41,9 @@ function TagBanner( { tag, onClear } ) {
     );
 }
 
+// A grid switched to the list shows its photos at a table row's size.
+const TABLE_AVATAR = 64;
+
 /**
  * Pro's Grid / List switch (classic view-switch.php): the choice is kept in
  * the classic directory's cookie, so a reload and the classic page agree.
@@ -118,7 +121,7 @@ export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQ
             ) }
 
             { members.items.length > 0 && 'table' === layout.kind && (
-                <MemberTable members={ members.items } columns={ members.columns || boot.columns || [] } avatarSize={ boot.avatarSize } loading={ slice.loading } hrefOf={ hrefOf } onOpen={ onOpen } />
+                <MemberTable members={ members.items } columns={ members.columns || boot.columns || [] } avatarSize={ layout.switched ? Math.min( boot.avatarSize || TABLE_AVATAR, TABLE_AVATAR ) : boot.avatarSize } loading={ slice.loading } hrefOf={ hrefOf } onOpen={ onOpen } />
             ) }
             { members.items.length > 0 && 'table' !== layout.kind && (
                 <ul className={ `wpuf-ud-grid ${ slice.loading ? 'is-loading' : '' }` } aria-busy={ slice.loading }>

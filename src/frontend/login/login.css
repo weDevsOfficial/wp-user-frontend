@@ -13,6 +13,13 @@
  * they come from the `--wpuf-login-*` variables of Pro's login settings
  * (set on the root by index.jsx), with the registration palette as the
  * fallback.
+ *
+ * Stays CSS (no Tailwind classes in the login JSX): the screens print the
+ * classic login form markup (`ul.wpuf-form`, `.wpuf-form-add`, the
+ * `textfield input` / `password input` fields) that the theme (free) or
+ * frontend-forms, the layout sheets and forms.css (Pro styled) style with
+ * long chains and !important. These rules have to keep their specificity
+ * to win there; a utility (0,2,1) would lose.
  */
 
 /* Free: the theme's type and colours, not the kit's. */

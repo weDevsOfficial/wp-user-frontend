@@ -10,7 +10,9 @@
  */
 // Inline, not Tailwind classes: `outline-dotted` sets an inherited CSS variable,
 // so a focused select inside the row would draw a dotted outline too.
-const MARK = { outline: '2px dotted #059669', outlineOffset: '4px', borderRadius: '6px' };
+const MARK = { outline: '2px dotted transparent', outlineOffset: '4px', borderRadius: '6px', transition: 'outline-color 300ms ease, outline-offset 300ms ease' };
+const COLOR = '#059669';
+const FADE = 300;
 const DURATION = 2000;
 
 /**
@@ -23,20 +25,32 @@ const DURATION = 2000;
 const findRow = ( name ) => document.querySelector( `[data-setting="${ window.CSS && window.CSS.escape ? window.CSS.escape( name ) : name }"]` );
 
 /**
- * Mark a row; returns the function that takes the mark off again.
+ * Mark a row: the dotted outline fades in, and fades out again when the
+ * returned function runs (no fade with reduced motion).
  *
- * @param {HTMLElement} row Row.
+ * @param {HTMLElement} row     Row.
+ * @param {boolean}     reduced Reduced motion.
  *
  * @return {Function} Cleanup.
  */
-const mark = ( row ) => {
+const mark = ( row, reduced ) => {
     const before = Object.keys( MARK ).map( ( key ) => [ key, row.style[ key ] ] );
-
-    Object.assign( row.style, MARK );
-
-    return () => before.forEach( ( [ key, value ] ) => {
+    const restore = () => before.forEach( ( [ key, value ] ) => {
         row.style[ key ] = value;
     } );
+
+    Object.assign( row.style, MARK, reduced ? { transition: 'none' } : {} );
+    // Next frame, so the change from transparent animates.
+    window.requestAnimationFrame( () => {
+        row.style.outlineColor = COLOR;
+        row.style.outlineOffset = '6px';
+    } );
+
+    return () => {
+        row.style.outlineColor = 'transparent';
+        row.style.outlineOffset = '4px';
+        window.setTimeout( restore, reduced ? 0 : FADE );
+    };
 };
 
 /**
@@ -62,7 +76,7 @@ export default function focusSetting( name, onDone = () => {}, attempts = 40 ) {
     }
 
     const reduced = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
-    let unmark = mark( row );
+    let unmark = mark( row, reduced );
 
     row.scrollIntoView( { behavior: reduced ? 'auto' : 'smooth', block: 'center' } );
 
@@ -73,7 +87,7 @@ export default function focusSetting( name, onDone = () => {}, attempts = 40 ) {
         if ( current && current !== row ) {
             unmark();
             row = current;
-            unmark = mark( row );
+            unmark = mark( row, reduced );
         }
     }, 100 );
 

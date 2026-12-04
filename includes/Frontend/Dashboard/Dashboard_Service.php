@@ -185,6 +185,10 @@ class Dashboard_Service {
         $filters    = $this->filters( $atts, $filters );
         $query      = new WP_Query( $this->query_args( $atts, $page, $filters ) );
         $columns    = $this->columns( $atts );
+
+        // The rows show the featured image: load them all at once.
+        update_post_thumbnail_cache( $query );
+
         $user       = wp_get_current_user();
         $labels     = [];
         $type_names = [];

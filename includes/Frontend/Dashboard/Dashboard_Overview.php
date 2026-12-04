@@ -488,6 +488,8 @@ class Dashboard_Overview {
                 'post_type'   => $this->service->post_types( $atts ),
                 'status'      => 'approve',
                 'number'      => 5,
+                // Each row shows its post's title.
+                'update_comment_post_cache' => true,
             ]
         );
         $rows     = [];
@@ -523,6 +525,8 @@ class Dashboard_Overview {
         $user_id = get_current_user_id();
         $rows    = Stores::transactions()->rows_for_user( $user_id, [ 'id', 'status', 'cost', 'post_id', 'pack_id', 'created' ], 3, 0, true );
         $items   = [];
+
+        _prime_post_caches( array_filter( array_map( 'intval', array_merge( wp_list_pluck( $rows, 'pack_id' ), wp_list_pluck( $rows, 'post_id' ) ) ) ), false, false );
 
         foreach ( $rows as $row ) {
             $item = '';
@@ -624,14 +628,23 @@ class Dashboard_Overview {
             $args['posts_per_page'] = 50;
             $args['fields']         = 'ids';
 
-            foreach ( ( new WP_Query( $args ) )->posts as $post_id ) {
+            $post_ids = ( new WP_Query( $args ) )->posts;
+
+            // Each post's form id is meta: read it for all of them at once.
+            update_meta_cache( 'post', $post_ids );
+
+            foreach ( $post_ids as $post_id ) {
                 $forms[] = (int) Stores::submissions()->form_id( $post_id );
             }
 
             $forms[] = (int) Stores::settings()->get( 'wpuf_my_account', 'post_submission_form' );
         }
 
-        foreach ( array_unique( array_filter( $forms ) ) as $form_id ) {
+        $forms = array_unique( array_filter( $forms ) );
+
+        _prime_post_caches( $forms, false, true );
+
+        foreach ( $forms as $form_id ) {
             $form     = new \WeDevs\Wpuf\Admin\Forms\Form( $form_id );
             $settings = (array) $form->get_settings();
 

@@ -744,6 +744,9 @@ class SubmissionStore implements DataStore {
     public function author_page( array $args ) {
         $query = new WP_Query( $args );
 
+        // The rows show the featured image: load them all at once.
+        update_post_thumbnail_cache( $query );
+
         return [
             'posts' => $query->posts,
             'total' => (int) $query->found_posts,

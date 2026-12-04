@@ -34,9 +34,29 @@ class Frontend {
         add_filter( 'pre_do_shortcode_tag', [ $this, 'enqueue_on_shortcode_render' ], 10, 3 );
         add_action( 'wpuf_before_form_render', [ $this, 'enqueue_form_assets' ] );
 
+        // The kit's components take their look from the Tailwind sheet: wherever the
+        // kit sheet loads (Pro modules enqueue only it), the utilities load too.
+        add_action( 'wp_print_styles', [ $this, 'enqueue_kit_utilities' ] );
+        add_action( 'wp_print_footer_scripts', [ $this, 'enqueue_kit_utilities' ], 9 );
+
         // show admin bar as per wpuf settings
         add_filter( 'show_admin_bar', [ $this, 'show_admin_bar' ] );
         add_action( 'wp_head', [ $this, 'print_custom_css' ], 100 );
+    }
+
+    /**
+     * Enqueue the `wpuf-frontend-tw-style` utilities when the kit sheet
+     * (`wpuf-frontend-runtime-style`) is queued or printed without them:
+     * the kit components are styled by both.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function enqueue_kit_utilities() {
+        if ( wp_style_is( 'wpuf-frontend-runtime-style', 'enqueued' ) || wp_style_is( 'wpuf-frontend-runtime-style', 'done' ) ) {
+            wp_enqueue_style( 'wpuf-frontend-tw-style' );
+        }
     }
 
     /**

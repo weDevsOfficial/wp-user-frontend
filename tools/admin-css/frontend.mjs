@@ -2,8 +2,8 @@
  * Tailwind CSS 4 build for the React frontend apps (src/frontend), beside the
  * admin build (build.mjs) so it shares this package's tailwindcss@4.
  *
- * Writes assets/css/frontend/tw.css (+ -rtl.css): the `wpuf:` utilities the
- * frontend JSX uses, each scoped under `html .wpuf-frontend` (0,2,1), one step
+ * Writes assets/css/frontend/tw.css (+ -rtl.css): the Tailwind utilities the
+ * frontend JSX uses (plain class names, no prefix), each scoped under `html .wpuf-frontend` (0,2,1), one step
  * above the kit's `.wpuf-frontend .x` rules, so a utility wins whatever order
  * the sheets load in; the theme variables they read. No preflight and no
  * cascade layers: themes compete by specificity as before.

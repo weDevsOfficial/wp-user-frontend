@@ -1,4 +1,4 @@
-import { Fragment } from '@wordpress/element';
+import { Fragment, useEffect } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { STORE_NAME } from '../../store';
 import { filterCanvasRender } from '../../extensions/hooks';
@@ -8,6 +8,7 @@ import { Indicator, dropListProps, indicatorFor } from '../Dnd/DropList';
 import SortableField from './SortableField';
 import InsertPoint from './InsertPoint';
 import EmptyState from './EmptyState';
+import { setFieldsReady } from './ready';
 import HiddenFieldsList from './HiddenFieldsList';
 import { BUILDER_SLOTS, BuilderSlot } from '../../slots';
 
@@ -23,6 +24,16 @@ export default function BuilderCanvas() {
         return {
             formFields: store.getFormFields(),
             settings: store.getSettings(),
+        };
+    }, [] );
+
+    // Rows that mount after the first frame are new fields (see ready.js).
+    useEffect( () => {
+        const frame = window.requestAnimationFrame( () => setFieldsReady( true ) );
+
+        return () => {
+            window.cancelAnimationFrame( frame );
+            setFieldsReady( false );
         };
     }, [] );
 

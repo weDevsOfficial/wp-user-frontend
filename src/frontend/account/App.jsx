@@ -111,7 +111,7 @@ export default function App( { data, root } ) {
     const go = useCallback( ( slug, extra = {} ) => navigate( urlFor( settings.page_url, slug, extra ) ).then( ( went ) => {
         if ( went ) {
             setMenuOpen( false );
-            root.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+            root.scrollIntoView( { behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth', block: 'start' } );
         }
     } ), [ settings.page_url, root, navigate ] );
 
@@ -316,7 +316,7 @@ export default function App( { data, root } ) {
                 </aside>
 
                 { /* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegates real link clicks */ }
-                <div className="wpuf-account-content" key={ active } onClick={ onContentClick }>
+                <div className="wpuf-account-content wpuf-page-enter" key={ active } onClick={ onContentClick }>
                     { body }
                 </div>
             </div>

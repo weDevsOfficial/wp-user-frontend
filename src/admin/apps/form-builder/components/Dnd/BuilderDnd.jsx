@@ -19,7 +19,7 @@
  *
  * @since WPUF_SINCE
  */
-import { useCallback, useMemo, useRef, useState } from '@wordpress/element';
+import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -291,6 +291,11 @@ export default function BuilderDnd( { children } ) {
         target.set( null );
         setActive( null );
     }, [ target ] );
+
+    // Unmounted mid-drag (route change): stop the listeners and frames too.
+    const stopRef = useRef( stop );
+    stopRef.current = stop;
+    useEffect( () => () => stopRef.current(), [] );
 
     // Keyboard: arrows go to the previous / next allowed position.
     const coordinateGetter = useCallback( ( event, { currentCoordinates } ) => {

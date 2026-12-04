@@ -165,7 +165,7 @@ export default function FormRenderer( {
         const target = event && event.currentTarget ? event.currentTarget.closest( 'form' ) : null;
 
         if ( target ) {
-            window.scrollTo( { top: target.getBoundingClientRect().top + window.scrollY - 32, behavior: 'smooth' } );
+            window.scrollTo( { top: target.getBoundingClientRect().top + window.scrollY - 32, behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth' } );
         }
     };
 

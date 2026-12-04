@@ -174,6 +174,26 @@
     }
 }
 
+/* ---- Page change: the one enter motion of the frontend apps (account section,
+   directory list and profile, form step, 2FA step), the same as the admin app's:
+   4px up and in over 180ms, enter only; `backwards` leaves no transform after. ---- */
+@keyframes wpuf-page-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+.wpuf-frontend .wpuf-page-enter {
+    animation: wpuf-page-in 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wpuf-frontend .wpuf-page-enter {
+        animation: none;
+    }
+}
+
 /* ---- Notices ---- */
 .wpuf-frontend .wpuf-notice {
     display: flex;
@@ -1117,6 +1137,12 @@
     width: 100%;
     height: 240px;
     border-radius: var(--wpuf-fe-radius-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wpuf-frontend .wpuf-skeleton {
+        animation: none;
+    }
 }
 
 @keyframes wpuf-shimmer {

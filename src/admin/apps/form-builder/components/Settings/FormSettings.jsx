@@ -114,7 +114,7 @@ export default function FormSettings() {
     }, [ settingsItems, activeTab ] );
 
     return (
-        <div className="wpuf-settings-container mx-auto mt-3 mb-6 box-border w-full max-w-[1400px] px-4">
+        <div className="wpuf-settings-container wpuf-page-enter mx-auto mt-3 mb-6 box-border w-full max-w-[1400px] px-4">
             { /* Title row over both columns (FlyHR settings: a fixed page title; the
                section name is the card title). Saving is the header's Save, one
                action for both tabs. Capped at FlyHR's 1400px content width; the
@@ -171,8 +171,8 @@ export default function FormSettings() {
                         </div>
                     ) ) }
 
-                    { /* Section body */ }
-                    <div hidden={ !! searchTerm }>
+                    { /* Section body: a new section enters with the app's page-change fade. */ }
+                    <div key={ activeTab } className="wpuf-page-enter" hidden={ !! searchTerm }>
                         <SettingsSection
                             sectionKey={ activeTab }
                             sectionData={ activeSectionData }

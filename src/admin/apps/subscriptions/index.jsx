@@ -181,7 +181,8 @@ const SubscriptionsApp = () => {
                                 isList={action !== 'edit' && action !== 'new'}
                                 onSelect={handleStatusClick}
                             />
-                            <div className="min-w-0 flex-1 lg:pl-12">
+                            {/* The list and the editor swap with the app's page-change fade. */}
+                            <div key={action === 'edit' || action === 'new' ? `${action}-${subscriptionId || ''}` : 'list'} className="wpuf-page-enter min-w-0 flex-1 lg:pl-12">
                                 {action === 'edit' || action === 'new' ? (
                                     <SubscriptionForm
                                         mode={action === 'new' ? 'add-new' : 'edit'}

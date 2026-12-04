@@ -275,7 +275,7 @@ export default function PostForm( { schema: boot, root } ) {
             setDirty( false );
             leaving.current = afterSubmit( response, schema, ( message ) => {
                 setDone( message );
-                window.setTimeout( () => root.scrollIntoView( { behavior: 'smooth', block: 'start' } ), 0 );
+                window.setTimeout( () => root.scrollIntoView( { behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth', block: 'start' } ), 0 );
             } );
         } catch ( e ) {
             if ( e.data && 'login' === e.data.type && e.data.redirect_to ) {

@@ -377,6 +377,27 @@ const sortGroupStyles = ( group ) => {
     markers.forEach( ( marker ) => marker.remove() );
 };
 
+/**
+ * The one page-change motion of the admin app: a screen, a tab panel or a list
+ * swapped for an editor fades up 4px over 180ms (enter only, nothing waits on
+ * it; none with reduced motion). Inline, once, so every screen (free and Pro)
+ * has it whichever stylesheets it loads. `backwards`: no transform is left on
+ * the element afterwards (a transform would move `position: fixed` children).
+ */
+const motionStyles = () => {
+    if ( document.getElementById( 'wpuf-motion' ) ) {
+        return;
+    }
+
+    const style = document.createElement( 'style' );
+
+    style.id = 'wpuf-motion';
+    style.textContent = '@keyframes wpuf-page-in{from{opacity:0;transform:translateY(4px)}}'
+        + '.wpuf-page-enter{animation:wpuf-page-in 180ms cubic-bezier(.16,1,.3,1) backwards}'
+        + '@media (prefers-reduced-motion:reduce){.wpuf-page-enter{animation:none}}';
+    document.head.append( style );
+};
+
 const container = () => document.getElementById( 'wpuf-admin-app' );
 
 /**
@@ -491,9 +512,11 @@ const render = async () => {
     // A loading state while the route's stylesheets load (the screen mounts only
     // once they apply, so it never shows unstyled). Shown after 150ms so a fast
     // switch does not flash it; inline styles, as the sheets may not be there yet.
+    motionStyles();
+
     const loading = document.createElement( 'div' );
     const showLoading = window.setTimeout( () => {
-        loading.className = 'wpuf-route-loading';
+        loading.className = 'wpuf-route-loading wpuf-page-enter';
         loading.setAttribute( 'role', 'status' );
         loading.setAttribute( 'aria-label', __( 'Loading…', 'wp-user-frontend' ) );
         loading.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:60vh;';
@@ -512,7 +535,7 @@ const render = async () => {
     const element = document.createElement( 'div' );
 
     element.id = route.container || `wpuf-route-${ route.id }`;
-    element.className = route.containerClass || '';
+    element.className = `${ route.containerClass || '' } wpuf-page-enter`.trim();
     // Screen of the mounted route: pui.css caps every screen but the builders
     // at FlyHR's content width.
     container().dataset.wpufApp = route.app;

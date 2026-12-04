@@ -157,7 +157,7 @@ export default function FormBuilder() {
                          so the stage keeps develop's sizes. */ }
                     { /* Narrow screens (782px): the canvas keeps a usable width and the builder scrolls sideways
                          instead of squeezing the fields to a few pixels. */ }
-                    <div className="relative flex gap-3 p-px h-[calc(100vh-132px)] min-h-[480px] mx-4 mt-3 mb-4" style={ { overflowX: 'auto', overflowY: 'hidden' } }>
+                    <div className="wpuf-page-enter relative flex gap-3 p-px h-[calc(100vh-132px)] min-h-[480px] mx-4 mt-3 mb-4" style={ { overflowX: 'auto', overflowY: 'hidden' } }>
                         { /* Three columns (FlyForms builder): field palette, canvas, field options.
                              Each scroller is positioned, so the visually hidden inputs of plugin-ui's
                              radios / checkboxes (position: absolute) stay inside it; unpositioned,

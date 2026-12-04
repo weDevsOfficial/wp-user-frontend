@@ -429,15 +429,18 @@ const SettingsApp = () => {
                             />
                         </div>
                     ) : (
-                        renderedSections.map( ( sectionId ) => (
-                            <ErrorBoundary key={ sectionId }>
-                                <SettingsSection
-                                    sectionId={ sectionId }
-                                    tabTitle={ ! searching && currentTab && ! currentTab.subtabs ? currentTab.title : null }
-                                    searchTab={ searching ? ownerTitle( sectionId ) : null }
-                                />
-                            </ErrorBoundary>
-                        ) )
+                        // A new tab or sub-tab enters with the app's page-change fade (not each search keystroke).
+                        <div key={ searching ? 'search' : `${ activeTab }/${ activeSub || '' }` } className="wpuf-page-enter">
+                            { renderedSections.map( ( sectionId ) => (
+                                <ErrorBoundary key={ sectionId }>
+                                    <SettingsSection
+                                        sectionId={ sectionId }
+                                        tabTitle={ ! searching && currentTab && ! currentTab.subtabs ? currentTab.title : null }
+                                        searchTab={ searching ? ownerTitle( sectionId ) : null }
+                                    />
+                                </ErrorBoundary>
+                            ) ) }
+                        </div>
                     ) }
                 </div>
             </div>

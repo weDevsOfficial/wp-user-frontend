@@ -608,3 +608,8 @@ body:not(.wpuf-builder-screen) #wpuf-admin-app:not([data-wpuf-app="form-builder"
 @keyframes wpuf-toast-spin {
     to { transform: rotate(360deg); }
 }
+/* The toast timer stops while the pointer is on the toasts (sonner); so does the
+   drain. !important: the drain's animation is an inline style. */
+[data-sonner-toaster]:hover [data-wpuf-toast] > [aria-hidden="true"]:first-child {
+    animation-play-state: paused !important;
+}

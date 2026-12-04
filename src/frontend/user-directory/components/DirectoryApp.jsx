@@ -64,7 +64,7 @@ export default function DirectoryApp( { mountKey, boot } ) {
         const top = root.current?.getBoundingClientRect().top;
 
         if ( top < 0 ) {
-            root.current.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+            root.current.scrollIntoView( { behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth', block: 'start' } );
         }
     };
 
@@ -156,21 +156,24 @@ export default function DirectoryApp( { mountKey, boot } ) {
 
     return (
         <div ref={ root } className={ `wpuf-ud ${ layoutClasses( layout ) } wpuf-ud--profile-${ boot.profileLayout }` }>
-            { slice.profile ? (
-                <Profile mountKey={ mountKey } slice={ slice } layoutKey={ boot.profileLayout } backHref={ listUrl( links, query, browse ) } onBack={ onBack } onTab={ onTab } onPage={ onPage } tagHref={ ( slug ) => listUrl( links, tagQuery( slug ), browse ) } onTag={ onTag } />
-            ) : (
-                <MemberList
-                    boot={ boot }
-                    layout={ layout }
-                    slice={ { ...slice, query } }
-                    hrefOf={ ( member ) => profileUrl( links, member, query, browse ) }
-                    pageHref={ ( page ) => listUrl( links, { ...query, page }, browse ) }
-                    onQuery={ onQuery }
-                    onReset={ () => onQuery( { search: '', search_by: '', orderby: browse.orderby, order: browse.order, page: 1 } ) }
-                    onOpen={ onOpen }
-                    onRetry={ () => loadMembers( mountKey, query ) }
-                />
-            ) }
+            { /* List and profile swap with the frontend's page-change fade. */ }
+            <div key={ slice.profile ? 'profile' : 'list' } className="wpuf-page-enter">
+                { slice.profile ? (
+                    <Profile mountKey={ mountKey } slice={ slice } layoutKey={ boot.profileLayout } backHref={ listUrl( links, query, browse ) } onBack={ onBack } onTab={ onTab } onPage={ onPage } tagHref={ ( slug ) => listUrl( links, tagQuery( slug ), browse ) } onTag={ onTag } />
+                ) : (
+                    <MemberList
+                        boot={ boot }
+                        layout={ layout }
+                        slice={ { ...slice, query } }
+                        hrefOf={ ( member ) => profileUrl( links, member, query, browse ) }
+                        pageHref={ ( page ) => listUrl( links, { ...query, page }, browse ) }
+                        onQuery={ onQuery }
+                        onReset={ () => onQuery( { search: '', search_by: '', orderby: browse.orderby, order: browse.order, page: 1 } ) }
+                        onOpen={ onOpen }
+                        onRetry={ () => loadMembers( mountKey, query ) }
+                    />
+                ) }
+            </div>
         </div>
     );
 }

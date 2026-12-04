@@ -1584,19 +1584,13 @@
 
 /* The step shown fades in; the focus moved to it for keyboard and screen readers draws no ring. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset.field-active {
-    animation: wpuf-step-in 0.2s ease-out;
+    animation: wpuf-page-in 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset:focus {
     outline: none;
 }
 
-@keyframes wpuf-step-in {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-}
 
 @media (prefers-reduced-motion: reduce) {
     .wpuf-frontend.wpuf-form-root form.wpuf-form-add fieldset.wpuf-multistep-fieldset.field-active {

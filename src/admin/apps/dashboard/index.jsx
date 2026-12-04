@@ -216,7 +216,7 @@ const PREVIEWS = {
                 <div className={ field } />
                 <div className={ field } />
             </div>
-            <div className="mt-1.5 flex gap-0.5"><span className="size-1 animate-pulse rounded-full bg-sky-400" /><span className="size-1 rounded-full bg-sky-300" /><span className="size-1 rounded-full bg-sky-200" /></div>
+            <div className="mt-1.5 flex gap-0.5"><span className="size-1 motion-safe:animate-pulse rounded-full bg-sky-400" /><span className="size-1 rounded-full bg-sky-300" /><span className="size-1 rounded-full bg-sky-200" /></div>
         </div>
     ),
     pages: () => (

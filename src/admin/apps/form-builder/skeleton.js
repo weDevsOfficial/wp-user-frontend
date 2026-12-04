@@ -15,12 +15,10 @@ const CSS = `
 .wpuf-builder-skeleton .wpuf-sk { position: relative; overflow: hidden; background: #eef2f1; border-radius: 6px; }
 .wpuf-builder-skeleton .wpuf-sk::after { content: ''; position: absolute; inset: 0; transform: translateX( -100% ); background: linear-gradient( 90deg, transparent, rgba( 255, 255, 255, .75 ), transparent ); animation: wpuf-sk-shimmer 1.4s cubic-bezier( .4, 0, .2, 1 ) infinite; }
 .wpuf-builder-skeleton .wpuf-sk-bar { position: absolute; top: 0; left: 0; height: 3px; width: 35%; border-radius: 9999px; background: linear-gradient( 90deg, #10b981, #059669 ); animation: wpuf-sk-progress 1.2s cubic-bezier( .65, 0, .35, 1 ) infinite; }
-.wpuf-builder-skeleton { animation: wpuf-sk-in 240ms cubic-bezier( .16, 1, .3, 1 ) both; }
 @keyframes wpuf-sk-shimmer { to { transform: translateX( 100% ); } }
 @keyframes wpuf-sk-progress { 0% { left: -35%; } 100% { left: 100%; } }
-@keyframes wpuf-sk-in { from { opacity: 0; transform: translateY( 6px ); } }
 @media ( prefers-reduced-motion: reduce ) {
-    .wpuf-builder-skeleton, .wpuf-builder-skeleton .wpuf-sk::after, .wpuf-builder-skeleton .wpuf-sk-bar { animation: none; }
+    .wpuf-builder-skeleton .wpuf-sk::after, .wpuf-builder-skeleton .wpuf-sk-bar { animation: none; }
     .wpuf-builder-skeleton .wpuf-sk-bar { left: 0; width: 100%; opacity: .4; }
 }
 `;

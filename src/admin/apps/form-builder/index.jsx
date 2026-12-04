@@ -211,7 +211,8 @@ function builderForm( attributes ) {
     };
 
     form.id = 'wpuf-form-builder';
-    form.className = `!wpuf-bg-white !wpuf-static !wpuf-w-[calc(100%+20px)] wpuf-ml-[-20px] !wpuf-p-0 wpuf-form-builder-${ attributes.form_type }`;
+    // wpuf-page-enter: the loaded builder replaces its skeleton with the app's page-change fade.
+    form.className = `!wpuf-bg-white !wpuf-static !wpuf-w-[calc(100%+20px)] wpuf-ml-[-20px] !wpuf-p-0 wpuf-form-builder-${ attributes.form_type } wpuf-page-enter`;
     form.method = 'post';
     form.setAttribute( 'action', '' );
     mount.id = 'wpuf-form-builder-app';

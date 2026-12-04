@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import { useCallback } from '@wordpress/element';
+import { useCallback, useState } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { STORE_NAME } from '../../store';
 import { applyFilters } from '@wordpress/hooks';
@@ -9,6 +9,7 @@ import FieldActions from './FieldActions';
 import ColumnField from './ColumnField';
 import RepeatField from './RepeatField';
 import { Indicator } from '../Dnd/DropList';
+import { fieldsReady } from './ready';
 import { isFailedToValidate } from '../../utils/globalHelpers';
 import { getFieldValidators } from '../../extensions/registry';
 
@@ -95,6 +96,9 @@ export default function SortableField( { field, index, container = TOP_LEVEL, in
     // group, so hovering the parent does not reveal every inner action bar.
     const variant = 'top' === container.type ? 'top' : container.type;
 
+    // A row that mounts after the canvas's first frame is a new field: it fades in once.
+    const [ enter ] = useState( fieldsReady );
+
     const classNames = ( 'column' === variant ? [
         'relative m-0! p-0! group/column-inner rounded-lg transition duration-150 wpuf-ease-out column-field-items wpuf-el hover:bg-primary/5',
         field.name,
@@ -118,7 +122,7 @@ export default function SortableField( { field, index, container = TOP_LEVEL, in
         field.width ? 'field-size-' + field.width : '',
         isHidden ? 'hidden-field' : '',
         'relative group rounded-lg hover:bg-primary/5! transition duration-150 wpuf-ease-out m-0! p-0!',
-    ] ).filter( Boolean ).join( ' ' );
+    ] ).concat( enter ? [ 'wpuf-page-enter' ] : [] ).filter( Boolean ).join( ' ' );
 
     return (
         <li

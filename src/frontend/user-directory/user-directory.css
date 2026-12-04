@@ -5,6 +5,13 @@
  * Fonts are the kit's. A layout sets only the custom properties at the top
  * (Pro's layouts add their own `.wpuf-ud--layout-N` blocks). Every rule
  * under `.wpuf-frontend` (tools/frontend-css/check.mjs).
+ *
+ * On Tailwind classes so far: the About tab, the file viewer, the A-Z bar,
+ * the tab title and the comment head. Still here: classes the PHP
+ * directory, the Pro templates and blocks or the Elementor widget print too
+ * (`.wpuf-ud`, cards, grid, table, files, comments, search, sort), the
+ * layout and tone variants keyed off root modifier classes, the shared
+ * controls (`.wpuf-ud-button`, `-link`, `-iconbtn`) and the one focus look.
  */
 
 .wpuf-frontend.wpuf-ud-root {
@@ -1176,13 +1183,6 @@
     padding-top: 32px;
 }
 
-.wpuf-frontend .wpuf-ud-tab__title {
-    margin: 0 0 20px;
-    color: var(--wpuf-ud-text);
-    font-size: 20px;
-    font-weight: 600;
-}
-
 /* Comments */
 
 .wpuf-frontend .wpuf-ud-comments {
@@ -1202,34 +1202,11 @@
     background: #fff;
 }
 
-.wpuf-frontend .wpuf-ud-comments__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-}
-
 .wpuf-frontend .wpuf-ud-comments h4 {
     margin: 0;
     color: var(--wpuf-ud-text);
     font-size: 16px;
     font-weight: 600;
-}
-
-.wpuf-frontend .wpuf-ud-comments__head span {
-    color: var(--wpuf-ud-faint);
-    font-size: 12px;
-}
-
-.wpuf-frontend .wpuf-ud-comments__head a {
-    flex: none;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: var(--wpuf-ud-primary-wash);
-    color: var(--wpuf-ud-primary);
-    font-size: 12px;
-    font-weight: 500;
-    text-decoration: none;
 }
 
 .wpuf-frontend .wpuf-ud-comments p {
@@ -1401,286 +1378,12 @@
     gap: 16px;
 }
 
-.wpuf-frontend .wpuf-ud-about__section {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 16px 0 0;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--wpuf-ud-line);
-    color: var(--wpuf-ud-text);
-    font-size: 18px;
-    font-weight: 600;
-}
-
-.wpuf-frontend .wpuf-ud-about__section:first-child {
-    margin-top: 0;
-}
-
-.wpuf-frontend .wpuf-ud-about__field {
-    display: grid;
-    grid-template-columns: minmax(140px, 220px) 1fr;
-    gap: 4px 24px;
-    font-size: 14px;
-    line-height: 1.6;
-}
-
-.wpuf-frontend .wpuf-ud-about__label {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 8px;
-    color: var(--wpuf-ud-faint);
-    font-weight: 500;
-}
-
-.wpuf-frontend .wpuf-ud-about__value {
-    min-width: 0;
-    color: var(--wpuf-ud-text);
-    overflow-wrap: anywhere;
-}
-
-.wpuf-frontend .wpuf-ud-about__value a {
-    color: var(--wpuf-ud-primary);
-}
-
-.wpuf-frontend .wpuf-ud-about__value--message {
-    color: var(--wpuf-ud-muted);
-    font-style: italic;
-}
-
-.wpuf-frontend .wpuf-ud-about__icon {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    color: var(--wpuf-ud-primary);
-    object-fit: contain;
-}
-
-.wpuf-frontend .wpuf-ud-about__heading {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 8px;
-    color: var(--wpuf-ud-text);
-    font-size: 15px;
-    font-weight: 600;
-}
-
-.wpuf-frontend .wpuf-ud-about__list {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--wpuf-ud-line);
-    border-radius: 8px;
-    list-style: none;
-}
-
-.wpuf-frontend .wpuf-ud-about__list li {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    padding: 10px 14px;
-    font-size: 14px;
-}
-
-.wpuf-frontend .wpuf-ud-about__list li + li {
-    border-top: 1px solid var(--wpuf-ud-line);
-}
-
-.wpuf-frontend .wpuf-ud-about__list a {
-    color: var(--wpuf-ud-text);
-    font-weight: 500;
-    text-decoration: none;
-}
-
-.wpuf-frontend .wpuf-ud-about__list a:hover {
-    color: var(--wpuf-ud-primary);
-}
-
-.wpuf-frontend .wpuf-ud-about__list span {
-    color: var(--wpuf-ud-faint);
-    font-size: 13px;
-}
-
 .wpuf-frontend .wpuf-ud-files--compact {
     grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     gap: 16px;
 }
 
-@media (max-width: 600px) {
-    .wpuf-frontend .wpuf-ud-about__field {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* File viewer (after FlyHR's document viewer): a native dialog, up to 1024px wide and 90vh tall */
-
-.wpuf-frontend .wpuf-ud-viewer {
-    width: min(1024px, calc(100vw - 32px));
-    max-width: none;
-    height: min(90vh, 900px);
-    max-height: none;
-    margin: auto;
-    padding: 0;
-    overflow: hidden;
-    border: 0;
-    border-radius: 12px;
-    background: #fff;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
-    color: var(--wpuf-ud-text);
-}
-
-.wpuf-frontend .wpuf-ud-viewer::backdrop {
-    background: rgba(17, 24, 39, 0.6);
-}
-
-.wpuf-frontend .wpuf-ud-viewer__panel {
-    outline: none;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__head {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 16px 14px 20px;
-    border-bottom: 1px solid var(--wpuf-ud-line);
-    color: var(--wpuf-ud-primary);
-}
-
-.wpuf-frontend .wpuf-ud-viewer__title {
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    color: var(--wpuf-ud-text);
-    font-size: 16px;
-    font-weight: 600;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__size,
-.wpuf-frontend .wpuf-ud-viewer__count {
-    flex: none;
-    color: var(--wpuf-ud-faint);
-    font-size: 12px;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__close {
-    display: inline-flex;
-    margin-left: auto;
-    padding: 6px;
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: var(--wpuf-ud-faint);
-    cursor: pointer;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__close:hover {
-    background: #f3f4f6;
-    color: var(--wpuf-ud-text);
-}
-
-.wpuf-frontend .wpuf-ud-viewer__body {
-    position: relative;
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    min-height: 0;
-    padding: 16px;
-    background: #f9fafb;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__image,
-.wpuf-frontend .wpuf-ud-viewer__media {
-    max-width: 100%;
-    max-height: 100%;
-    border-radius: 8px;
-    object-fit: contain;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__frame {
-    width: 100%;
-    height: 100%;
-    border: 1px solid var(--wpuf-ud-line);
-    border-radius: 8px;
-    background: #fff;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    color: var(--wpuf-ud-faint);
-    text-align: center;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__card p {
-    margin: 0;
-    font-size: 14px;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__nav {
-    position: absolute;
-    top: 50%;
-    display: inline-flex;
-    padding: 10px;
-    border: 1px solid var(--wpuf-ud-line);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-    color: var(--wpuf-ud-text);
-    cursor: pointer;
-    transform: translateY(-50%);
-}
-
-.wpuf-frontend .wpuf-ud-viewer__nav:hover {
-    color: var(--wpuf-ud-primary);
-}
-
-.wpuf-frontend .wpuf-ud-viewer__nav--prev {
-    left: 16px;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__nav--next {
-    right: 16px;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__foot {
-    display: flex;
-    flex: none;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 12px 20px;
-    border-top: 1px solid var(--wpuf-ud-line);
-}
-
-.wpuf-frontend .wpuf-ud-viewer__action {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 38px;
-    padding: 8px 16px;
-    border: 1px solid var(--wpuf-ud-border);
-    border-radius: 6px;
-    color: var(--wpuf-ud-text);
-    font-size: 14px;
-    font-weight: 500;
-    text-decoration: none;
-}
-
-.wpuf-frontend .wpuf-ud-viewer__action:hover {
-    background: #f9fafb;
-    color: var(--wpuf-ud-text);
-}
+/* File viewer (FileViewer.jsx, Tailwind classes): its focus ring stays with the directory's other focus rules */
 
 .wpuf-frontend .wpuf-ud-viewer__close:focus-visible,
 .wpuf-frontend .wpuf-ud-viewer__nav:focus-visible,
@@ -1691,48 +1394,6 @@
 
 .wpuf-frontend .wpuf-ud-files a {
     cursor: zoom-in;
-}
-
-/* Pro: A-Z index bar (classic az-index.php) */
-
-.wpuf-frontend .wpuf-ud-az {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    margin: 0 0 16px;
-}
-
-.wpuf-frontend .wpuf-ud-az__letter {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 30px;
-    padding: 4px 8px;
-    border: 0;
-    border-radius: 4px;
-    background: #fff;
-    color: #374151;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 20px;
-    cursor: pointer;
-}
-
-.wpuf-frontend .wpuf-ud-az__letter:hover {
-    background: #f3f4f6;
-}
-
-.wpuf-frontend .wpuf-ud-az__letter[aria-pressed="true"] {
-    background: var(--wpuf-ud-primary);
-    color: var(--wpuf-ud-primary-text);
-}
-
-.wpuf-frontend .wpuf-ud-az__letter:disabled {
-    background: #fff;
-    color: #d1d5db;
-    cursor: not-allowed;
 }
 
 /* Pro: faceted filter (classic facet-bar.php) */
@@ -1799,7 +1460,6 @@
     outline: 2px solid var(--wpuf-ud-primary);
     outline-offset: -2px;
 }
-
 
 .wpuf-frontend .wpuf-ud-facets {
     margin: 0 0 16px;

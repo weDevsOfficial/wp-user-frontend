@@ -22,7 +22,7 @@ export default function CommentsTab( { title, state, onPage } ) {
                 <ul className="wpuf-ud-comments">
                     { items.map( ( comment ) => (
                         <li key={ comment.id }>
-                            <div className="wpuf-ud-comments__head">
+                            <div className="wpuf-ud-comments__head flex items-start justify-between gap-4 [&_span]:text-[color:var(--wpuf-ud-faint)] [&_span]:text-[12px] [&_a]:flex-none [&_a]:py-1 [&_a]:px-3 [&_a]:rounded-[999px] [&_a]:bg-[color:var(--wpuf-ud-primary-wash)] [&_a]:text-[color:var(--wpuf-ud-primary)] [&_a]:text-[12px] [&_a]:font-medium [&_a]:no-underline">
                                 <div>
                                     <h4>{ comment.post }</h4>
                                     <span>{ comment.date }</span>

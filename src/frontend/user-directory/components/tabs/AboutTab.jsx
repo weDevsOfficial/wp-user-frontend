@@ -51,8 +51,8 @@ function ItemIcon( { icon } ) {
     }
 
     return 'img' === icon.type
-        ? <img className="wpuf-ud-about__icon" src={ icon.value } alt="" />
-        : <i className={ `${ icon.value } wpuf-ud-about__icon` } aria-hidden="true" />;
+        ? <img className="wpuf-ud-about__icon flex-none size-4 text-[color:var(--wpuf-ud-primary)] object-contain" src={ icon.value } alt="" />
+        : <i className={ `${ icon.value } wpuf-ud-about__icon flex-none size-4 text-[color:var(--wpuf-ud-primary)] object-contain` } aria-hidden="true" />;
 }
 
 /**
@@ -72,18 +72,18 @@ export function returnHere( event ) {
 }
 
 function Item( { item } ) {
-    const title = item.label ? <h3 className="wpuf-ud-about__heading"><ItemIcon icon={ item.icon } />{ item.label }</h3> : null;
+    const title = item.label ? <h3 className="wpuf-ud-about__heading flex items-center gap-2 mt-0 mx-0 mb-2 text-[color:var(--wpuf-ud-text)] text-[15px] font-semibold"><ItemIcon icon={ item.icon } />{ item.label }</h3> : null;
 
     switch ( item.type ) {
         case 'section':
-            return <h2 className="wpuf-ud-about__section"><ItemIcon icon={ item.icon } />{ item.label }</h2>;
+            return <h2 className="wpuf-ud-about__section flex items-center gap-2 mt-4 mx-0 mb-0 pb-2 border-b border-b-[color:var(--wpuf-ud-line)] text-[color:var(--wpuf-ud-text)] text-[18px] font-semibold first:mt-0"><ItemIcon icon={ item.icon } />{ item.label }</h2>;
 
         case 'meta':
             return (
-                <div className="wpuf-ud-about__field">
-                    <span className="wpuf-ud-about__label"><ItemIcon icon={ item.icon } />{ item.label }</span>
+                <div className="wpuf-ud-about__field grid grid-cols-[minmax(140px,220px)_1fr] gap-y-1 gap-x-6 text-[14px] leading-[1.6] [@media(max-width:600px)]:grid-cols-[1fr]">
+                    <span className="wpuf-ud-about__label inline-flex items-baseline gap-2 text-[color:var(--wpuf-ud-faint)] font-medium"><ItemIcon icon={ item.icon } />{ item.label }</span>
                     { /* Server-built: kses'd and linked (ProfileAbout). */ }
-                    <ServerHtml html={ item.html } as="span" className="wpuf-ud-about__value" />
+                    <ServerHtml html={ item.html } as="span" className="wpuf-ud-about__value min-w-0 text-[color:var(--wpuf-ud-text)] wrap-anywhere [&_a]:text-[color:var(--wpuf-ud-primary)]" />
                 </div>
             );
 
@@ -91,9 +91,9 @@ function Item( { item } ) {
             return (
                 // The server can not know this page's address on a REST load: send the log in link back here.
                 // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-                <div className="wpuf-ud-about__field" onClick={ returnHere }>
-                    { item.label && <span className="wpuf-ud-about__label">{ item.label }</span> }
-                    <ServerHtml html={ item.html } as="span" className="wpuf-ud-about__value wpuf-ud-about__value--message" />
+                <div className="wpuf-ud-about__field grid grid-cols-[minmax(140px,220px)_1fr] gap-y-1 gap-x-6 text-[14px] leading-[1.6] [@media(max-width:600px)]:grid-cols-[1fr]" onClick={ returnHere }>
+                    { item.label && <span className="wpuf-ud-about__label inline-flex items-baseline gap-2 text-[color:var(--wpuf-ud-faint)] font-medium">{ item.label }</span> }
+                    <ServerHtml html={ item.html } as="span" className="wpuf-ud-about__value wpuf-ud-about__value--message min-w-0 text-[color:var(--wpuf-ud-muted)] italic wrap-anywhere [&_a]:text-[color:var(--wpuf-ud-primary)]" />
                 </div>
             );
 
@@ -101,9 +101,9 @@ function Item( { item } ) {
             return (
                 <div className="wpuf-ud-about__block">
                     { title }
-                    <ul className="wpuf-ud-about__list">
+                    <ul className="wpuf-ud-about__list flex flex-col m-0 p-0 border border-[color:var(--wpuf-ud-line)] rounded-[8px] list-none">
                         { item.posts.map( ( post ) => (
-                            <li key={ post.id }><a href={ post.url }>{ post.title }</a><span>{ post.date }</span></li>
+                            <li key={ post.id } className="flex flex-col gap-0.5 m-0 py-2.5 px-3.5 text-[14px] [li+&]:border-t [li+&]:border-t-[color:var(--wpuf-ud-line)] [&_a]:text-[color:var(--wpuf-ud-text)] [&_a]:font-medium [&_a]:no-underline [&_a:hover]:text-[color:var(--wpuf-ud-primary)] [&_span]:text-[color:var(--wpuf-ud-faint)] [&_span]:text-[13px]"><a href={ post.url }>{ post.title }</a><span>{ post.date }</span></li>
                         ) ) }
                     </ul>
                 </div>
@@ -113,9 +113,9 @@ function Item( { item } ) {
             return (
                 <div className="wpuf-ud-about__block">
                     { title }
-                    <ul className="wpuf-ud-about__list">
+                    <ul className="wpuf-ud-about__list flex flex-col m-0 p-0 border border-[color:var(--wpuf-ud-line)] rounded-[8px] list-none">
                         { item.comments.map( ( comment ) => (
-                            <li key={ comment.id }><a href={ comment.url }>{ comment.post }</a><span>{ comment.text }</span></li>
+                            <li key={ comment.id } className="flex flex-col gap-0.5 m-0 py-2.5 px-3.5 text-[14px] [li+&]:border-t [li+&]:border-t-[color:var(--wpuf-ud-line)] [&_a]:text-[color:var(--wpuf-ud-text)] [&_a]:font-medium [&_a]:no-underline [&_a:hover]:text-[color:var(--wpuf-ud-primary)] [&_span]:text-[color:var(--wpuf-ud-faint)] [&_span]:text-[13px]"><a href={ comment.url }>{ comment.post }</a><span>{ comment.text }</span></li>
                         ) ) }
                     </ul>
                 </div>

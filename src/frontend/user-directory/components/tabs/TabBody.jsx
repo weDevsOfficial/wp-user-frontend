@@ -19,7 +19,7 @@ export default function TabBody( { title, state = {}, onPage, empty, children } 
 
     return (
         <section className="wpuf-ud-tab">
-            <h2 className="wpuf-ud-tab__title">{ title }</h2>
+            <h2 className="wpuf-ud-tab__title mt-0 mx-0 mb-5 text-[color:var(--wpuf-ud-text)] text-[20px] font-semibold">{ title }</h2>
             { state.error && <Notice kind="error">{ state.error }</Notice> }
             { ! data && ! state.error && <SkeletonRows rows={ 4 } cols={ 3 } /> }
             { data && ! data.items.length && <EmptyState { ...empty } /> }

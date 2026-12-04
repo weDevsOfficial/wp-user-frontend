@@ -10,6 +10,7 @@ namespace WeDevs\Wpuf\Platform\Providers;
 
 use WeDevs\Wpuf\Frontend\Account\Account_Photos;
 use WeDevs\Wpuf\Frontend\Account\Account_Service;
+use WeDevs\Wpuf\Frontend\Appearance;
 use WeDevs\Wpuf\Frontend\Forms\Form_Schema;
 use WeDevs\Wpuf\Frontend\Forms\Submission_Service;
 use WeDevs\Wpuf\Frontend\Forms\Upload_Service;
@@ -116,6 +117,12 @@ class FrontendServiceProvider extends ServiceProvider {
             Renderer::class,
             function () {
                 return new Renderer();
+            }
+        );
+        $this->container->share(
+            Appearance::class,
+            function () {
+                return new Appearance();
             }
         );
         $this->container->share(

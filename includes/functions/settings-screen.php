@@ -38,6 +38,12 @@ if ( ! function_exists( 'wpuf_settings_ia' ) ) {
                 'sections' => [ 'wpuf_general' ],
             ],
             [
+                'id'       => 'appearance',
+                'title'    => __( 'Appearance', 'wp-user-frontend' ),
+                'icon'     => 'swatch',
+                'sections' => [ 'wpuf_appearance' ],
+            ],
+            [
                 'id'       => 'frontend_posting',
                 'title'    => __( 'Frontend Posting', 'wp-user-frontend' ),
                 'icon'     => 'document',

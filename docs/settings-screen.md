@@ -107,6 +107,16 @@ auto-drop sections that aren't registered. Sections not claimed by a tab are
 appended as their own tab, so nothing is ever hidden. Filterable via
 `wpuf_settings_ia`.
 
+The **Appearance** tab (`wpuf_appearance`) holds the colours of the frontend
+apps: the account page, plans, checkout and dashboard
+(`Frontend\Appearance`, printed as `--wpuf-fe-*` variables on the runtime
+stylesheet for those mounts only). `color_source` is `default` (the kit's
+colours, nothing printed), `theme` (the active theme's theme.json button,
+link, text and background colours) or `custom` (the six pickers). Post forms,
+registration forms, the login screens and the User Directory keep their own
+template and layout colours.
+Filter: `wpuf_frontend_color_variables`; only plain colours get printed.
+
 ---
 
 ## How the React screen saves (the classic screen's stored shapes)

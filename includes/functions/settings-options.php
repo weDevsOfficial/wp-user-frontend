@@ -15,6 +15,12 @@ function wpuf_settings_sections() {
             'icon'  => 'dashicons-admin-generic',
         ],
         [
+            // The colours of the frontend apps (Frontend\Appearance).
+            'id'    => 'wpuf_appearance',
+            'title' => __( 'Appearance', 'wp-user-frontend' ),
+            'icon'  => 'dashicons-art',
+        ],
+        [
             'id'    => 'wpuf_frontend_posting',
             'title' => __( 'Frontend Posting', 'wp-user-frontend' ),
             'icon'  => 'dashicons-welcome-write-blog',
@@ -1062,6 +1068,92 @@ function wpuf_settings_fields() {
             ]
         ),
     ];
+
+    // The colours of the account page, plans, checkout and dashboard (Frontend\Appearance).
+    // Forms, the login screens and the User Directory keep their own looks.
+    $settings_fields['wpuf_appearance'] = apply_filters(
+        'wpuf_options_appearance', [
+            [
+                'name'              => 'color_source',
+                'label'             => __( 'Frontend Colors', 'wp-user-frontend' ),
+                'desc'              => __( 'Colors of the account page, subscription plans, checkout and dashboard. Post forms, registration forms, login screens and the User Directory keep the colors of their own templates and layouts.', 'wp-user-frontend' ),
+                'type'              => 'radio',
+                'options'           => [
+                    'default' => __( 'WP User Frontend colors', 'wp-user-frontend' ),
+                    'theme'   => __( 'Match my theme', 'wp-user-frontend' ),
+                    'custom'  => __( 'Custom colors', 'wp-user-frontend' ),
+                ],
+                'default'           => 'default',
+                'sanitize_callback' => 'wpuf_sanitize_color_source',
+            ],
+            [
+                'name'              => 'primary_color',
+                'label'             => __( 'Primary Color', 'wp-user-frontend' ),
+                'desc'              => __( 'Buttons, links and the active menu item.', 'wp-user-frontend' ),
+                'type'              => 'color',
+                'default'           => '',
+                'preview'           => [ 'default' => '#111827' ],
+                'depends_on'        => 'color_source',
+                'depends_on_value'  => 'custom',
+                'sanitize_callback' => 'sanitize_hex_color',
+            ],
+            [
+                'name'              => 'primary_text_color',
+                'label'             => __( 'Button Text Color', 'wp-user-frontend' ),
+                'desc'              => __( 'Text on primary buttons.', 'wp-user-frontend' ),
+                'type'              => 'color',
+                'default'           => '',
+                'preview'           => [ 'default' => '#ffffff' ],
+                'depends_on'        => 'color_source',
+                'depends_on_value'  => 'custom',
+                'sanitize_callback' => 'sanitize_hex_color',
+            ],
+            [
+                'name'              => 'text_color',
+                'label'             => __( 'Text Color', 'wp-user-frontend' ),
+                'desc'              => __( 'Headings and body text.', 'wp-user-frontend' ),
+                'type'              => 'color',
+                'default'           => '',
+                'preview'           => [ 'default' => '#111827' ],
+                'depends_on'        => 'color_source',
+                'depends_on_value'  => 'custom',
+                'sanitize_callback' => 'sanitize_hex_color',
+            ],
+            [
+                'name'              => 'muted_color',
+                'label'             => __( 'Secondary Text Color', 'wp-user-frontend' ),
+                'desc'              => __( 'Descriptions, hints and meta text.', 'wp-user-frontend' ),
+                'type'              => 'color',
+                'default'           => '',
+                'preview'           => [ 'default' => '#6b7280' ],
+                'depends_on'        => 'color_source',
+                'depends_on_value'  => 'custom',
+                'sanitize_callback' => 'sanitize_hex_color',
+            ],
+            [
+                'name'              => 'border_color',
+                'label'             => __( 'Border Color', 'wp-user-frontend' ),
+                'desc'              => __( 'Borders of cards, tables and inputs.', 'wp-user-frontend' ),
+                'type'              => 'color',
+                'default'           => '',
+                'preview'           => [ 'default' => '#e5e7eb' ],
+                'depends_on'        => 'color_source',
+                'depends_on_value'  => 'custom',
+                'sanitize_callback' => 'sanitize_hex_color',
+            ],
+            [
+                'name'              => 'background_color',
+                'label'             => __( 'Background Color', 'wp-user-frontend' ),
+                'desc'              => __( 'Cards, panels and menus.', 'wp-user-frontend' ),
+                'type'              => 'color',
+                'default'           => '',
+                'preview'           => [ 'default' => '#ffffff' ],
+                'depends_on'        => 'color_source',
+                'depends_on_value'  => 'custom',
+                'sanitize_callback' => 'sanitize_hex_color',
+            ],
+        ]
+    );
 
     // The subscription plans' look (was the Subscriptions screen's Preferences
     // tab, saved through wpuf/v1/subscription-settings to the same key).

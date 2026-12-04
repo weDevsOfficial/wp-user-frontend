@@ -380,6 +380,18 @@ class Renderer implements App_Renderer {
      */
     public function enqueue( $app ) {
         wp_enqueue_style( 'wpuf-frontend-runtime-style' );
+
+        // Settings > Appearance: once per page, on the runtime sheet every app loads.
+        static $colors = false;
+
+        if ( ! $colors ) {
+            $colors = true;
+            $css    = wpuf()->platform()->get( Appearance::class )->css();
+
+            if ( $css ) {
+                wp_add_inline_style( 'wpuf-frontend-runtime-style', $css );
+            }
+        }
         wp_enqueue_style( 'wpuf-frontend-' . $app . '-style' );
         wp_enqueue_script( 'wpuf-frontend-' . $app );
 

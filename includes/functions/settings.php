@@ -248,3 +248,17 @@ function wpuf_form_style_class( $value ) {
 function wpuf_sanitize_price_separator( $value ) {
     return is_scalar( $value ) ? str_replace( [ '<', '>' ], '', (string) $value ) : '';
 }
+
+/**
+ * Sanitize the frontend colour source (Settings > Appearance): one of the three
+ * sources, anything else is the plugin's own colours.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param mixed $value Posted value
+ *
+ * @return string default | theme | custom
+ */
+function wpuf_sanitize_color_source( $value ) {
+    return is_string( $value ) && in_array( $value, [ 'default', 'theme', 'custom' ], true ) ? $value : 'default';
+}

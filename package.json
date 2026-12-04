@@ -32,7 +32,7 @@
     "watch:subscriptions": "WPUF_ENTRY=subscriptions wp-scripts start --config webpack.admin.config.js",
     "build:settings-screen": "WPUF_ENTRY=settings-screen wp-scripts build --config webpack.admin.config.js && pnpm run build:settings-css",
     "dev:settings-screen": "WPUF_ENTRY=settings-screen wp-scripts start --config webpack.admin.config.js",
-    "build:frontend": "wp-scripts build --config webpack.frontend.config.js && node bin/prune-chunks.mjs && node tools/frontend-css/account-sections.mjs && node tools/frontend-css/check.mjs",
+    "build:frontend": "wp-scripts build --config webpack.frontend.config.js && node tools/admin-css/frontend.mjs && node bin/prune-chunks.mjs && node tools/frontend-css/account-sections.mjs && node tools/frontend-css/check.mjs",
     "dev:frontend": "wp-scripts start --config webpack.frontend.config.js",
     "build:frontend-check": "node tools/frontend-css/check.mjs",
     "build:admin-css": "node tools/admin-css/build.mjs",

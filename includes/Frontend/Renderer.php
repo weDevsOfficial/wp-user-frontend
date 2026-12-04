@@ -290,7 +290,7 @@ class Renderer implements App_Renderer {
             $post   = 'post' === ( isset( $schema['form_type'] ) ? $schema['form_type'] : 'post' );
             $class  = $post && ! in_array( $reason, [ 'login', 'role', '' ], true ) ? 'wpuf-info' : 'wpuf-message';
 
-            wp_enqueue_style( 'wpuf-frontend-runtime-style' );
+            wp_enqueue_style( 'wpuf-frontend-tw-style' ); // with the kit sheet (wpuf-frontend-runtime-style) before it
 
             if ( 'empty' === $reason ) {
                 return $this->state_card( $schema['state'] );
@@ -379,7 +379,7 @@ class Renderer implements App_Renderer {
      * @return void
      */
     public function enqueue( $app ) {
-        wp_enqueue_style( 'wpuf-frontend-runtime-style' );
+        wp_enqueue_style( 'wpuf-frontend-tw-style' ); // with the kit sheet (wpuf-frontend-runtime-style) before it
 
         // Settings > Appearance: once per page, on the runtime sheet every app loads.
         static $colors = false;

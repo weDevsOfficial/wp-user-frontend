@@ -360,7 +360,7 @@ class Payment {
      * @return void
      */
     private function enqueue_checkout_style() {
-        wp_enqueue_style( 'wpuf-frontend-runtime-style' );
+        wp_enqueue_style( 'wpuf-frontend-tw-style' ); // with the kit sheet (wpuf-frontend-runtime-style) before it
     }
 
     /**

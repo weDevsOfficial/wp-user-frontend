@@ -1,0 +1,41 @@
+/**
+ * The React frontend apps (src/frontend: kit, account, dashboard, plans,
+ * checkout, login, user directory): Tailwind CSS 4 entry, built by
+ * frontend.mjs into assets/css/frontend/tw.css.
+ *
+ * Classes carry the `wpuf:` prefix (`wpuf:flex`, `wpuf:hover:bg-fe-hover`) so a
+ * theme's own `.flex` or `.hidden` never meets them; frontend.mjs scopes every
+ * utility under `html .wpuf-frontend`. No preflight: the kit's own base in
+ * kit.css stays. Colours, radius and shadow come from the kit tokens
+ * (--wpuf-fe-*), so Settings > Appearance still drives them.
+ */
+@import "tailwindcss/theme.css" layer(theme) prefix(wpuf);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@source "../../../src/frontend";
+
+@theme {
+    --color-fe-text: var(--wpuf-fe-text);
+    --color-fe-muted: var(--wpuf-fe-muted);
+    --color-fe-faint: var(--wpuf-fe-faint);
+    --color-fe-border: var(--wpuf-fe-border);
+    --color-fe-soft: var(--wpuf-fe-soft);
+    --color-fe-hover: var(--wpuf-fe-hover);
+    --color-fe-surface: var(--wpuf-fe-surface);
+    --color-fe-primary: var(--wpuf-fe-primary);
+    --color-fe-primary-hover: var(--wpuf-fe-primary-hover);
+    --color-fe-primary-text: var(--wpuf-fe-primary-text);
+    --color-fe-danger: var(--wpuf-fe-danger);
+    --color-fe-danger-soft: var(--wpuf-fe-danger-soft);
+    --color-fe-success: var(--wpuf-fe-success);
+    --color-fe-success-soft: var(--wpuf-fe-success-soft);
+    --color-fe-warning: var(--wpuf-fe-warning);
+    --color-fe-warning-soft: var(--wpuf-fe-warning-soft);
+    --color-fe-info: var(--wpuf-fe-info);
+    --color-fe-info-soft: var(--wpuf-fe-info-soft);
+    --radius-fe: var(--wpuf-fe-radius);
+    --radius-fe-lg: var(--wpuf-fe-radius-lg);
+    --radius-fe-xl: var(--wpuf-fe-radius-xl);
+    --shadow-fe: var(--wpuf-fe-shadow);
+    --shadow-fe-focus: var(--wpuf-fe-focus);
+}

@@ -10,6 +10,9 @@ export const built = [
     ...react.flatMap( ( name ) => [ `assets/js/screens/${ name }.js`, `assets/js/screens/${ name }.asset.php` ] ),
     ...frontend.flatMap( ( name ) => [ `assets/js/frontend/${ name }.js`, `assets/js/frontend/${ name }.asset.php`, `assets/css/frontend/${ name }.css`, `assets/css/frontend/${ name }-rtl.css` ] ),
     'assets/css/frontend/account-sections.css',
+    // The `wpuf:` Tailwind utilities of the React frontend (tools/admin-css/frontend.mjs).
+    'assets/css/frontend/tw.css',
+    'assets/css/frontend/tw-rtl.css',
     'assets/js/wpuf-user-directory-free.js',
     'assets/js/wpuf-user-directory-free.asset.php',
     'assets/css/admin/forms-screen.css',

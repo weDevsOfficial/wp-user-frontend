@@ -183,7 +183,7 @@ class Frontend_Form extends Frontend_Render_Form {
 
             if ( $mounts ) {
                 // The kit's success notice above the React form.
-                wp_enqueue_style( 'wpuf-frontend-runtime-style' );
+                wp_enqueue_style( 'wpuf-frontend-tw-style' ); // with the kit sheet (wpuf-frontend-runtime-style) before it
                 echo wp_kses_post( '<div class="wpuf-frontend"><div class="wpuf-notice wpuf-notice--success" role="status"><div class="wpuf-notice__body">' . $updated . '</div></div></div>' );
             } else {
                 echo wp_kses_post( '<div class="wpuf-success">' );

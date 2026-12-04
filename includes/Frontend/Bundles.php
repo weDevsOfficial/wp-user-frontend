@@ -167,6 +167,13 @@ class Bundles {
                 'version' => $this->css_version( 'css/frontend/runtime.css' ),
                 'rtl'     => true,
             ],
+            // The `wpuf:` Tailwind utilities of the React apps (tools/admin-css/frontend.mjs), after the kit sheet.
+            'frontend-tw-style'      => [
+                'src'     => WPUF_ASSET_URI . '/css/frontend/tw.css',
+                'deps'    => [ 'wpuf-frontend-runtime-style' ],
+                'version' => $this->css_version( 'css/frontend/tw.css' ),
+                'rtl'     => true,
+            ],
             'frontend-forms-style'   => [
                 'src'     => WPUF_ASSET_URI . '/css/frontend/forms.css',
                 'version' => $this->css_version( 'css/frontend/forms.css' ),

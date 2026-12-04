@@ -126,7 +126,7 @@ class Registration {
 
         // No registration page set: a styled notice, the fix for an admin.
         if ( false === $reg_page ) {
-            wp_enqueue_style( 'wpuf-frontend-runtime-style' );
+            wp_enqueue_style( 'wpuf-frontend-tw-style' ); // with the kit sheet (wpuf-frontend-runtime-style) before it
 
             $text = current_user_can( wpuf_admin_role() )
                 ? __( 'Select a Registration Page in WP User Frontend > Settings > Login / Registration to show the registration form here. Only administrators see this notice.', 'wp-user-frontend' )

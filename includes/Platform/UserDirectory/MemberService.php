@@ -1064,8 +1064,20 @@ class MemberService {
             return $keys;
         }
 
+        $stored = (string) ( $settings['orderby'] ?? '' );
+
         foreach ( (array) ( $settings['about_tabs_content'] ?? [] ) as $item ) {
             $key = is_array( $item ) && 'meta_field' === ( $item['type'] ?? '' ) ? (string) ( $item['meta_key'] ?? '' ) : '';
+
+            // A field this visitor may not see is no sort choice either (its order would tell its values); the directory's own order stays.
+            if ( '' !== $key && $key !== $stored && function_exists( 'wpuf_ud_check_field_viewer_access' ) ) {
+                $roles  = $item['viewer_roles'] ?? $item['viewer_role'] ?? [ 'all' ];
+                $access = wpuf_ud_check_field_viewer_access( [ 'viewer_roles' => (array) $roles ] + $item );
+
+                if ( empty( $access['has_access'] ) ) {
+                    continue;
+                }
+            }
 
             if ( '' !== $key && ! isset( self::ORDERBY[ $key ] ) && ! self::is_secret_key( $key ) ) {
                 $keys[ $key ] = '' !== (string) ( $item['label'] ?? '' ) ? (string) $item['label'] : $key;

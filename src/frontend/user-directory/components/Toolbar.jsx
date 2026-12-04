@@ -80,19 +80,22 @@ export default function Toolbar( { browse, query, onChange, onReset } ) {
                         onChange={ ( value ) => onChange( { search_by: value, page: 1 } ) }
                     />
                 ) }
+                { /* Sort field and its direction read as one control. */ }
+                <div className="wpuf-ud-sortpair">
                 { browse.sort.length > 0 && (
                     <Select value={ orderby } label={ __( 'Sort By', 'wp-user-frontend' ) } options={ browse.sort } onChange={ ( value ) => onChange( { orderby: value, page: 1 } ) } />
                 ) }
                 <button
                     type="button"
-                    className="wpuf-ud-button wpuf-ud-button--secondary wpuf-ud-button--icon"
+                    className="wpuf-ud-iconbtn wpuf-ud-iconbtn--order"
                     aria-label={ 'asc' === order ? __( 'Ascending order, switch to descending', 'wp-user-frontend' ) : __( 'Descending order, switch to ascending', 'wp-user-frontend' ) }
                     title={ 'asc' === order ? __( 'Ascending', 'wp-user-frontend' ) : __( 'Descending', 'wp-user-frontend' ) }
                     onClick={ () => onChange( { order: 'asc' === order ? 'desc' : 'asc', page: 1 } ) }
                 >
                     { 'asc' === order ? <ArrowUpNarrowWide size={ 18 } aria-hidden="true" /> : <ArrowDownWideNarrow size={ 18 } aria-hidden="true" /> }
                 </button>
-                <button type="button" className="wpuf-ud-button wpuf-ud-button--secondary wpuf-ud-button--icon" aria-label={ __( 'Reset search and sort', 'wp-user-frontend' ) } title={ __( 'Reset', 'wp-user-frontend' ) } onClick={ onReset } disabled={ ! changed }>
+                </div>
+                <button type="button" className="wpuf-ud-iconbtn" aria-label={ __( 'Reset search and sort', 'wp-user-frontend' ) } title={ __( 'Reset', 'wp-user-frontend' ) } onClick={ onReset } disabled={ ! changed }>
                     <RotateCcw size={ 18 } aria-hidden="true" />
                 </button>
             </div>

@@ -40,10 +40,17 @@ function Summary( { summary } ) {
         <>
             { /* Develop's English sentence, kept so the history sent to the API is unchanged. */ }
             { `Perfect! I've created a "${ summary.title }" form for you with the following fields:` }
-            <ul className="m-0 list-none p-0">
+            <ul className="m-0 my-2.5 flex list-none flex-col gap-2 p-0">
                 { summary.items.map( ( item, index ) => (
-                    <li key={ index }>
-                        { item.label }{ item.required ? ' (Required)' : '' } - { item.description }
+                    <li key={ index } className="m-0 flex items-start gap-2 whitespace-normal">
+                        <svg className="mt-1 size-3.5 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                        <span className="min-w-0">
+                            <span className="font-medium text-gray-900">{ item.label }</span>
+                            { item.required && <span className="ml-1.5 rounded bg-red-50 px-1.5 py-px text-[11px] font-medium text-red-600">{ __( 'Required', 'wp-user-frontend' ) }</span> }
+                            { item.description && <span className="block text-[13px] leading-5 text-gray-500">{ item.description }</span> }
+                        </span>
                     </li>
                 ) ) }
             </ul>

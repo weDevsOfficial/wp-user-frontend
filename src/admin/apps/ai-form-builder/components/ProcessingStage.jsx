@@ -11,7 +11,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { cn } from '@wedevs/plugin-ui';
 import { PartyPopper } from 'lucide-react';
 
-import { assetUrl } from '../api';
+import { AiOrb } from './icons';
 import Confetti from './Confetti';
 
 const STEP_DELAY = 1500;
@@ -66,7 +66,6 @@ function StepMarker( { state } ) {
 export default function ProcessingStage( { done, onComplete } ) {
     const [ step, setStep ] = useState( 1 );
     const [ celebrate, setCelebrate ] = useState( false );
-    const base = assetUrl();
 
     useEffect( () => {
         const timers = [ 2, 3, 4 ].map( ( next, index ) => setTimeout( () => setStep( next ), STEP_DELAY * ( index + 1 ) ) );
@@ -102,7 +101,7 @@ export default function ProcessingStage( { done, onComplete } ) {
                             </span>
                         </>
                     ) : (
-                        <img src={ `${ base }/images/ai-star.gif` } alt={ __( 'Processing', 'wp-user-frontend' ) } className="size-24" />
+                        <AiOrb label={ __( 'Generating', 'wp-user-frontend' ) } />
                     ) }
                 </div>
                 <h3 className="m-0 mb-6 text-center text-xl font-semibold text-gray-900">

@@ -16,7 +16,7 @@ import { findProFields, proFieldItems } from '../lib/proFields';
 import useChatSession from '../useChatSession';
 import ChatMessage from './ChatMessage';
 import PreviewField from './PreviewField';
-import { LogoBadge, PencilIcon, RegenerateIcon, SendIcon } from './icons';
+import { AiOrb, LogoBadge, PencilIcon, RegenerateIcon, SendIcon } from './icons';
 
 const MIN_PANEL = 20;
 const MAX_PANEL = 80;
@@ -207,12 +207,12 @@ export default function SuccessStage( { title, initialFields, initialMessages, s
                         </div>
                         <div className="flex gap-3">
                             <Button variant="secondary" size="lg" onClick={ () => setRegenerateOpen( true ) } className="wpuf-btn-regenerate">
-                                { __( 'Regenerate', 'wp-user-frontend' ) }
                                 <RegenerateIcon />
+                                { __( 'Regenerate', 'wp-user-frontend' ) }
                             </Button>
                             <Button size="lg" onClick={ editInBuilder } busy={ saving } className="wpuf-btn-edit-builder">
-                                { __( 'Edit with Builder', 'wp-user-frontend' ) }
                                 { ! saving && <PencilIcon /> }
+                                { __( 'Edit with Builder', 'wp-user-frontend' ) }
                             </Button>
                         </div>
                     </div>
@@ -299,7 +299,7 @@ export default function SuccessStage( { title, initialFields, initialMessages, s
                         >
                             { chat.updating && (
                                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-lg bg-white/80 backdrop-blur-[1px]">
-                                    <img src={ `${ assetUrl() }/images/ai-star.gif` } alt={ __( 'Processing', 'wp-user-frontend' ) } className="size-24" />
+                                    <AiOrb label={ __( 'Updating the form', 'wp-user-frontend' ) } />
                                 </div>
                             ) }
                             { ( chat.localTitle || chat.fields.length > 0 ) && (
@@ -326,12 +326,6 @@ export default function SuccessStage( { title, initialFields, initialMessages, s
                                         { chat.fields.map( ( field, index ) => <PreviewField key={ field.id || index } field={ field } /> ) }
                                     </div>
                                 ) }
-                            </div>
-                            <div className="-mx-4 shrink-0 border-t border-gray-200 px-4 pt-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-                                <Button size="lg" onClick={ editInBuilder } busy={ saving } className="wpuf-btn-edit-full w-full justify-center">
-                                    { __( 'Edit with Builder', 'wp-user-frontend' ) }
-                                    { ! saving && <PencilIcon /> }
-                                </Button>
                             </div>
                         </div>
                     </div>

@@ -154,6 +154,29 @@
     }
 }
 
+/* The AI working (icons.jsx AiOrb): a halo breathes out of the green circle. */
+.wpuf-ai-orb::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0) 70%);
+    animation: wpuf-ai-orb 2.4s ease-in-out infinite;
+}
+
+@keyframes wpuf-ai-orb {
+    0%,
+    100% {
+        opacity: 0.4;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.28);
+    }
+}
+
 /* Generating steps (ProcessingStage): the current step "beeps" (a dot with a
    ping going out), a finished step's check pops in, the line fills behind it. */
 .wpuf-ai-beep {
@@ -208,6 +231,7 @@
     }
 
     .wpuf-ai-celebrate,
+    .wpuf-ai-orb::before,
     .wpuf-ai-step-pop,
     .wpuf-ai-beep::before,
     .wpuf-ai-beep::after {

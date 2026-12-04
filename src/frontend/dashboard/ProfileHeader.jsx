@@ -52,7 +52,7 @@ export default function ProfileHeader( { profile, actions = [], total, labels, s
     );
 
     return (
-        <div className="wpuf-dashboard-hero">
+        <div className="wpuf-dashboard-hero overflow-hidden bg-fe-surface border border-fe-border rounded-fe-xl shadow-fe">
             <ProfileHero
                 person={ profile }
                 as="h2"
@@ -75,7 +75,7 @@ export default function ProfileHeader( { profile, actions = [], total, labels, s
                     </>
                 }
             >
-                { profile.bio && <p className="wpuf-dashboard-hero__bio">{ profile.bio }</p> }
+                { profile.bio && <p className="wpuf-dashboard-hero__bio max-w-160 mt-2 mx-0 mb-0 text-fe-muted">{ profile.bio }</p> }
             </ProfileHero>
         </div>
     );

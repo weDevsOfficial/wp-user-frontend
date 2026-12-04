@@ -156,40 +156,40 @@ export default function Dashboard( { mountKey, signed } ) {
             { list.notice && <Notice kind="success" onClose={ () => setNotice( mountKey, '' ) }>{ list.notice }</Notice> }
             { list.error && <Notice kind="error" onClose={ () => setError( mountKey, '' ) }>{ list.error }</Notice> }
 
-            <div className={ cx( 'wpuf-dashboard__body', side.length > 0 && 'has-side' ) }>
+            <div className={ cx( 'wpuf-dashboard__body grid grid-cols-[minmax(0,1fr)] gap-6 [align-items:start]', side.length > 0 && 'has-side @min-[960px]:grid-cols-[minmax(0,1fr)_320px]' ) }>
                 <Card className="wpuf-posts-card wpuf-dashboard-posts">
-                    <header className="wpuf-dashboard-posts__head">
-                        <h3 className="wpuf-dashboard-posts__title">{ sprintf( /* translators: %s: post type labels */ __( 'My %s', 'wp-user-frontend' ), labels ) }</h3>
+                    <header className="wpuf-dashboard-posts__head flex flex-wrap items-center justify-between gap-3 pt-5 px-4 pb-3">
+                        <h3 className="wpuf-dashboard-posts__title m-0 text-[18px] font-bold text-fe-text">{ sprintf( /* translators: %s: post type labels */ __( 'My %s', 'wp-user-frontend' ), labels ) }</h3>
                         { blocks.table_filters && (
-                            <label className="wpuf-dashboard-search">
+                            <label className="wpuf-dashboard-search inline-flex items-center gap-2 min-w-[220px] m-0 py-0 px-3 text-fe-muted bg-fe-surface border border-fe-border rounded-fe focus-within:border-fe-primary focus-within:shadow-fe-focus @max-[480px]:w-full @max-[480px]:min-w-0">
                                 <Search size={ 16 } aria-hidden="true" />
                                 <span className="wpuf-sr-only">{ __( 'Search posts', 'wp-user-frontend' ) }</span>
-                                <input type="search" value={ search } placeholder={ __( 'Search posts', 'wp-user-frontend' ) } onChange={ ( event ) => onSearch( event.target.value ) } />
+                                <input type="search" className="flex-auto min-w-0 h-9 m-0 p-0 [font-family:inherit] [font-size:inherit] leading-[inherit] [font-style:inherit] [font-weight:inherit] text-fe-text bg-transparent [border:0] [box-shadow:none] outline-none" value={ search } placeholder={ __( 'Search posts', 'wp-user-frontend' ) } onChange={ ( event ) => onSearch( event.target.value ) } />
                             </label>
                         ) }
                     </header>
 
                     { blocks.table_filters && ( stats.length > 0 || data.post_types.length > 1 ) && (
-                        <div className="wpuf-dashboard-tabs">
+                        <div className="wpuf-dashboard-tabs flex flex-wrap items-center justify-between gap-2 pt-0 px-4 pb-3 border-b border-b-fe-border">
                             { stats.length > 0 && (
-                                <div className="wpuf-dashboard-tabs__group" role="group" aria-label={ __( 'Status', 'wp-user-frontend' ) }>
+                                <div className="wpuf-dashboard-tabs__group flex flex-wrap gap-1" role="group" aria-label={ __( 'Status', 'wp-user-frontend' ) }>
                                     { statusTabs.map( ( tab ) => (
                                         <button
                                             key={ tab.status || 'all' }
                                             type="button"
                                             aria-pressed={ list.filters.status === tab.status }
-                                            className={ cx( 'wpuf-dashboard-tabs__tab', list.filters.status === tab.status && 'is-active' ) }
+                                            className={ cx( 'wpuf-dashboard-tabs__tab group/tab inline-flex items-center gap-1.5 m-0 py-1.5 px-3 [font-family:inherit] [font-style:inherit] text-[13px] font-medium leading-[20px] [border:0] rounded-fe [box-shadow:none] cursor-pointer focus-visible:outline-none focus-visible:shadow-fe-focus', list.filters.status === tab.status ? 'is-active text-fe-primary-text bg-fe-primary' : 'text-fe-muted bg-transparent hover:text-fe-text hover:bg-fe-hover' ) }
                                             onClick={ () => applyFilter( { status: tab.status } ) }
                                         >
                                             { tab.label }
-                                            { undefined !== tab.count && <span className="wpuf-dashboard-tabs__count">{ tab.count }</span> }
+                                            { undefined !== tab.count && <span className="wpuf-dashboard-tabs__count min-w-5 py-0 px-1.5 text-[11px] text-center text-inherit bg-[rgba(0,0,0,0.06)] group-[.is-active]/tab:bg-[rgba(255,255,255,0.2)] rounded-[999px]">{ tab.count }</span> }
                                         </button>
                                     ) ) }
                                 </div>
                             ) }
                             { data.post_types.length > 1 && (
                                 <select
-                                    className="wpuf-dashboard-tabs__type"
+                                    className="wpuf-dashboard-tabs__type h-8 m-0 pt-0 pr-7 pb-0 pl-2.5 [font-family:inherit] [font-style:inherit] [font-weight:inherit] leading-[inherit] text-[13px] text-fe-text bg-fe-surface border border-fe-border rounded-fe"
                                     value={ list.filters.type }
                                     onChange={ ( event ) => applyFilter( { type: event.target.value } ) }
                                     aria-label={ __( 'Post type', 'wp-user-frontend' ) }
@@ -223,7 +223,7 @@ export default function Dashboard( { mountKey, signed } ) {
                     <Pagination page={ data.page } pages={ data.pages } onChange={ changePage } hrefFor={ ( n ) => urlFor( list.filters, n ) } />
                 </Card>
 
-                { side.length > 0 && <aside className="wpuf-dashboard__side">{ side }</aside> }
+                { side.length > 0 && <aside className="wpuf-dashboard__side flex flex-col gap-6">{ side }</aside> }
             </div>
         </div>
     );

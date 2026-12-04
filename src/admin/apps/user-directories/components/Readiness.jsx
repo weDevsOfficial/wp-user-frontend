@@ -30,7 +30,7 @@ export default function Readiness( { id, title, pages = [], checks = [] } ) {
                     ) : (
                         <span className="text-gray-500">{ __( 'Not on a page yet: visitors cannot see this directory.', 'wp-user-frontend' ) }</span>
                     ) }
-                    <Button size="xs" className="ml-auto no-underline" href={ newPageUrl( title, shortcode ) } target="_blank" rel="noopener noreferrer">
+                    <Button size="xs" className="ml-auto" href={ newPageUrl( title, shortcode ) } target="_blank" rel="noopener noreferrer">
                         <FilePlus2 size={ 12 } aria-hidden="true" />
                         { __( 'Add to a new page', 'wp-user-frontend' ) }
                     </Button>
@@ -43,7 +43,7 @@ export default function Readiness( { id, title, pages = [], checks = [] } ) {
                     tone={ check.tone }
                     title={ check.title }
                     action={ check.action && (
-                        <Button size="sm" variant="secondary" className="no-underline" href={ check.action.url }>{ check.action.label }</Button>
+                        <Button size="sm" variant="secondary" href={ check.action.url }>{ check.action.label }</Button>
                     ) }
                 >
                     { check.message }

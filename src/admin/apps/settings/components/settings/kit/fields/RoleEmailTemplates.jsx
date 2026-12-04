@@ -1,6 +1,7 @@
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { STORE_NAME } from '../../../../stores/settings/constants';
+import { Plus } from 'lucide-react';
 import { Button } from '@wpuf/components';
 import MultiSelectChips from './MultiSelectChips';
 import TextField from './TextField';
@@ -47,7 +48,7 @@ export default function RoleEmailTemplates( { field } ) {
                         <span className="text-sm font-semibold text-gray-900">
                             { __( 'Role-specific Template', 'wp-user-frontend' ) } #{ i + 1 }
                         </span>
-                        <Button variant="link" size="sm" className="text-red-600 font-medium enabled:hover:text-red-700" onClick={ () => remove( i ) }>
+                        <Button variant="danger-outline" size="sm" onClick={ () => remove( i ) }>
                             { __( 'Remove', 'wp-user-frontend' ) }
                         </Button>
                     </div>
@@ -71,8 +72,9 @@ export default function RoleEmailTemplates( { field } ) {
                     />
                 </div>
             ) ) }
-            <Button variant="secondary" className="font-medium" onClick={ add }>
-                + { __( 'Add New', 'wp-user-frontend' ) }
+            <Button variant="secondary" onClick={ add }>
+                <Plus size={ 16 } aria-hidden="true" />
+                { __( 'Add New', 'wp-user-frontend' ) }
             </Button>
         </div>
     );

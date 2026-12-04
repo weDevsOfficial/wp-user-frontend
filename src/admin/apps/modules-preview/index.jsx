@@ -27,7 +27,7 @@ import {
     dialogs,
     notify,
 } from '@wpuf/components';
-import { Boxes, Check, Crown, ExternalLink, Lock } from 'lucide-react';
+import { Boxes, Check, ExternalLink, Lock } from 'lucide-react';
 
 import { registerScreen } from '../../app/client';
 
@@ -84,14 +84,10 @@ function ModuleCard( { item, locked, busy, onToggle, onLocked } ) {
                 ) }
 
                 { locked ? (
-                    <button
-                        type="button"
-                        onClick={ () => onLocked( item ) }
-                        className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-solid border-primary bg-white px-3 text-xs font-semibold text-primary hover:bg-primary hover:text-white focus-visible:bg-primary focus-visible:text-white"
-                    >
-                        <Lock size={ 13 } aria-hidden="true" />
+                    <Button size="sm" variant="secondary" onClick={ () => onLocked( item ) }>
+                        <Lock size={ 14 } aria-hidden="true" />
                         { __( 'Upgrade', 'wp-user-frontend' ) }
-                    </button>
+                    </Button>
                 ) : (
                     <Toggle
                         value={ item.active }
@@ -227,9 +223,8 @@ function ModulesPreview() {
                     <div className="flex flex-wrap items-center gap-3">
                         <Badge variant="pill" tone="neutral">{ __( 'Free version', 'wp-user-frontend' ) }</Badge>
                         <Button onClick={ openUpgrade }>
-                            <Crown size={ 14 } aria-hidden="true" />
                             { __( 'Upgrade to Pro', 'wp-user-frontend' ) }
-                            <ExternalLink size={ 14 } aria-hidden="true" />
+                            <ExternalLink size={ 16 } aria-hidden="true" />
                         </Button>
                     </div>
                 </header>

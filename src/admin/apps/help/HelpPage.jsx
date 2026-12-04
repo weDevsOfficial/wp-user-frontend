@@ -43,8 +43,8 @@ export default function HelpPage( { context } ) {
                         <p className="m-0 mt-1 text-sm text-gray-500">{ __( 'Guides for every part of User Frontend, and where to get help.', 'wp-user-frontend' ) }</p>
                     </div>
                     <Button variant="secondary" onClick={ () => window.open( help.docsUrl, '_blank', 'noopener' ) }>
-                        <ExternalLink size={ 16 } aria-hidden="true" />
                         { __( 'View all documentation', 'wp-user-frontend' ) }
+                        <ExternalLink size={ 16 } aria-hidden="true" />
                     </Button>
                 </div>
 

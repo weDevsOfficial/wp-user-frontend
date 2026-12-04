@@ -130,15 +130,16 @@ const QuickEdit = () => {
 			) }
 
 			{/* Actions */}
-			<div className="mt-8 flex flex-row-reverse gap-4">
+			<div className="mt-6 flex justify-end gap-3">
+				<Button variant="secondary" onClick={ close } disabled={ isUpdating }>
+					{ __( 'Cancel', 'wp-user-frontend' ) }
+				</Button>
 				<UpdateButton
+					size="md"
 					isUpdating={ isUpdating }
 					onPublish={ () => updateWithStatus( 'publish' ) }
 					onSaveDraft={ () => updateWithStatus( 'draft' ) }
 				/>
-				<Button variant="secondary" onClick={ close } disabled={ isUpdating }>
-					{ __( 'Cancel', 'wp-user-frontend' ) }
-				</Button>
 			</div>
 		</Modal>
 	);

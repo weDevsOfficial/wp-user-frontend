@@ -30,8 +30,6 @@ const AUTO_SPEED = 110;
 const AUTO_START_WAIT = 600;
 const AUTO_END_WAIT = 1400;
 
-const ACTION_CLASS = 'inline-flex h-10 items-center justify-center rounded-md border border-solid border-transparent bg-primary px-5 text-sm font-medium shadow-sm text-white no-underline cursor-pointer hover:bg-[#10b981] hover:text-white focus:text-white focus:outline-hidden focus:shadow-none focus-visible:ring-2 focus-visible:ring-white';
-
 const PlusIcon = () => (
     <svg className="size-8 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -203,19 +201,19 @@ function TemplateCard( { item, onPreview, onKeyDown, previewed, onCreate, creati
     let action = null;
 
     if ( item.onClick ) {
-        action = <button type="button" className={ ACTION_CLASS } onClick={ item.onClick }>{ item.actionLabel }</button>;
+        action = <Button size="lg" onClick={ item.onClick }>{ item.actionLabel }</Button>;
     } else if ( item.url ) {
         action = (
-            <a
+            <Button
+                size="lg"
                 href={ item.url }
-                className={ ACTION_CLASS }
                 aria-describedby={ hasPreview ? hintId : undefined }
                 onClick={ item.template ? ( event ) => onCreate( item, event ) : undefined }
                 aria-disabled={ creating ? 'true' : undefined }
                 { ...( item.is_pro || item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {} ) }
             >
                 { item.actionLabel }
-            </a>
+            </Button>
         );
     }
 

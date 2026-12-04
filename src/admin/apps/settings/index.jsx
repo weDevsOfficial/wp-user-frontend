@@ -466,11 +466,12 @@ const SettingsApp = () => {
                 </Button>
                 <Button
                     size="lg"
-                    disabled={ isSaving || ! isDirty }
+                    busy={ isSaving }
+                    disabled={ ! isDirty }
                     onClick={ handleSave }
                 >
-                    <Save size={ 16 } strokeWidth={ 2 } aria-hidden="true" />
-                    { isSaving ? __( 'Saving…', 'wp-user-frontend' ) : __( 'Save', 'wp-user-frontend' ) }
+                    { ! isSaving && <Save size={ 16 } strokeWidth={ 2 } aria-hidden="true" /> }
+                    { __( 'Save', 'wp-user-frontend' ) }
                 </Button>
             </div>
             ) }
@@ -555,14 +556,14 @@ const SectionEditor = ( { sectionId, only, onDone } ) => {
                 } }>
                     { __( 'Cancel', 'wp-user-frontend' ) }
                 </Button>
-                <Button disabled={ isSaving || ! isDirty } onClick={ async () => {
+                <Button busy={ isSaving } disabled={ ! isDirty } onClick={ async () => {
                     if ( await save() ) {
                         notify( __( 'Settings saved.', 'wp-user-frontend' ) );
                         onDone?.();
                     }
                 } }>
-                    <Save size={ 16 } strokeWidth={ 2 } aria-hidden="true" />
-                    { isSaving ? __( 'Saving…', 'wp-user-frontend' ) : __( 'Save', 'wp-user-frontend' ) }
+                    { ! isSaving && <Save size={ 16 } strokeWidth={ 2 } aria-hidden="true" /> }
+                    { __( 'Save', 'wp-user-frontend' ) }
                 </Button>
             </div>
         </div>

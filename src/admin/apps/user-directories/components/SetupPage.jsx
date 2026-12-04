@@ -11,7 +11,7 @@ import { useDispatch } from '@wordpress/data';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Accordion, Button, Notice, ErrorState, MultiSelect, NumberInput, PageFooter, PageHeader, PageShell, PicRadio, ProBadge, ProPreview, Select, Skeleton, TextInput, Checkbox, Toggle, UnsavedGuard, notify } from '@wpuf/components';
-import { ArrowLeft, Columns3, IdCard, LayoutGrid, ListChecks, Settings2 } from 'lucide-react';
+import { ArrowLeft, Columns3, IdCard, LayoutGrid, ListChecks, Save, Settings2 } from 'lucide-react';
 
 import { addRouteGuard } from '../../../app/client';
 import { store } from '../store';
@@ -405,7 +405,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                     <Notice
                                         tone="warning"
                                         className="mt-3 max-w-md"
-                                        action={ <Button size="sm" variant="secondary" className="no-underline" href={ boot().addUsers } target="_blank" rel="noopener noreferrer">{ __( 'Add users', 'wp-user-frontend' ) }</Button> }
+                                        action={ <Button size="sm" variant="secondary" href={ boot().addUsers } target="_blank" rel="noopener noreferrer">{ __( 'Add users', 'wp-user-frontend' ) }</Button> }
                                     >
                                         { __( 'No users have these roles yet, so the directory will be empty.', 'wp-user-frontend' ) }
                                     </Notice>
@@ -596,6 +596,7 @@ export default function SetupPage( { id: routeId, context } ) {
                             { dirty && <span className="me-auto text-xs text-gray-400">{ __( 'Unsaved changes', 'wp-user-frontend' ) }</span> }
                             <Button variant="secondary" size="lg" onClick={ () => goTo( '/user-directories' ) } disabled={ saving }>{ __( 'Cancel', 'wp-user-frontend' ) }</Button>
                             <Button size="lg" onClick={ save } busy={ saving } disabled={ saving || ( id && ! dirty ) }>
+                                { ! saving && <Save size={ 16 } aria-hidden="true" /> }
                                 { id ? __( 'Save Changes', 'wp-user-frontend' ) : __( 'Create Directory', 'wp-user-frontend' ) }
                             </Button>
                         </div>

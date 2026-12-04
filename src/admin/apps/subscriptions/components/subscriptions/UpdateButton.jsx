@@ -11,6 +11,7 @@ import { ActionMenu, Button } from '@wpuf/components';
 const UpdateButton = ( {
 	buttonText = __( 'Update', 'wp-user-frontend' ),
 	isUpdating = false,
+	size = 'lg',
 	onPublish,
 	onSaveDraft,
 	publishDisabled = false,
@@ -24,7 +25,7 @@ const UpdateButton = ( {
 		] }
 		trigger={
 			<Button
-				size="lg"
+				size={ size }
 				busy={ isUpdating }
 				disabled={ ! isUpdating && publishDisabled && draftDisabled }
 				title={ ! isUpdating && publishDisabled && draftDisabled ? __( 'No changes to save', 'wp-user-frontend' ) : undefined }

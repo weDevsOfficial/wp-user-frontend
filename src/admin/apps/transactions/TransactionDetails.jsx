@@ -183,15 +183,15 @@ export default function TransactionDetails( { row, onClose, onAction, canManage,
             </div>
 
             { canManage && (
-                <div className="mt-6 flex justify-end gap-2">
+                <div className="mt-6 flex justify-end gap-3">
                     { 'order' === row.kind && (
                         <>
-                            <Button variant="secondary" onClick={ () => onAction( 'reject', [ row ] ) }>{ __( 'Reject', 'wp-user-frontend' ) }</Button>
+                            <Button variant="danger-outline" onClick={ () => onAction( 'reject', [ row ] ) }>{ __( 'Reject', 'wp-user-frontend' ) }</Button>
                             <Button onClick={ () => onAction( 'accept', [ row ] ) }>{ __( 'Accept', 'wp-user-frontend' ) }</Button>
                         </>
                     ) }
                     { 'transaction' === row.kind && (
-                        <Button variant="destructive" onClick={ () => onAction( 'delete', [ row ] ) }>{ __( 'Delete', 'wp-user-frontend' ) }</Button>
+                        <Button variant="danger-outline" onClick={ () => onAction( 'delete', [ row ] ) }>{ __( 'Delete', 'wp-user-frontend' ) }</Button>
                     ) }
                 </div>
             ) }

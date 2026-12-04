@@ -53,7 +53,8 @@ const Button = forwardRef( function Button( { variant = 'primary', size = 'md', 
             variant={ look.pui }
             disabled={ disabled || busy }
             aria-busy={ busy || undefined }
-            className={ cn( 'shadow-none cursor-pointer no-underline disabled:opacity-60 disabled:cursor-not-allowed', sizing, look.className, className ) }
+            // Links: `!` beats the WP admin `a` underline; a button keeps the link variant's hover underline.
+            className={ cn( 'shadow-none cursor-pointer no-underline disabled:opacity-60 disabled:cursor-not-allowed', element.render && 'no-underline!', sizing, look.className, className ) }
             { ...props }
         >
             { busy && <Spinner className="size-4" /> }

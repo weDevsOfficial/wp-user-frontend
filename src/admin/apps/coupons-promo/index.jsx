@@ -70,8 +70,8 @@ function CouponsPromo() {
                             <div className="mt-8 flex flex-wrap gap-3">
                                 <Button onClick={ () => window.open( promo.upgradeUrl, '_blank', 'noopener' ) }>{ __( 'Upgrade to Pro Version', 'wp-user-frontend' ) }</Button>
                                 <Button variant="secondary" onClick={ () => window.open( promo.docsUrl, '_blank', 'noopener' ) }>
-                                    <ExternalLink size={ 16 } aria-hidden="true" />
                                     { __( 'Learn more about Coupons', 'wp-user-frontend' ) }
+                                    <ExternalLink size={ 16 } aria-hidden="true" />
                                 </Button>
                             </div>
                         </div>

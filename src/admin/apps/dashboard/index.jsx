@@ -307,7 +307,7 @@ function RecentForms( { data } ) {
                     icon={ FileText }
                     title={ __( 'No forms yet', 'wp-user-frontend' ) }
                     description={ __( 'Your first form takes a minute. Start from a template or a blank form.', 'wp-user-frontend' ) }
-                    actions={ <Button href={ link( '/post-forms?new=template' ) }>{ __( 'Create Your First Form', 'wp-user-frontend' ) }</Button> }
+                    actions={ <Button href={ link( '/post-forms?new=template' ) }><Plus size={ 16 } aria-hidden="true" />{ __( 'Create Your First Form', 'wp-user-frontend' ) }</Button> }
                 />
             ) }
             { forms && forms.length > 0 && (

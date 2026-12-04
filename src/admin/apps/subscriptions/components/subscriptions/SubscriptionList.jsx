@@ -258,7 +258,7 @@ const SubscriptionList = () => {
 				</div>
 				<div className="flex items-center gap-2">
 					<Button variant="secondary" size="sm" onClick={ openPreferences }>
-						<Settings size={ 16 } aria-hidden="true" />
+						<Settings size={ 14 } aria-hidden="true" />
 						{ __( 'Preferences', 'wp-user-frontend' ) }
 					</Button>
 					<ViewSwitch view={ view } onChange={ changeView } />

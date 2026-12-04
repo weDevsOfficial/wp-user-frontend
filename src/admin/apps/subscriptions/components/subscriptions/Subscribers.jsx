@@ -125,7 +125,7 @@ const Subscribers = ( { subscriptionId } ) => {
 								{ __( 'Copy buy link', 'wp-user-frontend' ) }
 							</Button>
 						) }
-						<Button variant="secondary" className="no-underline!" href="users.php">{ __( 'Go to Users', 'wp-user-frontend' ) }</Button>
+						<Button variant="secondary" href="users.php">{ __( 'Go to Users', 'wp-user-frontend' ) }</Button>
 					</>
 				) : (
 					<Button variant="secondary" onClick={ () => {

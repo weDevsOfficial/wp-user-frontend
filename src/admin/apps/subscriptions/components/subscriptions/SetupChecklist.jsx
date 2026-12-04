@@ -68,7 +68,7 @@ const SetupChecklist = () => {
 									<Button size="sm" busy={ busy === check.id } onClick={ () => addShortcode( check ) }>
 										{ __( 'Add the shortcode', 'wp-user-frontend' ) }
 									</Button>
-									<Button size="sm" variant="secondary" className="no-underline!" href={ `post.php?post=${ check.page }&action=edit` } target="_blank" rel="noopener noreferrer">
+									<Button size="sm" variant="secondary" href={ `post.php?post=${ check.page }&action=edit` } target="_blank" rel="noopener noreferrer">
 										{ __( 'Edit page', 'wp-user-frontend' ) }
 									</Button>
 								</>
@@ -79,7 +79,7 @@ const SetupChecklist = () => {
 										{ action.label }
 									</Button>
 								) : (
-									<Button key={ action.label } size="sm" variant={ 0 === index ? 'primary' : 'secondary' } className="no-underline!" href={ action.url }>
+									<Button key={ action.label } size="sm" variant={ 0 === index ? 'primary' : 'secondary' } href={ action.url }>
 										{ action.label }
 									</Button>
 								)

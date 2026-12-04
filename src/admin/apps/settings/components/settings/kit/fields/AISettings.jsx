@@ -166,8 +166,8 @@ export default function AISettings( { fields, renderField } ) {
                             onChange={ ( v ) => setKey( v ) }
                             placeholder={ __( 'Enter API key', 'wp-user-frontend' ) }
                         />
-                        <Button variant="secondary" className="shrink-0 font-medium" onClick={ testConnection } disabled={ testing || ! ( keys[ provider ] || '' ).trim() }>
-                            { testing ? __( 'Testing…', 'wp-user-frontend' ) : __( 'Test', 'wp-user-frontend' ) }
+                        <Button variant="secondary" className="shrink-0" onClick={ testConnection } busy={ testing } disabled={ ! ( keys[ provider ] || '' ).trim() }>
+                            { __( 'Test', 'wp-user-frontend' ) }
                         </Button>
                     </div>
                 </div>

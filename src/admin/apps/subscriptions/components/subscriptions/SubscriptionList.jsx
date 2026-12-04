@@ -170,13 +170,6 @@ const SubscriptionList = () => {
 		trash: __( 'Your trash is empty', 'wp-user-frontend' ),
 	};
 
-	const headerMessage = useMemo( () => ( {
-		all: __( 'Manage and monitor all your subscriptions. Edit details or create new ones as needed.', 'wp-user-frontend' ),
-		publish: __( 'Oversee all active subscriptions currently available for users.', 'wp-user-frontend' ),
-		draft: __( 'Handle subscriptions that are saved as drafts but not yet published.', 'wp-user-frontend' ),
-		trash: __( 'Review deleted subscriptions. Restore or permanently delete them as required.', 'wp-user-frontend' ),
-	} ), [] );
-
 	// develop's ListHeader title per status ("All" has the page title only).
 	const headerTitle = {
 		publish: __( 'Published', 'wp-user-frontend' ),
@@ -252,19 +245,16 @@ const SubscriptionList = () => {
 		);
 	}
 
-	// List card (FlyHR, as the forms lists): toolbar with develop's status title and
-	// text, Preferences + view switch, the packs or a state, footer pagination.
+	// List card (FlyHR, as the forms lists): toolbar with develop's status title (its
+	// text sits under the page title, ContentHeader), Preferences + view switch, the packs or a state, footer pagination.
 	return (
 		<div className="rounded-[10px] border border-solid border-gray-200 bg-white shadow-sm">
 			<div className="flex flex-wrap items-center justify-between gap-3 border-0 border-b border-solid border-gray-200 px-4 py-3">
 				<div className="min-w-0">
 					{ /* "All" is the page title already ("Subscriptions"): no second heading. */ }
 					{ 'all' !== currentSubscriptionStatus && (
-						<h2 className="m-0 mb-1 text-base font-semibold text-gray-900">{ headerTitle[ currentSubscriptionStatus ] || __( 'Subscriptions', 'wp-user-frontend' ) }</h2>
+						<h2 className="m-0 text-base font-semibold text-gray-900">{ headerTitle[ currentSubscriptionStatus ] || __( 'Subscriptions', 'wp-user-frontend' ) }</h2>
 					) }
-					<p className="m-0 text-sm text-gray-500">
-						{ headerMessage[ currentSubscriptionStatus ] || __( 'Explore and manage all subscriptions in one place', 'wp-user-frontend' ) }
-					</p>
 				</div>
 				<div className="flex items-center gap-2">
 					<Button variant="secondary" size="sm" onClick={ openPreferences }>

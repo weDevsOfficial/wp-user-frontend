@@ -1,6 +1,6 @@
 /**
  * DESCRIPTION: ContentHeader component for Subscriptions page
- * DESCRIPTION: Displays title and "Add Subscription" button
+ * DESCRIPTION: Displays title, the current status's description and "Add Subscription" button
  */
 import { __ } from '@wordpress/i18n';
 import { Button } from '@wpuf/components';
@@ -13,11 +13,24 @@ const ContentHeader = ( { currentSubscriptionStatus = 'all', allCount = {}, onAd
 		( currentSubscriptionStatus === 'all' && 0 === ( allCount.all || 0 ) )
 	);
 
+	// What the current status list holds, under the page title.
+	const descriptions = {
+		all: __( 'Manage and monitor all your subscriptions. Edit details or create new ones as needed', 'wp-user-frontend' ),
+		publish: __( 'Oversee all active subscriptions currently available for users', 'wp-user-frontend' ),
+		draft: __( 'Handle subscriptions that are saved as drafts but not yet published', 'wp-user-frontend' ),
+		trash: __( 'Review deleted subscriptions. Restore or permanently delete them as required', 'wp-user-frontend' ),
+	};
+
 	return (
-		<div className="flex items-center justify-between mt-6 leading-none">
-			<h1 className="text-2xl font-bold leading-8 text-gray-900 my-0">
-				{ __( 'Subscriptions', 'wp-user-frontend' ) }
-			</h1>
+		<div className="flex items-center justify-between gap-4 mt-6">
+			<div className="min-w-0">
+				<h1 className="text-2xl font-bold leading-8 text-gray-900 my-0">
+					{ __( 'Subscriptions', 'wp-user-frontend' ) }
+				</h1>
+				<p className="m-0 mt-1 text-sm text-gray-500">
+					{ descriptions[ currentSubscriptionStatus ] || descriptions.all }
+				</p>
+			</div>
 
 			<div className="flex justify-end h-max">
 				{ shouldShowButton && onAddSubscription && (

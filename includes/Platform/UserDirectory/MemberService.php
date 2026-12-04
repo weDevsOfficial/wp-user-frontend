@@ -1169,6 +1169,40 @@ class MemberService {
     }
 
     /**
+     * Avatar URLs by the profile rule, for other screens (private messages):
+     * the profile photo, else a Gravatar known to exist, else '' (the screen
+     * shows initials). Unchecked Gravatars are queued for the background check.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_User[] $users Users
+     * @param int        $size  Pixels
+     *
+     * @return string[] User id => URL ('' for initials)
+     */
+    public function avatars( array $users, $size = 96 ) {
+        $users = array_filter(
+            $users,
+            function ( $user ) {
+                return $user instanceof WP_User;
+            }
+        );
+
+        update_meta_cache( 'user', array_map( 'intval', wp_list_pluck( $users, 'ID' ) ) );
+        $this->users->prime_photos( $users );
+        $this->gravatars = $this->users->gravatar_states( $users );
+        $urls            = [];
+
+        foreach ( $users as $user ) {
+            $urls[ (int) $user->ID ] = $this->avatar( $user, (int) $size );
+        }
+
+        $this->queue_gravatar_checks();
+
+        return $urls;
+    }
+
+    /**
      * One background check for every member of the page whose Gravatar was
      * never checked (cron `wpuf_ud_check_gravatars`): a single event, not a
      * write per member; the same page asks again only until it has run.

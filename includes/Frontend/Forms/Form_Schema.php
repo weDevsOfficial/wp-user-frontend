@@ -1025,6 +1025,7 @@ class Form_Schema implements Form_Schema_Provider {
     private function describe_fields( array $fields, $post_id, $type = 'post', $form_id = 0 ) {
         $manager = wpuf()->fields;
         $out     = [];
+        $media   = [];
 
         foreach ( $fields as $field ) {
             if ( empty( $field['template'] ) ) {
@@ -1136,7 +1137,9 @@ class Form_Schema implements Form_Schema_Provider {
             }
 
             if ( $post_id && in_array( $field['template'], [ 'image_upload', 'featured_image', 'file_upload', 'avatar', 'profile_photo', 'cover_photo' ], true ) ) {
-                $field['attachments'] = $this->attachment_facts( $field['value'] );
+                // Filled after the loop, with every field's files read at once.
+                $field['attachments']  = [];
+                $media[ count( $out ) ] = $this->attachment_ids( $field['value'] );
             }
 
             // The Media Library picker (post forms), only for a member who may upload files: the option alone is not enough.
@@ -1162,6 +1165,14 @@ class Form_Schema implements Form_Schema_Provider {
             $field['kind'] = $field['template'];
 
             $out[] = 'post' === $type ? $this->texturize( $field ) : $field;
+        }
+
+        if ( $media ) {
+            _prime_post_caches( array_merge( [], ...array_values( $media ) ), false, true );
+
+            foreach ( $media as $index => $ids ) {
+                $out[ $index ]['attachments'] = $this->attachment_facts( $ids );
+            }
         }
 
         return $out;
@@ -1284,10 +1295,9 @@ class Form_Schema implements Form_Schema_Provider {
      * @return array
      */
     private function attachment_facts( $value ) {
-        $ids = array_filter( array_map( 'intval', is_array( $value ) ? $value : explode( ',', (string) $value ) ) );
         $out = [];
 
-        foreach ( $ids as $id ) {
+        foreach ( $this->attachment_ids( $value ) as $id ) {
             if ( 'attachment' !== get_post_type( $id ) ) {
                 continue;
             }
@@ -1304,6 +1314,17 @@ class Form_Schema implements Form_Schema_Provider {
         }
 
         return $out;
+    }
+
+    /**
+     * Attachment ids in an upload field's value (an id list or a comma list).
+     *
+     * @param mixed $value Field value
+     *
+     * @return int[]
+     */
+    private function attachment_ids( $value ) {
+        return array_values( array_filter( array_map( 'intval', is_array( $value ) ? $value : explode( ',', (string) $value ) ) ) );
     }
 
     /**

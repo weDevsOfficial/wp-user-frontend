@@ -26,7 +26,8 @@ const STEPS = () => [
 ];
 
 /**
- * Step marker: check (done), spinner (current) or empty circle.
+ * Step marker: a check that pops in (done), a dot that beeps (current) or a
+ * small grey dot (todo), all in the same 20px box so the text never moves.
  *
  * @param {Object} props
  * @param {string} props.state done|current|todo
@@ -34,7 +35,7 @@ const STEPS = () => [
 function StepMarker( { state } ) {
     if ( 'done' === state ) {
         return (
-            <span className="flex size-5 items-center justify-center rounded-full bg-emerald-600">
+            <span className="wpuf-ai-step-pop flex size-5 items-center justify-center rounded-full bg-emerald-600">
                 <svg className="size-3 text-white" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                 </svg>
@@ -43,10 +44,18 @@ function StepMarker( { state } ) {
     }
 
     if ( 'current' === state ) {
-        return <span className="block size-5 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />;
+        return (
+            <span className="flex size-5 items-center justify-center rounded-full bg-emerald-50 ring-1 ring-emerald-200">
+                <span className="wpuf-ai-beep" />
+            </span>
+        );
     }
 
-    return <span className="block size-5 rounded-full border-2 border-gray-300" />;
+    return (
+        <span className="flex size-5 items-center justify-center">
+            <span className="block size-2 rounded-full bg-gray-300" />
+        </span>
+    );
 }
 
 /**
@@ -99,8 +108,9 @@ export default function ProcessingStage( { done, onComplete } ) {
                 <h3 className="m-0 mb-6 text-center text-xl font-semibold text-gray-900">
                     { celebrate ? __( 'Your form is ready!', 'wp-user-frontend' ) : __( 'Generating your form...', 'wp-user-frontend' ) }
                 </h3>
-                <div className="grid grid-cols-1 justify-items-center gap-2">
-                    { STEPS().map( ( text, index ) => {
+                { /* A timeline: the line between two markers fills once the upper step is done. */ }
+                <ol className="m-0 mx-auto w-full max-w-md list-none p-0">
+                    { STEPS().map( ( text, index, all ) => {
                         const number = index + 1;
                         let state = 'todo';
 
@@ -111,13 +121,22 @@ export default function ProcessingStage( { done, onComplete } ) {
                         }
 
                         return (
-                            <div key={ number } className={ cn( 'flex w-full max-w-md items-center justify-center gap-3', celebrate || step >= number ? 'opacity-100' : 'opacity-40' ) }>
-                                <div className="shrink-0"><StepMarker state={ state } /></div>
-                                <p className="m-0 flex-1 text-sm leading-6 text-gray-600">{ text }</p>
-                            </div>
+                            <li key={ number } className="relative m-0 flex gap-3 pb-4 last:pb-0" aria-current={ 'current' === state ? 'step' : undefined }>
+                                { number < all.length && (
+                                    <span className={ cn( 'absolute left-[9.5px] top-6 bottom-1 w-px transition-colors duration-300', 'done' === state ? 'bg-emerald-500' : 'bg-gray-200' ) } aria-hidden="true" />
+                                ) }
+                                <span className="mt-0.5 shrink-0"><StepMarker state={ state } /></span>
+                                <p className={ cn( 'm-0 flex-1 text-sm leading-6 transition-colors duration-300', {
+                                    'font-medium text-gray-900': 'current' === state,
+                                    'text-gray-600': 'done' === state,
+                                    'text-gray-400': 'todo' === state,
+                                } ) }>
+                                    { text }
+                                </p>
+                            </li>
                         );
                     } ) }
-                </div>
+                </ol>
             </div>
         </div>
     );

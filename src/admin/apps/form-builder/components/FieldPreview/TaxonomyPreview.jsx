@@ -102,28 +102,31 @@ function termOptions( terms, level = 0 ) {
     ] );
 }
 
-function TermChecklist( { terms } ) {
+// Same checkbox look and spacing as the Checkbox field preview (CheckboxPreview).
+const LIST_CLASS = 'list-none! m-0! p-0! flex flex-col gap-2';
+
+function TermChecklist( { terms, checkboxClass } ) {
     return (
-        <ul className="wpuf-category-checklist">
+        <ul className={ `wpuf-category-checklist ${ LIST_CLASS }` }>
             { terms.map( ( term ) => (
-                <TermChecklistItem key={ term.term_id || term.id } term={ term } />
+                <TermChecklistItem key={ term.term_id || term.id } term={ term } checkboxClass={ checkboxClass } />
             ) ) }
         </ul>
     );
 }
 
-function TermChecklistItem( { term } ) {
+function TermChecklistItem( { term, checkboxClass } ) {
     return (
-        <>
-            <li><label className="selectit"><input type="checkbox" /> { term.name }</label></li>
+        <li className="m-0!">
+            <label className="selectit flex items-center"><input type="checkbox" className={ checkboxClass } readOnly /> { term.name }</label>
             { term.children && term.children.length > 0 && (
-                <ul className="children">
+                <ul className={ `children ${ LIST_CLASS } mt-2! ml-6!` }>
                     { term.children.map( ( child ) => (
-                        <TermChecklistItem key={ child.term_id || child.id } term={ child } />
+                        <TermChecklistItem key={ child.term_id || child.id } term={ child } checkboxClass={ checkboxClass } />
                     ) ) }
                 </ul>
             ) }
-        </>
+        </li>
     );
 }
 
@@ -143,6 +146,7 @@ export default function TaxonomyPreview( { field } ) {
         [ field.name, field.exclude_type, field.exclude, field.orderby, field.order ]
     );
     const selectClass = `${ builderClassNames( 'select' ) } text-base!`;
+    const checkboxClass = builderClassNames( 'checkbox' );
     // Develop renders no preview for a taxonomy without builder settings (e.g.
     // a custom taxonomy while Pro is off).
     const isAvailable = useSelect( ( select ) => !! select( STORE_NAME ).getFieldSettings()[ field.name ], [ field.name ] );
@@ -185,17 +189,17 @@ export default function TaxonomyPreview( { field } ) {
                 <div className="category-wrap">
                     { 'yes' === field.show_inline ? (
                         <div className="category-wrap">
-                            <div>
+                            <div className="flex flex-wrap gap-y-2">
                                 { flattenTerms( terms ).map( ( term ) => (
-                                    <label key={ term.term_id || term.id } className="wpuf-checkbox-inline">
-                                        <input type="checkbox" /> { term.name }
+                                    <label key={ term.term_id || term.id } className="wpuf-checkbox-inline flex items-center mr-4">
+                                        <input type="checkbox" className={ checkboxClass } readOnly /> { term.name }
                                     </label>
                                 ) ) }
                             </div>
                         </div>
                     ) : (
                         <div className="category-wrap">
-                            <div><TermChecklist terms={ terms } /></div>
+                            <div><TermChecklist terms={ terms } checkboxClass={ checkboxClass } /></div>
                         </div>
                     ) }
                 </div>

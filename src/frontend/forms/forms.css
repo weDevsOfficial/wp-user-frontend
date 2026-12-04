@@ -605,6 +605,12 @@
     box-shadow: none !important;
 }
 
+/* Upload zone (registration templates): full width including its padding and border, never past the form. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-file-upload-zone {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
 /* Password with the show / hide button (Pro): the text stops before the button. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-fields-inline:has(> .wpuf-eye-btn) > input.password {
     padding-right: 44px !important;

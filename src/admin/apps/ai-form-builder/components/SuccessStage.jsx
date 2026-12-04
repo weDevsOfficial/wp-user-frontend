@@ -264,13 +264,13 @@ export default function SuccessStage( { title, initialFields, initialMessages, s
                     </div>
                     <div className="shrink-0 border-0 border-t border-solid border-gray-100 p-4">
                         { ! locked && (
-                            <div className="mb-3 flex flex-wrap gap-2">
+                            <div className="wpuf-ai-asks -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
                                 { suggestions.map( ( text ) => (
                                     <button
                                         key={ text }
                                         type="button"
                                         onClick={ () => ask( text ) }
-                                        className="h-7 cursor-pointer rounded-full border border-solid border-gray-200 bg-white px-3 text-xs text-gray-600 transition-colors duration-150 hover:border-primary hover:text-primary"
+                                        className="h-7 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-solid border-gray-200 bg-white px-3 text-xs text-gray-600 transition-colors duration-150 hover:border-primary hover:text-primary"
                                     >
                                         { text }
                                     </button>

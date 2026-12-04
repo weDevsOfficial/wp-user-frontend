@@ -31,7 +31,16 @@
 
 .wpuf-chat-scrollable:hover,
 .wpuf-form-scrollable:hover {
-    scrollbar-color: #10b981 transparent;
+    scrollbar-color: #d1d5db transparent;
+}
+
+/* The quick asks: one row that scrolls sideways, no bar. */
+.wpuf-ai-asks {
+    scrollbar-width: none;
+}
+
+.wpuf-ai-asks::-webkit-scrollbar {
+    display: none;
 }
 
 /* Preview selects: no WordPress core select arrow or sizing. */

@@ -512,11 +512,11 @@ export default function SetupPage( { id: routeId, context } ) {
                             title={ __( 'Advanced Control', 'wp-user-frontend' ) }
                             description={ __( 'Paging, sorting, profile links, social profiles and image sizes.', 'wp-user-frontend' ) }
                         >
-                            <Row id="wpuf-ud-per-page" label={ __( 'Users Per Page', 'wp-user-frontend' ) } help={ __( 'How many users one page of the directory shows.', 'wp-user-frontend' ) } error={ errors.users_per_page }>
-                                <NumberInput id="wpuf-ud-per-page" className="h-9 w-32 px-3 text-sm" value={ draft.users_per_page } onChange={ ( users_per_page ) => set( { users_per_page } ) } aria-invalid={ !! errors.users_per_page } aria-describedby={ errors.users_per_page ? 'wpuf-ud-per-page-error' : undefined } />
+                            <Row id="wpuf-ud-per-page" label={ __( 'Users Per Page', 'wp-user-frontend' ) } help={ __( 'How many users one page of the directory shows, from 1 to 100.', 'wp-user-frontend' ) } error={ errors.users_per_page }>
+                                <NumberInput id="wpuf-ud-per-page" className="h-9 w-32 px-3 text-sm" min={ 1 } max={ 100 } value={ draft.users_per_page } onChange={ ( users_per_page ) => set( { users_per_page } ) } aria-invalid={ !! errors.users_per_page } aria-describedby={ errors.users_per_page ? 'wpuf-ud-per-page-error' : undefined } />
                             </Row>
                             <Row id="wpuf-ud-max" label={ __( 'Number of Users in Directory', 'wp-user-frontend' ) } help={ __( 'The most users the directory lists. Leave empty for all users.', 'wp-user-frontend' ) } error={ errors.max_item }>
-                                <NumberInput id="wpuf-ud-max" className="h-9 w-32 px-3 text-sm" value={ draft.max_item } placeholder={ __( 'All', 'wp-user-frontend' ) } onChange={ ( max_item ) => set( { max_item } ) } aria-invalid={ !! errors.max_item } aria-describedby={ errors.max_item ? 'wpuf-ud-max-error' : undefined } />
+                                <NumberInput id="wpuf-ud-max" className="h-9 w-32 px-3 text-sm" min={ 1 } value={ draft.max_item } placeholder={ __( 'All', 'wp-user-frontend' ) } onChange={ ( max_item ) => set( { max_item } ) } aria-invalid={ !! errors.max_item } aria-describedby={ errors.max_item ? 'wpuf-ud-max-error' : undefined } />
                             </Row>
                             <Row id="wpuf-ud-sort" label={ __( 'Default Sort', 'wp-user-frontend' ) } help={ pro ? __( 'The field users are sorted by, and the order. About tab meta fields can be used too.', 'wp-user-frontend' ) : __( 'The field users are sorted by, and the order.', 'wp-user-frontend' ) } badge={ ! pro && <ProBadge utm="wpuf-user-directory-sort-by" size="sm" /> }>
                                 <div className="flex flex-wrap gap-3">

@@ -93,7 +93,8 @@ function Rates() {
                                 step="0.0001"
                                 min="0"
                                 max="100"
-                                value={ row.rate || 0 }
+                                value={ row.rate ?? '' }
+                                placeholder="0"
                                 onChange={ ( next ) => update( i, { rate: next } ) }
                                 aria-label={ __( 'Tax rate', 'wp-user-frontend' ) }
                                 className="wpuf-no-spinner w-full h-9 pl-3 pr-7 text-sm"

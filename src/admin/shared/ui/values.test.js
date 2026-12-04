@@ -4,6 +4,10 @@ test( 'number inputs block "-" unless negatives are allowed', () => {
     expect( numberKeyAllowed( '-', false ) ).toBe( false );
     expect( numberKeyAllowed( '-', true ) ).toBe( true );
     expect( numberKeyAllowed( '5', false ) ).toBe( true );
+    expect( numberKeyAllowed( 'e', true ) ).toBe( false );
+    expect( numberKeyAllowed( 'E', false ) ).toBe( false );
+    expect( numberKeyAllowed( '+', true ) ).toBe( false );
+    expect( numberKeyAllowed( '.', false ) ).toBe( true );
 } );
 
 test( 'select shows a stored value only when it is an option', () => {

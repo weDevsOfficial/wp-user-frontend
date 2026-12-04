@@ -4,8 +4,8 @@
  */
 
 /**
- * Whether a key press may go into a number input that does not allow
- * negative numbers (develop blocks `-`).
+ * Whether a key press may go into a number input: never `e`, `E` or `+`,
+ * and `-` only when negative numbers are allowed (develop blocks `-`).
  *
  * @param {string}  key           KeyboardEvent.key.
  * @param {boolean} allowNegative Negative numbers allowed.
@@ -13,6 +13,11 @@
  * @return {boolean} Allowed.
  */
 export function numberKeyAllowed( key, allowNegative ) {
+    // Exponent and plus signs are never a number a setting means (`1e5`, `+3`).
+    if ( 'e' === key || 'E' === key || '+' === key ) {
+        return false;
+    }
+
     return allowNegative || '-' !== key;
 }
 

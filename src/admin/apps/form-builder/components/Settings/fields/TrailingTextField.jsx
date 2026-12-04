@@ -17,7 +17,7 @@ export default function TrailingTextField( { field, name, value, onChange } ) {
                     className="w-full pe-24"
                     value={ value ?? '' }
                     onChange={ ( next ) => onChange( name, next ) }
-                    { ...( 'number' === field.trailing_type ? { allowNegative: true } : {} ) }
+                    { ...( 'number' === field.trailing_type ? { min: field.min, max: field.max } : {} ) }
                 />
                 { field.trailing_text && (
                     <span className="absolute top-0 end-0 h-full flex items-center bg-gray-50 rounded-e-md text-gray-700 border border-gray-300 text-sm px-3">

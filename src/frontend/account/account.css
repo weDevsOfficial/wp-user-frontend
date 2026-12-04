@@ -830,10 +830,11 @@
     padding-inline-end: 36px !important;
 }
 
-.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields input:focus,
+/* The same selector chains as the controls above, so the focus state outranks them. */
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="file"]):focus,
 .wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields select:focus,
 .wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) ul.wpuf-form .wpuf-fields textarea:focus,
-.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) #wpuf-payment-gateway input:focus,
+.wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) #wpuf-payment-gateway input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus,
 .wpuf-frontend .wpuf-account-form-card:not(#wpuf-account-form) #wpuf-payment-gateway select:focus {
     outline: none !important;
     border-color: var(--wpuf-fe-primary) !important;

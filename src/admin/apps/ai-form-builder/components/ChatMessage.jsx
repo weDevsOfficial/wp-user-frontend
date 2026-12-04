@@ -72,9 +72,9 @@ export default function ChatMessage( { message, statusVisible, applying, onAccep
     if ( 'user' === message.type ) {
         return (
             <div className="wpuf-message-user flex justify-end">
-                { /* Develop: the bubble wraps its text (no grow). */ }
-                <div>
-                    <div className="w-full whitespace-pre-line rounded-xl rounded-br border border-solid border-primary/30 bg-primary/5 px-3.5 py-2.5 text-sm font-normal leading-6 text-gray-800">
+                { /* The bubble wraps its text up to most of the panel. */ }
+                <div className="flex w-full justify-end">
+                    <div className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm font-normal leading-6 text-white shadow-[0_1px_2px_rgba(16,24,40,0.08)]">
                         { message.content }
                     </div>
                 </div>
@@ -96,9 +96,9 @@ export default function ChatMessage( { message, statusVisible, applying, onAccep
         <div className="wpuf-message-ai flex items-start gap-3" data-error={ message.isError || undefined }>
             { /* Develop's nested flex: the bubble wraps its text up to the panel width. */ }
             <div className="flex items-start gap-3">
-            <LogoBadge className="size-8 shrink-0" />
+            <LogoBadge className="size-7 shrink-0" />
             <div className="flex-1">
-                <div className={ cn( 'wpuf-message-bubble-ai w-full rounded-xl rounded-bl border border-solid border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-700' ) }>
+                <div className={ cn( 'wpuf-message-bubble-ai w-full rounded-2xl rounded-tl-md bg-gray-50 px-4 py-3 text-sm text-gray-700 ring-1 ring-gray-100' ) }>
                     <div className="m-0 whitespace-pre-line text-sm leading-6 text-gray-700">{ body }</div>
                     { message.showButtons && (
                         <div className="wpuf-message-actions mt-4 flex gap-3">

@@ -208,8 +208,8 @@
     --wpuf-m-input-bg: var(--wpuf-login-field-bg, #ffffff);
     --wpuf-m-input-text: var(--wpuf-login-input-text, #111827);
     --wpuf-m-border: var(--wpuf-login-field-border, #d1d5db);
-    --wpuf-m-accent: var(--wpuf-login-button-bg, #0077a3);
-    --wpuf-m-accent-text: var(--wpuf-login-button-text, #ffffff);
+    --wpuf-m-accent: var(--wpuf-login-button-bg, var(--wpuf-fe-primary));
+    --wpuf-m-accent-text: var(--wpuf-login-button-text, var(--wpuf-fe-primary-text));
     --wpuf-m-ring: color-mix(in srgb, var(--wpuf-m-accent) 20%, transparent);
     padding: 32px !important;
     border: 1px solid var(--wpuf-login-form-border, transparent) !important;
@@ -505,7 +505,7 @@
 }
 
 .wpuf-frontend.wpuf-login-root.wpuf-login-styled .wpuf-action-links a {
-    color: var(--wpuf-login-button-bg, #0077a3) !important;
+    color: var(--wpuf-login-button-bg, var(--wpuf-fe-primary)) !important;
     font-weight: 500;
     text-decoration: none !important;
     box-shadow: none !important;

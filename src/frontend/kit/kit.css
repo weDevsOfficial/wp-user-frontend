@@ -3,6 +3,16 @@
  * every rule under `.wpuf-frontend`, tokens on that element (not :root),
  * no preflight, no element rules outside the root, native controls. The
  * theme's font is inherited; colours follow the account "black" design.
+ *
+ * The kit's components carry their look as Tailwind classes (kit/ui,
+ * tools/admin-css/src/frontend.css, docs/architecture.md "Frontend UI
+ * (Tailwind)"). What stays here: the tokens and base, keyframes, the
+ * focus ring, classes the server or other apps print without a kit
+ * component (buttons, notices, state card, skeletons, `.wpuf-card`,
+ * tables, the rail row, checkout, form gate), rules that style HTML the
+ * kit does not render (ServerHtml content, children), the select (it
+ * fights theme `button` / `ul` / `input` rules with doubled classes and
+ * !important), and overrides of those CSS classes.
  */
 
 .wpuf-frontend {
@@ -66,7 +76,9 @@
     color: var(--wpuf-fe-muted);
 }
 
-/* ---- Buttons ---- */
+/* ---- Buttons: the server prints `wpuf-btn` (Renderer.php form gate,
+   templates/unauthorized.php, Payment.php, Billing_Address.php); the React
+   Button (kit/ui/Button.jsx) has the same values as Tailwind classes. ---- */
 .wpuf-frontend .wpuf-btn {
     display: inline-flex;
     align-items: center;
@@ -123,56 +135,7 @@
     background: var(--wpuf-fe-hover);
 }
 
-.wpuf-frontend .wpuf-btn--danger {
-    background: var(--wpuf-fe-danger);
-    color: #fff;
-}
-
-.wpuf-frontend .wpuf-btn--danger:hover:not(:disabled) {
-    background: #b91c1c;
-    color: #fff;
-}
-
-.wpuf-frontend .wpuf-btn--ghost {
-    background: transparent;
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-btn--ghost:hover:not(:disabled) {
-    background: var(--wpuf-fe-hover);
-}
-
-.wpuf-frontend .wpuf-btn--link {
-    background: transparent;
-    color: var(--wpuf-fe-text);
-    text-decoration: underline;
-    padding-inline: 4px;
-}
-
-.wpuf-frontend .wpuf-btn--sm {
-    min-height: 32px;
-    padding: 4px 12px;
-    font-size: 13px;
-}
-
-/* ---- Spinner ---- */
-.wpuf-frontend .wpuf-spinner {
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 50%;
-    animation: wpuf-spin 0.7s linear infinite;
-    vertical-align: middle;
-}
-
-.wpuf-frontend .wpuf-spinner-wrap {
-    display: inline-flex;
-    align-items: center;
-    color: var(--wpuf-fe-muted);
-}
-
+/* ---- Spinner (kit/ui/Spinner.jsx) ---- */
 @keyframes wpuf-spin {
     to {
         transform: rotate(360deg);
@@ -199,7 +162,8 @@
     }
 }
 
-/* ---- Notices ---- */
+/* ---- Notices: the server prints them too (Frontend_Form.php, Form_Preview.php);
+   the React Notice is kit/ui/Notice.jsx. ---- */
 .wpuf-frontend .wpuf-notice {
     display: flex;
     align-items: flex-start;
@@ -221,42 +185,14 @@
     margin-bottom: 0;
 }
 
-.wpuf-frontend .wpuf-notice__close {
-    background: transparent;
-    border: 0;
-    font: inherit;
-    font-size: 18px;
-    line-height: 1;
-    color: var(--wpuf-fe-muted);
-    cursor: pointer;
-    padding: 0 4px;
-}
-
 .wpuf-frontend .wpuf-notice--success {
     background: var(--wpuf-fe-success-soft);
     border-color: #a7f3d0;
     color: #065f46;
 }
 
-.wpuf-frontend .wpuf-notice--error {
-    background: var(--wpuf-fe-danger-soft);
-    border-color: #fecaca;
-    color: #991b1b;
-}
-
-.wpuf-frontend .wpuf-notice--warning {
-    background: var(--wpuf-fe-warning-soft);
-    border-color: #fde68a;
-    color: #92400e;
-}
-
-.wpuf-frontend .wpuf-notice--info {
-    background: var(--wpuf-fe-info-soft);
-    border-color: #bfdbfe;
-    color: #1e40af;
-}
-
-/* ---- State card (a form that cannot be filled in right now) ---- */
+/* ---- State card (a form that cannot be filled in right now): the server
+   prints the same markup (Renderer.php, templates/unauthorized.php). ---- */
 .wpuf-frontend .wpuf-state-card {
     display: flex;
     flex-direction: column;
@@ -316,82 +252,9 @@
     gap: 8px;
 }
 
-/* ---- Empty state (EmptyState): one look per size everywhere ---- */
-.wpuf-frontend .wpuf-empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 48px 24px;
-    color: var(--wpuf-fe-text);
-    text-align: center;
-}
-
-/* Boxed on its own (className "wpuf-card"): keep the section padding, not the card's. */
-.wpuf-frontend .wpuf-card.wpuf-empty-state--section {
-    padding: 48px 24px;
-}
-
-.wpuf-frontend .wpuf-empty-state__icon {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 999px;
-    background: var(--wpuf-fe-hover);
-    color: var(--wpuf-fe-faint);
-}
-
-.wpuf-frontend .wpuf-empty-state__title {
-    margin: 16px 0 0;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.5;
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-empty-state__text {
-    max-width: 420px;
-    margin: 4px 0 0;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--wpuf-fe-muted);
-}
-
-.wpuf-frontend .wpuf-empty-state__actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 16px;
-}
-
+/* ---- Empty state (kit/ui/EmptyState.jsx): a theme's link underline off its buttons ---- */
 .wpuf-frontend .wpuf-empty-state__actions .wpuf-btn {
     text-decoration: none;
-}
-
-.wpuf-frontend .wpuf-empty-state--compact {
-    padding: 16px 0 8px;
-}
-
-.wpuf-frontend .wpuf-empty-state--compact .wpuf-empty-state__icon {
-    width: 40px;
-    height: 40px;
-}
-
-.wpuf-frontend .wpuf-empty-state--compact .wpuf-empty-state__title {
-    margin-top: 12px;
-    font-size: 14px;
-}
-
-.wpuf-frontend .wpuf-empty-state--compact .wpuf-empty-state__text {
-    margin-top: 2px;
-    font-size: 13px;
-}
-
-.wpuf-frontend .wpuf-empty-state--compact .wpuf-empty-state__actions {
-    margin-top: 12px;
 }
 
 /* A closed form's classic box (wpuf-info / wpuf-message) in the notice look. */
@@ -424,128 +287,12 @@
     text-decoration: none;
 }
 
-/* ---- Plans: pack card (PlanCard) and the user's subscription (SubscriptionCard) ---- */
-.wpuf-frontend .wpuf-plan-card {
-    --wpuf-plan-accent: var(--wpuf-fe-primary);
-    position: relative;
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-    padding: 24px;
-    border: 1px solid var(--wpuf-fe-border);
-    border-radius: var(--wpuf-fe-radius-lg);
-    background: #ffffff;
-    box-shadow: var(--wpuf-fe-shadow);
-    transition: box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.wpuf-frontend .wpuf-plan-card:hover {
-    box-shadow: 0 4px 12px rgba(17, 24, 39, 0.08);
-}
-
-.wpuf-frontend .wpuf-plan-card.is-featured {
-    margin-top: 30px;
-    /* 2px border: 1px less padding keeps the content level with the other cards. */
-    padding: 23px;
-    border: 2px solid var(--wpuf-plan-accent);
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-    box-shadow: 0 10px 24px rgba(17, 24, 39, 0.1);
-}
-
-/* The highlighted plan's ribbon sits on top of the card (in the card's own
-   30px top margin, or the plans grid's row space: plans.css), so the card
-   bodies of a row stay aligned. */
-.wpuf-frontend .wpuf-plan-card__ribbon {
-    position: absolute;
-    right: -2px;
-    bottom: 100%;
-    left: -2px;
-    height: 30px;
-    padding: 0 12px;
-    overflow: hidden;
-    border-radius: var(--wpuf-fe-radius-lg) var(--wpuf-fe-radius-lg) 0 0;
-    background: var(--wpuf-plan-accent);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 30px;
-    letter-spacing: 0.06em;
-    text-align: center;
-    text-overflow: ellipsis;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.wpuf-frontend .wpuf-plan-card.is-current {
-    border-color: #a7f3d0;
-}
-
-.wpuf-frontend .wpuf-plan-card__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.wpuf-frontend .wpuf-plan-card__title {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.4;
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-plan-card__desc {
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--wpuf-fe-muted);
-}
-
+/* ---- Plans (components/plans.jsx): the pack description is server HTML ---- */
 .wpuf-frontend .wpuf-plan-card__desc p {
     margin: 0 0 6px;
 }
 
-.wpuf-frontend .wpuf-plan-card__price {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px;
-}
-
-.wpuf-frontend .wpuf-plan-card__amount {
-    font-size: 30px;
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-plan-card__cycle {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--wpuf-fe-muted);
-}
-
-.wpuf-frontend .wpuf-plan-card__trial {
-    margin: 0;
-    font-size: 13px;
-    color: var(--wpuf-fe-muted);
-}
-
-.wpuf-frontend .wpuf-plan-card__action {
-    margin-top: 4px;
-}
-
-.wpuf-frontend .wpuf-plan-card__button {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-    text-decoration: none;
-}
-
+/* The pack's button colour: over the `.wpuf-btn--primary` hover rule above (0,4,0), which no utility beats. */
 .wpuf-frontend .wpuf-plan-card .wpuf-btn--primary.wpuf-plan-card__button {
     border-color: var(--wpuf-plan-accent);
     background: var(--wpuf-plan-accent);
@@ -555,256 +302,8 @@
     filter: brightness(0.92);
 }
 
-.wpuf-frontend .wpuf-plan-card__button.is-disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-}
-
-.wpuf-frontend .wpuf-plan-card__features {
-    padding-top: 12px;
-    border-top: 1px solid var(--wpuf-fe-border);
-}
-
-.wpuf-frontend .wpuf-plan-card__features ul {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.wpuf-frontend .wpuf-plan-card__features li {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.45;
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-plan-card__features li svg {
-    flex-shrink: 0;
-    margin-top: 2px;
-    color: var(--wpuf-plan-accent);
-}
-
-.wpuf-frontend .wpuf-plan-card__more {
-    margin-top: 10px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--wpuf-plan-accent);
-    cursor: pointer;
-}
-
-.wpuf-frontend .wpuf-plan-card__more:hover {
-    text-decoration: underline;
-}
-
-.wpuf-frontend .wpuf-plan-status {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 24px;
-    border: 1px solid var(--wpuf-fe-border);
-    border-radius: var(--wpuf-fe-radius-lg);
-    background: #ffffff;
-    box-shadow: var(--wpuf-fe-shadow);
-}
-
-.wpuf-frontend .wpuf-plan-status__head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.wpuf-frontend .wpuf-plan-status__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--wpuf-fe-radius);
-    background: var(--wpuf-fe-success-soft);
-    color: #047857;
-}
-
-.wpuf-frontend .wpuf-plan-status.is-expired .wpuf-plan-status__icon {
-    background: var(--wpuf-fe-danger-soft);
-    color: #b91c1c;
-}
-
-.wpuf-frontend .wpuf-plan-status__title {
-    flex: 1;
-    min-width: 0;
-    font-size: 13px;
-}
-
-.wpuf-frontend .wpuf-plan-status__title h3 {
-    margin: 2px 0 0;
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.4;
-    color: var(--wpuf-fe-text);
-}
-
-/* Price and dates: one strip of facts, a label over each value. */
-.wpuf-frontend .wpuf-plan-status__facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 1px;
-    margin: 0;
-    overflow: hidden;
-    border: 1px solid var(--wpuf-fe-border);
-    border-radius: var(--wpuf-fe-radius-lg);
-    background: var(--wpuf-fe-border);
-}
-
-.wpuf-frontend .wpuf-plan-fact {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 6px;
-    min-width: 0;
-    padding: 14px 16px;
-    background: var(--wpuf-fe-soft);
-}
-
-.wpuf-frontend .wpuf-plan-fact__label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.4;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--wpuf-fe-muted);
-}
-
-.wpuf-frontend .wpuf-plan-fact__value {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px;
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.4;
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-plan-fact--price .wpuf-plan-card__amount {
-    font-size: 24px;
-}
-
-/* Plan includes: a check list, two columns when there is room. */
-.wpuf-frontend .wpuf-plan-status__features h4 {
-    margin: 0 0 8px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--wpuf-fe-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.wpuf-frontend .wpuf-plan-status__features ul {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 8px 16px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.wpuf-frontend .wpuf-plan-status__features li {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.45;
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-plan-status__features li svg {
-    flex-shrink: 0;
-    margin-top: 2px;
-    color: #059669;
-}
-
-.wpuf-frontend .wpuf-plan-status__more {
-    margin-top: 8px;
-    padding: 0;
-}
-
-/* What is left: a tile per limit, the number first. */
-.wpuf-frontend .wpuf-plan-status__limits ul {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.wpuf-frontend .wpuf-plan-status__limits h4 {
-    margin: 0 0 8px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--wpuf-fe-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.wpuf-frontend .wpuf-plan-status__limits li {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    padding: 12px 14px;
-    border: 1px solid var(--wpuf-fe-border);
-    border-radius: var(--wpuf-fe-radius);
-    background: #ffffff;
-    font-size: 13px;
-}
-
-.wpuf-frontend .wpuf-plan-status__limits li strong {
-    font-size: 20px;
-    font-weight: 700;
-    line-height: 1.3;
-    color: var(--wpuf-fe-text);
-    font-variant-numeric: tabular-nums;
-}
-
-.wpuf-frontend .wpuf-plan-status__note {
-    margin: 0;
-    font-size: 14px;
-    color: #b91c1c;
-}
-
-.wpuf-frontend .wpuf-plan-status__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding-top: 16px;
-    border-top: 1px solid var(--wpuf-fe-border);
-}
-
 .wpuf-frontend .wpuf-plan-status__actions .wpuf-btn {
     text-decoration: none;
-}
-
-.wpuf-frontend .wpuf-plan-cancel {
-    margin: 0;
 }
 
 /* Cancelling is the secondary action of the card: outlined, red on hover. */
@@ -817,10 +316,6 @@
 .wpuf-frontend .wpuf-plan-status__actions .wpuf-plan-cancel .wpuf-btn--danger:hover:not(:disabled) {
     border-color: #fca5a5;
     background: var(--wpuf-fe-danger-soft);
-}
-
-.wpuf-frontend .wpuf-plan-extra {
-    margin-top: 16px;
 }
 
 /* ---- Checkout (the payment page: classic markup, ids and hooks; the kit's look) ---- */
@@ -1029,84 +524,15 @@
     font-weight: 500;
 }
 
-/* ---- Pills ---- */
-.wpuf-frontend .wpuf-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.5;
-    white-space: nowrap;
-    background: var(--wpuf-fe-hover);
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-pill--green {
-    background: var(--wpuf-fe-success-soft);
-    color: #065f46;
-}
-
-.wpuf-frontend .wpuf-pill--amber {
-    background: var(--wpuf-fe-warning-soft);
-    color: #92400e;
-}
-
-.wpuf-frontend .wpuf-pill--red {
-    background: var(--wpuf-fe-danger-soft);
-    color: #991b1b;
-}
-
-.wpuf-frontend .wpuf-pill--blue {
-    background: var(--wpuf-fe-info-soft);
-    color: #1e40af;
-}
-
-.wpuf-frontend .wpuf-pill--black {
-    background: var(--wpuf-fe-primary);
-    color: var(--wpuf-fe-primary-text);
-}
-
-/* ---- Avatar ---- */
-.wpuf-frontend .wpuf-avatar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    border-radius: 50%;
-    object-fit: cover;
-    background: var(--wpuf-fe-hover);
-    color: var(--wpuf-fe-text);
-    font-weight: 600;
-    overflow: hidden;
-}
-
-.wpuf-frontend .wpuf-avatar--initials {
-    background: var(--wpuf-fe-primary);
-    color: var(--wpuf-fe-primary-text);
-}
-
-/* ---- Skeletons ---- */
+/* ---- Skeletons: the server's boot markup prints these classes (Renderer.php,
+   Frontend_Account.php, Frontend_Dashboard.php, Checkout_Service.php, the
+   directory); kit/ui/Skeleton.jsx has the same values. ---- */
 .wpuf-frontend .wpuf-skeleton {
     display: block;
     background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 37%, #e5e7eb 63%);
     background-size: 400% 100%;
     border-radius: var(--wpuf-fe-radius);
     animation: wpuf-shimmer 1.4s ease infinite;
-}
-
-.wpuf-frontend .wpuf-skeleton-lines {
-    display: grid;
-    gap: 8px;
-}
-
-.wpuf-frontend .wpuf-skeleton-rows__row {
-    display: flex;
-    gap: 16px;
-    padding: 14px 16px;
-    border-bottom: 1px solid var(--wpuf-fe-border);
 }
 
 .wpuf-frontend .wpuf-skeleton-label {
@@ -1160,7 +586,8 @@
     }
 }
 
-/* ---- Cards (FlyHR card: 10px radius, 1px border, soft shadow) ---- */
+/* ---- Cards (FlyHR card): apps also print `<div className="wpuf-card">`
+   without the Card primitive (kit/ui/Card.jsx has the same values). ---- */
 .wpuf-frontend .wpuf-card {
     background: var(--wpuf-fe-surface);
     border: 1px solid var(--wpuf-fe-border);
@@ -1169,178 +596,8 @@
     padding: 24px;
 }
 
-.wpuf-frontend .wpuf-card__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 16px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid var(--wpuf-fe-border);
-}
-
-.wpuf-frontend .wpuf-card__title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1.3;
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-card__actions {
-    display: flex;
-    gap: 8px;
-}
-
-/* ---- Detail list ---- */
-.wpuf-frontend .wpuf-details {
-    display: grid;
-    gap: 20px 24px;
-    margin: 0;
-    grid-template-columns: 1fr;
-}
-
-.wpuf-frontend .wpuf-details__item {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    min-width: 0;
-}
-
-.wpuf-frontend .wpuf-details__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 28px;
-    height: 28px;
-    margin-top: 2px;
-    border-radius: var(--wpuf-fe-radius);
-    background: rgba(17, 24, 39, 0.08);
-    color: var(--wpuf-fe-primary);
-}
-
-.wpuf-frontend .wpuf-details__text {
-    min-width: 0;
-}
-
-.wpuf-frontend .wpuf-details dt {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--wpuf-fe-muted);
-}
-
-.wpuf-frontend .wpuf-details dd {
-    margin: 2px 0 0;
-    font-size: var(--wpuf-fe-size);
-    color: var(--wpuf-fe-text);
-    overflow-wrap: anywhere;
-}
-
-@media (min-width: 640px) {
-    .wpuf-frontend .wpuf-details--2,
-    .wpuf-frontend .wpuf-details--3 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 1024px) {
-    .wpuf-frontend .wpuf-details--3 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-/* ---- Stat cards ---- */
-.wpuf-frontend .wpuf-stat {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px;
-    border: 1px solid var(--wpuf-fe-border);
-    border-radius: var(--wpuf-fe-radius-lg);
-    background: var(--wpuf-fe-surface);
-    box-shadow: var(--wpuf-fe-shadow);
-    color: var(--wpuf-fe-text);
-    text-decoration: none;
-    font: inherit;
-    text-align: start;
-    cursor: default;
-    min-width: 0;
-}
-
-.wpuf-frontend a.wpuf-stat,
-.wpuf-frontend button.wpuf-stat {
-    cursor: pointer;
-}
-
-.wpuf-frontend a.wpuf-stat:hover,
-.wpuf-frontend button.wpuf-stat:hover {
-    border-color: #d1d5db;
-}
-
-.wpuf-frontend a.wpuf-stat:focus-visible,
-.wpuf-frontend button.wpuf-stat:focus-visible {
-    outline: none;
-    box-shadow: var(--wpuf-fe-focus), var(--wpuf-fe-shadow);
-}
-
-.wpuf-frontend .wpuf-stat__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 44px;
-    height: 44px;
-    border-radius: var(--wpuf-fe-radius-lg);
-    background: rgba(17, 24, 39, 0.08);
-    color: var(--wpuf-fe-primary);
-}
-
-.wpuf-frontend .wpuf-stat--green .wpuf-stat__icon {
-    background: var(--wpuf-fe-success-soft);
-    color: var(--wpuf-fe-success);
-}
-
-.wpuf-frontend .wpuf-stat--violet .wpuf-stat__icon {
-    background: #f5f3ff;
-    color: #7c3aed;
-}
-
-.wpuf-frontend .wpuf-stat--amber .wpuf-stat__icon {
-    background: var(--wpuf-fe-warning-soft);
-    color: var(--wpuf-fe-warning);
-}
-
-.wpuf-frontend .wpuf-stat--blue .wpuf-stat__icon {
-    background: var(--wpuf-fe-info-soft);
-    color: var(--wpuf-fe-info);
-}
-
-.wpuf-frontend .wpuf-stat__text {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.wpuf-frontend .wpuf-stat__value {
-    font-size: 24px;
-    font-weight: 700;
-    line-height: 1.2;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.wpuf-frontend .wpuf-stat__label {
-    font-size: 12px;
-    color: var(--wpuf-fe-muted);
-}
-
-/* ---- Rail (FlyHR SideNavItem: active = solid primary pill) ---- */
+/* ---- Rail row: the account's boot markup prints it (Frontend_Account.php);
+   states and parts are on RailItem (components/layout.jsx). ---- */
 .wpuf-frontend .wpuf-account-nav-item {
     display: flex;
     align-items: center;
@@ -1355,43 +612,8 @@
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.wpuf-frontend .wpuf-account-nav-item:hover {
-    background: var(--wpuf-fe-hover);
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-account-nav-item.active {
-    background: var(--wpuf-fe-primary);
-    color: var(--wpuf-fe-primary-text);
-}
-
-.wpuf-frontend .wpuf-account-nav-item:focus-visible {
-    outline: none;
-    box-shadow: var(--wpuf-fe-focus);
-}
-
-.wpuf-frontend .wpuf-account-nav-item__icon {
-    display: inline-flex;
-    flex: none;
-}
-
-.wpuf-frontend .wpuf-account-nav-item__label {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.wpuf-frontend .wpuf-account-nav-item__badge {
-    font-size: 11px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--wpuf-fe-danger);
-    color: #fff;
-}
-
-/* ---- Pagination ---- */
+/* ---- Pagination row: also the server's wpuf_pagination() markup; the links
+   are on kit/ui/Pagination.jsx. ---- */
 .wpuf-frontend .wpuf-pagination {
     display: flex;
     flex-wrap: wrap;
@@ -1399,32 +621,12 @@
     margin-top: 16px;
 }
 
-.wpuf-frontend .wpuf-pagination__link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 32px;
-    padding: 4px 12px;
-    border: 1px solid var(--wpuf-fe-border);
-    border-radius: var(--wpuf-fe-radius);
-    color: var(--wpuf-fe-text);
-    text-decoration: none;
-    font-size: 13px;
-}
-
-.wpuf-frontend .wpuf-pagination__link:hover {
-    background: var(--wpuf-fe-hover);
-}
-
-.wpuf-frontend .wpuf-pagination__link.is-current {
-    background: var(--wpuf-fe-primary);
-    border-color: var(--wpuf-fe-primary);
-    color: var(--wpuf-fe-primary-text);
-}
-
 /*
- * The kit select (components/Select.jsx, single and multiple): a box in the controls'
+ * The kit select (ui/Select.jsx, single and multiple): a box in the controls'
  * look and a list in place of the browser's dropdown. The classic select
- * stays in the DOM, visually hidden.
+ * stays in the DOM, visually hidden. Kept as CSS: it wins over theme
+ * `button`, `input`, `ul` / `li` rules with doubled classes and !important,
+ * and the forms, account and directory sheets restyle it per layout.
  */
 .wpuf-frontend select.wpuf-select__native.wpuf-select__native {
     position: absolute !important;
@@ -1770,8 +972,10 @@
     color: var(--wpuf-fe-muted);
 }
 
-/* ---- Posts table ---- */
-.wpuf-frontend .wpuf-posts-card {
+/* ---- Posts table: Pro's invoices list prints the same table markup without
+   PostsTable, so the table, cell and row-action rules stay. ---- */
+/* .wpuf-card twice: over the Card primitive's padding utility (0,2,1). */
+.wpuf-frontend .wpuf-card.wpuf-posts-card {
     padding: 0;
     overflow: hidden;
 }
@@ -1824,32 +1028,6 @@
     background: var(--wpuf-fe-soft);
 }
 
-.wpuf-frontend .wpuf-table__title {
-    font-weight: 500;
-}
-
-.wpuf-frontend .wpuf-table__title a {
-    color: var(--wpuf-fe-text);
-    text-decoration: none;
-}
-
-.wpuf-frontend .wpuf-table__title a:hover {
-    text-decoration: underline;
-}
-
-.wpuf-frontend .wpuf-table__title .wpuf-pill {
-    margin-inline-start: 8px;
-}
-
-.wpuf-frontend .wpuf-table__thumb {
-    display: block;
-    width: 56px;
-    height: 56px;
-    border-radius: var(--wpuf-fe-radius);
-    object-fit: cover;
-    background: var(--wpuf-fe-hover);
-}
-
 .wpuf-frontend .wpuf-table__actions {
     text-align: end;
     white-space: nowrap;
@@ -1895,50 +1073,8 @@
     }
 }
 
-.wpuf-frontend .wpuf-table__terms a {
-    color: inherit;
-}
-
-.wpuf-frontend .wpuf-table__nowrap {
-    white-space: nowrap;
-}
-
-.wpuf-frontend .wpuf-table__excerpt {
-    max-width: 320px;
-    color: var(--wpuf-fe-muted);
-}
-
-/* Shared by the account page and the [wpuf_dashboard] page (ProfileHero). */
-/* ---- Profile hero ---- */
-.wpuf-frontend .wpuf-profile-header {
-    padding: 0;
-    text-align: start;
-    background: var(--wpuf-fe-surface);
-}
-
-.wpuf-frontend .wpuf-profile-cover {
-    height: 140px;
-    overflow: hidden;
-    background: var(--wpuf-fe-cover);
-}
-
-.wpuf-frontend .wpuf-profile-cover img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    margin: 0;
-    object-fit: cover;
-}
-
-.wpuf-frontend .wpuf-profile-header__main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 12px 16px;
-    padding: 0 20px 20px;
-}
-
+/* ---- Profile hero (components/ProfileHero.jsx): the account and dashboard
+   pass their own avatar with this class. ---- */
 .wpuf-frontend .wpuf-profile-header .wpuf-profile-avatar {
     flex: none;
     margin-top: -40px;
@@ -1948,137 +1084,17 @@
     background-color: var(--wpuf-fe-primary);
 }
 
-/* Change photo / cover (Pro, PhotoControls.jsx): shown on hover and focus,
-   always on touch screens. */
-.wpuf-frontend .wpuf-profile-header {
-    position: relative;
-}
-
-.wpuf-frontend .wpuf-profile-photo {
-    position: relative;
-    flex: none;
-    margin-top: -40px;
-    border-radius: 999px;
-}
-
 .wpuf-frontend .wpuf-profile-photo .wpuf-profile-avatar {
     margin-top: 0;
 }
 
-.wpuf-frontend .wpuf-profile-photo__change {
-    position: absolute;
-    inset: 4px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: rgba(17, 24, 39, 0.8);
-    color: #fff;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-}
-
-.wpuf-frontend .wpuf-profile-photo__remove {
-    position: absolute;
-    right: 2px;
-    bottom: 2px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 1px solid var(--wpuf-fe-border);
-    border-radius: 999px;
-    background: var(--wpuf-fe-surface);
-    color: var(--wpuf-fe-danger);
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-}
-
-.wpuf-frontend .wpuf-profile-cover__actions {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    display: flex;
-    gap: 8px;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-}
-
+/* Over the CSS `.wpuf-btn--secondary` background (0,2,0) and its hover. */
 .wpuf-frontend .wpuf-profile-cover__actions .wpuf-btn {
     gap: 6px;
     background: rgba(255, 255, 255, 0.92);
 }
 
-.wpuf-frontend .wpuf-profile-photo:hover .wpuf-profile-photo__change,
-.wpuf-frontend .wpuf-profile-photo:focus-within .wpuf-profile-photo__change,
-.wpuf-frontend .wpuf-profile-photo:hover .wpuf-profile-photo__remove,
-.wpuf-frontend .wpuf-profile-photo:focus-within .wpuf-profile-photo__remove,
-.wpuf-frontend .wpuf-profile-photo.is-busy .wpuf-profile-photo__change,
-.wpuf-frontend .wpuf-profile-header:hover .wpuf-profile-cover__actions,
-.wpuf-frontend .wpuf-profile-cover__actions:focus-within,
-.wpuf-frontend .wpuf-profile-cover__actions.is-busy {
-    opacity: 1;
-}
-
-.wpuf-frontend .wpuf-profile-photo__change:focus-visible,
-.wpuf-frontend .wpuf-profile-photo__remove:focus-visible {
-    outline: none;
-    box-shadow: var(--wpuf-fe-focus);
-}
-
-@media (hover: none) {
-    .wpuf-frontend .wpuf-profile-cover__actions,
-    .wpuf-frontend .wpuf-profile-photo__remove {
-        opacity: 1;
-    }
-}
-
-.wpuf-frontend .wpuf-profile-header__text {
-    flex: 1;
-    min-width: 200px;
-    padding-top: 12px;
-}
-
-.wpuf-frontend .wpuf-profile-header__name-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-}
-
-.wpuf-frontend .wpuf-profile-name {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--wpuf-fe-text);
-}
-
-.wpuf-frontend .wpuf-profile-username {
-    margin: 0;
-    color: var(--wpuf-fe-muted);
-    font-size: var(--wpuf-fe-size);
-}
-
-.wpuf-frontend .wpuf-profile-header__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding-top: 12px;
-}
-
+/* Printed by the account and dashboard heroes (later Tailwind steps). */
 .wpuf-frontend .wpuf-meta-pill {
     display: inline-flex;
     align-items: center;
@@ -2096,17 +1112,6 @@
 .wpuf-frontend a.wpuf-meta-pill:hover {
     border-color: #d1d5db;
     color: var(--wpuf-fe-text);
-}
-
-/* A wide column (the nearest app root is the container). */
-@container (min-width: 760px) {
-    .wpuf-frontend .wpuf-profile-header__main {
-        padding: 0 32px 24px;
-    }
-
-    .wpuf-frontend .wpuf-profile-cover {
-        height: 160px;
-    }
 }
 
 /* ---- Builder preview note (Form_Preview) ---- */

@@ -26,7 +26,7 @@ import {
     SeparatorHorizontal, Strikethrough, Underline as UnderlineIcon, Undo2, Ellipsis,
 } from 'lucide-react';
 import { LegacyStrike, LegacyUnderline, Marker, RawBlock, RawInline, SimpleMarks, WpufAttrs, readStyle, withStyle } from './extensions';
-import Select from '../../components/Select';
+import Select from '../../ui/Select';
 import { explainRoundTrip, hasForeignComments, load, roundTrips, serialize } from './html';
 
 /** TinyMCE's default text colour map (textcolor plugin). */

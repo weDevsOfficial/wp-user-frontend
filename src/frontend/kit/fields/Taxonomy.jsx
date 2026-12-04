@@ -16,7 +16,7 @@
  */
 import { __ } from '@wordpress/i18n';
 import Field from '../components/Field';
-import Select from '../components/Select';
+import Select from '../ui/Select';
 import SuggestInput from './Suggest';
 import { MultiSelect } from './basic';
 

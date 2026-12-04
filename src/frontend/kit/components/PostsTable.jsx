@@ -4,12 +4,16 @@
  * dashboard columns (category, meta fields, excerpt), status pill, date,
  * payment, and the row actions (view, edit, delete). Columns and rows come
  * from the server (Account_Service::post_row(), Dashboard_Service).
+ * The table, cell and row-action rules stay in kit.css: Pro's invoices
+ * list prints the same `wpuf-table` markup without this component.
  *
  * @since WPUF_SINCE
  */
 import { __ } from '@wordpress/i18n';
 import { Button, Pill } from './primitives';
 import { Eye, Pencil, Trash2 } from '../icons';
+
+const THUMB = 'wpuf-table__thumb block size-14 rounded-fe object-cover bg-fe-hover';
 
 const TONE = {
     publish: 'green',
@@ -74,20 +78,20 @@ export default function PostsTable( { type = 'post', items, columns = {}, deleti
                                 <td data-label={ __( 'Featured Image', 'wp-user-frontend' ) }>
                                     { /* Linked to the post like the classic table's picture. */ }
                                     { post.thumbnail && post.permalink ? (
-                                        <a href={ post.permalink } tabIndex={ -1 } aria-hidden="true"><img className="wpuf-table__thumb" src={ post.thumbnail } alt="" /></a>
-                                    ) : post.thumbnail ? <img className="wpuf-table__thumb" src={ post.thumbnail } alt="" /> : <span className="wpuf-table__thumb wpuf-table__thumb--empty" /> }
+                                        <a href={ post.permalink } tabIndex={ -1 } aria-hidden="true"><img className={ THUMB } src={ post.thumbnail } alt="" /></a>
+                                    ) : post.thumbnail ? <img className={ THUMB } src={ post.thumbnail } alt="" /> : <span className={ `${ THUMB } wpuf-table__thumb--empty` } /> }
                                 </td>
                             ) }
-                            <td data-label={ __( 'Title', 'wp-user-frontend' ) } className="wpuf-table__title">
-                                { post.permalink ? <a href={ post.permalink }>{ post.title }</a> : post.title }
-                                { post.featured && <Pill tone="amber">{ __( 'Featured', 'wp-user-frontend' ) }</Pill> }
+                            <td data-label={ __( 'Title', 'wp-user-frontend' ) } className="wpuf-table__title font-medium">
+                                { post.permalink ? <a href={ post.permalink } className="text-fe-text no-underline hover:underline">{ post.title }</a> : post.title }
+                                { post.featured && <Pill tone="amber" className="ms-2">{ __( 'Featured', 'wp-user-frontend' ) }</Pill> }
                             </td>
                             { columns.category && (
                                 <td data-label={ __( 'Category', 'wp-user-frontend' ) } className="wpuf-table__terms">
                                     { ( post.terms || [] ).map( ( term, index ) => (
                                         <span key={ term.name + index }>
                                             { index > 0 && ', ' }
-                                            { term.url ? <a href={ term.url }>{ term.name }</a> : term.name }
+                                            { term.url ? <a href={ term.url } className="text-inherit">{ term.name }</a> : term.name }
                                         </span>
                                     ) ) }
                                 </td>
@@ -96,14 +100,14 @@ export default function PostsTable( { type = 'post', items, columns = {}, deleti
                                 <td data-label={ column.label } key={ column.key }>{ post.meta?.[ column.key ] || '' }</td>
                             ) ) }
                             { columns.excerpt && (
-                                <td data-label={ __( 'Excerpt', 'wp-user-frontend' ) } className="wpuf-table__excerpt">{ post.excerpt || '' }</td>
+                                <td data-label={ __( 'Excerpt', 'wp-user-frontend' ) } className="wpuf-table__excerpt max-w-[320px] text-fe-muted">{ post.excerpt || '' }</td>
                             ) }
                             <td data-label={ __( 'Status', 'wp-user-frontend' ) }>
                                 <Pill tone={ TONE[ post.status ] || 'gray' }>{ post.status_label }</Pill>
                             </td>
-                            <td data-label={ __( 'Date', 'wp-user-frontend' ) } className="wpuf-table__nowrap">{ post.date_label || post.date.slice( 0, 10 ) }</td>
+                            <td data-label={ __( 'Date', 'wp-user-frontend' ) } className="wpuf-table__nowrap whitespace-nowrap">{ post.date_label || post.date.slice( 0, 10 ) }</td>
                             { columns.payment && (
-                                <td data-label={ __( 'Payment', 'wp-user-frontend' ) } className="wpuf-table__nowrap"><Payment post={ post } /></td>
+                                <td data-label={ __( 'Payment', 'wp-user-frontend' ) } className="wpuf-table__nowrap whitespace-nowrap"><Payment post={ post } /></td>
                             ) }
                             <td data-label={ __( 'Options', 'wp-user-frontend' ) } className="wpuf-table__actions">
                                 <div className="wpuf-row-actions">

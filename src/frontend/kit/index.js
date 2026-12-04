@@ -7,16 +7,17 @@
  */
 import * as api from './api';
 import * as icons from './icons';
-import { Avatar, Button, Notice, Pill, Skeleton, SkeletonFormRows, SkeletonLines, SkeletonRows, Spinner, cx } from './components/primitives';
-import { Card, DetailList, EmptyState, Pagination, RailItem, StatCard, StateCard } from './components/layout';
+import { Avatar, Badge, Button, IconButton, Notice, Pill, Skeleton, SkeletonFormRows, SkeletonLines, SkeletonRows, Spinner, cx } from './components/primitives';
+import { Card, CardBody, CardFooter, CardHeader, DetailList, EmptyState, Pagination, RailItem, StatCard, StateCard } from './components/layout';
+import { Input, Tabs, Textarea, buttonClasses, cn, tabsPanelId } from './ui';
 import { CancelPlanForm, PlanCard, SubscriptionCard } from './components/plans';
 import Field, { FieldLabel, isRequired } from './components/Field';
 import ServerHtml, { loadAssets, mountedRoots } from './components/ServerHtml';
 import PostsTable from './components/PostsTable';
 import ProfileHero from './components/ProfileHero';
 import { AvatarPhoto, CoverPhotoActions } from './components/PhotoControls';
-import Select, { SelectModeContext } from './components/Select';
-import confirmDialog, { alertDialog, loginDialog } from './components/confirm';
+import Select, { SelectModeContext } from './ui/Select';
+import confirmDialog, { alertDialog, loginDialog } from './ui/dialog';
 import FormRenderer from './form/FormRenderer';
 import useForm, { flatten } from './form/useForm';
 import { isVisible, submitAllowed, visibleNames } from './form/conditions';
@@ -77,7 +78,15 @@ export {
     api,
     icons,
     Avatar,
+    Badge,
     Button,
+    IconButton,
+    buttonClasses,
+    Input,
+    Textarea,
+    Tabs,
+    tabsPanelId,
+    cn,
     Notice,
     Pill,
     Skeleton,
@@ -87,6 +96,9 @@ export {
     Spinner,
     cx,
     Card,
+    CardHeader,
+    CardBody,
+    CardFooter,
     DetailList,
     EmptyState,
     Pagination,

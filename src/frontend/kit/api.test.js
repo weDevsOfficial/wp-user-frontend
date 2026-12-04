@@ -1,7 +1,7 @@
 import apiFetch from '@wordpress/api-fetch';
 
 import { getDirectoryMembers, saveDraft, submitForm, uploadFile } from './api';
-import { alertDialog } from './components/confirm';
+import { alertDialog } from './ui/dialog';
 
 jest.mock( '@wordpress/api-fetch', () => jest.fn( () => Promise.resolve( {} ) ) );
 

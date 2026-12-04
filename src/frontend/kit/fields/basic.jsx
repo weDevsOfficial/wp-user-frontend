@@ -11,7 +11,7 @@ import { __ } from '@wordpress/i18n';
 import Field, { describedBy, isReadOnly } from '../components/Field';
 import ServerHtml from '../components/ServerHtml';
 import SuggestInput from './Suggest';
-import Select from '../components/Select';
+import Select from '../ui/Select';
 
 const controlId = ( field, formId ) => `${ field.name }_${ formId }`;
 const fieldClass = ( field, formId ) => `wpuf_${ field.name }_${ formId }`;
@@ -168,7 +168,7 @@ export function SelectField( { field, value, onChange, onBlur, formId, error, se
 }
 
 /**
- * The multiselect: the forms' select (components/Select) with `multiple`,
+ * The multiselect: the forms' select (ui/Select) with `multiple`,
  * so it has the dropdown's box, list and check. Kept as its own export for
  * the fields that use it (multiselect, Pro pricing multiselect).
  *

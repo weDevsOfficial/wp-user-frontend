@@ -2,28 +2,37 @@
  * The FlyHR profile layout pieces (frontend-react-architecture.md 2.1), as
  * our own components: Card with a title and divider, DetailList of label
  * and value rows, StatCard with a tinted icon tile, RailItem (active =
- * primary pill), Pagination.
+ * primary pill), Pagination. Styled with Tailwind classes; the
+ * `wpuf-` BEM classes stay as hooks. The boxes other apps also print as
+ * plain classes (`.wpuf-card`, the rail row, `.wpuf-pagination`, the
+ * server's state card) keep their kit.css rules.
  *
  * @since WPUF_SINCE
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { Button, cx } from './primitives';
 import ServerHtml from './ServerHtml';
-import { ClipboardList, Inbox, Lock } from '../icons';
+import { ClipboardList, Lock } from '../icons';
+import { Card, CardBody, CardFooter, CardHeader } from '../ui/Card';
+import { EmptyState } from '../ui/EmptyState';
+import { Pagination } from '../ui/Pagination';
 
-export function Card( { title, actions, children, className = '', as: Tag = 'section', ...rest } ) {
-    return (
-        <Tag className={ cx( 'wpuf-card', className ) } { ...rest }>
-            { ( title || actions ) && (
-                <header className="wpuf-card__head">
-                    { title && <h2 className="wpuf-card__title">{ title }</h2> }
-                    { actions && <div className="wpuf-card__actions">{ actions }</div> }
-                </header>
-            ) }
-            <div className="wpuf-card__body">{ children }</div>
-        </Tag>
-    );
-}
+// The primitives live in ../ui; these names stay importable from here.
+export { Card, CardBody, CardFooter, CardHeader, EmptyState, Pagination };
+
+const DETAIL_COLUMNS = {
+    2: 'sm:grid-cols-2',
+    3: 'sm:grid-cols-2 lg:grid-cols-3',
+};
+
+const STAT_TONE = {
+    gray: 'bg-[rgba(17,24,39,0.08)] text-fe-primary',
+    green: 'bg-fe-success-soft text-fe-success',
+    violet: 'bg-[#f5f3ff] text-[#7c3aed]',
+    amber: 'bg-fe-warning-soft text-fe-warning',
+    blue: 'bg-fe-info-soft text-fe-info',
+};
+
 
 /** A `dl` grid of rows; rows without a value are not rendered (the FlyHR rule). */
 export function DetailList( { items = [], columns = 3, className = '' } ) {
@@ -34,13 +43,13 @@ export function DetailList( { items = [], columns = 3, className = '' } ) {
     }
 
     return (
-        <dl className={ cx( 'wpuf-details', `wpuf-details--${ columns }`, className ) }>
+        <dl className={ cx( 'wpuf-details', `wpuf-details--${ columns }`, 'grid gap-x-6 gap-y-5 m-0 grid-cols-1', DETAIL_COLUMNS[ columns ], className ) }>
             { rows.map( ( item ) => (
-                <div key={ item.label } className="wpuf-details__item">
-                    { item.icon && <span className="wpuf-details__icon" aria-hidden="true">{ item.icon }</span> }
-                    <div className="wpuf-details__text">
-                        <dt>{ item.label }</dt>
-                        <dd>{ Array.isArray( item.value ) ? item.value.join( ', ' ) : item.value }</dd>
+                <div key={ item.label } className="wpuf-details__item flex items-start gap-2.5 min-w-0">
+                    { item.icon && <span className="wpuf-details__icon inline-flex items-center justify-center flex-none size-7 mt-0.5 rounded-fe bg-[rgba(17,24,39,0.08)] text-fe-primary" aria-hidden="true">{ item.icon }</span> }
+                    <div className="wpuf-details__text min-w-0">
+                        <dt className="m-0 text-[12px] font-medium tracking-[0.04em] uppercase text-fe-muted">{ item.label }</dt>
+                        <dd className="mt-0.5 mx-0 mb-0 text-[length:var(--wpuf-fe-size)] text-fe-text wrap-anywhere">{ Array.isArray( item.value ) ? item.value.join( ', ' ) : item.value }</dd>
                     </div>
                 </div>
             ) ) }
@@ -62,11 +71,19 @@ export function StatCard( { icon, label, value, sub, tone = 'gray', href, onClic
     const props = href ? { href } : ( onClick ? { type: 'button', onClick } : {} );
 
     return (
-        <Tag className={ cx( 'wpuf-stat', `wpuf-stat--${ tone }` ) } { ...props }>
-            <span className="wpuf-stat__icon" aria-hidden="true">{ icon }</span>
-            <span className="wpuf-stat__text">
-                <span className="wpuf-stat__value">{ value }</span>
-                <span className="wpuf-stat__label">{ sub ? `${ label } · ${ sub }` : label }</span>
+        <Tag
+            className={ cx(
+                'wpuf-stat',
+                `wpuf-stat--${ tone }`,
+                'flex items-center gap-3 p-4 min-w-0 border border-fe-border rounded-fe-lg bg-fe-surface shadow-fe text-fe-text no-underline [font:inherit] text-start',
+                'div' === Tag ? 'cursor-default' : 'cursor-pointer hover:border-[#d1d5db] focus-visible:outline-none focus-visible:shadow-[var(--wpuf-fe-focus),var(--wpuf-fe-shadow)]'
+            ) }
+            { ...props }
+        >
+            <span className={ cx( 'wpuf-stat__icon inline-flex items-center justify-center flex-none size-11 rounded-fe-lg', STAT_TONE[ tone ] || STAT_TONE.gray ) } aria-hidden="true">{ icon }</span>
+            <span className="wpuf-stat__text flex flex-auto flex-col min-w-0">
+                <span className="wpuf-stat__value text-[24px] font-bold leading-[1.2] truncate">{ value }</span>
+                <span className="wpuf-stat__label text-[12px] text-fe-muted">{ sub ? `${ label } · ${ sub }` : label }</span>
             </span>
         </Tag>
     );
@@ -78,7 +95,11 @@ export function RailItem( { icon, label, href, active = false, onSelect, badge }
         <li>
             <a
                 href={ href }
-                className={ cx( 'wpuf-account-nav-item', active && 'active' ) }
+                className={ cx(
+                    'wpuf-account-nav-item',
+                    active ? 'active bg-fe-primary text-fe-primary-text' : 'hover:bg-fe-hover hover:text-fe-text',
+                    'focus-visible:outline-none focus-visible:shadow-fe-focus'
+                ) }
                 aria-current={ active ? 'page' : undefined }
                 onClick={ ( event ) => {
                     if ( onSelect && ! event.metaKey && ! event.ctrlKey && ! event.shiftKey && 0 === event.button ) {
@@ -87,49 +108,14 @@ export function RailItem( { icon, label, href, active = false, onSelect, badge }
                     }
                 } }
             >
-                { icon && <span className="wpuf-account-nav-item__icon" aria-hidden="true">{ icon }</span> }
-                <span className="wpuf-account-nav-item__label">{ label }</span>
-                { badge ? <span className="wpuf-account-nav-item__badge">{ badge }</span> : null }
+                { icon && <span className="wpuf-account-nav-item__icon inline-flex flex-none" aria-hidden="true">{ icon }</span> }
+                <span className="wpuf-account-nav-item__label flex-1 min-w-0 truncate">{ label }</span>
+                { badge ? <span className="wpuf-account-nav-item__badge text-[11px] py-px px-[7px] rounded-[999px] bg-fe-danger text-white">{ badge }</span> : null }
             </a>
         </li>
     );
 }
 
-export function Pagination( { page, pages, onChange, hrefFor } ) {
-    if ( pages <= 1 ) {
-        return null;
-    }
-
-    const numbers = [];
-
-    for ( let n = Math.max( 1, page - 2 ); n <= Math.min( pages, page + 2 ); n++ ) {
-        numbers.push( n );
-    }
-
-    const link = ( n, label, className = '' ) => (
-        <a
-            key={ typeof label === 'string' ? label : n }
-            href={ hrefFor ? hrefFor( n ) : '#' }
-            className={ cx( 'wpuf-pagination__link', n === page && 'is-current', className ) }
-            aria-current={ n === page ? 'page' : undefined }
-            onClick={ ( event ) => {
-                event.preventDefault();
-                onChange( n );
-            } }
-        >
-            { label }
-        </a>
-    );
-
-    return (
-        /* translators: %1$d: current page, %2$d: total pages */
-        <nav className="wpuf-pagination" aria-label={ sprintf( __( 'Page %1$d of %2$d', 'wp-user-frontend' ), page, pages ) }>
-            { page > 1 && link( page - 1, __( 'Previous', 'wp-user-frontend' ), 'wpuf-pagination__prev' ) }
-            { numbers.map( ( n ) => link( n, String( n ) ) ) }
-            { page < pages && link( page + 1, __( 'Next', 'wp-user-frontend' ), 'wpuf-pagination__next' ) }
-        </nav>
-    );
-}
 
 /**
  * A form that cannot be filled in right now (no fields yet, closed, login
@@ -150,33 +136,6 @@ export function StateCard( { state = {} } ) {
             { state.action?.url && (
                 <Button href={ state.action.url }>{ state.action.label }</Button>
             ) }
-        </div>
-    );
-}
-
-/**
- * The one empty state of the frontend apps (the admin EmptyState "card"
- * look): a tinted round badge with a muted icon, a title, an optional muted
- * line and an optional action. Size "section" fills a page section or list
- * card; "compact" fits a small side card.
- *
- * @param {Object}   props
- * @param {Function} [props.icon]        Icon component from the kit's icons (default Inbox).
- * @param {*}        props.title         Title.
- * @param {*}        [props.description] Muted text under the title.
- * @param {*}        [props.actions]     Button(s).
- * @param {string}   [props.size]        section | compact
- * @param {string}   [props.className]   Extra classes.
- */
-export function EmptyState( { icon: Icon = Inbox, title, description, actions, size = 'section', className = '' } ) {
-    const compact = 'compact' === size;
-
-    return (
-        <div className={ cx( 'wpuf-empty-state', `wpuf-empty-state--${ compact ? 'compact' : 'section' }`, className ) }>
-            <span className="wpuf-empty-state__icon" aria-hidden="true"><Icon size={ compact ? 18 : 28 } strokeWidth={ 1.75 } /></span>
-            <p className="wpuf-empty-state__title">{ title }</p>
-            { description && <p className="wpuf-empty-state__text">{ description }</p> }
-            { actions && <div className="wpuf-empty-state__actions">{ actions }</div> }
         </div>
     );
 }

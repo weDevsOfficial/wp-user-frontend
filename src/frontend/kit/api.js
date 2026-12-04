@@ -8,7 +8,7 @@
 import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
 
-import { sessionEndedDialog, sessionEndedText } from './components/confirm';
+import { sessionEndedDialog, sessionEndedText } from './ui/dialog';
 
 const BASE = '/wpuf/v1';
 

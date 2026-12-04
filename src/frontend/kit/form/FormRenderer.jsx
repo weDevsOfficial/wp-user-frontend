@@ -15,7 +15,7 @@ import { useCallback, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import Field from '../components/Field';
 import ServerHtml from '../components/ServerHtml';
-import { SelectModeContext } from '../components/Select';
+import { SelectModeContext } from '../ui/Select';
 import { cx } from '../components/primitives';
 import { Check } from '../icons';
 import { fieldComponent } from '../fields';

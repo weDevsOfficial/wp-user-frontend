@@ -605,9 +605,14 @@
     box-shadow: none !important;
 }
 
+/* Password with the show / hide button (Pro): the text stops before the button. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form li .wpuf-fields .wpuf-fields-inline:has(> .wpuf-eye-btn) > input.password {
+    padding-right: 44px !important;
+}
+
 /* Dark templates (2, 5): light eye icon and editor bars. */
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout2 ul.wpuf-form li .wpuf-eye,
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li .wpuf-eye {
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout2 ul.wpuf-form li img.wpuf-eye,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style).wpuf-form-layout5 ul.wpuf-form li img.wpuf-eye {
     filter: invert(1);
     opacity: 0.75;
 }

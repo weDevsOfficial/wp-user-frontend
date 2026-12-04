@@ -223,9 +223,11 @@ class Checkout_Service {
             $is_free = empty( $pack->meta_value['billing_amount'] ) || $pack->meta_value['billing_amount'] <= 0;
         }
 
-        // Every offered gateway, recurring pack or not, as the classic pay page:
-        // Bank takes one payment that the admin accepts, it does not renew.
         $gateways = $this->gateways();
+
+        if ( $pack && in_array( $this->recurring_pay( $pack ), [ 'yes', 'on' ], true ) ) {
+            $gateways = $this->recurring_gateways( $gateways );
+        }
 
         // A guest paying for a post pays from the account the submission made
         // for them (they get its password mail): ask them to log in instead
@@ -414,6 +416,34 @@ class Checkout_Service {
          * @param array $gateways id => gateway (`label`, `icon`, ...)
          */
         return (array) apply_filters( 'wpuf_checkout_gateways', $gateways );
+    }
+
+    /**
+     * The gateways that can take a recurring payment: a gateway registered with
+     * the gateway manager says so (`supports_subscription`, Bank does not); one
+     * added only through `wpuf_payment_gateways` (Pro Stripe) keeps its place,
+     * it handles recurring packs itself.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $gateways id => gateway
+     *
+     * @return array
+     */
+    public function recurring_gateways( array $gateways ) {
+        if ( ! function_exists( 'wpuf_get_gateway' ) ) {
+            return $gateways;
+        }
+
+        return array_filter(
+            $gateways,
+            function ( $id ) {
+                $gateway = wpuf_get_gateway( $id );
+
+                return ! $gateway || $gateway->supports_subscription();
+            },
+            ARRAY_FILTER_USE_KEY
+        );
     }
 
     /**

@@ -140,6 +140,13 @@
     padding: 0;
 }
 
+/* Themes size bare svg (max-width / width: auto); the icon keeps its own size. */
+.wpuf-frontend .wpuf-ud-button--icon svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+
 .wpuf-frontend .wpuf-ud-link {
     padding: 0;
     border: 0;

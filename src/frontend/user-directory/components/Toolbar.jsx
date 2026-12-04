@@ -1,6 +1,6 @@
 /**
  * The directory's search and sort bar (develop's header): search box,
- * "Sort By", order and Reset. Searching waits for a pause in typing.
+ * "Sort By", an order toggle and Reset (icon buttons). Searching waits for a pause in typing.
  *
  * @since WPUF_SINCE
  */
@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Select, icons } from '@wpuf/frontend-kit';
 
-const { Search, X } = icons;
+const { Search, X, RotateCcw, ArrowUpNarrowWide, ArrowDownWideNarrow } = icons;
 
 /**
  * @param {Object}   props
@@ -83,13 +83,18 @@ export default function Toolbar( { browse, query, onChange, onReset } ) {
                 { browse.sort.length > 0 && (
                     <Select value={ orderby } label={ __( 'Sort By', 'wp-user-frontend' ) } options={ browse.sort } onChange={ ( value ) => onChange( { orderby: value, page: 1 } ) } />
                 ) }
-                <Select
-                    value={ order }
-                    label={ __( 'Order', 'wp-user-frontend' ) }
-                    options={ [ { value: 'asc', label: __( 'ASC', 'wp-user-frontend' ) }, { value: 'desc', label: __( 'DESC', 'wp-user-frontend' ) } ] }
-                    onChange={ ( value ) => onChange( { order: value, page: 1 } ) }
-                />
-                <button type="button" className="wpuf-ud-button wpuf-ud-button--secondary" onClick={ onReset } disabled={ ! changed }>{ __( 'Reset', 'wp-user-frontend' ) }</button>
+                <button
+                    type="button"
+                    className="wpuf-ud-button wpuf-ud-button--secondary wpuf-ud-button--icon"
+                    aria-label={ 'asc' === order ? __( 'Ascending order, switch to descending', 'wp-user-frontend' ) : __( 'Descending order, switch to ascending', 'wp-user-frontend' ) }
+                    title={ 'asc' === order ? __( 'Ascending', 'wp-user-frontend' ) : __( 'Descending', 'wp-user-frontend' ) }
+                    onClick={ () => onChange( { order: 'asc' === order ? 'desc' : 'asc', page: 1 } ) }
+                >
+                    { 'asc' === order ? <ArrowUpNarrowWide size={ 18 } aria-hidden="true" /> : <ArrowDownWideNarrow size={ 18 } aria-hidden="true" /> }
+                </button>
+                <button type="button" className="wpuf-ud-button wpuf-ud-button--secondary wpuf-ud-button--icon" aria-label={ __( 'Reset search and sort', 'wp-user-frontend' ) } title={ __( 'Reset', 'wp-user-frontend' ) } onClick={ onReset } disabled={ ! changed }>
+                    <RotateCcw size={ 18 } aria-hidden="true" />
+                </button>
             </div>
         </div>
     );

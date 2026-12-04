@@ -74,6 +74,9 @@ import {
     LayoutGrid,
     List,
     ListFilter,
+    // User Directory: sort order toggle.
+    ArrowDownWideNarrow,
+    ArrowUpNarrowWide,
 } from 'lucide-react';
 
 export {
@@ -139,6 +142,8 @@ export {
     LayoutGrid,
     List,
     ListFilter,
+    ArrowDownWideNarrow,
+    ArrowUpNarrowWide,
 };
 
 /** The kebab-case names the server sends (Account_Service::ICONS) and their icons. */

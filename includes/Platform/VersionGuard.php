@@ -72,7 +72,7 @@ class VersionGuard implements Hookable {
     public function keep_restricted_content( $content ) {
         $post = get_post();
 
-        if ( ! $post || ! self::pro_needs_update() || current_user_can( 'manage_options' ) ) {
+        if ( ! $post || ! self::pro_needs_update() || Caps::can( Caps::MANAGE_SITE ) ) {
             return $content;
         }
 

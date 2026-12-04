@@ -11,6 +11,7 @@ namespace WeDevs\Wpuf\Frontend\Checkout;
 use WeDevs\Wpuf\Admin\Forms\Form;
 use WeDevs\Wpuf\Data\Country_State;
 use WeDevs\Wpuf\Frontend\Renderer;
+use WeDevs\Wpuf\Platform\Caps;
 use WeDevs\Wpuf\Platform\Stores\Stores;
 use WeDevs\Wpuf\WPUF_User;
 use WP_Post;
@@ -322,7 +323,7 @@ class Checkout_Service {
             return null;
         }
 
-        $detail = current_user_can( 'manage_options' ) ? Stores::users()->payment_error( get_current_user_id() ) : '';
+        $detail = Caps::can( Caps::MANAGE_SITE ) ? Stores::users()->payment_error( get_current_user_id() ) : '';
 
         Stores::users()->delete_payment_error( get_current_user_id() );
 

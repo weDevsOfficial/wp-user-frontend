@@ -106,7 +106,8 @@ class Installer {
         ];
 
         // No IF NOT EXISTS: dbDelta checks the table itself, and with it would never add a missing
-        // column to a table left by an older install (see upgrades/upgrade-4.3.9.php).
+        // column to a table left by an older install. Runs on activation and, through
+        // Admin\Upgrades::maybe_sync_schema(), once per plugin version on any request.
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
         foreach ( $table_schema as $table ) {

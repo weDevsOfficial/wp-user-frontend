@@ -326,6 +326,8 @@ class Paypal {
 
             // An order of another site on a shared PayPal account carries that site's key (wpuf-pro#2011).
             if ( isset( $custom_data['s'] ) && ! hash_equals( $this->site_key(), (string) $custom_data['s'] ) ) {
+                wpuf_log( sprintf( 'PayPal capture %s ignored: the order carries another site key (a staging copy of this site should clear the wpuf_paypal_site_key option)', isset( $payment['id'] ) ? $payment['id'] : '' ), 'info' );
+
                 return;
             }
 
@@ -1979,9 +1981,10 @@ class Paypal {
 									'user_id'     => $payment_data['user_id'],
 									'coupon_id'   => $payment_data['coupon_id'],
 									'item_number' => $payment_data['item_number'],
-									'subtotal'    => ( isset( $payment_data['breakdown']['item_total'] ) ? floatval( $payment_data['breakdown']['item_total'] ) : floatval( $payment_data['amount'] ) ) + $coupon_discount,
-									'tax'         => isset( $payment_data['breakdown']['tax_total'] ) ? $payment_data['breakdown']['tax_total'] : 0,
-									'discount'    => $coupon_discount,
+									// Rounded: raw floats (0.30000000000000004) would push the JSON past PayPal's 127 characters.
+									'subtotal'    => round( ( isset( $payment_data['breakdown']['item_total'] ) ? floatval( $payment_data['breakdown']['item_total'] ) : floatval( $payment_data['amount'] ) ) + $coupon_discount, 2 ),
+									'tax'         => round( isset( $payment_data['breakdown']['tax_total'] ) ? floatval( $payment_data['breakdown']['tax_total'] ) : 0, 2 ),
+									'discount'    => round( floatval( $coupon_discount ), 2 ),
 								]
                             ),
 						],

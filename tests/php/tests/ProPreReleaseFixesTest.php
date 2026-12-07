@@ -160,4 +160,84 @@ class ProPreReleaseFixesTest extends WP_UnitTestCase {
         remove_action( 'added_user_meta', [ $gate, 'status_changed' ], 10 );
         remove_filter( 'wpuf_pro_mail_subscribe_modules', $only );
     }
+
+    /**
+     * A math captcha with a visibility rule is still required: an empty answer fails (wpuf-pro#2008).
+     */
+    public function test_math_captcha_visibility_rule_does_not_skip_an_empty_answer() {
+        $field = [
+            'template'        => 'math_captcha',
+            'input_type'      => 'text',
+            'required'        => 'yes',
+            'wpuf_visibility' => [ 'selected' => 'logged_in', 'choices' => [] ],
+        ];
+
+        unset( $_POST['wpuf_math_captcha'], $_POST['wpuf_math_captcha_token'] );
+
+        $this->assertNotSame( '', \WeDevs\Wpuf\Pro\Fields\Field_Math_Captcha::validate_submission( 0, [ $field ] ), 'an empty answer is refused' );
+
+        $field['required'] = 'no';
+        $this->assertSame( '', \WeDevs\Wpuf\Pro\Fields\Field_Math_Captcha::validate_submission( 0, [ $field ] ), 'an optional captcha may stay empty' );
+    }
+
+    /**
+     * An admin-approval form writes the pending status after the gate runs, and the
+     * subscription on approval sees the registration's posted condition values (wpuf-pro#2009).
+     */
+    public function test_mail_subscription_waits_for_approval_and_keeps_posted_values() {
+        $calls  = new ArrayObject();
+        $module = new class( $calls ) {
+            public $calls;
+
+            public function __construct( $calls ) {
+                $this->calls = $calls;
+            }
+
+            public function subscribe( $user_id ) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Missing -- test double of a module's condition read.
+                $this->calls[] = [ $user_id, isset( $_POST['newsletter'] ) ? wp_unslash( $_POST['newsletter'] ) : '' ];
+            }
+        };
+        $class  = get_class( $module );
+        $only   = function () use ( $class ) {
+            return [ $class ];
+        };
+        // Stands in for New_User_Approve::insert_user_status() at its priority.
+        $status = function ( $user_id ) {
+            update_user_meta( $user_id, 'wpuf_user_status', 'pending' );
+        };
+
+        add_filter( 'wpuf_pro_mail_subscribe_modules', $only );
+        add_action( 'wpuf_after_register', [ $module, 'subscribe' ], 10, 1 );
+        add_action( 'wpuf_after_register', $status, 10, 1 );
+        $gate = new \WeDevs\Wpuf\Pro\Mail_Subscribe_Gate();
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile' ] );
+        update_post_meta(
+            $form,
+            'wpuf_form_settings',
+            [
+                'wpuf_user_status' => 'pending',
+                'integrations'     => [ 'mailchimp' => [ 'wpuf_cond' => [ 'conditions' => [ [ 'name' => 'newsletter', 'operator' => '=', 'option' => 'yes' ] ] ] ] ],
+            ]
+        );
+
+        $user                = self::factory()->user->create();
+        $_POST['newsletter'] = 'yes';
+        do_action( 'wpuf_after_register', $user, $form, [], [], [], [] );
+        unset( $_POST['newsletter'] );
+        $this->assertCount( 0, $calls, 'an account waiting for approval is not subscribed at registration' );
+
+        update_user_meta( $user, 'wpuf_user_status', 'approved' );
+        $this->assertSame( [ [ $user, 'yes' ] ], $calls->getArrayCopy(), 'approval subscribes it with the posted condition value' );
+        $this->assertArrayNotHasKey( 'newsletter', $_POST, 'the request is left as it was' );
+
+        remove_action( 'wpuf_after_register', [ $module, 'subscribe' ], 10 );
+        remove_action( 'wpuf_after_register', $status, 10 );
+        remove_action( 'wpuf_after_register', [ $gate, 'hold' ], 9 );
+        remove_action( 'wpuf_after_register', [ $gate, 'put_back' ], 11 );
+        remove_action( 'wpuf_user_activated', [ $gate, 'release' ] );
+        remove_action( 'updated_user_meta', [ $gate, 'status_changed' ], 10 );
+        remove_action( 'added_user_meta', [ $gate, 'status_changed' ], 10 );
+        remove_filter( 'wpuf_pro_mail_subscribe_modules', $only );
+    }
 }

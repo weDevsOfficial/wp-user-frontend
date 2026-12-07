@@ -222,4 +222,30 @@ class PreReleaseFixesTest extends WP_UnitTestCase {
         delete_option( $key );
         $this->assertTrue( $claim->invoke( $paypal, $key ), 'a released claim (failed handler) can run again' );
     }
+
+    /**
+     * A one-time PayPal order keeps this site's key when it has tax and a coupon:
+     * the amounts are rounded, so float noise does not push custom_id past 127 characters (wpuf-pro#2011).
+     */
+    public function test_paypal_one_time_custom_id_keeps_the_site_key() {
+        $paypal = new \WeDevs\Wpuf\Lib\Gateway\Paypal();
+        $build  = new \ReflectionMethod( $paypal, 'one_time_custom_id' );
+        $build->setAccessible( true );
+
+        $json = $build->invoke(
+            $paypal,
+            [
+                'type'        => 'pack',
+                'user_id'     => 1234,
+                'coupon_id'   => 56,
+                'item_number' => 789,
+                'subtotal'    => round( 0.1 + 0.2 + 19.99, 2 ),
+                'tax'         => round( 20.29 * 7.25 / 100, 2 ),
+                'discount'    => round( 0.1 + 0.2, 2 ),
+            ]
+        );
+
+        $this->assertLessThanOrEqual( 127, strlen( $json ) );
+        $this->assertArrayHasKey( 's', json_decode( $json, true ) );
+    }
 }

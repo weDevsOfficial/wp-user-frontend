@@ -729,6 +729,8 @@ One row per unique citation: the documents that use it (first three), the declar
 | 500 | `free:wpuf.php::legacy` | 0011-services-come-from-one-container-and-data-goes-only-through-stores.md:39, reference/bootstrap-and-container.md:61 | wpuf.php:426 | confirmed |
 | 501 | `free:wpuf.php::wpuf_check_environment` | 0016-the-plugin-stops-before-loading-on-php-below-8-0-or-wordpress-below-6-6.md:32, eval/business-questions.md:753, reference/bootstrap-and-container.md:22 (+1) | wpuf.php:41 | confirmed |
 
+Pass 3 addendum (2026-12-07, free `011b0201` and `2bf18c04`): taxonomy tile names (`display_name()` at `free:includes/Fields/Form_Field_Post_Taxonomy.php:54` and the classic copy at line 59) and the read-only input look (`free:src/admin/shared/ui/TextInput.jsx:9`) were checked in the code and in the browser on both UIs (product form tiles, post form Category and Tags, an `_EventVenueID` meta key).
+
 ## Not verified
 
 - Guest submission and upload behaviour under load (no rate limit) was read in code only.

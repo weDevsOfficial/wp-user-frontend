@@ -26,6 +26,8 @@ last_verified: 2026-12-07
 - `Builder\FormSave`, `Builder\HookBridge` (`free:includes/Builder/HookBridge.php`), `Builder\HookDeprecations` (`free:includes/Builder/HookDeprecations.php::HOOKS`).
 - Field classes in `includes/Fields/`, each extending `Field_Contract`: Checkbox, Cloudflare Turnstile, Column, Dropdown, Email, Featured Image, HTML, Hidden, Image, MultiDropdown, Post Content, Post Excerpt, Post Tags, Post Taxonomy, Post Title, Radio, Section Break, Text, Textarea, URL, reCaptcha; `Form_Field_Pro` and `Form_Pro_Upgrade_Fields` show locked add-on fields.
 - Settings panels: `free:includes/functions/forms.php::wpuf_get_post_form_builder_setting_menu_contents()`.
+- Taxonomy tiles: each taxonomy of the form's post types gets a tile keyed by its slug (`data-form-field`). The tile and a new field's default label use `Form_Field_Post_Taxonomy::display_name()` (`free:includes/Fields/Form_Field_Post_Taxonomy.php:54`, classic copy `free:includes/Legacy/Frontend/Fields/Form_Field_Post_Taxonomy.php:59`): a custom taxonomy's plural label ("Product categories"), or its slug with spaces when it has none; WordPress's own taxonomies keep the capitalised slug ("Category"). Labels already saved on a field are not changed.
+- Read-only options (for example a meta key locked to an Events Calendar key) render with the shared inputs' read-only look: grey background, muted text, default cursor (`free:src/admin/shared/ui/TextInput.jsx:9`, `READONLY_CLASS`, used by `TextInput` and `NumberInput`).
 
 ## 4. Execution flow
 1. The screen boots with the form, fields, settings and bridged PHP hook output.

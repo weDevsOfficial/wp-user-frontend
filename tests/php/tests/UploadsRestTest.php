@@ -97,6 +97,87 @@ class UploadsRestTest extends WP_UnitTestCase {
         $this->assertSame( 'user:' . get_current_user_id(), $limiter->actor() );
     }
 
+    public function test_guests_are_limited_per_address_and_signed_in_users_are_not() {
+        $limiter = new Rate_Limit();
+
+        wp_set_current_user( 0 );
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.21';
+
+        for ( $i = 0; $i < 5; $i++ ) {
+            $this->assertTrue( $limiter->allow_guest( 'submit' ) );
+        }
+
+        $this->assertFalse( $limiter->allow_guest( 'submit' ), 'the sixth submission in a minute is refused' );
+        $this->assertTrue( $limiter->allow_guest( 'upload' ), 'uploads have their own count' );
+        $this->assertTrue( $limiter->allow_guest( 'unknown' ), 'only known actions are limited' );
+
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.22';
+        $this->assertTrue( $limiter->allow_guest( 'submit' ), 'another address has its own count' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+
+        for ( $i = 0; $i < 10; $i++ ) {
+            $this->assertTrue( $limiter->allow_guest( 'submit' ), 'signed-in users are not limited' );
+        }
+    }
+
+    public function test_guest_submission_route_answers_429_once_the_limit_is_reached() {
+        $form_id = self::factory()->post->create(
+            [
+                'post_type'   => 'wpuf_forms',
+                'post_status' => 'publish',
+            ]
+        );
+        update_post_meta( $form_id, 'wpuf_form_settings', [ 'post_permission' => 'guest_post', 'guest_post' => 'true' ] );
+
+        wp_set_current_user( 0 );
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.23';
+
+        $statuses = [];
+
+        for ( $i = 0; $i < 6; $i++ ) {
+            $statuses[] = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', [ 'post_title' => 'zz' ] )->get_status();
+        }
+
+        $this->assertNotContains( 429, array_slice( $statuses, 0, 5 ), 'five attempts are handled normally' );
+        $this->assertSame( 429, $statuses[5] );
+    }
+
+    public function test_guest_upload_route_answers_429_once_the_limit_is_reached() {
+        $form_id = self::factory()->post->create(
+            [
+                'post_type'   => 'wpuf_forms',
+                'post_status' => 'publish',
+            ]
+        );
+        update_post_meta( $form_id, 'wpuf_form_settings', [ 'post_permission' => 'guest_post', 'guest_post' => 'true' ] );
+        $this->upload_field( $form_id, [ 'input_type' => 'image_upload', 'template' => 'image_upload', 'name' => 'photo' ] );
+
+        $one = function ( $limit, $key ) {
+            return 'guest_upload' === $key ? 1 : $limit;
+        };
+        add_filter( 'wpuf_rate_limit', $one, 10, 2 );
+
+        wp_set_current_user( 0 );
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.24';
+
+        $statuses = [];
+
+        for ( $i = 0; $i < 2; $i++ ) {
+            $request = new WP_REST_Request( 'POST', '/wpuf/v1/uploads' );
+            $request->set_param( 'form_id', $form_id );
+            $request->set_param( 'type', 'photo' );
+            $request->set_param( 'wpuf_nonce', wp_create_nonce( 'wpuf-upload-nonce' ) );
+            $request->set_file_params( [ 'wpuf_file' => [ 'name' => 'a.png', 'type' => 'image/png', 'tmp_name' => '/nonexistent', 'error' => 0, 'size' => 10 ] ] );
+            $statuses[] = rest_do_request( $request )->get_status();
+        }
+
+        remove_filter( 'wpuf_rate_limit', $one, 10 );
+
+        $this->assertNotSame( 429, $statuses[0] );
+        $this->assertSame( 429, $statuses[1] );
+    }
+
     private function upload_field( $form_id, array $field ) {
         wp_insert_post(
             [

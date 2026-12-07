@@ -68,6 +68,6 @@ WordPress REST API.
 Tag a controller `RestRoute` in a provider, or add it with `wpuf_rest_controllers`; filter capabilities with `wpuf_capability`.
 
 ## Known gaps
-Guest submission and upload routes have no rate limit in 5.0.0.
+The classic UI's guest submit and upload (admin-ajax) have no rate limit; the new UI's REST routes do (`Rate_Limit::allow_guest()`, ADR 0012). Behind a proxy that hides visitors' addresses all guests share one count unless `wpuf_rate_limit_client_address` gives the real address.
 
 _Verified against free `6f5b6dec` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

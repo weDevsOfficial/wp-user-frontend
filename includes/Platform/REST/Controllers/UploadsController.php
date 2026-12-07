@@ -41,7 +41,7 @@ class UploadsController extends RestController {
     private $uploads;
 
     /**
-     * Rate limiter (not applied yet: the per-IP limits come back with a later enhancement).
+     * Rate limiter (guest limits per address, see Rate_Limit::allow_guest()).
      *
      * @var Rate_Limit
      */
@@ -158,6 +158,10 @@ class UploadsController extends RestController {
 
         if ( ! $file ) {
             return $this->error( 'no_file', __( 'No file was uploaded.', 'wp-user-frontend' ), 400 );
+        }
+
+        if ( ! $this->limiter->allow_guest( 'upload' ) ) {
+            return $this->error( 'too_many', __( 'Too many uploads. Please wait a few minutes and try again.', 'wp-user-frontend' ), 429 );
         }
 
         $result = $this->uploads->upload( $file, (int) $request['form_id'], sanitize_text_field( (string) $request['type'] ), $this->cast_bool( $request['image_only'] ) );

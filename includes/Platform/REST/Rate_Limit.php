@@ -12,8 +12,8 @@ use WeDevs\Wpuf\Platform\Contracts\Rate_Limiter;
 
 /**
  * Counts hits per key (a guest's IP, a user id) inside a sliding window.
- * Used by the login, password and registration routes. The guest submit and
- * upload routes are not limited yet (deferred, AR-41).
+ * Used by the login, password and registration routes, and by guest post
+ * submissions and uploads in both UIs (`allow_guest()`).
  *
  * @since WPUF_SINCE
  */
@@ -25,6 +25,39 @@ class Rate_Limit implements Rate_Limiter {
      * @since WPUF_SINCE
      */
     const PREFIX = 'wpuf_rl_';
+
+    /**
+     * Guest limits per address: action => [ per minute, per hour ]. Each is
+     * filterable with `wpuf_rate_limit` under the key `guest_<action>` and
+     * `guest_<action>_hour`; a limit of 0 turns it off.
+     *
+     * @since WPUF_SINCE
+     */
+    const GUEST_LIMITS = [
+        'submit' => [ 5, 30 ],
+        'upload' => [ 30, 200 ],
+    ];
+
+    /**
+     * Whether a visitor who is not signed in may submit or upload once more.
+     * Signed-in users are not limited here.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $action `submit` or `upload`
+     *
+     * @return bool
+     */
+    public function allow_guest( $action ) {
+        if ( is_user_logged_in() || ! isset( self::GUEST_LIMITS[ $action ] ) ) {
+            return true;
+        }
+
+        list( $per_minute, $per_hour ) = self::GUEST_LIMITS[ $action ];
+
+        return $this->allow( 'guest_' . $action, $per_minute, MINUTE_IN_SECONDS )
+            && $this->allow( 'guest_' . $action . '_hour', $per_hour, HOUR_IN_SECONDS );
+    }
 
     /**
      * Whether one more hit on this key is allowed; counts the hit when it is.

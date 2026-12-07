@@ -60,7 +60,7 @@ WordPress capabilities and nonces.
 `wpuf_capability`, `wpuf_registration_forbidden_capabilities`, the `Rate_Limiter` contract.
 
 ## Known gaps
-- Guest submission and upload routes are not rate limited (ADR 0012).
+- Guest submissions and uploads are rate limited per address on the new UI only; the classic admin-ajax paths are not (ADR 0012).
 - Fixed before release (2026-12-07), on both UIs where both run the code: wpuf-pro#1997 (ADR 0036), #1998 and #2008 (ADR 0055), #2003 (ADR 0053), #2005 (ADR 0005), #2006 (ADR 0043), #2029 (ADR 0015).
 - Open: whether a visibility rule may hide a reCAPTCHA field (ADR 0055, wpuf-pro#2008); the classic free directory module's keyword search also matches the e-mail column (ADR 0015).
 

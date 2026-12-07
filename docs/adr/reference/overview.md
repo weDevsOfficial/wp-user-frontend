@@ -220,7 +220,7 @@ Every area of the free plugin, how it runs on each UI, and where it is documente
 
 ## Known limits in 5.0.0
 
-- Guest form submission and upload routes have no rate limit (ADR 0012).
+- Guest post submissions and uploads are rate limited per address on the new UI (5 a minute and 30 an hour; 30 a minute and 200 an hour); the classic UI's are not (ADR 0012).
 - A form entry limit counts only published posts; whether pending posts should count is an open owner decision (ADR 0021, wpuf-pro#2020).
 - Bank is not offered for recurring packs on the new UI but is on the classic UI (ADR 0054).
 - Product bugs found while writing these docs are tracked under wpuf-pro#1994; each affected ADR names its issue in Known gaps, and those fixed before release on 2026-12-07 are marked "Fixed before release".

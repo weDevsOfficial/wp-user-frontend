@@ -51,7 +51,7 @@ class FormsPublicController extends RestController {
     private $submissions;
 
     /**
-     * Rate limiter (not applied yet: the per-IP limits come back with a later enhancement).
+     * Rate limiter (guest limits per address, see Rate_Limit::allow_guest()).
      *
      * @var Rate_Limit
      */
@@ -239,7 +239,7 @@ class FormsPublicController extends RestController {
     }
 
     /**
-     * Submitting: `can_read` (no rate limit, as the classic path; planned later). The form nonce
+     * Submitting: `can_read` (guests are rate limited in the handler). The form nonce
      * is checked by the service, the captcha by the legacy validator.
      *
      * @since WPUF_SINCE
@@ -356,6 +356,10 @@ class FormsPublicController extends RestController {
      * @return \WP_REST_Response|WP_Error
      */
     public function create_submission( WP_REST_Request $request ) {
+        if ( ! $this->limiter->allow_guest( 'submit' ) ) {
+            return $this->error( 'too_many', __( 'Too many submissions. Please wait a few minutes and try again.', 'wp-user-frontend' ), 429 );
+        }
+
         $input = $this->input( $request );
         unset( $input['post_id'] );
 

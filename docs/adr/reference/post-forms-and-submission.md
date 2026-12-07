@@ -69,6 +69,6 @@ The hooks above; field contract; form templates.
 ## Known gaps
 - Fixed before release (2026-12-07): entry limit count capped at 5 (ADR 0021, wpuf-pro#2020); Save Draft used a pack post (ADR 0022, wpuf-pro#2021); classic Delete link ignored the delete setting (ADR 0020, wpuf-pro#2028).
 - Open owner decisions: whether pending posts count toward the entry limit (wpuf-pro#2020); whether forms that do not charge use pack posts (wpuf-pro#2021).
-- Guest submissions are not rate limited (ADR 0012).
+- Guest submissions are rate limited per address on the new UI (5 a minute, 30 an hour, HTTP 429); the classic UI is not (ADR 0012).
 
 _Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

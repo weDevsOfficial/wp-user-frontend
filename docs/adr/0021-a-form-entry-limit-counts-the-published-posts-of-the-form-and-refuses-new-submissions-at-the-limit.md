@@ -23,7 +23,7 @@ Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for t
 
 ## Summary
 
-When a post form has `limit_entries` on, a new submission is refused with `limit_message` once the number of published posts the form created reaches `limit_number`; edits are never counted or refused.
+When a post form has `limit_entries` on, a new submission is refused with `limit_message` once the number of posts the form created that are published, pending, scheduled or private reaches `limit_number`; edits are never counted or refused.
 
 ## Context
 
@@ -34,7 +34,7 @@ When a post form has `limit_entries` on, a new submission is refused with `limit
 - **[Free] new UI.** For a new submission, including the first Submit of a saved draft, `submit_post()` compares `limit_number` with `wpuf_form_posts_count( $form_id )` and sends `limit_message` when the count has reached the limit (`free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`, `free:includes/functions/posts.php::wpuf_form_posts_count()`).
 - **[Free] new UI.** The React form shows the limit message instead of the form when the limit is reached (`free:includes/Frontend/Forms/Form_Schema.php`, `limit_entries` branch), and `schedule_form` closes the form outside its dates in the same place.
 - **[Free]** A limit of 0 or empty means no limit.
-- **[Free]** `wpuf_form_posts_count()` counts in the database (a `WP_Query` with `fields` = ids, read through `found_posts`) every `publish` post of the form's post type with `_wpuf_form_id` = the form, with no cap; `wpuf_posts_submitted_by()` returns the same posts in full (`numberposts` = -1) (`free:includes/functions/posts.php::wpuf_posts_submitted_by()`).
+- **[Free]** `wpuf_form_posts_count()` counts in the database (a `WP_Query` with `fields` = ids, read through `found_posts`) every `publish`, `pending`, `future` and `private` post of the form's post type (wpuf-pro#2020: a moderated form no longer collects more entries than its limit) with `_wpuf_form_id` = the form, with no cap; `wpuf_posts_submitted_by()` returns the same posts in full (`numberposts` = -1) (`free:includes/functions/posts.php::wpuf_posts_submitted_by()`).
 - **[Free] classic UI.** The 4.x copy applies the same check (`free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::submit_post()`).
 
 ## Settings that change it
@@ -47,12 +47,12 @@ When a post form has `limit_entries` on, a new submission is refused with `limit
 
 ## Worked example
 
-- `limit_number` = 3. Three published posts exist from the form. A fourth visitor submits and gets the limit message; nothing is saved.
+- `limit_number` = 3. Two published posts and one pending post exist from the form. A fourth visitor submits and gets the limit message; nothing is saved.
 - `limit_number` = 10. Ten published posts exist. An eleventh submission gets the limit message.
 
 ## Edge cases
 
-- Pending, draft and trashed posts are not counted, so a moderated form (`post_status` = `pending`) can collect more entries than the limit until they are published.
+- Pending, scheduled and private posts count (wpuf-pro#2020, 5.0.0); drafts and trashed posts do not, so trashing a post frees an entry.
 - The limit is per form, not per user; per-user limits come from subscription packs (ADR 0030).
 
 ## Why

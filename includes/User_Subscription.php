@@ -392,6 +392,11 @@ class User_Subscription {
     public function reset_subscription_data( $post_id, $form_id, $form_settings, $form_vars ) {
         global $userdata;
 
+        // Only a form that charges uses the pack: a free form neither checks nor uses it (wpuf-pro#2021).
+        if ( $form_id && ! ( new \WeDevs\Wpuf\Admin\Forms\Form( $form_id ) )->is_charging_enabled() ) {
+            return;
+        }
+
         $sub_info  = $this->pack;
         $post_type = isset( $form_settings['post_type'] ) ? $form_settings['post_type'] : 'post';
         $count     = isset( $sub_info['posts'][ $post_type ] ) ? intval( $sub_info['posts'][ $post_type ] ) : 0;

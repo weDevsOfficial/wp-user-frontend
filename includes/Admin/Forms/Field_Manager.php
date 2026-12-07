@@ -246,6 +246,13 @@ class Field_Manager {
      * @return bool
      **/
     public function check_field_visibility( &$form_field ) {
+        // A captcha is shown and checked for everyone: a visibility rule must not switch it off (wpuf-pro#2008).
+        $captcha_templates = [ 'recaptcha', 'cloudflare_turnstile', 'really_simple_captcha', 'math_captcha' ];
+
+        if ( in_array( $form_field['template'] ?? ( $form_field['input_type'] ?? '' ), $captcha_templates, true ) ) {
+            return true;
+        }
+
         $show_field = true;
         // check field visibility options
         if ( array_key_exists( 'wpuf_visibility', $form_field ) ) {

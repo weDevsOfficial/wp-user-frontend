@@ -123,8 +123,7 @@ class RegistrationPromo extends Screen {
                     [ 'icon' => $image( 'modules/getresponse.svg' ), 'title' => __( 'GetResponse', 'wp-user-frontend' ) ],
                     [ 'icon' => $image( 'modules/convertkit.svg' ), 'title' => __( 'Kit (formerly ConvertKit)', 'wp-user-frontend' ) ],
                     [ 'icon' => $image( 'modules/campaign_monitor.svg' ), 'title' => __( 'Campaign Monitor', 'wp-user-frontend' ) ],
-                    [ 'icon' => $image( 'modules/wpuf-mailpoet.svg' ), 'title' => __( 'MailPoet', 'wp-user-frontend' ) ],
-                    [ 'icon' => $image( 'modules/mailpoet3.svg' ), 'title' => __( 'MailPoet 3', 'wp-user-frontend' ) ],
+                    [ 'icon' => $image( 'modules/mailpoet3.svg' ), 'title' => __( 'MailPoet', 'wp-user-frontend' ) ],
                 ],
             ],
         ];

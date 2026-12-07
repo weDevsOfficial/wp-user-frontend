@@ -348,8 +348,8 @@ trait FieldableTrait {
         $invisible_captcha = '';
         $recaptcha_type = '';
         // Look in every field: a reCAPTCHA stored with is_meta "yes" sits in the meta
-        // fields, not in $post_vars, and was never checked (wpuf-pro#2008). A field its
-        // visibility rule hides from this user is not shown, so it is not checked either.
+        // fields, not in $post_vars, and was never checked (wpuf-pro#2008). Field_Manager
+        // treats a captcha as visible to everyone, so a visibility rule never skips it.
         $check_recaptcha = $this->search( ! empty( $this->form_fields ) ? $this->form_fields : $post_vars, 'input_type', 'recaptcha' );
         $check_recaptcha = array_values(
             array_filter(

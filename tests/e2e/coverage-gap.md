@@ -312,7 +312,7 @@ Source: `../wpuf-pro/includes/Coupons.php`, `Tax.php`.
 ## 10. Email marketing — MailPoet — 🟡 (WIP)
 
 **Covered (in-progress, uncommitted):** `mailpoetRegistrationTestPro.spec.ts` — `EM0001`–`EM0005`:
-enable Mailpoet 3 module → create reg form → enable subscribe-on-registration + pick list →
+enable MailPoet module → create reg form → enable subscribe-on-registration + pick list →
 visitor registers → assert subscriber landed in the MailPoet list (verified via `utils/wpEnvCli.ts`
 DB query). Modules: `../wpuf-pro/modules/mailpoet`, `mailpoet3`.
 

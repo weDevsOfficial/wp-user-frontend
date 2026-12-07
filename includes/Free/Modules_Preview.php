@@ -66,7 +66,7 @@ class Modules_Preview extends Pro_Prompt {
         return [
             'campaign-monitor/campaign-monitor.php' => [
                 'name'        => __( 'Campaign Monitor', 'wp-user-frontend' ),
-                'description' => __( 'Add people to a Campaign Monitor list when they submit a form.', 'wp-user-frontend' ),
+                'description' => __( 'Add new users to a Campaign Monitor list when they register through a form, once the account is active.', 'wp-user-frontend' ),
                 'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/campaign-monitor/',
                 'thumbnail'   => 'campaign_monitor.svg',
             ],
@@ -88,12 +88,6 @@ class Modules_Preview extends Pro_Prompt {
                 'plugin_uri'  => 'https://wedevs.com/wp-user-frontend-pro/modules/comments-manager/',
                 'thumbnail'   => 'wpuf-comment.svg',
             ],
-            'mailpoet/wpuf-mailpoet.php' => [
-                'name'        => __( 'MailPoet 2 (legacy)', 'wp-user-frontend' ),
-                'description' => __( 'Only for the old MailPoet 2 plugin: add new users to a MailPoet 2 list when they register. On MailPoet 3, use the MailPoet 3 module.', 'wp-user-frontend' ),
-                'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/mailpoet/',
-                'thumbnail'   => 'wpuf-mailpoet.svg',
-            ],
             'pmpro/wpuf-pmpro.php' => [
                 'name'        => __( 'Paid Memberships Pro Integration', 'wp-user-frontend' ),
                 'description' => __( 'Limit how many posts members can submit per Paid Memberships Pro membership level.', 'wp-user-frontend' ),
@@ -114,7 +108,7 @@ class Modules_Preview extends Pro_Prompt {
             ],
             'getresponse/getresponse.php' => [
                 'name'        => __( 'GetResponse', 'wp-user-frontend' ),
-                'description' => __( 'Add people to a GetResponse list when they submit a form.', 'wp-user-frontend' ),
+                'description' => __( 'Add new users to a GetResponse list when they register through a form, once the account is active.', 'wp-user-frontend' ),
                 'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/get-response/',
                 'thumbnail'   => 'getresponse.svg',
             ],
@@ -126,7 +120,7 @@ class Modules_Preview extends Pro_Prompt {
             ],
             'convertkit/convertkit.php' => [
                 'name'        => __( 'Kit (Formerly ConvertKit)', 'wp-user-frontend' ),
-                'description' => __( 'Add people to a Kit (formerly ConvertKit) list when they submit a form.', 'wp-user-frontend' ),
+                'description' => __( 'Add new users to a Kit (formerly ConvertKit) list when they register through a form, once the account is active.', 'wp-user-frontend' ),
                 'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/convertkit/',
                 'thumbnail'   => 'convertkit.svg',
             ],
@@ -144,7 +138,7 @@ class Modules_Preview extends Pro_Prompt {
             ],
             'mailchimp/wpuf-mailchimp.php' => [
                 'name'        => __( 'Mailchimp', 'wp-user-frontend' ),
-                'description' => __( 'Add new users to a Mailchimp list when they register through a form.', 'wp-user-frontend' ),
+                'description' => __( 'Add new users to a Mailchimp list when they register through a form, once the account is active.', 'wp-user-frontend' ),
                 'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/add-users-to-mailchimp-subscribers-list-upon-registration-from-frontend/',
                 'thumbnail'   => 'wpuf-mailchimp.svg',
             ],
@@ -166,9 +160,9 @@ class Modules_Preview extends Pro_Prompt {
                 'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/qr-code/',
                 'thumbnail'   => 'wpuf-qr.svg',
             ],
-            'mailpoet3/wpuf-mailpoet-3.php' => [
-                'name'        => __( 'MailPoet 3', 'wp-user-frontend' ),
-                'description' => __( 'Add new users to a MailPoet 3 list when they register through a form.', 'wp-user-frontend' ),
+            'mailpoet/wpuf-mailpoet.php' => [
+                'name'        => __( 'MailPoet', 'wp-user-frontend' ),
+                'description' => __( 'Add new users to a MailPoet list when they register through a form, once the account is active.', 'wp-user-frontend' ),
                 'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/mailpoet3/',
                 'thumbnail'   => 'mailpoet3.svg',
             ],

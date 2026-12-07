@@ -1587,14 +1587,14 @@ export const Selectors = {
 
         // MailPoet email-marketing module + per-form subscription settings
         mailPoet: {
-            // WPUF > Modules : the "Mailpoet 3" module card + its enable toggle
-            moduleCard: 'li[data-module="mailpoet3/wpuf-mailpoet-3.php"]',
-            moduleToggle: 'li[data-module="mailpoet3/wpuf-mailpoet-3.php"] [role="switch"]',
-            moduleCheckbox: 'li[data-module="mailpoet3/wpuf-mailpoet-3.php"] [role="switch"]',
-            // Registration form builder > Settings > Modules > Mailpoet 3
-            settingsMenuItem: '//li[normalize-space()="Mailpoet 3"]',
+            // WPUF > Modules : the "MailPoet" module card + its enable toggle
+            moduleCard: 'li[data-module="mailpoet/wpuf-mailpoet.php"]',
+            moduleToggle: 'li[data-module="mailpoet/wpuf-mailpoet.php"] [role="switch"]',
+            moduleCheckbox: 'li[data-module="mailpoet/wpuf-mailpoet.php"] [role="switch"]',
+            // Registration form builder > Settings > Modules > MailPoet
+            settingsMenuItem: '//li[normalize-space()="MailPoet"]',
             // React: a plugin-ui switch; #enable_mailpoet_3 is the hidden input behind it.
-            enableToggle: 'role=switch[name=/Enable Mailpoet 3/i]',
+            enableToggle: 'role=switch[name=/Enable MailPoet/i]',
             enableCheckbox: '#enable_mailpoet_3',
             listSelect: '#mailpoet_3_list',
         },

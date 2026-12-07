@@ -103,4 +103,61 @@ class ProPreReleaseFixesTest extends WP_UnitTestCase {
             $this->assertSame( 500, $method->invoke( $stripe, 'JPY', 500, true ), $class );
         }
     }
+
+    /**
+     * wpuf-pro#2009: mail lists get a sign-up only once the account is active.
+     */
+    public function test_mail_subscription_waits_for_an_active_account() {
+        $calls  = new ArrayObject();
+        $module = new class( $calls ) {
+            public $calls;
+
+            public function __construct( $calls ) {
+                $this->calls = $calls;
+            }
+
+            public function subscribe( $user_id ) {
+                $this->calls[] = $user_id;
+            }
+        };
+        $class  = get_class( $module );
+        $only   = function () use ( $class ) {
+            return [ $class ];
+        };
+
+        add_filter( 'wpuf_pro_mail_subscribe_modules', $only );
+        add_action( 'wpuf_after_register', [ $module, 'subscribe' ], 10, 1 );
+        $gate = new \WeDevs\Wpuf\Pro\Mail_Subscribe_Gate();
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile' ] );
+
+        $active = self::factory()->user->create();
+        do_action( 'wpuf_after_register', $active, $form, [], [], [], [] );
+        $this->assertSame( [ $active ], $calls->getArrayCopy(), 'an active account is subscribed at once' );
+
+        $pending = self::factory()->user->create();
+        update_user_meta( $pending, 'wpuf_user_status', 'pending' );
+        do_action( 'wpuf_after_register', $pending, $form, [], [], [], [] );
+        $this->assertSame( [ $active ], $calls->getArrayCopy(), 'a pending account waits' );
+        $this->assertNotFalse( has_action( 'wpuf_after_register', [ $module, 'subscribe' ] ), 'the callback is back for the next sign-up' );
+
+        update_user_meta( $pending, 'wpuf_user_status', 'approved' );
+        $this->assertSame( [ $active, $pending ], $calls->getArrayCopy(), 'approval subscribes it' );
+
+        update_user_meta( $pending, 'wpuf_user_status', 'approved' );
+        $this->assertCount( 2, $calls, 'once' );
+
+        $denied = self::factory()->user->create();
+        update_user_meta( $denied, 'wpuf_user_status', 'pending' );
+        do_action( 'wpuf_after_register', $denied, $form, [], [], [], [] );
+        update_user_meta( $denied, 'wpuf_user_status', 'denied' );
+        $this->assertCount( 2, $calls, 'a denied account never joins' );
+
+        remove_action( 'wpuf_after_register', [ $module, 'subscribe' ], 10 );
+        remove_action( 'wpuf_after_register', [ $gate, 'hold' ], 9 );
+        remove_action( 'wpuf_after_register', [ $gate, 'put_back' ], 11 );
+        remove_action( 'wpuf_user_activated', [ $gate, 'release' ] );
+        remove_action( 'updated_user_meta', [ $gate, 'status_changed' ], 10 );
+        remove_action( 'added_user_meta', [ $gate, 'status_changed' ], 10 );
+        remove_filter( 'wpuf_pro_mail_subscribe_modules', $only );
+    }
 }

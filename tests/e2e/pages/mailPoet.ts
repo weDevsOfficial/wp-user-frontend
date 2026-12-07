@@ -5,11 +5,11 @@ import { BasicLogoutPage } from './basicLogout';
 import { isMailPoetSubscriberInList } from '../utils/wpEnvCli';
 
 /**
- * Drives the WPUF Pro "Mailpoet 3" email-marketing module: enabling the module,
+ * Drives the WPUF Pro "MailPoet" email-marketing module: enabling the module,
  * turning on subscribe-on-registration for a registration form, and asserting a
  * newly registered visitor lands in the chosen MailPoet list.
  *
- * Requires the MailPoet plugin active and the wpuf-pro `mailpoet3` module present.
+ * Requires the MailPoet plugin active and the wpuf-pro `mailpoet` module present.
  */
 export class MailPoetPage extends Base {
     constructor(page: Page) {
@@ -17,7 +17,7 @@ export class MailPoetPage extends Base {
     }
 
     /**
-     * Enable the "Mailpoet 3" module from WPUF > Modules. Idempotent — if it is
+     * Enable the "MailPoet" module from WPUF > Modules. Idempotent — if it is
      * already active this is a no-op.
      */
     async enableMailPoetModule() {
@@ -33,7 +33,7 @@ export class MailPoetPage extends Base {
             // The switch activates the module over REST: wait for it to stick.
             await expect(checkbox).toBeChecked({ timeout: 15000 });
         }
-        console.log('\x1b[32m%s\x1b[0m', '✅ Mailpoet 3 module enabled');
+        console.log('\x1b[32m%s\x1b[0m', '✅ MailPoet module enabled');
     }
 
     /**
@@ -63,7 +63,7 @@ export class MailPoetPage extends Base {
                 await this.validateAndClick(Selectors.regFormSettings.clickForm(formName));
             }
 
-            // Settings tab > Modules > Mailpoet 3.
+            // Settings tab > Modules > MailPoet.
             await this.validateAndClick(Selectors.regFormSettings.clickFormEditorSettings);
             await this.validateAndClick(Selectors.regFormSettings.mailPoet.settingsMenuItem);
 

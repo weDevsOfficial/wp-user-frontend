@@ -1179,8 +1179,10 @@ function wpuf_posts_submitted_by( $form_id ) {
         'meta_key'         => '_wpuf_form_id',
         'meta_value'       => $form_id,
         'post_type'        => $settings['post_type'],
-        'post_status'      => 'publish',
-        // Every post: get_posts() returns five by default, so a limit above five was never reached (wpuf-pro#2020).
+        // Every submitted post: published, waiting for review, scheduled or private; a draft
+        // saved with Save Draft is not a submission (wpuf-pro#2020). get_posts() returns
+        // five by default, so a limit above five was never reached.
+        'post_status'      => [ 'publish', 'pending', 'future', 'private' ],
         'numberposts'      => -1,
     ];
 
@@ -1205,7 +1207,7 @@ function wpuf_form_posts_count( $form_id ) {
             'meta_key'         => '_wpuf_form_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- the form's own posts.
             'meta_value'       => $form_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- the form's own posts.
             'post_type'        => $settings['post_type'],
-            'post_status'      => 'publish',
+            'post_status'      => [ 'publish', 'pending', 'future', 'private' ],
             'posts_per_page'   => 1,
             'fields'           => 'ids',
             'suppress_filters' => true,

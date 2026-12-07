@@ -29,7 +29,7 @@
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
     font-size: 14px;
     line-height: 1.5;
-    text-align: left;
+    text-align: start;
 }
 
 .wp-admin .wpuf-dialog {
@@ -194,7 +194,7 @@
 .wpuf-dialog .wpuf-dialog__close {
     position: absolute;
     top: 12px;
-    right: 12px;
+    inset-inline-end: 12px;
     display: inline-flex;
     width: 32px;
     height: 32px;
@@ -224,7 +224,7 @@
 }
 
 .wpuf-dialog--closable .wpuf-dialog__header {
-    padding-right: 24px;
+    padding-inline-end: 24px;
 }
 
 .wpuf-dialog:focus {

@@ -194,7 +194,9 @@ class Form {
             && $this->is_enabled_force_pack()
             && $this->is_enabled_fallback_cost();
 
-        if ( $current_user->subscription()->current_pack_id() && ! $has_post_count && ! $skip_limit_block ) {
+        // Only a form that charges is limited by the pack: posting on a free form needs no pack,
+        // so a used-up pack must not block it either (wpuf-pro#2021).
+        if ( $this->is_charging_enabled() && $current_user->subscription()->current_pack_id() && ! $has_post_count && ! $skip_limit_block ) {
             $user_can_post = 'no';
             $info          = __( 'Post Limit Exceeded for your purchased subscription pack.', 'wp-user-frontend' );
 

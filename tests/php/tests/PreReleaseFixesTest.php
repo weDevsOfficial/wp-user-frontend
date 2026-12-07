@@ -198,6 +198,13 @@ class PreReleaseFixesTest extends WP_UnitTestCase {
 
         $this->assertSame( 7, wpuf_form_posts_count( $form ) );
         $this->assertCount( 7, wpuf_posts_submitted_by( $form ) );
+
+        foreach ( [ 'pending', 'draft', 'trash' ] as $status ) {
+            $post = self::factory()->post->create( [ 'post_status' => $status ] );
+            update_post_meta( $post, '_wpuf_form_id', $form );
+        }
+
+        $this->assertSame( 8, wpuf_form_posts_count( $form ), 'a pending post counts; a draft or a trashed post does not' );
     }
 
     /**

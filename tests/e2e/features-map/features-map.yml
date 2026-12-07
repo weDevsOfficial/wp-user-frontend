@@ -797,7 +797,7 @@ features:
 
   # Email Marketing — MailPoet subscribe on registration
   - id: EM0001
-    name: Admin enables the Mailpoet 3 module
+    name: Admin enables the MailPoet module
   - id: EM0002
     name: Admin creates a registration form for MailPoet subscription
   - id: EM0003

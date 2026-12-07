@@ -474,7 +474,8 @@ class Pack_Display {
         // so the downstream fallback logic can allow the user to post with per-post payment.
         $skip_limit_block = $force_pack && $fallback_enabled;
 
-        if ( $current_user->subscription()->current_pack_id() && ! $has_post_count && ! $skip_limit_block ) {
+        // Only a form that charges is limited by the pack (wpuf-pro#2021), as Form::is_submission_open().
+        if ( $form->is_charging_enabled() && $current_user->subscription()->current_pack_id() && ! $has_post_count && ! $skip_limit_block ) {
             return 'no';
         }
 

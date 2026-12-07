@@ -324,6 +324,11 @@ class Paypal {
                 throw new \Exception( 'Invalid custom data' );
             }
 
+            // An order of another site on a shared PayPal account carries that site's key (wpuf-pro#2011).
+            if ( isset( $custom_data['s'] ) && ! hash_equals( $this->site_key(), (string) $custom_data['s'] ) ) {
+                return;
+            }
+
             // Verify payment amount
             // Payment amount verification is handled via breakdown calculation hook
             $payment_amount = number_format( $payment['amount']['value'], 2, '.', '' );
@@ -333,10 +338,16 @@ class Paypal {
             }
 
             // The captured amount must be the amount this site put on the order (prepare_to_send()).
-            // shortcut: an order without a stored amount (made before this check, or older than the transient) is not compared.
+            // shortcut: an order with neither a stored amount nor this site's key (made before 5.0.0) is not compared.
             $order_id = isset( $payment['supplementary_data']['related_ids']['order_id'] ) ? (string) $payment['supplementary_data']['related_ids']['order_id'] : '';
             $stored   = preg_match( '/^[A-Z0-9]+$/', $order_id ) ? get_transient( 'wpuf_paypal_order_amount_' . $order_id ) : false;
             $expected = is_array( $stored ) ? ( isset( $stored['amount'] ) ? $stored['amount'] : false ) : $stored;
+
+            // Without a stored amount (an object cache dropped it), an order that carries this
+            // site's key is checked against the amounts this site wrote into it (wpuf-pro#2014).
+            if ( false === $expected && isset( $custom_data['s'], $custom_data['subtotal'] ) ) {
+                $expected = round( floatval( $custom_data['subtotal'] ) - floatval( $custom_data['discount'] ?? 0 ) + floatval( $custom_data['tax'] ?? 0 ), 2 );
+            }
 
             // The currency must be the order's (stored with its amount), or the site's for
             // an order without one (wpuf-pro#2014).
@@ -807,11 +818,35 @@ class Paypal {
         $key = (string) get_option( 'wpuf_paypal_site_key', '' );
 
         if ( '' === $key ) {
-            add_option( 'wpuf_paypal_site_key', wp_generate_password( 10, false, false ), '', false );
+            global $wpdb;
+
+            // INSERT IGNORE, not add_option() (it upserts): two first checkouts at once keep one key.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- an atomic insert is the point.
+            $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES ('wpuf_paypal_site_key', %s, 'no')", wp_generate_password( 10, false, false ) ) );
+            wp_cache_delete( 'wpuf_paypal_site_key', 'options' );
+            wp_cache_delete( 'notoptions', 'options' );
             $key = (string) get_option( 'wpuf_paypal_site_key', '' );
         }
 
         return $key;
+    }
+
+    /**
+     * The custom_id of a one-time order: its data plus this site's key (wpuf-pro#2011)
+     *
+     * PayPal takes at most 127 characters; when the key would not fit, the order
+     * goes without it and the capture is checked as before (its stored amount).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $data Order data.
+     *
+     * @return string JSON
+     */
+    private function one_time_custom_id( array $data ) {
+        $with_key = wp_json_encode( $data + [ 's' => $this->site_key() ] );
+
+        return strlen( (string) $with_key ) <= 127 ? $with_key : wp_json_encode( $data );
     }
 
     /**
@@ -1938,7 +1973,7 @@ class Paypal {
 						[
 							'amount' => $this->build_paypal_amount( $payment_data ),
 							'description' => isset( $data['custom']['post_title'] ) ? $data['custom']['post_title'] : $data['item_name'],
-							'custom_id' => wp_json_encode(
+							'custom_id' => $this->one_time_custom_id(
                                 [
 									'type'        => $payment_data['type'],
 									'user_id'     => $payment_data['user_id'],

@@ -1592,7 +1592,7 @@ export const Selectors = {
             moduleToggle: 'li[data-module="mailpoet/wpuf-mailpoet.php"] [role="switch"]',
             moduleCheckbox: 'li[data-module="mailpoet/wpuf-mailpoet.php"] [role="switch"]',
             // Registration form builder > Settings > Modules > MailPoet
-            settingsMenuItem: '//li[normalize-space()="MailPoet"]',
+            settingsMenuItem: '//div[@id="wpbody"]//li[normalize-space()="MailPoet"]',
             // React: a plugin-ui switch; #enable_mailpoet_3 is the hidden input behind it.
             enableToggle: 'role=switch[name=/Enable MailPoet/i]',
             enableCheckbox: '#enable_mailpoet_3',

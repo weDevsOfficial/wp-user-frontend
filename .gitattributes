@@ -6,6 +6,7 @@
 .gitattributes export-ignore
 .gitignore export-ignore
 .github export-ignore
+/docs export-ignore
 state.json export-ignore
 Gruntfile.js export-ignore
 tailwind.config.js export-ignore

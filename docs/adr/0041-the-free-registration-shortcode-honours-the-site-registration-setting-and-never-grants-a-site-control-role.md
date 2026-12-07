@@ -1,0 +1,80 @@
+---
+id: wpuf-adr-0041
+title: "The free registration shortcode honours the site registration setting and never grants a site-control role"
+status: "Accepted (retroactive: documents existing code)"
+version: 5.0.0
+as_of: "free 6f5b6dec"
+scope: free
+ui: both
+areas: [registration, roles, security]
+related: [wpuf-adr-0026, wpuf-adr-0025]
+supersedes: []
+superseded_by: []
+code_paths:
+  - wp-user-frontend/includes/Frontend/Registration.php
+  - wp-user-frontend/includes/functions/users.php
+  - wp-user-frontend/includes/Legacy/Frontend/Registration.php
+last_verified: 2026-12-07
+---
+
+# The free registration shortcode honours the site registration setting and never grants a site-control role
+
+Status: Accepted (retroactive: documents existing code)
+
+## Summary
+
+`[wpuf-registration]` creates an account only when WordPress "Anyone can register" is on; the role comes from the shortcode `role` attribute, falls back to the default role when that role is empty or holds a site-control capability, and auto login happens only for a same-origin submission with `autologin_after_registration` on.
+
+## Context
+
+- Free offers a simple registration form; full registration forms come from an add-on.
+
+## Rule
+
+- **[Free]** `Registration::process_registration()` returns early when `users_can_register` is off (`free:includes/Frontend/Registration.php::process_registration()`).
+- **[Free]** The `role` attribute is encrypted into the form; on submit it is decrypted and, when empty or refused by `wpuf_is_role_allowed_for_registration()`, replaced by `default_role`.
+- **[Free]** `wpuf_is_role_allowed_for_registration()` refuses `administrator`, unknown roles, and roles holding `manage_options`, `activate_plugins`, `install_plugins`, `update_plugins`, `edit_plugins`, `edit_themes`, `update_core`, `edit_files`, `promote_users` or `manage_network`, filterable by `wpuf_registration_forbidden_capabilities` (`free:includes/functions/users.php::wpuf_is_role_allowed_for_registration()`).
+- **[Free]** Auto login only when `autologin_after_registration` is `on` and `wpuf_is_same_origin_request()` is true; then redirect to the posted `redirect_to` or the registration URL with `?success=yes`, filter `wpuf_registration_redirect`.
+- **[Free] classic UI.** The 4.x copy has the same checks (`free:includes/Legacy/Frontend/Registration.php::process_registration()`).
+
+## Settings that change it
+
+| Setting | Where | Default | Effect |
+|---|---|---|---|
+| WordPress `users_can_register` | Settings > General (WordPress) | (off) | Off: no account is created. |
+| `wpuf_profile[autologin_after_registration]` | Settings > Login / Registration | `on` | Log the new user in (same-origin only). |
+
+## Worked example
+
+- A page has `[wpuf-registration role="editor"]`. A visitor registers: the account is an editor, because `editor` holds none of the refused capabilities. With `role="administrator"` the account gets the default role.
+
+## Edge cases
+
+- A cross-site POST still creates the account but gets no login cookie (CVE-2026-17564).
+
+## Why
+
+- A public form must never hand out site control.
+
+## Consequences and risks
+
+- Sites that need a refused role must add it by other means.
+
+## Recommendations
+
+- None for 5.0.0.
+
+## Known gaps
+
+- None found while verifying.
+
+## Rules for agents
+
+- Do run every public role assignment through `wpuf_is_role_allowed_for_registration()`.
+- Do not log a user in from a cross-site request.
+
+## Related
+
+- ADR 0025, ADR 0026.
+
+_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

@@ -87,6 +87,7 @@
 /CHANGELOG.md
 /CLAUDE.md
 /docs
+/rf-*
 
 # Match anywhere (safe: none of these is needed at runtime, vendor included)
 .DS_Store

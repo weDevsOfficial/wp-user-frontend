@@ -3,6 +3,8 @@ Read when new to the codebase, before touching the admin (lists, builders, subsc
 
 # Architecture
 
+Decision records and business rules for 5.0.0 (free plugin, new and classic UI, with diagrams and every setting): [`docs/adr/README.md`](adr/README.md).
+
 WPUF has two layers that run together, plus a frozen copy of develop that only a site switched to the classic UI runs:
 
 - **Admin platform** (`includes/Platform/`, `includes/Admin/Screens/`, `includes/Admin/App/`, `src/admin/`): the FlyHR-style backend and the single React admin app. Every admin screen of the plugin runs here.

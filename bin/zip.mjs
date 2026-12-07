@@ -155,6 +155,8 @@ const forbidden = [
     [ /^plugins\//, 'local wp-env folder' ],
     // Dev files at any depth.
     [ /(^|\/)(CLAUDE|AGENTS|GEMINI)\.md$/, 'assistant notes' ],
+    [ /(^|\/)docs\/adr\//, 'architecture decision records (never shipped)' ],
+    [ /^rf-[^/]+\//, 'local review folder' ],
     [ /\.map$/, 'source map' ],
     [ /\.(spec|test)\.[jt]sx?$/, 'test file' ],
     [ /^modules\/user-directory\/(package(-lock)?\.json|webpack\.config\.js|tailwind\.config\.js|postcss\.config\.js|node_modules\/)/, 'user-directory build setup' ],

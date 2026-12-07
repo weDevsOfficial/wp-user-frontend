@@ -1,0 +1,195 @@
+<?php
+/**
+ * 5.0.0 pre-release fixes (wpuf-pro#1994): a payment is granted once, a
+ * captcha solved on another host is refused, the wp-login.php reCAPTCHA is
+ * required, a member cannot cancel another member's subscription in the
+ * classic UI, and the entry limit counts every post of the form.
+ *
+ * @package WP_User_Frontend
+ */
+
+use WeDevs\Wpuf\Free\Simple_Login;
+use WeDevs\Wpuf\Frontend\Payment;
+
+class PreReleaseFixesTest extends WP_UnitTestCase {
+
+    private $received = 0;
+
+    public function set_up() {
+        parent::set_up();
+
+        ( new \WeDevs\Wpuf\Installer() )->create_tables();
+
+        $this->received = 0;
+        add_action( 'wpuf_payment_received', [ $this, 'count_received' ], 1 );
+    }
+
+    public function tear_down() {
+        remove_action( 'wpuf_payment_received', [ $this, 'count_received' ], 1 );
+        remove_all_actions( 'wpuf_cancel_payment_zzfix' );
+        $GLOBALS['pagenow'] = 'index.php';
+        $_POST              = [];
+        $_REQUEST           = [];
+        parent::tear_down();
+    }
+
+    public function count_received() {
+        $this->received++;
+    }
+
+    private function payment( $user_id ) {
+        return [
+            'user_id'        => $user_id,
+            'status'         => 'completed',
+            'subtotal'       => 10,
+            'tax'            => 0,
+            'cost'           => 10,
+            'post_id'        => 0,
+            'pack_id'        => 0,
+            'payer_first_name' => 'Zz',
+            'payer_last_name'  => 'Fix',
+            'payer_email'    => 'zzfix@example.com',
+            'payment_type'   => 'Test',
+            'created'        => current_time( 'mysql' ),
+        ];
+    }
+
+    private function rows( $user_id ) {
+        global $wpdb;
+
+        return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wpuf_transaction WHERE user_id = %d", $user_id ) );
+    }
+
+    /**
+     * wpuf-pro#2010
+     */
+    public function test_payment_with_an_id_is_recorded_and_granted_once() {
+        $user = self::factory()->user->create();
+        $data = $this->payment( $user ) + [ 'transaction_id' => 'ZZFIX-1' ];
+
+        Payment::insert_payment( $data, 'ZZFIX-1' );
+        Payment::insert_payment( $data, 'ZZFIX-1' );
+
+        $this->assertSame( 1, $this->rows( $user ) );
+        $this->assertSame( 1, $this->received );
+    }
+
+    /**
+     * wpuf-pro#2010: a pack given from the user profile has no id and is always a new grant.
+     */
+    public function test_payment_without_an_id_is_always_new() {
+        $user = self::factory()->user->create();
+
+        Payment::insert_payment( $this->payment( $user ) + [ 'transaction_id' => '' ], 0 );
+        Payment::insert_payment( $this->payment( $user ) + [ 'transaction_id' => '' ], 0 );
+
+        $this->assertSame( 2, $this->rows( $user ) );
+        $this->assertSame( 2, $this->received );
+    }
+
+    /**
+     * wpuf-pro#2008
+     */
+    public function test_captcha_hostname_must_be_this_site() {
+        $host = wp_parse_url( home_url(), PHP_URL_HOST );
+
+        $this->assertTrue( wpuf_captcha_hostname_matches( [ 'success' => true, 'hostname' => $host ] ) );
+        $this->assertTrue( wpuf_captcha_hostname_matches( [ 'success' => true, 'hostname' => strtoupper( $host ) ] ) );
+        $this->assertFalse( wpuf_captcha_hostname_matches( [ 'success' => true, 'hostname' => 'other.example' ] ) );
+        $this->assertFalse( wpuf_captcha_hostname_matches( [ 'success' => true ] ) );
+
+        $extra = function ( $hosts ) {
+            $hosts[] = 'other.example';
+
+            return $hosts;
+        };
+        add_filter( 'wpuf_captcha_allowed_hostnames', $extra );
+        $this->assertTrue( wpuf_captcha_hostname_matches( [ 'success' => true, 'hostname' => 'other.example' ] ) );
+        remove_filter( 'wpuf_captcha_allowed_hostnames', $extra );
+    }
+
+    /**
+     * wpuf-pro#1998
+     */
+    public function test_wp_login_recaptcha_is_required_while_on() {
+        update_option( 'wpuf_profile', [ 'login_form_recaptcha' => 'on' ] );
+        update_option(
+            'wpuf_general',
+            [
+                'recaptcha_public'  => 'zzfix-public',
+                'recaptcha_private' => 'zzfix-private',
+            ]
+        );
+
+        $user               = get_user_by( 'id', self::factory()->user->create() );
+        $GLOBALS['pagenow'] = 'wp-login.php';
+        $_POST              = [ 'wpuf_login' => '1' ];
+        $_REQUEST           = $_POST;
+
+        $this->assertWPError( Simple_Login::check_wp_login_recaptcha( $user ), 'a posted wpuf_login does not skip the check' );
+
+        Simple_Login::$form_sign_in = true;
+        $this->assertSame( $user, Simple_Login::check_wp_login_recaptcha( $user ), 'a WPUF form checked its own captcha' );
+        Simple_Login::$form_sign_in = false;
+
+        $GLOBALS['pagenow'] = 'xmlrpc.php';
+        $this->assertSame( $user, Simple_Login::check_wp_login_recaptcha( $user ), 'other logins never showed it' );
+
+        $GLOBALS['pagenow'] = 'wp-login.php';
+        update_option( 'wpuf_profile', [ 'login_form_recaptcha' => 'off' ] );
+        $this->assertSame( $user, Simple_Login::check_wp_login_recaptcha( $user ), 'setting off' );
+    }
+
+    /**
+     * wpuf-pro#1997
+     */
+    public function test_classic_cancel_is_for_the_owner_or_an_admin() {
+        $fired = 0;
+        add_action(
+            'wpuf_cancel_payment_zzfix',
+            function () use ( &$fired ) {
+                $fired++;
+            }
+        );
+
+        $member = self::factory()->user->create();
+        $other  = self::factory()->user->create();
+        $admin  = self::factory()->user->create( [ 'role' => 'administrator' ] );
+        $cancel = function ( $as, $for ) {
+            wp_set_current_user( $as );
+            $_POST = [
+                'wpuf_payment_cancel'        => wp_create_nonce( 'wpuf_cancel_pay' ),
+                'wpuf_payment_cancel_submit' => '1',
+                'action'                     => 'wpuf_cancel_pay',
+                'user_id'                    => $for,
+                'gateway'                    => 'zzfix',
+            ];
+            ( new ReflectionClass( \WeDevs\Wpuf\Legacy\Frontend\Payment::class ) )->newInstanceWithoutConstructor()->handle_cancel_payment();
+        };
+
+        $cancel( $other, $member );
+        $this->assertSame( 0, $fired, 'another member cannot cancel' );
+
+        $cancel( $member, $member );
+        $this->assertSame( 1, $fired, 'the owner can' );
+
+        $cancel( $admin, $member );
+        $this->assertSame( 2, $fired, 'an admin can' );
+    }
+
+    /**
+     * wpuf-pro#2020
+     */
+    public function test_form_posts_count_is_not_capped_at_five() {
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_forms' ] );
+        update_post_meta( $form, 'wpuf_form_settings', [ 'post_type' => 'post' ] );
+
+        foreach ( range( 1, 7 ) as $i ) {
+            $post = self::factory()->post->create( [ 'post_status' => 'publish' ] );
+            update_post_meta( $post, '_wpuf_form_id', $form );
+        }
+
+        $this->assertSame( 7, wpuf_form_posts_count( $form ) );
+        $this->assertCount( 7, wpuf_posts_submitted_by( $form ) );
+    }
+}

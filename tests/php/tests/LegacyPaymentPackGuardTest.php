@@ -12,6 +12,8 @@ class LegacyPaymentPackGuardTest extends WP_UnitTestCase {
 
     private $sent;
 
+    private $gateway_filter;
+
     public function set_up() {
         parent::set_up();
 
@@ -22,11 +24,24 @@ class LegacyPaymentPackGuardTest extends WP_UnitTestCase {
                 $this->sent = $vars;
             }
         );
+        // A checkout gateway the site has turned on: the classic handler refuses any other (wpuf-pro#2005).
+        $this->gateway_filter = function ( $gateways ) {
+            $gateways['test'] = [
+                'admin_label'    => 'Test',
+                'checkout_label' => 'Test',
+            ];
+
+            return $gateways;
+        };
+        add_filter( 'wpuf_payment_gateways', $this->gateway_filter );
+        update_option( 'wpuf_payment', [ 'active_gateways' => [ 'test' => 'test' ] ] );
         wp_set_current_user( self::factory()->user->create() );
     }
 
     public function tear_down() {
         remove_all_actions( 'wpuf_gateway_test' );
+        remove_filter( 'wpuf_payment_gateways', $this->gateway_filter );
+        delete_option( 'wpuf_payment' );
         $_POST    = [];
         $_REQUEST = [];
         parent::tear_down();
@@ -60,6 +75,19 @@ class LegacyPaymentPackGuardTest extends WP_UnitTestCase {
 
         $this->assertSame( $pack, $this->sent['item_number'] );
         $this->assertSame( '9.99', (string) $this->sent['price'] );
+    }
+
+    public function test_gateway_the_site_does_not_offer_is_refused() {
+        $pack = $this->pack( 'publish' );
+
+        update_option( 'wpuf_payment', [ 'active_gateways' => [] ] );
+
+        try {
+            $this->pay( $pack );
+            $this->fail( 'expected wp_die' );
+        } catch ( WPDieException $e ) {
+            $this->assertNull( $this->sent );
+        }
     }
 
     public function test_unpublished_pack_or_other_post_is_refused() {

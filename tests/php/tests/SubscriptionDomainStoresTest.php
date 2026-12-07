@@ -63,12 +63,14 @@ class SubscriptionDomainStoresTest extends WP_UnitTestCase {
         $this->assertSame( 2, $store->count( [ 'status' => 'completed' ] ) );
         $this->assertSame( 1, $store->count( [ 'pack_id' => 10, 'status' => 'completed' ] ) );
         $this->assertSame( [ 7 ], $store->user_ids( 10 ), 'distinct' );
-        $this->assertSame( [ 7, 8 ], $store->user_ids( '', 'completed' ) );
-        $this->assertSame( [ 7, 8 ], $store->user_ids() );
+        // Newest row first (query() sorts by id DESC).
+        $this->assertSame( [ 8, 7 ], $store->user_ids( '', 'completed' ) );
+        $this->assertSame( [ 8, 7 ], $store->user_ids() );
 
         $this->assertSame( 1, $store->cancel( 7, 10, 'T1' ) );
         $this->assertSame( 'cancel', $store->read( $a )->subscribtion_status );
-        $this->assertSame( [ 7, 8 ], $store->user_ids( '', 'completed' ), 'the free row and user 8 stay' );
+        $this->assertSame( [ 8 ], $store->user_ids( '', 'completed' ), 'user 7 has no completed row left' );
+        $this->assertSame( [ 8, 7 ], $store->user_ids(), 'the free row and user 8 stay' );
     }
 
     /**

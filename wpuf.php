@@ -522,6 +522,9 @@ final class WP_User_Frontend {
      * @return void
      */
     public function plugin_upgrades() {
+        // The tables follow the plugin version on every request (webhooks and REST too), like WooCommerce.
+        add_action( 'init', [ WeDevs\Wpuf\Admin\Upgrades::class, 'maybe_sync_schema' ], 5 );
+
         if ( ! is_admin() && ! current_user_can( 'manage_options' ) ) {
             return;
         }

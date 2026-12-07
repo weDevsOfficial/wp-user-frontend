@@ -267,4 +267,36 @@ class PreReleaseFixesTest extends WP_UnitTestCase {
         $this->assertContains( 'discount', $columns );
         $this->assertContains( 'coupon_id', $columns );
     }
+
+    /**
+     * Like WooCommerce: the schema is synced once per version even without activation, and an
+     * upgrade a site skipped (4.3.5 straight to a later release) is still offered.
+     */
+    public function test_upgrades_sync_schema_and_offer_skipped_upgrades() {
+        global $wpdb;
+
+        $table    = $wpdb->prefix . 'wpuf_transaction';
+        $upgrades = new \WeDevs\Wpuf\Admin\Upgrades();
+        $before   = get_option( 'wpuf_version' );
+
+        ( new \WeDevs\Wpuf\Installer() )->create_tables();
+        $wpdb->query( "ALTER TABLE {$table} DROP COLUMN `discount`, DROP COLUMN `coupon_id`" ); // phpcs:ignore WordPress.DB
+        delete_option( 'wpuf_db_schema_version' );
+
+        \WeDevs\Wpuf\Admin\Upgrades::maybe_sync_schema();
+
+        $columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB
+        $this->assertContains( 'discount', $columns, 'a file-replacement update gets the missing columns' );
+        $this->assertSame( WPUF_VERSION, get_option( 'wpuf_db_schema_version' ) );
+
+        update_option( 'wpuf_version', '4.3.5' );
+        $this->assertTrue( $upgrades->needs_update(), 'the skipped 4.3.9 upgrade is offered' );
+
+        update_option( 'wpuf_version', '99.0.0' );
+        $this->assertFalse( $upgrades->needs_update() );
+
+        update_option( 'wpuf_version', $before );
+        remove_action( 'admin_notices', [ $upgrades, 'show_upgrade_notice' ] );
+        remove_action( 'admin_init', [ $upgrades, 'perform_updates' ] );
+    }
 }

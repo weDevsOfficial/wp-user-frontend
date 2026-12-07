@@ -7,7 +7,7 @@
  */
 import { Input, cn } from '@wedevs/plugin-ui';
 
-import { CONTROL_CLASS } from './TextInput';
+import { CONTROL_CLASS, READONLY_CLASS } from './TextInput';
 import { numberKeyAllowed } from './values';
 
 /**
@@ -70,7 +70,7 @@ export default function NumberInput( { value, onChange, allowNegative = false, v
                 }
                 onKeyDown?.( event );
             } }
-            className={ cn( CONTROL_CLASS, className ) }
+            className={ cn( CONTROL_CLASS, props.readOnly && READONLY_CLASS, className ) }
             { ...props }
         />
     );

@@ -52,7 +52,8 @@ function wpuf_ai_mock_answer( $pre, $args, $url ) {
 
     update_option( 'wpuf_ai_mock_calls', (int) get_option( 'wpuf_ai_mock_calls', 0 ) + 1, false );
 
-    if ( 'google' === $provider && false !== strpos( $url, '/models?key=' ) ) {
+    // The model list: GET .../v1beta/models (the key in the header or, on older builds, in ?key=).
+    if ( 'google' === $provider && preg_match( '#/models(\?|$)#', $url ) ) {
         return wpuf_ai_mock_http(
             200, [
                 'models' => [
@@ -133,7 +134,9 @@ function wpuf_ai_mock_has_key( $provider, $args, $url ) {
     $headers = isset( $args['headers'] ) ? (array) $args['headers'] : [];
 
     if ( 'google' === $provider ) {
-        return false !== strpos( $url, 'key=' . WPUF_AI_MOCK_KEY );
+        // The key travels in the x-goog-api-key header (5.0.0); older builds put it in the URL.
+        return ( isset( $headers['x-goog-api-key'] ) && WPUF_AI_MOCK_KEY === $headers['x-goog-api-key'] )
+            || false !== strpos( $url, 'key=' . WPUF_AI_MOCK_KEY );
     }
 
     if ( 'anthropic' === $provider ) {

@@ -734,11 +734,11 @@ Pass 3 addendum (2026-12-07, free `011b0201` and `2bf18c04`): taxonomy tile name
 ## Not verified
 
 - Guest submission and upload behaviour under load (no rate limit) was read in code only.
-- PayPal and bank payment flows, coupon use counting and invoices were verified in code, not by a live payment.
+- PayPal payment flows and coupon use counting were verified in code, not by a live payment. The bank flow (buy a pack by bank, admin accepts, pack active) ran live in the full e2e of 2026-12-07 (SB0029 to SB0032).
 - Classic UI password reset without a WPUF rate limit was read in code only.
 - Two-factor challenge flow with an enrolled user was not run in a browser.
-- The onboarding redirect on a fresh install was read in code only (no fresh site was created).
+- Fresh install: verified on the clean e2e sites of 2026-12-07 (every group starts from `wp-env clean`; the setup wizard test LS0006 and the onboarding group, 34 passed).
 - Integrations are verified at class level; their individual hooks are not listed.
-- Pass 3 claims were checked in the committed code only: no browser run and no live PayPal or captcha check, and the PHPUnit cover of `1c2b62c5` was not re-run for the docs pass.
+- Pass 3: the PHPUnit cover of `1c2b62c5` ran (free 780 and with the add-on 784, all pass) and the full e2e passed on free `1b1e681d` (671 passed, 0 failed, 12 environment skips). Checked live on a local site: wp-login.php reCAPTCHA (no token, a posted `wpuf_login` and a bad token refused; setting off logs in), the Delete link obeys "allow delete" (classic), User Directory Search By offers a guest only the fields a guest may see (service level). Not live: PayPal webhooks and captures, a captcha answer from Google with real keys (the host check is covered by PHPUnit with mocked answers).
 
-_Verified against free `6f5b6dec` on 2026-12-07; Pass 3 against free `6be7d1af`._
+_Verified against free `6f5b6dec` on 2026-12-07; Pass 3 against free `6be7d1af`, tests and live checks on free `1b1e681d`._

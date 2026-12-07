@@ -36,6 +36,7 @@ Gateways write `cost` to `wpuf_transaction` as the price after any discount and 
 - **[Free]** Pending bank orders shown in lists use the same rule (`free:includes/functions/payments.php`, pending list builder).
 - **[Free]** Add-on gateways follow the same rule.
 - **[Free] new UI.** The account dashboard Payments block shows the amount paid, `subtotal` - `discount` + `tax` (or `cost` for a row without a subtotal) (`free:includes/Frontend/Dashboard/Dashboard_Overview.php::payments()`); the member payment mail shows `cost` + `tax` (`free:includes/Frontend/Payment.php::get_user_notification_content()`).
+- **[Free] both UIs.** The `wpuf_transaction` table follows the plugin version: `Admin\Upgrades::maybe_sync_schema()` runs `Installer::create_tables()` (dbDelta, plain `CREATE TABLE`) once per version on any request, so a table left by an older install gets `discount` and `coupon_id`; `needs_update()` offers every upgrade above the installed version. `Payment::insert_payment()` logs a row it could not write (the payment is still granted) (`free:includes/Admin/Upgrades.php::maybe_sync_schema()`, `free:includes/Installer.php::create_tables()`).
 
 ## Settings that change it
 

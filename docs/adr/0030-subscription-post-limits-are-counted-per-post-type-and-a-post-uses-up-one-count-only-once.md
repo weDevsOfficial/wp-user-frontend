@@ -1,9 +1,9 @@
 ---
 id: wpuf-adr-0030
 title: "Subscription post limits are counted per post type and a post uses up one count only once"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [subscriptions, limits]
@@ -18,11 +18,11 @@ last_verified: 2026-12-07
 
 # Subscription post limits are counted per post type and a post uses up one count only once
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
 
 ## Summary
 
-A pack stores a post count per post type; `-1` is unlimited and a positive count goes down by one for the first save of a post by a pack holder, on any form, and never again for the same post.
+A pack stores a post count per post type; `-1` is unlimited and a positive count goes down by one for the first submit of a post by a pack holder, on any form, and never again for the same post; Save Draft uses no count.
 
 ## Context
 
@@ -35,7 +35,7 @@ A pack stores a post count per post type; `-1` is unlimited and a positive count
 - **[Free]** `Payment_Flow::monitor_new_post()` decreases the count by one when the form is charged, force pack is on, the pack is valid and has a count, unless the post's quota flag is already `new_draft` or `published`; it then sets the flag to `published` (`free:includes/Admin/Subscriptions/Payment_Flow.php::monitor_new_post()`).
 - **[Free]** Admins (`wpuf_admin_role()`) bypass pack and payment gates (`free:includes/Admin/Forms/Form.php::is_submission_open()`).
 - **[Free] both UIs.** `Payment_Flow` is shared by both UIs.
-- **[Free]** A second counter runs on every save: `User_Subscription::reset_subscription_data()` on `wpuf_add_post_after_insert` decreases the post type count for any pack holder on any form, charged or not, unless the quota flag is `published` or `new_draft`, and then sets the flag to `new_draft` (`free:includes/User_Subscription.php::reset_subscription_data()`). `wpuf_add_post_after_insert` also fires after edits; the flag stops a second count.
+- **[Free]** A second counter runs on every submit: `User_Subscription::reset_subscription_data()` (through `Admin\Subscription::reset_user_subscription_data()`) on `wpuf_add_post_after_insert` decreases the post type count for any pack holder on any form, charged or not, unless the quota flag is `published` or `new_draft`, and then sets the flag to `new_draft` (`free:includes/User_Subscription.php::reset_subscription_data()`). `wpuf_add_post_after_insert` also fires after edits; the flag stops a second count. Save Draft (`wpuf_draft_post_after_insert`) does not run it on either UI (`free:includes/Admin/Subscription.php::__construct()`), so a draft uses its count on its first Submit (ADR 0022).
 
 ## Settings that change it
 
@@ -67,7 +67,8 @@ A pack stores a post count per post type; `-1` is unlimited and a positive count
 
 ## Known gaps
 
-- Save Draft uses up the count before the first Submit (wpuf-pro#2021).
+- Fixed before release (2026-12-07): Save Draft used up the count before the first Submit (wpuf-pro#2021).
+- The second counter also runs on forms that do not charge; whether such forms should use pack posts is an open owner decision (wpuf-pro#2021).
 
 ## Rules for agents
 
@@ -78,4 +79,4 @@ A pack stores a post count per post type; `-1` is unlimited and a positive count
 
 - ADR 0031, ADR 0034, [reference/subscriptions-payments-and-transactions.md](reference/subscriptions-payments-and-transactions.md).
 
-_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._
+_Verified against free `6be7d1af` (WP User Frontend 5.0.0 release candidate with the pre-release fixes) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

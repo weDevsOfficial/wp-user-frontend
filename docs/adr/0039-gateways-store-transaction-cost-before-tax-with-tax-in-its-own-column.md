@@ -1,9 +1,9 @@
 ---
 id: wpuf-adr-0039
 title: "Gateways store transaction cost before tax with tax in its own column"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [payments, transactions, tax]
@@ -19,11 +19,11 @@ last_verified: 2026-12-07
 
 # Gateways store transaction cost before tax with tax in its own column
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
 
 ## Summary
 
-Gateways write `cost` to `wpuf_transaction` as the price after any discount and before tax, and `tax` in its own column; one PayPal path (the first payment of an activated subscription) still stores the full amount as cost with tax 0.
+Gateways write `cost` to `wpuf_transaction` as the price after any discount and before tax, and `tax` in its own column; screens and mails that show what the member paid add the tax back.
 
 ## Context
 
@@ -31,10 +31,11 @@ Gateways write `cost` to `wpuf_transaction` as the price after any discount and 
 
 ## Rule
 
-- **[Free]** PayPal one-time and IPN payments store `cost` = amount minus tax (`free:Lib/Gateway/Paypal.php`, the transaction arrays in the payment handlers); `Paypal::handle_subscription_activated()` stores `cost` = the paid amount and `tax` = 0.
+- **[Free]** PayPal one-time and subscription sale payments store `cost` = amount minus tax (`free:Lib/Gateway/Paypal.php::process_payment_capture()`, `::process_subscription_payment()`). `Paypal::handle_subscription_activated()` records no payment of its own: the first payment after a trial is recorded by the sale event with its sale id and the tax in its own column, and a trial is a zero-cost row (`::create_trial_payment_record()`).
 - **[Free]** A bank accept stores `cost` = the order `price`, which is after the coupon and before tax (`free:includes/Platform/Transactions/TransactionService.php::accept()`).
 - **[Free]** Pending bank orders shown in lists use the same rule (`free:includes/functions/payments.php`, pending list builder).
 - **[Free]** Add-on gateways follow the same rule.
+- **[Free] new UI.** The account dashboard Payments block shows the amount paid, `subtotal` - `discount` + `tax` (or `cost` for a row without a subtotal) (`free:includes/Frontend/Dashboard/Dashboard_Overview.php::payments()`); the member payment mail shows `cost` + `tax` (`free:includes/Frontend/Payment.php::get_user_notification_content()`).
 
 ## Settings that change it
 
@@ -55,7 +56,7 @@ None. The rule holds on every site.
 ## Consequences and risks
 
 - Revenue is cost plus tax only where the gateway follows the rule.
-- The new-UI invoice list shows cost before tax, while the classic list and the PDF show the paid amount (wpuf-pro#2032).
+- Any screen that shows `cost` alone shows the price before tax; lists of payments add the tax back.
 
 ## Recommendations
 
@@ -63,8 +64,8 @@ None. The rule holds on every site.
 
 ## Known gaps
 
-- PayPal subscription activation stores tax inside cost (wpuf-pro#2014).
-- Invoice amounts differ between the new and classic lists (wpuf-pro#2032).
+- Fixed before release (2026-12-07): PayPal recorded the first payment after a trial a second time, with no transaction id and the tax inside cost (wpuf-pro#2014); the dashboard Payments block and the payment mail showed the amount before tax (wpuf-pro#2032). An add-on's invoice list is fixed in the add-on.
+- PayPal one-time payment rows store a `subtotal` that is already after the discount, so the Payments block amount (`subtotal` - `discount` + `tax`) can be too low by the discount for such a payment with a coupon; follow-up tracked (wpuf-pro#2032).
 
 ## Rules for agents
 
@@ -75,4 +76,4 @@ None. The rule holds on every site.
 
 - ADR 0038, ADR 0040.
 
-_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._
+_Verified against free `6be7d1af` (WP User Frontend 5.0.0 release candidate with the pre-release fixes) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

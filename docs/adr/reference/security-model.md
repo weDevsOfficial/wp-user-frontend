@@ -3,7 +3,7 @@ id: wpuf-ref-security-model
 title: "Security model"
 status: Accepted
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [security, permissions, privacy]
@@ -46,7 +46,9 @@ All new-UI writes go through `wpuf/v1` with `Caps` or per-object checks (ADR 001
 | Registration role | never a site-control role (ADR 0041) |
 | Auto login | same-origin only (ADR 0041) |
 | Public auth routes | rate limited (ADR 0012, ADR 0027) |
-| Subscription cancel | nonce, owner or admin (ADR 0036) |
+| Subscription cancel | nonce, owner or admin, on both UIs (ADR 0036) |
+| Captcha | verified on the server, solved on a host of this site (ADR 0055) |
+| AI provider calls | 20 a minute per user (ADR 0043) |
 
 ## 9. Classic UI
 The 4.x checks plus security fixes in the copy; a security fix must cover both UIs in one PR (ADR 0010).
@@ -59,6 +61,7 @@ WordPress capabilities and nonces.
 
 ## Known gaps
 - Guest submission and upload routes are not rate limited (ADR 0012).
-- Security fixes are tracked before release: wpuf-pro#1997, #1998, #2003, #2005, #2006, #2008, #2029.
+- Fixed before release (2026-12-07), on both UIs where both run the code: wpuf-pro#1997 (ADR 0036), #1998 and #2008 (ADR 0055), #2003 (ADR 0053), #2005 (ADR 0005), #2006 (ADR 0043), #2029 (ADR 0015).
+- Open: whether a visibility rule may hide a reCAPTCHA field (ADR 0055, wpuf-pro#2008); the classic free directory module's keyword search also matches the e-mail column (ADR 0015).
 
-_Verified against free `6f5b6dec` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._
+_Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

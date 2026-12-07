@@ -3,7 +3,7 @@ id: wpuf-ref-overview
 title: "WP User Frontend 5.0.0 architecture (free plugin)"
 status: Accepted
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [overview, boot, admin, frontend, rest, storage, build]
@@ -221,11 +221,11 @@ Every area of the free plugin, how it runs on each UI, and where it is documente
 ## Known limits in 5.0.0
 
 - Guest form submission and upload routes have no rate limit (ADR 0012).
-- A form entry limit above 5 does not work: the count reads at most 5 published posts (ADR 0021, wpuf-pro#2020).
+- A form entry limit counts only published posts; whether pending posts should count is an open owner decision (ADR 0021, wpuf-pro#2020).
 - Bank is not offered for recurring packs on the new UI but is on the classic UI (ADR 0054).
-- Product bugs found while writing these docs are tracked under wpuf-pro#1994; each affected ADR names its issue in Known gaps.
+- Product bugs found while writing these docs are tracked under wpuf-pro#1994; each affected ADR names its issue in Known gaps, and those fixed before release on 2026-12-07 are marked "Fixed before release".
 - The classic copy stays frozen at 4.3.16 and is removed in a later major release (ADR 0010).
 - `wpuf_payment[sandbox_mode]` is a setting with no reader, carried from 4.x ([settings.md](settings.md)).
 - Free stores post expiration dates but does not apply them (ADR 0034).
 
-_Verified against free `6f5b6dec` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._
+_Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

@@ -3,7 +3,7 @@ id: wpuf-ref-subscriptions-payments-and-transactions
 title: "Subscriptions, payments, gateways and transactions"
 status: Accepted
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [subscriptions, payments, transactions]
@@ -36,23 +36,23 @@ sequenceDiagram
     M->>C: pay for a pack or a post
     C->>G: send to gateway (PayPal or bank order)
     G-->>P: completed payment (PayPal notice or admin accepts bank order)
-    P->>P: insert wpuf_transaction row, cost before tax
-    P->>F: do_action wpuf_payment_received
+    P->>P: lock the transaction id, insert the wpuf_transaction row once, cost before tax
+    P->>F: do_action wpuf_payment_received (first insert only)
     F->>F: post gets the form status, pack is assigned with add_pack
 ```
-In text: checkout sends the member to a gateway; a completed payment inserts a transaction and fires `wpuf_payment_received`, which publishes a paid post or assigns the pack (ADR 0032, ADR 0038, ADR 0039).
+In text: checkout sends the member to a gateway; a completed payment inserts a transaction once per transaction id (under a named lock) and fires `wpuf_payment_received` on that first insert only, which publishes a paid post or assigns the pack (ADR 0032, ADR 0038, ADR 0039). PayPal webhook events are handled once each and subscription events must carry this site's key (ADR 0038).
 
 ## 5. Hooks
 Fired: `wpuf_payment_gateways`, `wpuf_register_payment_gateways`, `wpuf_payment_received`, `wpuf_new_subscription`, `wpuf_cancel_subscription_<gateway>`, `wpuf_gateway_bank_order_complete`, `wpuf_<gateway>_bank_order_reject`. Scheduled: `non_recur_subs_daily`, `wpuf_remove_expired_post_hook`.
 
 ## 6. Data storage
-`wpuf_subscription` posts, user meta `_wpuf_subscription_pack`, `wpuf_order` posts, tables `wpuf_transaction` and `wpuf_subscribers`; settings `wpuf_payment`, `wpuf_subscription_settings`.
+`wpuf_subscription` posts, user meta `_wpuf_subscription_pack` and `_wpuf_used_trial`, `wpuf_order` posts, tables `wpuf_transaction` and `wpuf_subscribers`; settings `wpuf_payment`, `wpuf_subscription_settings`; option `wpuf_paypal_site_key` (this site's PayPal key, made on first use); transients `wpuf_paypal_event_*` (handled webhook events, 30 days) and `wpuf_paypal_order_amount_*` (order amount and currency, 30 days).
 
 ## 7. REST and AJAX endpoints
 `admin/transactions`, subscribers and subscription routes, `account/subscription`, `admin/setup/subscriptions`.
 
 ## 8. Permissions
-Admin routes need `Caps::MANAGE_SUBSCRIPTIONS`; cancel needs the nonce and the owner or `wpuf_admin_role()` (ADR 0036).
+Admin routes need `Caps::MANAGE_SUBSCRIPTIONS`; cancel needs the nonce and the owner or `wpuf_admin_role()`, and the payment cancel form the nonce action `wpuf_cancel_pay` and the owner or `manage_options`, on both UIs (ADR 0036).
 
 ## 9. Classic UI
 The 4.x pack, transaction and payment screens; `Payment_Flow`, `User_Subscription` and the gateways are shared.
@@ -65,9 +65,9 @@ PayPal APIs; WP-Cron.
 
 ## Known gaps
 - Free stores but does not apply post expiration (ADR 0034).
-- Pack cancelled on its last day (wpuf-pro#2019); Save Draft uses a pack post (wpuf-pro#2021).
-- Duplicate payment records (wpuf-pro#2010); webhooks accept events of another site on the same merchant account (wpuf-pro#2011); PayPal subscription activation stores tax inside cost and trial marking (wpuf-pro#2014).
-- Invoice amounts differ between new and classic lists (wpuf-pro#2032); classic Bank accept sends no admin mail (wpuf-pro#2033).
-- A security fix for the classic cancel path is tracked before release (wpuf-pro#1997).
+- Fixed before release (2026-12-07): pack cancelled on its last day (ADR 0033, wpuf-pro#2019); Save Draft used a pack post (ADR 0022, wpuf-pro#2021); duplicate payment records (ADR 0038, wpuf-pro#2010); PayPal subscription events of another site (ADR 0038, wpuf-pro#2011); PayPal hooks run twice, replayed events, capture currency, trial marking and the post-trial record (ADR 0037, ADR 0039, wpuf-pro#2014); paid amount in the dashboard Payments block and the payment mail (ADR 0039, wpuf-pro#2032); classic payment cancel owner check (ADR 0036, wpuf-pro#1997).
+- Open owner decisions: PayPal one-time payments carry no site key (wpuf-pro#2011); a capture whose stored order amount expired is not compared on amount (wpuf-pro#2014); whether forms that do not charge use pack posts (wpuf-pro#2021).
+- Follow-up: the Payments block amount can be low by the discount for a PayPal one-time payment with a coupon (ADR 0039, wpuf-pro#2032).
+- Classic Bank accept sends no payment mails: documented 4.x behaviour (ADR 0038, wpuf-pro#2033).
 
-_Verified against free `6f5b6dec` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._
+_Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

@@ -1,9 +1,9 @@
 ---
 id: wpuf-adr-0015
 title: "The user directory runs on free services and add-ons extend it through wpuf_ud filters"
-status: "Accepted"
+status: "Accepted (amended 2026-12-07 for the pre-release fixes)"
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [user-directory, frontend, rest, performance]
@@ -23,7 +23,7 @@ last_verified: 2026-12-07
 
 # The user directory runs on free services and add-ons extend it through wpuf_ud filters
 
-Status: Accepted
+Status: Accepted (amended 2026-12-07 for the pre-release fixes)
 
 ## Summary
 
@@ -40,8 +40,8 @@ In the new UI the user directory, admin setup and frontend, is free code: `Direc
 - **[Free]** REST: `admin/user-directories` for admins (`free:includes/Platform/REST/Controllers/UserDirectoriesController.php`) and public `user-directories/{id}/members` with member and tab routes (`free:includes/Platform/REST/Controllers/UserDirectoryMembersController.php::register_routes()`); public search is rate limited (`::get_members()`).
 - **[Free]** React: admin app `src/admin/apps/user-directories/`, frontend app `src/frontend/user-directory/` (part `user_directory` of `Renderer`, ADR 0009).
 - **[Free]** Extension seams for an add-on: `wpuf_ud_directory_layouts`, `wpuf_ud_profile_layouts`, `wpuf_ud_profile_tabs`, `wpuf_ud_directory_defaults`, `wpuf_ud_admin_options`, `wpuf_ud_member_profile`, `wpuf_ud_member_row`, `wpuf_ud_free_user_query_args`, `wpuf_ud_sanitize_settings`, `wpuf_ud_member_query_params`, `wpuf_ud_boot_query`.
-- **[Free] classic UI.** The 4.x free directory module renders from `modules/user-directory/`.
-- **[Free]** Search, sort and filter choices must only offer fields the viewer may see; the same rule as reading a member.
+- **[Free] classic UI.** The 4.x free directory module renders from `modules/user-directory/`; its keyword search also matches the user e-mail column (see Known gaps).
+- **[Free]** Search, sort and filter choices must only offer fields the viewer may see; the same rule as reading a member. On the new UI, Search By lists only fields the visitor may see (`free:includes/Platform/UserDirectory/MemberService.php::search_fields()`), and `::members()` accepts a `search_by` only from that list.
 
 ## Settings that change it
 
@@ -69,7 +69,8 @@ None. The rule holds on every site.
 
 ## Known gaps
 
-- A security fix is tracked before release (wpuf-pro#2029).
+- Fixed before release (2026-12-07): Search By offered fields hidden from the visitor (wpuf-pro#2029).
+- Classic UI: the free directory module's keyword search also matches the user e-mail column (`modules/user-directory/Shortcode.php`); a separate finding left for an owner decision, not changed in 5.0.0.
 
 ## Rules for agents
 
@@ -81,4 +82,4 @@ None. The rule holds on every site.
 
 - ADR 0009, ADR 0011, ADR 0012, [reference/user-directory.md](reference/user-directory.md).
 
-_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._
+_Verified against free `6be7d1af` (WP User Frontend 5.0.0 release candidate with the pre-release fixes) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

@@ -1,9 +1,9 @@
 ---
 id: wpuf-adr-0053
 title: "Usage tracking is sent only after the site admin opts in"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [privacy, telemetry]
@@ -18,11 +18,11 @@ last_verified: 2026-12-07
 
 # Usage tracking is sent only after the site admin opts in
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
 
 ## Summary
 
-Free builds the Appsero insights client on every load (`tracker` service); it sends usage data only when the option `wp-user-frontend_allow_tracking` is `yes`, which the admin sets through the opt-in notice; the deactivation feedback form is a separate prompt.
+Free builds the Appsero insights client on every load (`tracker` service); it sends usage data only when the option `wp-user-frontend_allow_tracking` is `yes`, which a site admin (`manage_options`) sets through the opt-in notice; the deactivation feedback form is a separate prompt and sends only the chosen reason unless the site opted in.
 
 ## Context
 
@@ -32,6 +32,7 @@ Free builds the Appsero insights client on every load (`tracker` service); it se
 
 - **[Free]** `WeDevs_Insights` creates `Appsero\Client` and calls `insights()->init()` (`free:Lib/WeDevs_Insights.php::__construct()`).
 - **[Third-party: Appsero]** `Insights::tracking_allowed()` reads `<slug>_allow_tracking` (default `no`); opt-in and opt-out update it (`free:Lib/Appsero/Insights.php::init()`).
+- **[Third-party: Appsero, changed in the bundled copy]** The opt-in and opt-out links carry their own nonce action `<slug>_insights_optin` and act only for a user with `manage_options` (`free:Lib/Appsero/Insights.php::handle_optin_optout()`). The deactivation feedback sends the tracking data only when the site opted in; otherwise it sends the reason and the site hash (`::uninstall_reason_submission()`).
 
 ## Settings that change it
 
@@ -59,7 +60,7 @@ None. The rule holds on every site.
 
 ## Known gaps
 
-- A security fix is tracked before release (wpuf-pro#2003).
+- Fixed before release (2026-12-07): opt-in and opt-out need an admin and their own nonce; deactivation feedback without opt-in sends no site data (wpuf-pro#2003).
 
 ## Rules for agents
 
@@ -70,4 +71,4 @@ None. The rule holds on every site.
 
 
 
-_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._
+_Verified against free `6be7d1af` (WP User Frontend 5.0.0 release candidate with the pre-release fixes) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

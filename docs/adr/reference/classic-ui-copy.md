@@ -3,7 +3,7 @@ id: wpuf-ref-classic-ui-copy
 title: "The classic UI copy"
 status: Accepted
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [classic-ui]
@@ -49,8 +49,8 @@ Built assets in `assets/legacy/` (committed); `bin/build.sh --legacy=<ref>` rebu
 `wpuf_ui`, `wpuf_admin_ui_screens`.
 
 ## Known gaps
-- Frozen at 4.3.16: later new-UI fixes are not in the copy; security fixes still missing from the copy are tracked before release (wpuf-pro#2005, wpuf-pro#1997).
-- The classic Delete link does not re-check `enable_post_del` (ADR 0020, wpuf-pro#2028).
-- Classic Bank accept sends no admin mail (wpuf-pro#2033); classic checkout offers Bank for recurring packs (ADR 0054).
+- Frozen at 4.3.16: later new-UI fixes are not in the copy, except the security fixes and the pre-release fixes of 2026-12-07, each marked "Changed in develop's copy" (checkout and payment cancel wpuf-pro#2005 and #1997, login captcha #1998 and #2008, Delete link #2028; ADR 0005, ADR 0020, ADR 0055).
+- Classic Bank accept sends no payment mails, as in 4.x (ADR 0038, wpuf-pro#2033); classic checkout offers Bank for recurring packs (ADR 0054).
+- The free directory module's keyword search also matches the user e-mail column; a separate finding, not changed (ADR 0015).
 
-_Verified against free `6f5b6dec` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._
+_Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

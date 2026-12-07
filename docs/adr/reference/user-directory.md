@@ -3,7 +3,7 @@ id: wpuf-ref-user-directory
 title: "User directory"
 status: Accepted
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [user-directory]
@@ -50,6 +50,7 @@ The `wpuf_ud_*` filters above.
 
 ## Known gaps
 - Most directory layouts are CSS, not the Tailwind kit (ADR 0013).
-- A security fix is tracked before release (wpuf-pro#2029).
+- Fixed before release (2026-12-07): Search By offers only fields the visitor may see (ADR 0015, wpuf-pro#2029).
+- Classic UI: the free directory module's keyword search also matches the user e-mail column; a separate finding, not changed (ADR 0015).
 
-_Verified against free `6f5b6dec` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._
+_Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

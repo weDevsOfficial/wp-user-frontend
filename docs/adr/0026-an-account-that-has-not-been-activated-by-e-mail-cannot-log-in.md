@@ -3,7 +3,7 @@ id: wpuf-adr-0026
 title: "An account that has not been activated by e-mail cannot log in"
 status: "Accepted (retroactive: documents existing code)"
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [login, registration, verification]
@@ -62,15 +62,16 @@ A user whose WPUF account is not verified is refused at login with a message and
 
 ## Known gaps
 
-- A security fix is tracked before release (wpuf-pro#1996).
+- Fixed before release (2026-12-07): wpuf-pro#1996.
 
 ## Rules for agents
 
 - Do keep the check on the `authenticate` filter so every login path is covered.
+- Do apply the same check in any sign-in path that sets the login cookie without running `authenticate`.
 - Do not log in a pending or denied user from the activation link.
 
 ## Related
 
 - ADR 0025, ADR 0041.
 
-_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._
+_Verified against free `6be7d1af` (WP User Frontend 5.0.0 release candidate with the pre-release fixes) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

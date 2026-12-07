@@ -1,9 +1,9 @@
 ---
 id: wpuf-adr-0037
 title: "A pack trial is offered only once per user"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [subscriptions, trial]
@@ -18,7 +18,7 @@ last_verified: 2026-12-07
 
 # A pack trial is offered only once per user
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
 
 ## Summary
 
@@ -30,6 +30,7 @@ When a user has already used a trial, the pack data shown and charged for them d
 
 ## Rule
 
+- **[Free]** The trial is marked used (user meta `_wpuf_used_trial`) when the gateway reports the subscription active: for PayPal, when the subscription webhook says `ACTIVE`, in `Paypal::create_trial_payment_record()` (`free:Lib/Gateway/Paypal.php::create_trial_payment_record()`), not when checkout starts. Add-on gateways set the same flag.
 - **[Free]** `Payment_Flow::reset_trial()` unsets the three trial keys when `Stores::user_packs()->used_trial( get_current_user_id() )` is true (`free:includes/Admin/Subscriptions/Payment_Flow.php::reset_trial()`).
 
 ## Settings that change it
@@ -45,7 +46,7 @@ When a user has already used a trial, the pack data shown and charged for them d
 ## Edge cases
 
 - The check is per user, not per pack.
-- The trial is marked as used when checkout starts with a trial, not when the gateway confirms it, so a failed checkout can use it up.
+- A buyer who opens the PayPal approval page and leaves keeps the trial: nothing is marked until PayPal reports the subscription active.
 
 ## Why
 
@@ -61,15 +62,16 @@ When a user has already used a trial, the pack data shown and charged for them d
 
 ## Known gaps
 
-- Trial marking per gateway is tracked (wpuf-pro#2014).
+- Fixed before release (2026-12-07): PayPal marked the trial used when checkout started, so an abandoned checkout used it up (wpuf-pro#2014).
 
 ## Rules for agents
 
 - Do run pack data through `reset_trial()` before showing or charging.
 - Do not offer a trial without the check.
+- Do mark the trial used only when the gateway confirms the subscription.
 
 ## Related
 
 - ADR 0030.
 
-_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._
+_Verified against free `6be7d1af` (WP User Frontend 5.0.0 release candidate with the pre-release fixes) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

@@ -3,7 +3,7 @@ id: wpuf-ref-data-stores-and-database
 title: "Stores, post types, options and tables"
 status: Accepted
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [storage]
@@ -45,7 +45,7 @@ Fired: `wpuf_settings_saved` (`SettingsStore`). Store writes do not add WPUF hoo
 ## 6. Data storage
 - Post types: `wpuf_forms`, `wpuf_input`, `wpuf_subscription`, `wpuf_order`, `wpuf_user_listing`.
 - Tables: `wpuf_transaction`, `wpuf_subscribers` (`free:includes/Installer.php`, table schema).
-- Options: one per settings group ([settings.md](settings.md)), plus `wpuf_version`, `wpuf_installed`, onboarding options.
+- Options: one per settings group ([settings.md](settings.md)), plus `wpuf_version`, `wpuf_installed`, onboarding options and `wpuf_paypal_site_key` (ADR 0038).
 - Submitted post meta: `_wpuf_form_id`, payment status, order id, quota flag, edit locks, `_wpuf_draft_pending`, expiration meta.
 - User meta: `_wpuf_subscription_pack`, billing address, activation and verification flags, `wpuf_user_status`.
 
@@ -67,4 +67,4 @@ Add store methods instead of direct queries; an add-on brings its own stores.
 ## Known gaps
 None found.
 
-_Verified against free `6f5b6dec` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._
+_Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

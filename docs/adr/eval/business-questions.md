@@ -36,6 +36,12 @@ Independent reviewers answered the first question set blind, from these docs onl
 
 Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
+## Pass 3 run (pre-release fixes, 2026-12-07)
+
+The fixes of free `6be7d1af` changed the answers of 12 questions (01-post-Q5, Q6, Q7, 06-sub-Q1, Q5, Q8, Q9, 07-pay-Q4, Q7, 09-ai-Q2, 11-ud-Q1, 12-misc-Q2): checked against the new code, 7 of the 54 expected answers were wrong (01-post-Q5, Q6, Q7, 06-sub-Q5, 07-pay-Q4, Q7, 09-ai-Q2) and 5 incomplete (06-sub-Q1, Q8, Q9, 11-ud-Q1, 12-misc-Q2). The ADRs were fixed first, then those answers, and 8 questions were added for the new rules (01-post-Q10, 06-sub-Q11, 07-pay-Q8, Q9, Q10, 13-sec-Q1, Q2, Q3). Method as above: the author re-read each answering ADR without the source and checked every key fact of the 20 changed or new answers, checked that every citation of those 20 resolves at `6be7d1af`, and re-read the other 42 answers' ADRs for text the fixes touched. This is an author run, not an independent one.
+
+Result: 62 pass, 0 partial, 0 fail, of 62 questions.
+
 ---
 
 ### 01-post-Q1
@@ -108,13 +114,13 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** `enable_post_del` = `yes`.
 
-**Expected answer:** It goes to the trash (`wp_trash_post()`), only for the author or a user who may delete it; with the setting `no` the new UI refuses; the classic Delete link does not re-check the setting.
+**Expected answer:** It goes to the trash (`wp_trash_post()`), only for the author or a user who may delete it; with the setting `no` deletes are refused on both UIs, including a direct Delete link (the classic link re-checks the setting since the pre-release fixes, wpuf-pro#2028).
 
-**Code citations:** `free:includes/Frontend/Dashboard/Dashboard_Service.php::delete_post()` · `free:includes/Legacy/Frontend/Frontend_Dashboard.php::delete_post()`
+**Code citations:** `free:includes/Frontend/Dashboard/Dashboard_Service.php::delete_post()` · `free:includes/Legacy/Frontend/Frontend_Dashboard.php::delete_post()` · `free:templates/dashboard/posts.php`
 
 **Answering ADR:** [ADR-0020](../0020-deleting-a-post-from-the-frontend-dashboard-moves-it-to-the-trash-and-obeys-the-delete-setting.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -124,13 +130,13 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** `limit_entries` on, `limit_number` = 10, 10 published posts.
 
-**Expected answer:** No, not in 5.0.0: the counter `wpuf_form_posts_count()` uses `get_posts()` without `numberposts`, so it reads at most 5 published posts and a limit above 5 never triggers (wpuf-pro#2020). Limits of 5 or less work; only published posts count.
+**Expected answer:** Yes: `wpuf_form_posts_count()` counts every published post of the form in the database (no cap since the pre-release fixes, wpuf-pro#2020), so at 10 published posts the 11th new submission gets `limit_message`. Only published posts count; pending posts do not (an open owner decision).
 
-**Code citations:** `free:includes/functions/posts.php::wpuf_posts_submitted_by()`
+**Code citations:** `free:includes/functions/posts.php::wpuf_form_posts_count()` · `free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`
 
 **Answering ADR:** [ADR-0021](../0021-a-form-entry-limit-counts-the-published-posts-of-the-form-and-refuses-new-submissions-at-the-limit.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -140,13 +146,13 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** pack with posts; form charged with force pack.
 
-**Expected answer:** Not exactly an edit: the first Submit of a draft with `_wpuf_draft_pending` and no GMT date is a new submission (gate, captcha, form status, add-post hooks). Save Draft itself fires `wpuf_draft_post_after_insert`: on pay-per-post (or force pack with fallback and no posts left) the draft gets payment status `pending` and its author cannot edit or submit it until paid. The pack count and the first Submit interact badly (wpuf-pro#2021).
+**Expected answer:** Not exactly an edit: the first Submit of a draft with `_wpuf_draft_pending` and no GMT date is a new submission (gate, captcha, form status, add-post hooks). Save Draft itself fires `wpuf_draft_post_after_insert`: on pay-per-post (or force pack with fallback and no posts left) the draft gets payment status `pending` and its author cannot edit or submit it until paid. Save Draft uses no pack post; the first Submit uses one, and later edits none (fixed before release, wpuf-pro#2021).
 
-**Code citations:** `free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`
+**Code citations:** `free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()` · `free:includes/Admin/Subscription.php::__construct()`
 
 **Answering ADR:** [ADR-0022](../0022-a-saved-draft-counts-as-a-new-submission-until-its-first-submit.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -428,13 +434,13 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** pack 5 posts for `post`.
 
-**Expected answer:** Per post type; `-1` unlimited. The first save of a post by a pack holder lowers the count once on any form (`reset_subscription_data()` on `wpuf_add_post_after_insert`), and force-pack forms also count in `monitor_new_post()`; the quota flag (`new_draft` or `published`) stops a second count, so edits never count.
+**Expected answer:** Per post type; `-1` unlimited. The first submit of a post by a pack holder lowers the count once on any form (`reset_subscription_data()` on `wpuf_add_post_after_insert`; Save Draft does not count), and force-pack forms also count in `monitor_new_post()`; the quota flag (`new_draft` or `published`) stops a second count, so edits never count.
 
 **Code citations:** `free:includes/Admin/Subscriptions/Payment_Flow.php::monitor_new_post()` · `free:includes/User_Subscription.php::has_post_count()`
 
 **Answering ADR:** [ADR-0030](../0030-subscription-post-limits-are-counted-per-post-type-and-a-post-uses-up-one-count-only-once.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -492,13 +498,13 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** 30-day pack.
 
-**Expected answer:** On its expiry date: the daily `non_recur_subs_daily` job compares the current time with the stored expiry (midnight of that date) and sets the user pack to `cancel` on that day, one day before `expired()` reports it (wpuf-pro#2019); featured posts are unstuck when the pack says so.
+**Expected answer:** It is valid through its expiry date and ends the day after: the daily `non_recur_subs_daily` job sets the user pack to `cancel` once the expiry date is before today (UTC calendar days), the same rule as `expired()` (fixed before release, wpuf-pro#2019); `unlimited`, empty or `-1` never ends; featured posts are unstuck when the pack says so.
 
 **Code citations:** `free:includes/User_Subscription.php::expired()` · `free:includes/Admin/Subscriptions/Payment_Flow.php::cancel_non_recurring_subscription()`
 
-**Answering ADR:** [ADR-0033](../0033-a-non-recurring-pack-is-cancelled-by-a-daily-job-on-its-expiry-day.md)
+**Answering ADR:** [ADR-0033](../0033-a-non-recurring-pack-is-cancelled-by-a-daily-job-after-its-expiry-day.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -540,13 +546,13 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** recurring PayPal pack.
 
-**Expected answer:** The nonce and owner are checked; for non-bank gateways `wpuf_cancel_subscription_<gateway>` asks the gateway to cancel (PayPal listens); the subscriber row is marked cancelled; bank packs are cancelled at once.
+**Expected answer:** The nonce and owner are checked; for non-bank gateways `wpuf_cancel_subscription_<gateway>` asks the gateway to cancel (PayPal listens); the subscriber row is marked cancelled; bank packs are cancelled at once. The PayPal cancel runs once (its hooks were registered twice before the pre-release fixes, wpuf-pro#2014).
 
-**Code citations:** `free:includes/Admin/Subscriptions/Payment_Flow.php::user_subscription_cancel()`
+**Code citations:** `free:includes/Admin/Subscriptions/Payment_Flow.php::user_subscription_cancel()` · `free:Lib/Gateway/Paypal_Gateway.php::setup_hooks()`
 
 **Answering ADR:** [ADR-0036](../0036-cancelling-a-subscription-ends-a-bank-pack-at-once-and-asks-the-gateway-for-other-packs.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -556,13 +562,13 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** trial pack.
 
-**Expected answer:** No; after a used trial the trial keys are removed for that user.
+**Expected answer:** No; after a used trial the trial keys are removed for that user. A trial counts as used only when the gateway reports the subscription active (for PayPal, the `ACTIVE` subscription event), so an abandoned checkout keeps it (wpuf-pro#2014).
 
-**Code citations:** `free:includes/Admin/Subscriptions/Payment_Flow.php::reset_trial()`
+**Code citations:** `free:includes/Admin/Subscriptions/Payment_Flow.php::reset_trial()` · `free:Lib/Gateway/Paypal.php::create_trial_payment_record()`
 
 **Answering ADR:** [ADR-0037](../0037-a-pack-trial-is-offered-only-once-per-user.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -620,13 +626,13 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** 100.00 pack, 10.00 coupon, 9.00 tax.
 
-**Expected answer:** No for most gateway paths: cost is after discount and before tax (90.00) and tax has its own column (9.00). One PayPal path, the first payment of an activated subscription, stores the paid amount as cost with tax 0 (wpuf-pro#2014).
+**Expected answer:** No: cost is after discount and before tax (90.00) and tax has its own column (9.00), on every free gateway path. The PayPal post-trial record that stored tax inside cost is gone; the sale event records that payment (fixed before release, wpuf-pro#2014).
 
-**Code citations:** `free:includes/Platform/Transactions/TransactionService.php::accept()`
+**Code citations:** `free:includes/Platform/Transactions/TransactionService.php::accept()` · `free:Lib/Gateway/Paypal.php::process_subscription_payment()`
 
 **Answering ADR:** [ADR-0039](../0039-gateways-store-transaction-cost-before-tax-with-tax-in-its-own-column.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -684,13 +690,13 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** any.
 
-**Expected answer:** 1000 bytes at most (`strlen`), and not empty; prompts in non-Latin scripts reach the limit sooner.
+**Expected answer:** 1000 characters at most (`mb_strlen`, any script), and not empty.
 
 **Code citations:** `free:includes/AI/RestController.php::validate_prompt()`
 
 **Answering ADR:** [ADR-0043](../0043-only-administrators-and-editors-may-use-the-ai-form-builder-and-ai-may-change-a-form-only-for-users-who-can-edit-it.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -824,17 +830,17 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 ### 07-pay-Q7
 
-**Question:** Why does an invoice list show 9.00 on one site and 9.90 on another for the same payment?
+**Question:** A member paid a pack with a coupon and tax by bank transfer. What does the transaction row store, and what amount does the account dashboard show?
 
 **Settings assumed:** pack 10.00, coupon 1.00, tax 0.90.
 
-**Expected answer:** Transactions store cost before tax (9.00) and tax apart (0.90). The new-UI invoice list shows the cost; the classic list and the PDF show the paid amount (wpuf-pro#2032).
+**Expected answer:** The row stores cost before tax (9.00) and tax apart (0.90). The dashboard Payments block and the payment mail show the amount paid, 9.90 (`subtotal` - `discount` + `tax`, or `cost` + `tax`; fixed before release, wpuf-pro#2032). Follow-up: for a PayPal one-time payment with a coupon the block can be low by the discount.
 
-**Code citations:** `free:includes/Platform/Transactions/TransactionService.php::accept()`
+**Code citations:** `free:includes/Platform/Transactions/TransactionService.php::accept()` · `free:includes/Frontend/Dashboard/Dashboard_Overview.php::payments()`
 
 **Answering ADR:** [ADR-0039](../0039-gateways-store-transaction-cost-before-tax-with-tax-in-its-own-column.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -844,13 +850,13 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** a hidden profile field.
 
-**Expected answer:** No, that is the rule: search, sort and filter choices must only offer fields the viewer may see, like member reads. A security fix for the search path is tracked before release (wpuf-pro#2029).
+**Expected answer:** No, that is the rule: search, sort and filter choices must only offer fields the viewer may see, like member reads. On the new UI Search By lists only fields the visitor may see and the members route accepts no other `search_by`; Sort By uses the same check (fixed before release, wpuf-pro#2029). The classic free module's keyword search also matches the e-mail column, a separate open finding.
 
-**Code citations:** `free:includes/Platform/UserDirectory/MemberService.php::sort_meta()`
+**Code citations:** `free:includes/Platform/UserDirectory/MemberService.php::sort_meta()` · `free:includes/Platform/UserDirectory/MemberService.php::search_fields()`
 
 **Answering ADR:** [ADR-0015](../0015-the-user-directory-runs-on-free-services-and-add-ons-extend-it-through-wpuf-ud-filters.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---
 
@@ -892,12 +898,140 @@ Result: 54 pass, 0 partial, 0 fail, of 54 questions.
 
 **Settings assumed:** fresh site.
 
-**Expected answer:** No: usage tracking needs the admin opt-in (`<slug>_allow_tracking` = `yes`).
+**Expected answer:** No: usage tracking needs the opt-in (`<slug>_allow_tracking` = `yes`), which only a `manage_options` user can give, through links with their own nonce; deactivation feedback without opt-in sends only the reason (wpuf-pro#2003).
 
-**Code citations:** `free:Lib/WeDevs_Insights.php::__construct()`
+**Code citations:** `free:Lib/WeDevs_Insights.php::__construct()` · `free:Lib/Appsero/Insights.php::handle_optin_optout()`
 
 **Answering ADR:** [ADR-0053](../0053-usage-tracking-is-sent-only-after-the-site-admin-opts-in.md)
 
-**Last eval verdict:** pass (2026-12-07).
+**Last eval verdict:** pass (2026-12-07, pass 3).
+
+---
+
+### 01-post-Q10
+
+**Question:** A member with one pack post left saves a draft, then submits it. Does the submit go through?
+
+**Settings assumed:** pack with 1 post left for `post`; force-pack form.
+
+**Expected answer:** Yes: Save Draft uses no pack post (the counter runs on `wpuf_add_post_after_insert`, not on `wpuf_draft_post_after_insert`), so the first Submit passes the gate and uses the last post; later edits use none.
+
+**Code citations:** `free:includes/Admin/Subscription.php::__construct()` · `free:includes/User_Subscription.php::reset_subscription_data()`
+
+**Answering ADR:** [ADR-0022](../0022-a-saved-draft-counts-as-a-new-submission-until-its-first-submit.md)
+
+**Last eval verdict:** pass (2026-12-07, pass 3).
+
+---
+
+### 06-sub-Q11
+
+**Question:** Can a member cancel another member's payment through the payment cancel form?
+
+**Settings assumed:** any UI.
+
+**Expected answer:** No: `handle_cancel_payment()` needs the nonce action `wpuf_cancel_pay` and cancels for another user only when the actor has `manage_options`, on both UIs (the classic copy since the pre-release fixes, wpuf-pro#1997).
+
+**Code citations:** `free:includes/Frontend/Payment.php::handle_cancel_payment()` · `free:includes/Legacy/Frontend/Payment.php::handle_cancel_payment()`
+
+**Answering ADR:** [ADR-0036](../0036-cancelling-a-subscription-ends-a-bank-pack-at-once-and-asks-the-gateway-for-other-packs.md)
+
+**Last eval verdict:** pass (2026-12-07, pass 3).
+
+---
+
+### 07-pay-Q8
+
+**Question:** PayPal sends the same webhook twice while the buyer's return arrives at the same moment. Is the payment granted twice?
+
+**Settings assumed:** PayPal, one-time pack payment.
+
+**Expected answer:** No: a signed event is handled once (its id is kept 30 days in a `wpuf_paypal_event_*` transient; older events are skipped), and `Payment::insert_payment()` checks and inserts under a named lock per transaction id and fires `wpuf_payment_received` only on the first insert; a repeat only updates the row.
+
+**Code citations:** `free:Lib/Gateway/Paypal.php::process_webhook()` · `free:includes/Frontend/Payment.php::insert_payment()`
+
+**Answering ADR:** [ADR-0038](../0038-free-offers-paypal-and-bank-transfer-and-a-bank-order-completes-only-when-an-admin-accepts-it.md)
+
+**Last eval verdict:** pass (2026-12-07, pass 3).
+
+---
+
+### 07-pay-Q9
+
+**Question:** Two WPUF sites share one PayPal account. Can a subscription bought on one site grant a pack on the other?
+
+**Settings assumed:** both sites on 5.0.0, PayPal subscriptions.
+
+**Expected answer:** No for subscriptions: each subscription carries the buying site's key (option `wpuf_paypal_site_key`) as `s` in its `custom_id`, and events with another key are ignored; a subscription made before the key existed is taken only when the site knows its subscription id for the same user. One-time payments carry no key yet (open owner decision, wpuf-pro#2011).
+
+**Code citations:** `free:Lib/Gateway/Paypal.php::is_event_for_this_site()`
+
+**Answering ADR:** [ADR-0038](../0038-free-offers-paypal-and-bank-transfer-and-a-bank-order-completes-only-when-an-admin-accepts-it.md)
+
+**Last eval verdict:** pass (2026-12-07, pass 3).
+
+---
+
+### 07-pay-Q10
+
+**Question:** An admin accepts a bank payment on a classic-UI site. Is the "Payment Received" mail sent?
+
+**Settings assumed:** classic UI, bank order pending.
+
+**Expected answer:** No: the classic accept records the payment through `Payment::insert_payment()`, which fires `wpuf_payment_received` and assigns the pack, but the mail listeners are not built in wp-admin requests on a classic site, as in 4.x (wpuf-pro#2033). The new UI sends the mail.
+
+**Code citations:** `free:includes/Legacy/Admin/List_Table_Transactions.php` · `free:includes/Frontend/Payment.php::insert_payment()`
+
+**Answering ADR:** [ADR-0038](../0038-free-offers-paypal-and-bank-transfer-and-a-bank-order-completes-only-when-an-admin-accepts-it.md)
+
+**Last eval verdict:** pass (2026-12-07, pass 3).
+
+---
+
+### 13-sec-Q1
+
+**Question:** A captcha token solved on another site that uses the same keys is posted to a form. Is it accepted?
+
+**Settings assumed:** reCAPTCHA or Turnstile on a post form or the login form.
+
+**Expected answer:** No: the verify answer must name a host of this site (`home_url()` or `site_url()` host, or one added through the filter `wpuf_captcha_allowed_hostnames`); otherwise it fails with `hostname-mismatch`. This holds for reCAPTCHA and Turnstile, post forms and login, on both UIs.
+
+**Code citations:** `free:includes/functions/forms.php::wpuf_captcha_hostname_matches()`
+
+**Answering ADR:** [ADR-0055](../0055-captcha-fields-are-checked-on-the-server-for-the-forms-that-show-them.md)
+
+**Last eval verdict:** pass (2026-12-07, pass 3).
+
+---
+
+### 13-sec-Q2
+
+**Question:** "reCAPTCHA in Login Form" is on. Can someone log in on wp-login.php without solving it?
+
+**Settings assumed:** `login_form_recaptcha` = `on`, both reCAPTCHA keys set.
+
+**Expected answer:** No: `Simple_Login::check_wp_login_recaptcha()` runs on `wp_authenticate_user` for every wp-login.php login; no token fails with "Empty reCaptcha Field.", a failed or foreign-host token with "noCaptcha reCAPTCHA validation failed"; a posted `wpuf_login` does not skip it. Logins outside wp-login.php (XML-RPC, application passwords) are not checked.
+
+**Code citations:** `free:includes/Free/Simple_Login.php::check_wp_login_recaptcha()`
+
+**Answering ADR:** [ADR-0055](../0055-captcha-fields-are-checked-on-the-server-for-the-forms-that-show-them.md)
+
+**Last eval verdict:** pass (2026-12-07, pass 3).
+
+---
+
+### 13-sec-Q3
+
+**Question:** An editor asks the AI builder to change an existing form. What may the AI change, and how often may it be called?
+
+**Settings assumed:** editor with `edit_post` on the form.
+
+**Expected answer:** Only the setting keys and values an editor may set when creating a form, checked for this user; guest posting is never changed and webhooks, notifications, payments and roles are never written. Post, profile and registration forms can be changed. The provider routes allow 20 calls a minute per user (key `ai_provider_call`, filter `wpuf_rate_limit`), then answer 429.
+
+**Code citations:** `free:includes/AI/Services/Form_Writer.php::modify()` · `free:includes/AI/RestController.php::modify_form_from_ai()`
+
+**Answering ADR:** [ADR-0043](../0043-only-administrators-and-editors-may-use-the-ai-form-builder-and-ai-may-change-a-form-only-for-users-who-can-edit-it.md)
+
+**Last eval verdict:** pass (2026-12-07, pass 3).
 
 ---

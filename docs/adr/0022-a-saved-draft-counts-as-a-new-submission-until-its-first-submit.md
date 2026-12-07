@@ -1,9 +1,9 @@
 ---
 id: wpuf-adr-0022
 title: "A saved draft counts as a new submission until its first submit"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [post-submission, drafts]
@@ -18,7 +18,7 @@ last_verified: 2026-12-07
 
 # A saved draft counts as a new submission until its first submit
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
 
 ## Summary
 
@@ -35,6 +35,7 @@ A post saved with Save Draft carries `_wpuf_draft_pending`; its first Submit is 
 - **[Free] new UI.** A new submission runs the gate `Form::is_submission_open()`, the entry limit and the captcha, and then gets `post_status`, `post_date` and the add-post hooks as a new post.
 - **[Free] new UI.** After a successful save the flag is deleted, so later edits are edits and are not gated again.
 - **[Free] classic UI.** The 4.x copy carries the same flag handling (`free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::submit_post()`).
+- **[Free] both UIs.** Save Draft uses no pack post: the pack counter (`Admin\Subscription::reset_user_subscription_data()`) listens only on `wpuf_add_post_after_insert`, which the first Submit fires, not on `wpuf_draft_post_after_insert` (`free:includes/Admin/Subscription.php::__construct()`). A draft saved by an earlier version already carries the quota flag `new_draft`, so its first Submit does not count it again (ADR 0030).
 - **[Free]** Save Draft fires `wpuf_draft_post_after_insert`: on a charged form with pay per post (or force pack with fallback and no posts left) the draft gets an order id and payment status `pending` (`free:includes/Admin/Subscriptions/Payment_Flow.php::monitor_new_draft_post()`), and the author cannot edit or submit it until it is paid (ADR 0019).
 
 ## Settings that change it
@@ -48,7 +49,7 @@ None. The rule holds on every site.
 ## Edge cases
 
 - A published, scheduled or private post has a GMT date, so a leftover flag does not make it new again.
-- Pack counts: the quota flag `new_draft` stops a second count, but the order of the count and the gate on the first Submit is tracked as a bug (wpuf-pro#2021).
+- Pack counts: Save Draft uses nothing, the first Submit uses one post, and the quota flag stops a second count on later edits.
 
 ## Why
 
@@ -64,7 +65,8 @@ None. The rule holds on every site.
 
 ## Known gaps
 
-- Save Draft can use up a pack post and then block the first Submit (wpuf-pro#2021).
+- Fixed before release (2026-12-07): Save Draft used up a pack post and could then block the first Submit with "Post Limit Exceeded" (wpuf-pro#2021).
+- Not confirmed in a live run: the first Submit of a pay-per-post draft whose payment is still `pending` (wpuf-pro#2021).
 
 ## Rules for agents
 
@@ -75,4 +77,4 @@ None. The rule holds on every site.
 
 - ADR 0018, ADR 0021, ADR 0031.
 
-_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._
+_Verified against free `6be7d1af` (WP User Frontend 5.0.0 release candidate with the pre-release fixes) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

@@ -23,6 +23,7 @@ Every claim in this folder was checked against free `6f5b6dec` on 2026-12-07, by
 | Manual code claims (business rules and architecture) | 82 | 77 | 5 | 0 | 0 |
 | Pass 2 findings (independent reviews) | 36 | - | 36 | 0 | 0 |
 | Browser and WP-CLI runtime checks | 13 | 12 | 1 | 0 | 0 |
+| Pass 3 claims (pre-release fixes, free `6be7d1af`) | 25 | 25 | - | 0 | 0 |
 
 ## Corrections made during verification
 
@@ -80,6 +81,38 @@ Four independent reports (a blind docs-only review per plugin, a code-only third
 | P34 | live checks | entry counter name | 0021 gap names `wpuf_form_posts_count()` (wpuf-pro#2020) | includes/functions/posts.php:1197 |
 | P35 | live checks | directory search reveals hidden values | 0015 rule and gap (wpuf-pro#2029), eval 11-ud-Q1 | live flow 10 |
 | P36 | free review e | classic Delete link | 0020 gap (wpuf-pro#2028) | includes/Legacy/Frontend/Frontend_Dashboard.php:189 |
+
+## Pass 3 (pre-release fixes, 2026-12-07)
+
+The fixes for wpuf-pro#1994 landed in free `6be7d1af` (PHPUnit cover in `1c2b62c5`). Every claim the fixes changed was re-opened in the committed code and rewritten; line numbers are at `6be7d1af`. Fixed gaps now read "Fixed before release" with the issue number; open owner decisions stay listed as gaps.
+
+| # | Issue | Changed claim | Docs | Evidence (free `6be7d1af`) |
+|---|---|---|---|---|
+| Q1 | wpuf-pro#2008 | A captcha answer counts only when solved on a host of this site; filter `wpuf_captcha_allowed_hostnames` | 0055 summary, rule, settings, example, edge, gaps; registration-login doc; security-model; eval 13-sec-Q1 | includes/functions/forms.php:1590-1604 (`wpuf_captcha_hostname_matches()`, filter at :1601); Lib/recaptchalib_noCaptcha.php:151-157; Lib/invisible_recaptcha.php:61-66; includes/Traits/FieldableTrait.php:442-448; includes/Legacy/Frontend/FieldableTrait.php:373-379; includes/Free/Simple_Login.php:807-813; includes/Legacy/Frontend/Simple_Login.php:601-606 |
+| Q2 | wpuf-pro#2008 | Post forms find a reCAPTCHA stored as a meta field; a field hidden by its visibility rule is not checked; no keys, no check | 0055 rule and edge | includes/Traits/FieldableTrait.php:350-374 (`on_edit_no_check_recaptcha()`); includes/Legacy/Frontend/FieldableTrait.php:292-309 |
+| Q3 | wpuf-pro#1998 | wp-login.php reCAPTCHA required on every login there while on; `wpuf_login` no longer skips it; verified once per request | 0055 rule, settings, example; settings.md `login_form_recaptcha` note; eval 13-sec-Q2 | includes/Free/Simple_Login.php:192-194 (`validate_custom_fields()`), :211-250 (`check_wp_login_recaptcha()`, page check :216); includes/Legacy/Frontend/Simple_Login.php:183 |
+| Q4 | wpuf-pro#1998, #2008 | WPUF login form sets `Simple_Login::$form_sign_in` around `wp_signon()`; classic login requires the token and stops after a failed Turnstile | 0055 rule | includes/Free/Simple_Login.php:48, :972, :989; includes/Legacy/Frontend/Simple_Login.php:695-696, :721-725, :748, :765 |
+| Q5 | wpuf-pro#2006 | AI changes go through the editor settings allowlist, never guest posting; post, profile and registration forms | 0043 summary, rule, rules for agents; eval 13-sec-Q3 | includes/AI/Services/Form_Writer.php:252-254 (`modify()`), :591-599 (`update_form_settings()`), :1256 (`editor_settings()`) |
+| Q6 | wpuf-pro#2006 | Provider routes limited to 20 calls a minute per user, key `ai_provider_call`, 429 | 0043 rule, settings, edge; security-model | includes/AI/RestController.php:474-478, :513-517, :646-650, :702-706, :723-735 (`limit_provider_calls()`); includes/Platform/REST/Rate_Limit.php:40-46 |
+| Q7 | wpuf-pro#2006 | Prompt length in characters (`mb_strlen`); Google key in the `x-goog-api-key` header | 0043 rule, edge; eval 09-ai-Q2 | includes/AI/RestController.php:457; includes/AI/Config.php:492-500; includes/AI/FormGenerator.php:625-630, :1179, :1524 |
+| Q8 | wpuf-pro#2029 | Search By offers only fields the visitor may see; `members()` accepts only those | 0015 rule and gaps; user-directory doc; eval 11-ud-Q1 | includes/Platform/UserDirectory/MemberService.php:268-276 (`search_fields()`), :320 |
+| Q9 | (separate finding) | Classic free directory module keyword search also matches `user_email` | 0015 rule and gap; classic-ui-copy; security-model | modules/user-directory/Shortcode.php:362 (not changed) |
+| Q10 | wpuf-pro#2003 | Opt-in and opt-out need `manage_options` and the nonce action `<slug>_insights_optin`; feedback without opt-in sends no tracking data | 0053 summary, rule, gap; eval 12-misc-Q2 | Lib/Appsero/Insights.php:434-436, :475-480 (`handle_optin_optout()`), :831-832 (`uninstall_reason_submission()`) |
+| Q11 | wpuf-pro#2005 | Classic checkout: only post or pack, only an active gateway, billing address only for the signed-in payer | 0005 rule and gap; classic-ui-copy | includes/Legacy/Frontend/Payment.php:534-541, :630-636 (`send_to_gateway()`) |
+| Q12 | wpuf-pro#1997 | Payment cancel: nonce action `wpuf_cancel_pay` on both UIs, owner or `manage_options` | 0005, 0036 rule and gaps; subscriptions doc; eval 06-sub-Q11 | includes/Frontend/Payment.php:864-876; includes/Legacy/Frontend/Payment.php:1154-1166; includes/User_Subscription.php:365 |
+| Q13 | wpuf-pro#2028 | Classic Delete link and both posts templates re-check `enable_post_del`; only the signed-in author or `delete_others_pages` | 0020 rule, settings, edge, gap; post-forms doc; settings.md; eval 01-post-Q5 | includes/Legacy/Frontend/Frontend_Dashboard.php:187-197; includes/Legacy/root/templates/dashboard/posts.php:26-37; templates/dashboard/posts.php:26-36 |
+| Q14 | wpuf-pro#2020 | Entry limit counts every published post of the form (database count, no cap) | 0021 summary, rule, example, recommendation, gaps; overview; post-forms doc; eval 01-post-Q6 | includes/functions/posts.php:1183-1184 (`wpuf_posts_submitted_by()`), :1199-1215 (`wpuf_form_posts_count()`) |
+| Q15 | wpuf-pro#2021 | Save Draft uses no pack post; the counter listens only on `wpuf_add_post_after_insert` | 0022, 0030 summary, rule, edge, gaps; eval 01-post-Q7, Q10, 06-sub-Q1 | includes/Admin/Subscription.php:45, :63-65; includes/User_Subscription.php:392-413 (`reset_subscription_data()`, quota flag :402) |
+| Q16 | wpuf-pro#2019 | One-time pack valid through its expiry day; cancelled once the UTC date is past, like `expired()` | 0033 title, summary, rule, example, gap; eval 06-sub-Q5 | includes/Admin/Subscriptions/Payment_Flow.php:388-396 (`cancel_non_recurring_subscription()`); includes/User_Subscription.php:94-97 (`expired()`) |
+| Q17 | wpuf-pro#2010 | `insert_payment()` checks and inserts under a named lock per id; `wpuf_payment_received` only on the first insert; id 0 never looked up | 0038 rule, edge, gaps; subscriptions doc diagram; eval 07-pay-Q8 | includes/Frontend/Payment.php:625-684 (lock :639, first insert only :682-684) |
+| Q18 | wpuf-pro#2011 | PayPal subscriptions carry the site key (option `wpuf_paypal_site_key`); other sites' events ignored | 0038 rule and gaps; subscriptions and data-stores docs; eval 07-pay-Q9 | Lib/Gateway/Paypal.php:755-773 (`is_event_for_this_site()`), :779-790 (`site_key()`), :1805 (`custom_id` key); checks at :836, :1154, :2560, :2629, :2697 |
+| Q19 | wpuf-pro#2014 | PayPal hooks added once; each webhook event once (transient `wpuf_paypal_event_*`, 30 days); body verified once; capture currency checked | 0036, 0038 rule and gaps; eval 06-sub-Q8, 07-pay-Q8 | Lib/Gateway/Paypal_Gateway.php:88-93 (`setup_hooks()`); Lib/Gateway/Paypal.php:199-213, :263 (`process_webhook()`), :653 (`is_verified_input()`), :311-330 (`process_payment_capture()`), :1975-1983 (stored amount and currency) |
+| Q20 | wpuf-pro#2014 | Trial marked used when PayPal reports the subscription `ACTIVE` | 0037 rule, edge, gap; eval 06-sub-Q9 | Lib/Gateway/Paypal.php:845-850 (`handle_subscription_created()`), :965-975 (`create_trial_payment_record()`), :1771-1775 |
+| Q21 | wpuf-pro#2014 | No second post-trial record from activation; the sale event records it with cost before tax | 0039 summary, rule, gap; eval 07-pay-Q4 | Lib/Gateway/Paypal.php:2775-2778 (`handle_subscription_activated()`), :1322-1327 (`process_subscription_payment()`) |
+| Q22 | wpuf-pro#2032 | Dashboard Payments block and payment mail show the amount paid | 0039 rule, consequences, gaps; eval 07-pay-Q7 | includes/Frontend/Dashboard/Dashboard_Overview.php:526, :541-546 (`payments()`); includes/Frontend/Payment.php:800 (`get_user_notification_content()`) |
+| Q23 | wpuf-pro#2032 (follow-up) | PayPal one-time rows store `subtotal` after the discount, so the block can be low by the discount | 0039 gap; subscriptions doc | Lib/Gateway/Paypal.php:385-388, :440-445 |
+| Q24 | wpuf-pro#2033 | Classic bank accept fires `wpuf_payment_received` through the shared `insert_payment()` but sends no mails: the frontend payment service is not built in wp-admin on a classic site (4.x behaviour, kept) | 0038 rule and gap; classic-ui-copy; eval 07-pay-Q10 | includes/Legacy/Admin/List_Table_Transactions.php:431-432; includes/Legacy/Frontend/Payment.php:22-23; wpuf.php:353-373 |
+| Q25 | wpuf-pro#1996 | Fixed in the add-on; free rule unchanged | 0026 gap and rules for agents | free code unchanged |
 
 ## Browser and runtime checks
 
@@ -246,7 +279,7 @@ One row per unique citation: the documents that use it (first three), the declar
 | 50 | `free:includes/Admin/Subscriptions/Pack_Post_Type.php::after_registration` | 0048-a-free-pack-is-activated-once-per-user-and-a-paid-pack-picked-at-registration-sends-the-user-to-payment.md:36 | includes/Admin/Subscriptions/Pack_Post_Type.php:230 | confirmed |
 | 51 | `free:includes/Admin/Subscriptions/Pack_Post_Type.php::register_post_type` | 0007-the-new-ui-has-one-save-path-per-data-type.md:36 | includes/Admin/Subscriptions/Pack_Post_Type.php:45 | confirmed |
 | 52 | `free:includes/Admin/Subscriptions/Payment_Flow.php` | reference/subscriptions-payments-and-transactions.md:23 | includes/Admin/Subscriptions/Payment_Flow.php | confirmed (file) |
-| 53 | `free:includes/Admin/Subscriptions/Payment_Flow.php::cancel_non_recurring_subscription` | 0033-a-non-recurring-pack-is-cancelled-by-a-daily-job-on-its-expiry-day.md:35, eval/business-questions.md:497 | includes/Admin/Subscriptions/Payment_Flow.php:379 | confirmed |
+| 53 | `free:includes/Admin/Subscriptions/Payment_Flow.php::cancel_non_recurring_subscription` | 0033-a-non-recurring-pack-is-cancelled-by-a-daily-job-after-its-expiry-day.md:35, eval/business-questions.md:497 | includes/Admin/Subscriptions/Payment_Flow.php:379 | confirmed |
 | 54 | `free:includes/Admin/Subscriptions/Payment_Flow.php::handle_post_publish` | 0032-a-pay-per-post-post-stays-pending-until-its-payment-completes-and-then-gets-the-form-status.md:35, eval/business-questions.md:577 | includes/Admin/Subscriptions/Payment_Flow.php:266 | confirmed |
 | 55 | `free:includes/Admin/Subscriptions/Payment_Flow.php::monitor_new_draft_post` | 0022-a-saved-draft-counts-as-a-new-submission-until-its-first-submit.md:38 | includes/Admin/Subscriptions/Payment_Flow.php:141 | confirmed |
 | 56 | `free:includes/Admin/Subscriptions/Payment_Flow.php::monitor_new_post` | 0030-subscription-post-limits-are-counted-per-post-type-and-a-post-uses-up-one-count-only-once.md:35, 0032-a-pay-per-post-post-stays-pending-until-its-payment-completes-and-then-gets-the-form-status.md:34, eval/business-questions.md:433 | includes/Admin/Subscriptions/Payment_Flow.php:79 | confirmed |
@@ -609,9 +642,9 @@ One row per unique citation: the documents that use it (first three), the declar
 | 413 | `free:includes/TwoFactor/TOTP_Method.php::start_enrollment` | reference/settings.md:257 | includes/TwoFactor/TOTP_Method.php:92 | confirmed |
 | 414 | `free:includes/TwoFactor/Two_Factor_Manager.php` | reference/registration-login-and-profile.md:24 | includes/TwoFactor/Two_Factor_Manager.php | confirmed (file) |
 | 415 | `free:includes/TwoFactor/Two_Factor_Manager.php::add_settings_fields` | 0028-two-factor-sign-in-is-off-by-default-and-applies-only-to-users-who-enrolled.md:34, reference/settings.md:255, reference/settings.md:256 (+1) | includes/TwoFactor/Two_Factor_Manager.php:113 | confirmed |
-| 416 | `free:includes/User_Subscription.php::add_pack` | 0030-subscription-post-limits-are-counted-per-post-type-and-a-post-uses-up-one-count-only-once.md:33, 0033-a-non-recurring-pack-is-cancelled-by-a-daily-job-on-its-expiry-day.md:33, reference/subscriptions-payments-and-transactions.md:26 | includes/User_Subscription.php:180 | confirmed |
+| 416 | `free:includes/User_Subscription.php::add_pack` | 0030-subscription-post-limits-are-counted-per-post-type-and-a-post-uses-up-one-count-only-once.md:33, 0033-a-non-recurring-pack-is-cancelled-by-a-daily-job-after-its-expiry-day.md:33, reference/subscriptions-payments-and-transactions.md:26 | includes/User_Subscription.php:180 | confirmed |
 | 417 | `free:includes/User_Subscription.php::current_pack` | reference/settings.md:212 | includes/User_Subscription.php:56 | confirmed |
-| 418 | `free:includes/User_Subscription.php::expired` | 0033-a-non-recurring-pack-is-cancelled-by-a-daily-job-on-its-expiry-day.md:34, eval/business-questions.md:497, reference/subscriptions-payments-and-transactions.md:26 | includes/User_Subscription.php:83 | confirmed |
+| 418 | `free:includes/User_Subscription.php::expired` | 0033-a-non-recurring-pack-is-cancelled-by-a-daily-job-after-its-expiry-day.md:34, eval/business-questions.md:497, reference/subscriptions-payments-and-transactions.md:26 | includes/User_Subscription.php:83 | confirmed |
 | 419 | `free:includes/User_Subscription.php::handle_featured_item` | 0035-featured-items-are-sticky-posts-counted-against-the-pack.md:32, eval/business-questions.md:529, reference/subscriptions-payments-and-transactions.md:26 | includes/User_Subscription.php:516 | confirmed |
 | 420 | `free:includes/User_Subscription.php::has_post_count` | 0030-subscription-post-limits-are-counted-per-post-type-and-a-post-uses-up-one-count-only-once.md:34, eval/business-questions.md:433, reference/subscriptions-payments-and-transactions.md:26 | includes/User_Subscription.php:128 | confirmed |
 | 421 | `free:includes/User_Subscription.php::is_free_pack` | 0048-a-free-pack-is-activated-once-per-user-and-a-paid-pack-picked-at-registration-sends-the-user-to-payment.md:35 | includes/User_Subscription.php:478 | confirmed |
@@ -704,5 +737,6 @@ One row per unique citation: the documents that use it (first three), the declar
 - Two-factor challenge flow with an enrolled user was not run in a browser.
 - The onboarding redirect on a fresh install was read in code only (no fresh site was created).
 - Integrations are verified at class level; their individual hooks are not listed.
+- Pass 3 claims were checked in the committed code only: no browser run and no live PayPal or captcha check, and the PHPUnit cover of `1c2b62c5` was not re-run for the docs pass.
 
-_Verified against free `6f5b6dec` on 2026-12-07._
+_Verified against free `6f5b6dec` on 2026-12-07; Pass 3 against free `6be7d1af`._

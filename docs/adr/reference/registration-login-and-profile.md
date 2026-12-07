@@ -3,7 +3,7 @@ id: wpuf-ref-registration-login-and-profile
 title: "Registration, login, password, two-factor and account"
 status: Accepted
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [login, registration, account, two-factor]
@@ -39,7 +39,7 @@ sequenceDiagram
     A-->>L: user or error
     L-->>U: redirect_to, Redirect After Login page, previous page or home
 ```
-In text: login runs WordPress's `authenticate` filters; WPUF refuses unverified accounts (ADR 0026) and asks enrolled users for a second factor (ADR 0028); the redirect follows a fixed order (ADR 0025).
+In text: login runs WordPress's `authenticate` filters; WPUF refuses unverified accounts (ADR 0026), checks the login captcha, on wp-login.php too when `login_form_recaptcha` is on (ADR 0055), and asks enrolled users for a second factor (ADR 0028); the redirect follows a fixed order (ADR 0025).
 
 ## 5. Hooks
 Fired: `wpuf_registration_redirect`, `wpuf_default_reg_mail_subject`, `wpuf_default_reg_mail_body`, `wpuf_default_reg_admin_mail_subject`, `wpuf_default_reg_admin_mail_body`, `wpuf_password_info_mail_subject`, `wpuf_password_info_mail_body`, `wpuf_account_sections`, `wpuf_registration_forbidden_capabilities`. Consumed: `authenticate`, `wp_authenticate_user`, `login_url`, `lostpassword_url`, `register_url`, `login_redirect`.
@@ -65,6 +65,7 @@ WordPress authentication and password reset keys.
 ## Known gaps
 - No forced two-factor enrolment; classic password reset has no WPUF rate limit.
 - `wpuf_profile[register_link_override]`: the code falls back to `off`, the Settings screen default is `on`, onboarding stores `on` with a registration page; the override also covers the logout link (ADR 0025).
-- Security fixes are tracked before release (wpuf-pro#1998, wpuf-pro#2008).
+- Fixed before release (2026-12-07): the wp-login.php reCAPTCHA is required on every login there (`Simple_Login::check_wp_login_recaptcha()`), and captcha answers must come from a host of this site (`wpuf_captcha_hostname_matches()`, filter `wpuf_captcha_allowed_hostnames`) (ADR 0055, wpuf-pro#1998, wpuf-pro#2008).
+- Whether a visibility rule may hide a reCAPTCHA field is an open owner decision (ADR 0055, wpuf-pro#2008).
 
-_Verified against free `6f5b6dec` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._
+_Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

@@ -3,7 +3,7 @@ id: wpuf-ref-post-forms-and-submission
 title: "Post forms, submission, guests, edit and delete"
 status: Accepted
 version: 5.0.0
-as_of: "free 6f5b6dec"
+as_of: "free 6be7d1af"
 scope: free
 ui: both
 areas: [post-submission, guest-posting]
@@ -58,7 +58,7 @@ Posts and their meta; see [data-stores-and-database.md](data-stores-and-database
 Nonce `wpuf_form_add`; form rules (`post_permission`, `roles`); `wpuf_user_can_edit_post()` for edits (ADR 0019); post author or `delete_post` for deletes (ADR 0020).
 
 ## 9. Classic UI
-Same rules in the 4.x copy, except the classic Delete link does not re-check `enable_post_del` (ADR 0020).
+Same rules in the 4.x copy; since the pre-release fixes the classic Delete link re-checks `enable_post_del` too (ADR 0020).
 
 ## 10. Dependencies
 Subscriptions and payments ([subscriptions-payments-and-transactions.md](subscriptions-payments-and-transactions.md)); Events Calendar handling for event post types.
@@ -67,8 +67,8 @@ Subscriptions and payments ([subscriptions-payments-and-transactions.md](subscri
 The hooks above; field contract; form templates.
 
 ## Known gaps
-- Entry limit count capped at 5 (ADR 0021, wpuf-pro#2020).
-- Save Draft uses a pack post (wpuf-pro#2021); classic Delete link ignores the delete setting (wpuf-pro#2028).
+- Fixed before release (2026-12-07): entry limit count capped at 5 (ADR 0021, wpuf-pro#2020); Save Draft used a pack post (ADR 0022, wpuf-pro#2021); classic Delete link ignored the delete setting (ADR 0020, wpuf-pro#2028).
+- Open owner decisions: whether pending posts count toward the entry limit (wpuf-pro#2020); whether forms that do not charge use pack posts (wpuf-pro#2021).
 - Guest submissions are not rate limited (ADR 0012).
 
-_Verified against free `6f5b6dec` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._
+_Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

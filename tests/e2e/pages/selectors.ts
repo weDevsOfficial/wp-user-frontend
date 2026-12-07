@@ -487,18 +487,19 @@ export const Selectors = {
             validateTags: '//label[@for="tags" or @for="wpuf-tags"]/../..//div[@class="wpuf-fields"]',
         },
 
+        // Palette tiles by taxonomy slug: the tile text is the taxonomy's label, which depends on the plugin version and locale.
         addProductTaxo_PF: {
-            brandBlock: '//p[normalize-space()="Product_brand"]',
-            typeblock: '//p[normalize-space()="Product_type"]',
-            visibilityBlock: '//p[normalize-space()="Product_visibility"]',
-            categoryBlock: '//p[normalize-space()="Product_cat"]',
-            tagBlock: '//p[normalize-space()="Product_tag"]',
-            shippingBlock: '//p[normalize-space()="Product_shipping_class"]',
-            attributeBlock: '//p[normalize-space()="Pa_color"]'
+            brandBlock: '//*[@data-source="panel"][@data-form-field="product_brand"]',
+            typeblock: '//*[@data-source="panel"][@data-form-field="product_type"]',
+            visibilityBlock: '//*[@data-source="panel"][@data-form-field="product_visibility"]',
+            categoryBlock: '//*[@data-source="panel"][@data-form-field="product_cat"]',
+            tagBlock: '//*[@data-source="panel"][@data-form-field="product_tag"]',
+            shippingBlock: '//*[@data-source="panel"][@data-form-field="product_shipping_class"]',
+            attributeBlock: '//*[@data-source="panel"][@data-form-field="pa_color"]'
         },
 
         addDownloadsTaxo_PF: {
-            tagBlock: '//p[normalize-space()="Download_tag"]',
+            tagBlock: '//*[@data-source="panel"][@data-form-field="download_tag"]',
         },
 
         /***********************************************/

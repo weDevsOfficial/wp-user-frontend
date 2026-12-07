@@ -33,12 +33,35 @@ class Form_Field_Post_Taxonomy extends Field_Contract {
     private $exclude;
 
     public function __construct( $tax_name, $taxonomy, $post_id = null, $user_id = null ) {
-        //phpcs:ignore
-        $this->name       = __( ucfirst( $tax_name ), 'wp-user-frontend' );
+        $this->name       = self::display_name( $tax_name );
         $this->input_type = 'taxonomy';
         $this->tax_name   = $tax_name;
         // $this->taxonomy=$taxonomy;
         $this->icon       = 'squares-2x2';
+    }
+
+    /**
+     * A custom taxonomy's own plural label ("Product categories"), or its slug
+     * with spaces, for the builder tile and a new field's label; WordPress's
+     * own taxonomies keep the capitalised slug ("Category")
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $tax_name Taxonomy slug.
+     *
+     * @return string
+     */
+    public static function display_name( $tax_name ) {
+        $taxonomy = get_taxonomy( $tax_name );
+
+        // WordPress's own taxonomies keep their name as before ("Category").
+        if ( $taxonomy && ! empty( $taxonomy->_builtin ) ) {
+            return ucfirst( (string) $tax_name );
+        }
+
+        $label = $taxonomy && ! empty( $taxonomy->labels->name ) ? (string) $taxonomy->labels->name : '';
+
+        return '' !== $label ? $label : ucfirst( str_replace( [ '_', '-' ], ' ', (string) $tax_name ) );
     }
 
     /**
@@ -648,7 +671,7 @@ class Form_Field_Post_Taxonomy extends Field_Contract {
         $defaults = $this->default_attributes();
         $props    = [
             'input_type'        => 'taxonomy',
-            'label'             => ucfirst( $this->tax_name ),
+            'label'             => self::display_name( $this->tax_name ),
             'name'              => $this->tax_name,
             'is_meta'           => 'no',
             'width'             => 'large',

@@ -73,7 +73,7 @@ class Default_Card_Renderer {
                     </p>
                 </div>
                 <button type="button"
-                        class="wpuf-2fa-method-start wpuf-inline-flex wpuf-items-center wpuf-px-4 wpuf-py-2 wpuf-text-sm wpuf-font-medium wpuf-text-white wpuf-bg-emerald-600 wpuf-border wpuf-border-transparent wpuf-rounded-md hover:wpuf-bg-emerald-700 focus:wpuf-outline-none focus:wpuf-ring-2 focus:wpuf-ring-emerald-500 focus:wpuf-ring-offset-2 wpuf-shrink-0">
+                        class="wpuf-2fa-method-start wpuf-inline-flex wpuf-items-center wpuf-px-4 wpuf-py-2 wpuf-text-sm wpuf-font-medium wpuf-text-white wpuf-bg-gray-900 wpuf-border wpuf-border-transparent wpuf-rounded-md hover:wpuf-bg-gray-950 focus:wpuf-outline-none focus:wpuf-ring-2 focus:wpuf-ring-gray-500 focus:wpuf-ring-offset-2 wpuf-shrink-0">
                     <?php esc_html_e( 'Set up', 'wp-user-frontend' ); ?>
                 </button>
             </div>
@@ -87,7 +87,7 @@ class Default_Card_Renderer {
                     <?php esc_html_e( 'Verification code', 'wp-user-frontend' ); ?>
                 </label>
                 <input type="text"
-                        class="wpuf-2fa-method-code wpuf-w-40 wpuf-font-mono wpuf-text-base wpuf-tracking-widest wpuf-text-center wpuf-border wpuf-border-gray-300 wpuf-rounded-md wpuf-bg-white wpuf-text-gray-900 wpuf-px-3 wpuf-py-2 focus:wpuf-border-emerald-500 focus:wpuf-ring-1 focus:wpuf-ring-emerald-500"
+                        class="wpuf-2fa-method-code wpuf-w-40 wpuf-font-mono wpuf-text-base wpuf-tracking-widest wpuf-text-center wpuf-border wpuf-border-gray-300 wpuf-rounded-md wpuf-bg-white wpuf-text-gray-900 wpuf-px-3 wpuf-py-2 focus:wpuf-outline-none focus:wpuf-ring-1 focus:wpuf-ring-gray-500"
                         maxlength="6"
                         inputmode="numeric"
                         autocomplete="one-time-code"
@@ -95,7 +95,7 @@ class Default_Card_Renderer {
 
                 <div class="wpuf-mt-5">
                     <button type="button"
-                            class="wpuf-2fa-method-confirm wpuf-inline-flex wpuf-items-center wpuf-px-4 wpuf-py-2 wpuf-text-sm wpuf-font-medium wpuf-text-white wpuf-bg-emerald-600 wpuf-border wpuf-border-transparent wpuf-rounded-md hover:wpuf-bg-emerald-700 focus:wpuf-outline-none focus:wpuf-ring-2 focus:wpuf-ring-emerald-500 focus:wpuf-ring-offset-2">
+                            class="wpuf-2fa-method-confirm wpuf-inline-flex wpuf-items-center wpuf-px-4 wpuf-py-2 wpuf-text-sm wpuf-font-medium wpuf-text-white wpuf-bg-gray-900 wpuf-border wpuf-border-transparent wpuf-rounded-md hover:wpuf-bg-gray-950 focus:wpuf-outline-none focus:wpuf-ring-2 focus:wpuf-ring-gray-500 focus:wpuf-ring-offset-2">
                         <?php esc_html_e( 'Verify and enable', 'wp-user-frontend' ); ?>
                     </button>
                 </div>
@@ -152,7 +152,7 @@ class Default_Card_Renderer {
                             <?php esc_html_e( 'Current password', 'wp-user-frontend' ); ?>
                         </label>
                         <input type="password"
-                                class="wpuf-2fa-disable-password wpuf-w-full wpuf-border wpuf-border-gray-300 wpuf-rounded-md wpuf-bg-white wpuf-text-gray-900 wpuf-px-3 wpuf-py-2 focus:wpuf-border-emerald-500 focus:wpuf-ring-1 focus:wpuf-ring-emerald-500"
+                                class="wpuf-2fa-disable-password wpuf-w-full wpuf-border wpuf-border-gray-300 wpuf-rounded-md wpuf-bg-white wpuf-text-gray-900 wpuf-px-3 wpuf-py-2 focus:wpuf-outline-none focus:wpuf-ring-1 focus:wpuf-ring-gray-500"
                                 autocomplete="current-password" />
                     </div>
                     <div>
@@ -161,13 +161,13 @@ class Default_Card_Renderer {
                         </label>
                         <div class="wpuf-flex wpuf-gap-2">
                             <input type="text"
-                                    class="wpuf-2fa-disable-code wpuf-flex-1 wpuf-font-mono wpuf-tracking-widest wpuf-border wpuf-border-gray-300 wpuf-rounded-md wpuf-bg-white wpuf-text-gray-900 wpuf-px-3 wpuf-py-2 focus:wpuf-border-emerald-500 focus:wpuf-ring-1 focus:wpuf-ring-emerald-500"
+                                    class="wpuf-2fa-disable-code wpuf-flex-1 wpuf-font-mono wpuf-tracking-widest wpuf-border wpuf-border-gray-300 wpuf-rounded-md wpuf-bg-white wpuf-text-gray-900 wpuf-px-3 wpuf-py-2 focus:wpuf-outline-none focus:wpuf-ring-1 focus:wpuf-ring-gray-500"
                                     maxlength="6"
                                     inputmode="numeric"
                                     autocomplete="one-time-code"
                                     pattern="[0-9]{6}" />
                             <button type="button"
-                                    class="wpuf-2fa-issue-disable-code wpuf-inline-flex wpuf-items-center wpuf-px-3 wpuf-py-2 wpuf-text-sm wpuf-text-gray-700 wpuf-bg-white wpuf-border wpuf-border-gray-300 wpuf-rounded-md hover:wpuf-bg-gray-50 wpuf-hidden">
+                                    class="wpuf-2fa-issue-disable-code wpuf-inline-flex wpuf-items-center wpuf-whitespace-nowrap wpuf-px-3 wpuf-py-2 wpuf-text-sm wpuf-text-gray-700 wpuf-bg-white wpuf-border wpuf-border-gray-300 wpuf-rounded-md hover:wpuf-bg-gray-50 wpuf-hidden">
                                 <?php esc_html_e( 'Send code', 'wp-user-frontend' ); ?>
                             </button>
                         </div>

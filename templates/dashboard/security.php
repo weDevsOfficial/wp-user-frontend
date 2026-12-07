@@ -102,6 +102,23 @@ $allowed_html = apply_filters(
     data-ajax-url="<?php echo esc_url( $ajax_url ); ?>"
     data-nonce="<?php echo esc_attr( $nonce ); ?>">
 
+    <?php
+    // The classic account has no section title, so it gets the same page title as its other tabs.
+    $is_classic = \WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site();
+    ?>
+    <?php if ( $is_classic ) : ?>
+    <div>
+        <h2 class="wpuf-text-gray-700 wpuf-font-bold wpuf-text-[32px] wpuf-leading-[48px] wpuf-tracking-[0.13px] wpuf-m-0 wpuf-mb-3">
+            <?php esc_html_e( 'Two-Factor Authentication', 'wp-user-frontend' ); ?>
+        </h2>
+        <p class="wpuf-text-gray-400 wpuf-font-normal wpuf-text-[18px] wpuf-leading-[24px] wpuf-tracking-[0.13px] wpuf-m-0">
+            <?php esc_html_e( 'Add a second verification step to your account. After entering your password you will need to enter a code from one of the methods below.', 'wp-user-frontend' ); ?>
+        </p>
+        <p class="wpuf-text-gray-500 wpuf-text-sm wpuf-mt-3 wpuf-mb-0">
+            <?php esc_html_e( 'Once two-factor authentication is on, sign in from this site\'s login form. Other sign-in pages, such as /wp-login.php, are refused for your account.', 'wp-user-frontend' ); ?>
+        </p>
+    </div>
+    <?php else : ?>
     <div class="wpuf-bg-white wpuf-border wpuf-border-gray-200 wpuf-rounded-lg wpuf-p-6">
         <h3 class="wpuf-text-lg wpuf-font-semibold wpuf-text-gray-900 wpuf-mt-0 wpuf-mb-2">
             <?php esc_html_e( 'Two-Factor Authentication', 'wp-user-frontend' ); ?>
@@ -113,6 +130,7 @@ $allowed_html = apply_filters(
             <?php esc_html_e( 'Once two-factor authentication is on, sign in from this site\'s login form. Other sign-in pages, such as /wp-login.php, are refused for your account.', 'wp-user-frontend' ); ?>
         </p>
     </div>
+    <?php endif; ?>
 
     <?php
     foreach ( $methods as $method ) :

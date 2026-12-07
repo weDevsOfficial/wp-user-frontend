@@ -54,7 +54,7 @@ User meta for activation and verification, `wpuf_user_status` (set by an add-on'
 Public auth routes are rate limited per account and per address (ADR 0012, ADR 0027); account routes need a login.
 
 ## 9. Classic UI
-`includes/Legacy/Frontend/Simple_Login.php`, `Registration.php`, `Frontend_Account.php` and `Login_Widget.php` render the 4.x screens; two-factor is shared.
+`includes/Legacy/Frontend/Simple_Login.php`, `Registration.php`, `Frontend_Account.php` and `Login_Widget.php` render the 4.x screens; two-factor is shared. The Account > Security tab (`templates/dashboard/security.php` and the method cards) is the same markup in both UIs and uses the account look: black primary buttons (`gray-900`, like Edit Profile) and grey input focus, no green. On the classic account it also gets the classic tabs' page title (32px heading and grey subtitle); in the new UI the React account already titles the tab, so it keeps its compact card.
 
 ## 10. Dependencies
 WordPress authentication and password reset keys.

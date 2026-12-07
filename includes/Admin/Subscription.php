@@ -61,7 +61,9 @@ class Subscription {
 
         add_filter( 'template_redirect', [ $this, 'user_subscription_cancel' ] );
 
-        add_action( 'wpuf_draft_post_after_insert', [ $this, 'reset_user_subscription_data' ], 10, 4 );
+        // A pack post is used when the post is submitted (wpuf_add_post_after_insert, which a
+        // saved draft's first Submit fires too), not when a draft is saved: a draft took the
+        // last post and its own Submit then failed with "Post Limit Exceeded" (wpuf-pro#2021).
 
         add_filter( 'wpuf_get_subscription_meta', [ $this, 'reset_trial' ] );
         //Handle non recurring subscription when expired

@@ -347,7 +347,18 @@ trait FieldableTrait {
         $no_captcha = '';
         $invisible_captcha = '';
         $recaptcha_type = '';
-        $check_recaptcha = $this->search( $post_vars, 'input_type', 'recaptcha' );
+        // Look in every field: a reCAPTCHA stored with is_meta "yes" sits in the meta
+        // fields, not in $post_vars, and was never checked (wpuf-pro#2008). A field its
+        // visibility rule hides from this user is not shown, so it is not checked either.
+        $check_recaptcha = $this->search( ! empty( $this->form_fields ) ? $this->form_fields : $post_vars, 'input_type', 'recaptcha' );
+        $check_recaptcha = array_values(
+            array_filter(
+                $check_recaptcha,
+                function ( $field ) {
+                    return wpuf()->fields->check_field_visibility( $field );
+                }
+            )
+        );
 
         if ( ! empty( $check_recaptcha ) ) {
             $recaptcha_type = isset( $check_recaptcha[0]['recaptcha_type'] ) ? $check_recaptcha[0]['recaptcha_type'] : '';
@@ -428,8 +439,16 @@ trait FieldableTrait {
 
         $body = json_decode( wp_remote_retrieve_body( $response ), true );
 
+        // A token solved on another host is refused (wpuf-pro#2008).
+        if ( ! empty( $body['success'] ) && ! wpuf_captcha_hostname_matches( $body ) ) {
+            $body = [
+                'success'     => false,
+                'error-codes' => [ 'hostname-mismatch' ],
+            ];
+        }
+
         if ( empty( $body['success'] ) ) {
-            $errors = ! empty( $body['error-codes'] ) ? implode( ', ', $body['error-codes'] ) : '';
+            $errors = ! empty( $body['error-codes'] ) ? implode( ', ', (array) $body['error-codes'] ) : '';
 
             wpuf()->ajax->send_error(
                 sprintf(

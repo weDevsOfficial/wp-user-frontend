@@ -37,6 +37,16 @@ class Simple_Login {
      */
     private static $login_message_printed = false;
 
+    /**
+     * True while a WPUF login form signs in: its reCAPTCHA was checked before
+     * wp_signon(). Shared with the classic copy, which hooks the same filter.
+     *
+     * @since WPUF_SINCE
+     *
+     * @var bool
+     */
+    public static $form_sign_in = false;
+
     public function __construct() {
         add_action( 'init', [ $this, 'process_login' ] );
         add_action( 'init', [ $this, 'process_logout' ] );
@@ -180,23 +190,60 @@ class Simple_Login {
      * @since 2.9.0
      */
     public function validate_custom_fields( $user, $password ) {
-        if ( isset( $_REQUEST['wpuf_login'] ) ) {
+        return self::check_wp_login_recaptcha( $user );
+    }
+
+    /**
+     * Check the reCAPTCHA add_custom_fields() prints on wp-login.php
+     *
+     * Every wp-login.php login must carry a solved token while the setting is on
+     * and the keys are set; a request flag such as `wpuf_login` does not skip it
+     * (wpuf-pro#1998). Other logins (XML-RPC, application passwords, other
+     * plugins' forms) never showed it and are left alone. A token is verified
+     * once per request: the classic copy hooks the same filter.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_User|WP_Error $user User being signed in.
+     *
+     * @return WP_User|WP_Error
+     */
+    public static function check_wp_login_recaptcha( $user ) {
+        global $pagenow;
+
+        static $verified = [];
+
+        if ( self::$form_sign_in || is_wp_error( $user ) || 'wp-login.php' !== $pagenow ) {
             return $user;
         }
 
-        $recaptcha = wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' );
+        $private_key = (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general', '' );
 
-        if ( $recaptcha === 'on' ) {
-            if ( isset( $_REQUEST['g-recaptcha-response'] ) ) {
-                if ( empty( $_REQUEST['g-recaptcha-response'] ) ) {
-                    $user = new WP_Error( 'WPUFLoginCaptchaError', 'Empty reCaptcha Field.' );
-                } else {
-                    $no_captcha        = 1;
-                    $invisible_captcha = 0;
+        if ( 'on' !== wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' )
+            || '' === (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general', '' )
+            || '' === $private_key ) {
+            return $user;
+        }
 
-                    Render_Form::init()->validate_re_captcha( $no_captcha, $invisible_captcha );
-                }
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- wp-login.php posts no nonce; the token is the check.
+        $token = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
+
+        if ( '' === $token ) {
+            return new WP_Error( 'WPUFLoginCaptchaError', __( 'Empty reCaptcha Field.', 'wp-user-frontend' ) );
+        }
+
+        if ( ! isset( $verified[ $token ] ) ) {
+            if ( ! class_exists( 'WPUF_ReCaptcha' ) ) {
+                require_once WPUF_ROOT . '/Lib/recaptchalib_noCaptcha.php';
             }
+
+            $remote_addr        = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+            $answer             = ( new \WPUF_ReCaptcha( $private_key ) )->verifyResponse( $remote_addr, $token );
+            $verified[ $token ] = ! empty( $answer->success );
+        }
+
+        if ( ! $verified[ $token ] ) {
+            return new WP_Error( 'WPUFLoginCaptchaError', __( 'noCaptcha reCAPTCHA validation failed', 'wp-user-frontend' ) );
         }
 
         return $user;
@@ -757,8 +804,13 @@ class Simple_Login {
         $response = wp_remote_post( $cf_url, [ 'body' => $data ] );
         $body     = json_decode( wp_remote_retrieve_body( $response ), true );
 
-        if ( ! empty( $body['success'] ) ) {
+        // A token solved on another host is refused (wpuf-pro#2008).
+        if ( ! empty( $body['success'] ) && wpuf_captcha_hostname_matches( $body ) ) {
             return true;
+        } elseif ( ! empty( $body['success'] ) ) {
+            $context->cf_messages[] = 'hostname-mismatch';
+
+            return false;
         } else {
             $context->cf_messages[] = ! empty( $body['error-codes'] ) ? $body['error-codes'] : '';
 
@@ -916,7 +968,9 @@ class Simple_Login {
         $creds['remember']      = isset( $_POST['rememberme'] ) ? sanitize_text_field( wp_unslash( $_POST['rememberme'] ) ) : '';
 
         $secure_cookie = is_ssl() ? true : false;
-        $user          = wp_signon( apply_filters( 'wpuf_login_credentials', $creds ), $secure_cookie );
+        // The reCAPTCHA above was this form's check; check_wp_login_recaptcha() skips it.
+        self::$form_sign_in = true;
+        $user               = wp_signon( apply_filters( 'wpuf_login_credentials', $creds ), $secure_cookie );
 
         //try with old implementation, which is wrong but we must support that
         // (#1238: the sanitized posted password). Only when that password differs
@@ -931,6 +985,8 @@ class Simple_Login {
 
             $user = wp_signon( apply_filters( 'wpuf_login_credentials', $creds ), $secure_cookie );
         }
+
+        self::$form_sign_in = false;
 
         if ( is_wp_error( $user ) ) {
             // A wrong username, email or password: one message, so the form does not tell

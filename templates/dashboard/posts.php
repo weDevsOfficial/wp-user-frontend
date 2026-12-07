@@ -23,13 +23,18 @@ if ( $action == 'del' ) {
         return ;
     }
 
+    // The link obeys the "allow delete" setting the list obeys (wpuf-pro#2028).
+    $delete_on = 'yes' === wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' );
+
     //check, if the requested user is the post author
     $pid  = isset( $_REQUEST['pid'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['pid'] ) ) : '';
     $type = $post_type;
     $maybe_delete = get_post( $pid );
     $is_author    = $maybe_delete instanceof WP_Post && (int) $maybe_delete->post_author === (int) $userdata->ID;
 
-    if ( $is_author || current_user_can( 'delete_others_pages' ) ) {
+    if ( ! $delete_on ) {
+        echo wp_kses_post( '<div class="wpuf-bg-red-50 wpuf-border wpuf-border-red-200 wpuf-text-red-800 wpuf-rounded-lg wpuf-p-4">' . __( 'Deleting posts is turned off.', 'wp-user-frontend' ) . '</div>' );
+    } elseif ( $is_author || current_user_can( 'delete_others_pages' ) ) {
         wp_trash_post( $pid );
 
         //redirect

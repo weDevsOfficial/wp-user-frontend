@@ -289,13 +289,24 @@ trait FieldableTrait {
         $no_captcha = '';
         $invisible_captcha = '';
         $recaptcha_type = '';
-        $check_recaptcha = $this->search( $post_vars, 'input_type', 'recaptcha' );
+        // Changed in develop's copy: look in every field, a reCAPTCHA stored with is_meta "yes" is not in $post_vars and was never checked; a field its visibility rule hides is not checked, and without keys there is nothing to solve (wpuf-pro#2008).
+        $check_recaptcha = $this->search( ! empty( $this->form_fields ) ? $this->form_fields : $post_vars, 'input_type', 'recaptcha' );
+        $check_recaptcha = array_values(
+            array_filter(
+                $check_recaptcha,
+                function ( $field ) {
+                    return wpuf()->fields->check_field_visibility( $field );
+                }
+            )
+        );
+        $recaptcha_ready = '' !== (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general' )
+            && '' !== (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general' );
 
         if ( ! empty( $check_recaptcha ) ) {
-            $recaptcha_type = $check_recaptcha[0]['recaptcha_type'];
+            $recaptcha_type = isset( $check_recaptcha[0]['recaptcha_type'] ) ? $check_recaptcha[0]['recaptcha_type'] : '';
         }
         // check recaptcha
-        if ( $check_recaptcha ) {
+        if ( $check_recaptcha && $recaptcha_ready ) {
             // A v2 or invisible reCAPTCHA posted without its token fails too, it does not skip the check.
             if ( isset( $_POST['g-recaptcha-response'] ) || 'enable_no_captcha' === $recaptcha_type || 'invisible_recaptcha' === $recaptcha_type ) {
                 if ( empty( $_POST['g-recaptcha-response'] ) && $check_recaptcha[0]['recaptcha_type'] !== 'invisible_recaptcha' ) {
@@ -359,8 +370,16 @@ trait FieldableTrait {
 
         $body = json_decode( wp_remote_retrieve_body( $response ), true );
 
+        // Changed in develop's copy: a token solved on another host is refused (wpuf-pro#2008).
+        if ( ! empty( $body['success'] ) && ! wpuf_captcha_hostname_matches( $body ) ) {
+            $body = [
+                'success'     => false,
+                'error-codes' => [ 'hostname-mismatch' ],
+            ];
+        }
+
         if ( empty( $body['success'] ) ) {
-            $errors = ! empty( $body['error-codes'] ) ? implode( ', ', $body['error-codes'] ) : '';
+            $errors = ! empty( $body['error-codes'] ) ? implode( ', ', (array) $body['error-codes'] ) : '';
 
             wpuf()->ajax->send_error(
                 sprintf(

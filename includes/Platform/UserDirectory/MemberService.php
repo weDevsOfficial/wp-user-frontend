@@ -265,6 +265,16 @@ class MemberService {
 
         foreach ( (array) ( $settings['about_tabs_content'] ?? [] ) as $item ) {
             if ( is_array( $item ) && in_array( $item['type'] ?? '', [ 'meta_field', 'meta' ], true ) && ! empty( $item['search_by_meta'] ) && ! empty( $item['meta_key'] ) && 'user_email' !== $item['meta_key'] && ! self::is_secret_key( $item['meta_key'] ) ) {
+                // A field this visitor may not see is no search choice either: the match count would tell its values (wpuf-pro#2029).
+                if ( function_exists( 'wpuf_ud_check_field_viewer_access' ) ) {
+                    $roles  = $item['viewer_roles'] ?? $item['viewer_role'] ?? [ 'all' ];
+                    $access = wpuf_ud_check_field_viewer_access( [ 'viewer_roles' => (array) $roles ] + $item );
+
+                    if ( empty( $access['has_access'] ) ) {
+                        continue;
+                    }
+                }
+
                 $fields[] = [
                     'value' => sanitize_key( $item['meta_key'] ),
                     'label' => ! empty( $item['label'] ) ? (string) $item['label'] : sanitize_key( $item['meta_key'] ),

@@ -583,7 +583,6 @@ class FormGenerator {
 
         // Build endpoint with model
         $endpoint = str_replace( '{model}', $this->current_model, $this->provider_configs['google']['endpoint'] );
-        $endpoint .= '?key=' . $this->api_key;
 
         $body = [
             'contents' => [
@@ -623,10 +622,12 @@ class FormGenerator {
             $body['generationConfig'][ $model_config['token_param'] ] = $max_tokens;
         }
 
+        // The key goes in a header, not the URL, so it stays out of proxy and server logs (wpuf-pro#2006).
         $args = [
             'method' => 'POST',
             'headers' => [
                 'Content-Type' => 'application/json',
+                'x-goog-api-key' => $this->api_key,
             ],
             'body' => wp_json_encode( $body ),
             'timeout' => 120,

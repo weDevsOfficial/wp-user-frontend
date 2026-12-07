@@ -86,19 +86,10 @@ class Paypal_Gateway extends Payment_Gateway {
      * @return void
      */
     protected function setup_hooks() {
-        parent::setup_hooks();
-
-        // PayPal-specific hooks
-        add_action( 'init', [ $this, 'check_paypal_return' ], 20 );
-        add_action( 'init', [ $this, 'handle_pending_payment' ] );
-        add_action( 'init', [ $this, 'register_webhook_endpoint' ] );
-        add_action( 'wpuf_cancel_subscription_paypal', [ $this, 'cancel_subscription' ] );
-        add_action( 'wpuf_paypal_webhook', [ $this, 'process_webhook' ] );
-        add_action( 'template_redirect', [ $this, 'handle_webhook_request' ] );
-
-        // Admin hooks. The "PayPal Integration Enhanced" notice is no longer shown
-        // (owner request, as in Paypal.php); paypal_settings_update_notice() stays.
-        add_action( 'admin_head', [ $this, 'inject_webhook_css' ] );
+        // None: the Paypal class (wpuf()->paypal, always built) adds every PayPal hook
+        // itself. Adding them here too ran each return, webhook and cancel twice, and
+        // the webhook action without its payload threw ArgumentCountError (wpuf-pro#2014).
+        // The methods below stay public and still delegate when called directly.
     }
 
     /**
@@ -201,12 +192,14 @@ class Paypal_Gateway extends Payment_Gateway {
      *
      * @since WPUF_PRO_SINCE
      *
+     * @param string $raw_input Webhook body, as Paypal::process_webhook() takes it.
+     *
      * @return void
      */
-    public function process_webhook() {
+    public function process_webhook( $raw_input = '' ) {
         $legacy_paypal = isset( wpuf()->paypal ) ? wpuf()->paypal : null;
         if ( $legacy_paypal && method_exists( $legacy_paypal, 'process_webhook' ) ) {
-            $legacy_paypal->process_webhook();
+            $legacy_paypal->process_webhook( $raw_input );
         }
     }
 

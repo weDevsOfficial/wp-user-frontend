@@ -523,7 +523,7 @@ class Dashboard_Overview {
      */
     public function payments() {
         $user_id = get_current_user_id();
-        $rows    = Stores::transactions()->rows_for_user( $user_id, [ 'id', 'status', 'cost', 'post_id', 'pack_id', 'created' ], 3, 0, true );
+        $rows    = Stores::transactions()->rows_for_user( $user_id, [ 'id', 'status', 'cost', 'subtotal', 'discount', 'tax', 'post_id', 'pack_id', 'created' ], 3, 0, true );
         $items   = [];
 
         _prime_post_caches( array_filter( array_map( 'intval', array_merge( wp_list_pluck( $rows, 'pack_id' ), wp_list_pluck( $rows, 'post_id' ) ) ) ), false, false );
@@ -537,10 +537,13 @@ class Dashboard_Overview {
                 $item = get_the_title( (int) $row['post_id'] );
             }
 
+            // The amount paid, as the invoices list and the PDF show it: cost is stored before tax (wpuf-pro#2032).
+            $paid = '' !== (string) $row['subtotal'] ? (float) $row['subtotal'] - (float) $row['discount'] + (float) $row['tax'] : (float) $row['cost'];
+
             $items[] = [
                 'id'     => (int) $row['id'],
                 'item'   => html_entity_decode( wp_strip_all_tags( (string) $item ), ENT_QUOTES, get_bloginfo( 'charset' ) ),
-                'amount' => html_entity_decode( wp_strip_all_tags( wpuf_format_price( (float) $row['cost'] ) ), ENT_QUOTES, get_bloginfo( 'charset' ) ),
+                'amount' => html_entity_decode( wp_strip_all_tags( wpuf_format_price( $paid ) ), ENT_QUOTES, get_bloginfo( 'charset' ) ),
                 'status' => (string) $row['status'],
                 'date'   => $row['created'] ? date_i18n( get_option( 'date_format' ), strtotime( $row['created'] ) ) : '',
             ];

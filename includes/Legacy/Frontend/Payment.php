@@ -530,6 +530,16 @@ class Payment {
         $pack_id      = isset( $_REQUEST['pack_id'] ) ? intval( wp_unslash( $_REQUEST['pack_id'] ) ) : 0;
         $gateway      = isset( $_REQUEST['wpuf_payment_method'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['wpuf_payment_method'] ) ) : '';
         $type         = isset( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : '';
+
+        // Changed in develop's copy: only a post or a pack is paid for, and only a gateway the checkout offers takes it; any posted name fired wpuf_gateway_<name> (wpuf-pro#2005).
+        if ( ! in_array( $type, [ 'post', 'pack' ], true ) ) {
+            wp_die( esc_html__( 'Invalid payment request.', 'wp-user-frontend' ) );
+        }
+
+        if ( ! array_key_exists( $gateway, $this->get_active_gateways() ) ) {
+            wp_die( esc_html__( 'This payment method is not available.', 'wp-user-frontend' ) );
+        }
+
         $current_user = wpuf_get_user();
         $current_pack = $current_user->subscription()->current_pack();
         $cost         = 0;
@@ -617,12 +627,13 @@ class Payment {
             'custom'              => isset( $custom ) ? $custom : '',
             'wpuf_payment_method' => $gateway,
         ];
-        if ( isset( $_POST['billing_address'] ) ) {
+        // Changed in develop's copy: the address must be a list of parts, and only the signed-in payer's own address is stored, never a post author's (wpuf-pro#2005).
+        if ( isset( $_POST['billing_address'] ) && is_array( $_POST['billing_address'] ) ) {
             $address_fields = array_map( 'sanitize_text_field', wp_unslash( $_POST['billing_address'] ) );
         } else {
             $address_fields = wpuf_get_user_address();
         }
-        if ( ! empty( $address_fields ) ) {
+        if ( ! empty( $address_fields ) && is_user_logged_in() && (int) $userdata->ID === get_current_user_id() ) {
             update_user_meta( $userdata->ID, 'wpuf_address_fields', $address_fields );
         }
         /**
@@ -1143,12 +1154,19 @@ class Payment {
     public function handle_cancel_payment() {
         $nonce  = isset( $_POST['wpuf_payment_cancel'] ) ? sanitize_text_field( wp_unslash( $_POST['wpuf_payment_cancel'] ) ) : '';
         $action = isset( $_POST['action'] ) ? sanitize_text_field( wp_unslash( $_POST['action'] ) ) : '';
+        // Changed in develop's copy: own nonce action and only the owner or an admin may cancel (wpuf-pro#1997).
         if ( ! isset( $_POST['wpuf_payment_cancel_submit'] ) || $action !== 'wpuf_cancel_pay' || ! wp_verify_nonce(
             $nonce,
-            '_wpnonce'
+            'wpuf_cancel_pay'
         ) ) {
             return;
         }
+        $owner_id = isset( $_POST['user_id'] ) ? absint( wp_unslash( $_POST['user_id'] ) ) : 0;
+
+        if ( $owner_id && $owner_id !== get_current_user_id() && ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
         $gateway = isset( $_POST['gateway'] ) ? sanitize_text_field( wp_unslash( $_POST['gateway'] ) ) : '';
         do_action( "wpuf_cancel_payment_{$gateway}", $_POST );
     }

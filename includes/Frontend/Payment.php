@@ -612,6 +612,11 @@ class Payment {
     /**
      * Insert payment info to database
      *
+     * A payment is granted (`wpuf_payment_received`) once: when its row is first
+     * recorded. Recording a transaction id that is already there only updates the
+     * row (wpuf-pro#2010). A payment without an id (a pack given from the user
+     * profile) is always a new row.
+     *
      * @param array   $data           payment data to insert
      * @param int     $transaction_id the transaction id in case of update
      *
@@ -620,15 +625,31 @@ class Payment {
     public static function insert_payment( $data, $transaction_id = 0, $recurring = false ) {
         global $wpdb;
 
-        $user_id = get_current_user_id();
-        //check if it's already there
-        $result = $wpdb->get_row(
+        $table  = $wpdb->prefix . 'wpuf_transaction';
+        $has_id = ! empty( $transaction_id );
+        $lock   = '';
+
+        // The check and the insert run one at a time per id, so two requests for one
+        // payment (a webhook and the buyer's return, a retried renewal) cannot both
+        // find no row and both grant it. Without the lock (no MySQL GET_LOCK) it runs as before.
+        if ( $has_id ) {
+            $lock = 'wpuf_txn_' . md5( $table . '|' . $transaction_id );
+
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a named lock, not data.
+            if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) ) ) {
+                $lock = '';
+            }
+        }
+
+        // Check if it's already there. Id 0 is not looked up: it matched every earlier
+        // id-less row, and the update below then overwrote all of them.
+        $result = $has_id ? $wpdb->get_row(
             $wpdb->prepare(
                 'SELECT transaction_id
             FROM ' . $wpdb->prefix . 'wpuf_transaction
             WHERE transaction_id = %s LIMIT 1', $transaction_id
             )
-        );
+        ) : null;
 
         // Store profile_id separately if it exists (needed for wpuf_payment_received action)
         // but don't insert it into database as the column doesn't exist
@@ -648,14 +669,18 @@ class Payment {
         }
 
         if ( ! $result ) {
-            $wpdb->insert( $wpdb->prefix . 'wpuf_transaction', $db_data );
-
-            do_action( 'wpuf_payment_received', $data, $recurring );
+            $wpdb->insert( $table, $db_data );
         } else {
-            $wpdb->update( $wpdb->prefix . 'wpuf_transaction', $db_data, [ 'transaction_id' => $transaction_id ] );
+            $wpdb->update( $table, $db_data, [ 'transaction_id' => $transaction_id ] );
         }
-        //workaround for subscriptions can't be assigned from user profile regression
-        if ( ! did_action( 'wpuf_payment_received' ) ) {
+
+        if ( $lock ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a named lock, not data.
+            $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+        }
+
+        // Only the first record grants the payment; an update of a recorded one does not again.
+        if ( ! $result ) {
             do_action( 'wpuf_payment_received', $data, $recurring );
         }
     }
@@ -771,7 +796,8 @@ class Payment {
      */
     private function get_user_notification_content( $payment_type, $user, $info ) {
         $site_name = get_bloginfo( 'name' );
-        $amount = isset( $info['cost'] ) ? wpuf_format_price( $info['cost'] ) : '';
+        // The amount paid: every gateway records cost before tax, the tax in its own column (wpuf-pro#2032).
+        $amount = isset( $info['cost'] ) ? wpuf_format_price( (float) $info['cost'] + (float) ( $info['tax'] ?? 0 ) ) : '';
 
         switch ( $payment_type ) {
             case 'trial':
@@ -840,7 +866,7 @@ class Payment {
         $action = isset( $_POST['action'] ) ? sanitize_text_field( wp_unslash( $_POST['action'] ) ) : '';
         if ( ! isset( $_POST['wpuf_payment_cancel_submit'] ) || $action !== 'wpuf_cancel_pay' || ! wp_verify_nonce(
             $nonce,
-            '_wpnonce'
+            'wpuf_cancel_pay'
         ) ) {
             return;
         }

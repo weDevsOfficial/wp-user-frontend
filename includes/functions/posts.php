@@ -1180,6 +1180,8 @@ function wpuf_posts_submitted_by( $form_id ) {
         'meta_value'       => $form_id,
         'post_type'        => $settings['post_type'],
         'post_status'      => 'publish',
+        // Every post: get_posts() returns five by default, so a limit above five was never reached (wpuf-pro#2020).
+        'numberposts'      => -1,
     ];
 
     return get_posts( $args );
@@ -1195,7 +1197,22 @@ function wpuf_posts_submitted_by( $form_id ) {
  * @return int
  */
 function wpuf_form_posts_count( $form_id ) {
-    return count( wpuf_posts_submitted_by( $form_id ) );
+    $settings = wpuf_get_form_settings( $form_id );
+
+    // Counted in the database: the same posts as wpuf_posts_submitted_by(), without loading them (wpuf-pro#2020).
+    $query = new WP_Query(
+        [
+            'meta_key'         => '_wpuf_form_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- the form's own posts.
+            'meta_value'       => $form_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- the form's own posts.
+            'post_type'        => $settings['post_type'],
+            'post_status'      => 'publish',
+            'posts_per_page'   => 1,
+            'fields'           => 'ids',
+            'suppress_filters' => true,
+        ]
+    );
+
+    return (int) $query->found_posts;
 }
 
 /**

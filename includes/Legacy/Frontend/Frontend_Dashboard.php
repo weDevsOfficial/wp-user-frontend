@@ -184,9 +184,17 @@ class Frontend_Dashboard {
         if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, 'wpuf_del' ) ) {
             return;
         }
+        // Changed in develop's copy: the link obeys the "allow delete" setting the list obeys, and only a signed-in author of an existing post deletes it (wpuf-pro#2028).
+        if ( 'yes' !== wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) ) {
+            echo wp_kses_post( '<div class="error">' . __( 'Deleting posts is turned off.', 'wp-user-frontend' ) . '</div>' );
+
+            return;
+        }
         //check, if the requested user is the post author
         $maybe_delete = get_post( $pid );
-        if ( ( $maybe_delete->post_author == $userdata->ID ) || current_user_can( 'delete_others_pages' ) ) {
+        $is_author    = $maybe_delete instanceof \WP_Post && is_user_logged_in() && (int) $maybe_delete->post_author === get_current_user_id();
+
+        if ( $is_author || ( $maybe_delete instanceof \WP_Post && current_user_can( 'delete_others_pages' ) ) ) {
             wp_trash_post( $pid );
             //redirect
             $redirect = add_query_arg( [ 'msg' => 'deleted' ], get_permalink() );

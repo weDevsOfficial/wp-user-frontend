@@ -23,12 +23,19 @@ if ( $action == 'del' ) {
         return ;
     }
 
+    // Changed in develop's copy: the link obeys the "allow delete" setting the list obeys, and only a signed-in author deletes (wpuf-pro#2028).
+    $delete_on = 'yes' === wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' );
+
     //check, if the requested user is the post author
     $pid  = isset( $_REQUEST['pid'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['pid'] ) ) : '';
     $type = $post_type;
     $maybe_delete = get_post( $pid );
 
-    if ( ( $maybe_delete->post_author == $userdata->ID ) || current_user_can( 'delete_others_pages' ) ) {
+    $is_author    = $maybe_delete instanceof WP_Post && is_user_logged_in() && (int) $maybe_delete->post_author === get_current_user_id();
+
+    if ( ! $delete_on ) {
+        echo wp_kses_post( '<div class="wpuf-bg-red-50 wpuf-border wpuf-border-red-200 wpuf-text-red-800 wpuf-rounded-lg wpuf-p-4">' . __( 'Deleting posts is turned off.', 'wp-user-frontend' ) . '</div>' );
+    } elseif ( $is_author || ( $maybe_delete instanceof WP_Post && current_user_can( 'delete_others_pages' ) ) ) {
         wp_trash_post( $pid );
 
         //redirect

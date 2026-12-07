@@ -489,13 +489,15 @@ class Config {
         }
 
         // Google API endpoint to list models
-        $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models?key=' . $api_key;
+        // The key goes in a header, not the URL, so it stays out of proxy and server logs (wpuf-pro#2006).
+        $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models';
 
         $response = wp_safe_remote_get(
             $endpoint, [
                 'timeout' => 15,
                 'headers' => [
                     'Content-Type' => 'application/json',
+                    'x-goog-api-key' => $api_key,
                 ],
             ]
         );

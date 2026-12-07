@@ -383,11 +383,17 @@ class Payment_Flow {
             return;
         }
 
-        $current_time  = current_time( 'mysql' );
+        // Same rule as User_Subscription::expired(): the pack is valid through its expiry
+        // day and ends after it. Comparing the time with the stored midnight cancelled
+        // it on its last day (wpuf-pro#2019). No date (unlimited) never ends.
+        $today         = gmdate( 'Y-m-d' );
         $non_recurrent = array_filter(
-            $all_subscription, function ( $pack ) use ( $current_time ) {
-                $pack = maybe_unserialize( $pack->meta_value );
-                return ! empty( $pack['recurring'] ) && $pack['recurring'] === 'no' && $current_time >= $pack['expire'];
+            $all_subscription, function ( $pack ) use ( $today ) {
+                $pack   = maybe_unserialize( $pack->meta_value );
+                $expire = isset( $pack['expire'] ) ? (string) $pack['expire'] : '';
+                $time   = ( '' === $expire || 'unlimited' === strtolower( $expire ) || -1 === intval( $expire ) ) ? false : strtotime( $expire );
+
+                return ! empty( $pack['recurring'] ) && $pack['recurring'] === 'no' && false !== $time && gmdate( 'Y-m-d', $time ) < $today;
             }
         );
 

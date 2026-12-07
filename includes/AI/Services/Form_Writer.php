@@ -240,7 +240,7 @@ class Form_Writer {
      *
      * @since WPUF_SINCE
      *
-     * @param int   $form_id           Form id (a post form)
+     * @param int   $form_id           Form id (a post, profile or registration form)
      * @param array $modification_data { prompt, current_form, conversation_context, session_id }
      *
      * @return array|WP_Error The modified form (`form_id`, `form_data`, `message`) or the error (status in its data)
@@ -249,9 +249,9 @@ class Form_Writer {
         try {
             $form_id = absint( $form_id );
 
-            // Validate form exists and user has permission
+            // Post, profile and registration forms, as RestController::can_modify_form() allows (wpuf-pro#2006).
             $form = get_post( $form_id );
-            if ( ! $form || $form->post_type !== 'wpuf_forms' ) {
+            if ( ! $form || ! in_array( $form->post_type, [ 'wpuf_forms', 'wpuf_profile' ], true ) ) {
                 return new WP_Error(
                     'form_not_found',
                     __( 'Form not found', 'wp-user-frontend' ),
@@ -586,13 +586,16 @@ class Form_Writer {
             $this->forms->update( $form_id, [ 'post_content' => sanitize_textarea_field( $changes['form_description'] ) ] );
         }
 
-        // Update other form settings
+        // Other settings: only the keys and values create() lets an editor set, checked
+        // against what this user may do. An AI answer (shaped by the prompt) never
+        // writes webhooks, notifications, payments, roles or guest posting (wpuf-pro#2006).
         $current_settings = $this->forms->read_settings( $form_id );
+        $safe             = $this->editor_settings( is_array( $changes ) ? $changes : [] );
 
-        foreach ( $changes as $key => $value ) {
-            if ( $key !== 'form_title' && $key !== 'form_description' ) {
-                $current_settings[ $key ] = $value;
-            }
+        unset( $safe['guest_post'] );
+
+        foreach ( $safe as $key => $value ) {
+            $current_settings[ $key ] = $value;
         }
 
         // Set form_template based on post_type for proper integration handling

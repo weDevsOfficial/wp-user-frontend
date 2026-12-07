@@ -362,7 +362,7 @@ class User_Subscription {
             if ( $this->pack['recurring'] == 'yes' ) {
                 ?>
                 <form action="" method="post">
-                    <?php wp_nonce_field( '_wpnonce', 'wpuf_payment_cancel' ); ?>
+                    <?php wp_nonce_field( 'wpuf_cancel_pay', 'wpuf_payment_cancel' ); ?>
                     <input type="hidden" name="user_id" value="<?php echo esc_attr( $this->user->id ); ?>">
                     <input type="hidden" name="action" value="wpuf_cancel_pay">
                     <input type="hidden" name="gateway" value="paypal">

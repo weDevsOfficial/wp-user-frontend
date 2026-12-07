@@ -13,6 +13,7 @@ use WeDevs\Wpuf\AI\Services\Form_Writer;
 use WeDevs\Wpuf\AI\Services\Generation;
 use WeDevs\Wpuf\AI\Services\Provider_Settings;
 use WeDevs\Wpuf\Platform\Caps;
+use WeDevs\Wpuf\Platform\Contracts\Rate_Limiter;
 use WeDevs\Wpuf\Platform\REST\RestController as PlatformRestController;
 use WP_Error;
 use WP_REST_Request;
@@ -453,7 +454,7 @@ class RestController extends PlatformRestController {
             return new WP_Error( 'invalid_prompt', __( 'Prompt cannot be empty', 'wp-user-frontend' ) );
         }
 
-        if ( strlen( $value ) > 1000 ) {
+        if ( mb_strlen( (string) $value ) > 1000 ) {
             return new WP_Error( 'prompt_too_long', __( 'Prompt is too long. Maximum 1000 characters allowed.', 'wp-user-frontend' ) );
         }
 
@@ -470,6 +471,12 @@ class RestController extends PlatformRestController {
      * @return WP_REST_Response|WP_Error
      */
     public function generate_form( WP_REST_Request $request ) {
+        $limited = $this->limit_provider_calls();
+
+        if ( $limited ) {
+            return $limited;
+        }
+
         $content_length = (int) $request->get_header( 'content-length' );
 
         if ( $content_length > self::MAX_REQUEST_BYTES ) {
@@ -503,6 +510,12 @@ class RestController extends PlatformRestController {
      * @return WP_REST_Response
      */
     public function test_connection( WP_REST_Request $request ) {
+        $limited = $this->limit_provider_calls();
+
+        if ( $limited ) {
+            return $limited;
+        }
+
         $result = $this->settings->test_connection(
             $request->get_param( 'api_key' ),
             $request->get_param( 'provider' ),
@@ -630,6 +643,12 @@ class RestController extends PlatformRestController {
      * @return WP_REST_Response|WP_Error
      */
     public function generate_field_options( WP_REST_Request $request ) {
+        $limited = $this->limit_provider_calls();
+
+        if ( $limited ) {
+            return $limited;
+        }
+
         $options = $this->field_options->generate(
             $request->get_param( 'prompt' ),
             [
@@ -680,10 +699,39 @@ class RestController extends PlatformRestController {
      * @return WP_REST_Response|WP_Error
      */
     public function modify_form_from_ai( WP_REST_Request $request ) {
+        $limited = $this->limit_provider_calls();
+
+        if ( $limited ) {
+            return $limited;
+        }
+
         $data   = $request->get_param( 'modification_data' );
         $result = $this->writer->modify( $request->get_param( 'form_id' ), is_array( $data ) ? $data : [] );
 
         return is_wp_error( $result ) ? $result : new WP_REST_Response( $result, 200 );
+    }
+
+    /**
+     * Per-user limit on the routes that call the AI provider with the site's
+     * key, so a user of the AI builder cannot run up the bill (wpuf-pro#2006).
+     * Filter `wpuf_rate_limit` (key `ai_provider_call`) changes the count.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return WP_Error|null 429 error when over the limit
+     */
+    private function limit_provider_calls() {
+        $platform = function_exists( 'wpuf' ) ? wpuf()->platform() : null;
+
+        if ( ! $platform || ! $platform->has( Rate_Limiter::class ) ) {
+            return null;
+        }
+
+        if ( $platform->get( Rate_Limiter::class )->allow( 'ai_provider_call', 20 ) ) {
+            return null;
+        }
+
+        return new WP_Error( 'wpuf_ai_rate_limited', __( 'Too many AI requests. Please wait a minute and try again.', 'wp-user-frontend' ), [ 'status' => 429 ] );
     }
 
     /**

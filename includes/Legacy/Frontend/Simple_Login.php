@@ -180,26 +180,8 @@ class Simple_Login {
      * @since 2.9.0
      */
     public function validate_custom_fields( $user, $password ) {
-        if ( isset( $_REQUEST['wpuf_login'] ) ) {
-            return $user;
-        }
-
-        $recaptcha = wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' );
-
-        if ( $recaptcha === 'on' ) {
-            if ( isset( $_REQUEST['g-recaptcha-response'] ) ) {
-                if ( empty( $_REQUEST['g-recaptcha-response'] ) ) {
-                    $user = new WP_Error( 'WPUFLoginCaptchaError', 'Empty reCaptcha Field.' );
-                } else {
-                    $no_captcha        = 1;
-                    $invisible_captcha = 0;
-
-                    Render_Form::init()->validate_re_captcha( $no_captcha, $invisible_captcha );
-                }
-            }
-        }
-
-        return $user;
+        // Changed in develop's copy: the wp-login.php reCAPTCHA is verified on every login there, a posted wpuf_login no longer skips it (wpuf-pro#1998).
+        return \WeDevs\Wpuf\Free\Simple_Login::check_wp_login_recaptcha( $user );
     }
 
     /**
@@ -616,8 +598,13 @@ class Simple_Login {
         $response = wp_remote_post( $cf_url, [ 'body' => $data ] );
         $body     = json_decode( wp_remote_retrieve_body( $response ), true );
 
-        if ( ! empty( $body['success'] ) ) {
+        // Changed in develop's copy: a token solved on another host is refused (wpuf-pro#2008).
+        if ( ! empty( $body['success'] ) && wpuf_captcha_hostname_matches( $body ) ) {
             return true;
+        } elseif ( ! empty( $body['success'] ) ) {
+            $context->cf_messages[] = 'hostname-mismatch';
+
+            return false;
         } else {
             $context->cf_messages[] = ! empty( $body['error-codes'] ) ? $body['error-codes'] : '';
 
@@ -704,6 +691,9 @@ class Simple_Login {
                     '</strong>',
                     $errors
                 );
+
+            // Changed in develop's copy: a failed Turnstile stops the login, it no longer signs in with the error shown (wpuf-pro#2008).
+            return;
         }
 
         $validation_error = new WP_Error();
@@ -727,7 +717,12 @@ class Simple_Login {
             return;
         }
 
-        if ( isset( $_POST['g-recaptcha-response'] ) ) {
+        // Changed in develop's copy: while reCAPTCHA is on (with keys) a login without the token fails instead of skipping the check (wpuf-pro#1998).
+        $recaptcha_on = 'on' === wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' )
+            && '' !== (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general', '' )
+            && '' !== (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general', '' );
+
+        if ( isset( $_POST['g-recaptcha-response'] ) || $recaptcha_on ) {
             if ( empty( $_POST['g-recaptcha-response'] ) ) {
                 $this->login_errors[] = __( 'Empty reCaptcha Field', 'wp-user-frontend' );
                 return;
@@ -749,6 +744,8 @@ class Simple_Login {
         $creds['remember']      = isset( $_POST['rememberme'] ) ? sanitize_text_field( wp_unslash( $_POST['rememberme'] ) ) : '';
 
         $secure_cookie = is_ssl() ? true : false;
+        // Changed in develop's copy: the reCAPTCHA above was this form's check, the wp-login.php check skips it (wpuf-pro#1998).
+        \WeDevs\Wpuf\Free\Simple_Login::$form_sign_in = true;
         $user          = wp_signon( apply_filters( 'wpuf_login_credentials', $creds ), $secure_cookie );
 
         //try with old implementation, which is wrong but we must support that
@@ -764,6 +761,8 @@ class Simple_Login {
 
             $user = wp_signon( apply_filters( 'wpuf_login_credentials', $creds ), $secure_cookie );
         }
+
+        \WeDevs\Wpuf\Free\Simple_Login::$form_sign_in = false;
 
         if ( is_wp_error( $user ) ) {
             $this->login_errors[] = $is_email_login ? $this->email_login_error_message( $user, $log ) : $user->get_error_message();

@@ -356,11 +356,12 @@ class FormsPublicController extends RestController {
      * @return \WP_REST_Response|WP_Error
      */
     public function create_submission( WP_REST_Request $request ) {
-        if ( ! $this->limiter->allow_guest( 'submit' ) ) {
+        $input = $this->input( $request );
+
+        // Only a request with the form's nonce counts (the service refuses the rest anyway), so junk posts cannot use up the guest limit.
+        if ( wp_verify_nonce( sanitize_key( (string) ( $input['wpuf_nonce'] ?? '' ) ), 'wpuf_form_add' ) && ! $this->limiter->allow_guest( 'submit' ) ) {
             return $this->error( 'too_many', __( 'Too many submissions. Please wait a few minutes and try again.', 'wp-user-frontend' ), 429 );
         }
-
-        $input = $this->input( $request );
         unset( $input['post_id'] );
 
         return $this->answer( $this->submissions->submit( $input ) );

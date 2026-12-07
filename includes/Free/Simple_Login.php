@@ -57,6 +57,7 @@ class Simple_Login {
         add_action( 'wp_footer', [ $this, 'login_popup' ] );
         add_filter( 'the_content', [ __CLASS__, 'detect_login_message' ], PHP_INT_MAX );
         add_action( 'login_form', [ $this, 'add_custom_fields' ] );
+        add_filter( 'login_form_middle', [ $this, 'add_custom_fields_to_login_form' ] );
         add_action( 'login_enqueue_scripts', [ $this, 'login_form_scripts' ] );
         add_filter( 'wp_authenticate_user', [ $this, 'validate_custom_fields' ], 10, 2 );
 
@@ -157,6 +158,23 @@ class Simple_Login {
     }
 
     /**
+     * The same reCAPTCHA in core's wp_login_form() (it posts to wp-login.php but
+     * never fires `login_form`), so its logins carry the token the check needs.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $content Markup printed in the middle of the form.
+     *
+     * @return string
+     */
+    public function add_custom_fields_to_login_form( $content ) {
+        ob_start();
+        $this->add_custom_fields();
+
+        return $content . ob_get_clean();
+    }
+
+    /**
      * Add custom scripts to WordPress default login form
      *
      * @since 2.9.0
@@ -227,6 +245,20 @@ class Simple_Login {
 
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- wp-login.php posts no nonce; the token is the check.
         $token = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
+
+        /**
+         * Whether this wp-login.php login must carry a solved reCAPTCHA. Return
+         * false for a third-party login form that posts to wp-login.php but
+         * cannot show the widget.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param bool             $required True.
+         * @param WP_User|WP_Error $user     User being signed in.
+         */
+        if ( ! apply_filters( 'wpuf_wp_login_recaptcha_required', true, $user ) ) {
+            return $user;
+        }
 
         if ( '' === $token ) {
             return new WP_Error( 'WPUFLoginCaptchaError', __( 'Empty reCaptcha Field.', 'wp-user-frontend' ) );

@@ -47,6 +47,16 @@ class Simple_Login {
         add_action( 'wp_footer', [ $this, 'login_popup' ] );
         add_filter( 'the_content', [ __CLASS__, 'detect_login_message' ], PHP_INT_MAX );
         add_action( 'login_form', [ $this, 'add_custom_fields' ] );
+        // Added to develop's copy (wpuf-pro#1998): core's wp_login_form() gets the widget the wp-login.php check needs.
+        add_filter(
+            'login_form_middle',
+            function ( $content ) {
+                ob_start();
+                $this->add_custom_fields();
+
+                return $content . ob_get_clean();
+            }
+        );
         add_action( 'login_enqueue_scripts', [ $this, 'login_form_scripts' ] );
         add_filter( 'wp_authenticate_user', [ $this, 'validate_custom_fields' ], 10, 2 );
 

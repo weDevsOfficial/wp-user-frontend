@@ -135,8 +135,14 @@ class UploadsRestTest extends WP_UnitTestCase {
 
         $statuses = [];
 
+        for ( $i = 0; $i < 8; $i++ ) {
+            $this->assertNotSame( 429, $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', [ 'post_title' => 'zz' ] )->get_status(), 'a post without the form nonce is not counted' );
+        }
+
+        $nonce = wp_create_nonce( 'wpuf_form_add' );
+
         for ( $i = 0; $i < 6; $i++ ) {
-            $statuses[] = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', [ 'post_title' => 'zz' ] )->get_status();
+            $statuses[] = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', [ 'post_title' => 'zz', 'wpuf_nonce' => $nonce ] )->get_status();
         }
 
         $this->assertNotContains( 429, array_slice( $statuses, 0, 5 ), 'five attempts are handled normally' );

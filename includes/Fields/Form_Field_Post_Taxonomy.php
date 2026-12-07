@@ -54,9 +54,9 @@ class Form_Field_Post_Taxonomy extends Field_Contract {
     public static function display_name( $tax_name ) {
         $taxonomy = get_taxonomy( $tax_name );
 
-        // WordPress's own taxonomies keep their name as before ("Category").
+        // WordPress's own taxonomies keep their singular name as before ("Category"), translated by core.
         if ( $taxonomy && ! empty( $taxonomy->_builtin ) ) {
-            return ucfirst( (string) $tax_name );
+            return ! empty( $taxonomy->labels->singular_name ) ? (string) $taxonomy->labels->singular_name : ucfirst( (string) $tax_name );
         }
 
         $label = $taxonomy && ! empty( $taxonomy->labels->name ) ? (string) $taxonomy->labels->name : '';

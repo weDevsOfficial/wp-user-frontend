@@ -586,6 +586,11 @@ class Form_Writer {
             $this->forms->update( $form_id, [ 'post_content' => sanitize_textarea_field( $changes['form_description'] ) ] );
         }
 
+        // A registration / profile form has no post settings: its title and description are all an AI change may set.
+        if ( 'wpuf_profile' === get_post_type( $form_id ) ) {
+            return;
+        }
+
         // Other settings: only the keys and values create() lets an editor set, checked
         // against what this user may do. An AI answer (shaped by the prompt) never
         // writes webhooks, notifications, payments, roles or guest posting (wpuf-pro#2006).

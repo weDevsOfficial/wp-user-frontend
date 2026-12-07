@@ -202,7 +202,7 @@ class Paypal {
             $event_key  = 'wpuf_paypal_event_' . md5( isset( $event['id'] ) ? (string) $event['id'] : $raw_input );
             $event_time = isset( $event['create_time'] ) ? strtotime( (string) $event['create_time'] ) : false;
 
-            if ( get_transient( $event_key ) || ( $event_time && $event_time < time() - 30 * DAY_IN_SECONDS ) ) {
+            if ( ( $event_time && $event_time < time() - 30 * DAY_IN_SECONDS ) || ! $this->claim_event( $event_key ) ) {
                 echo wp_json_encode(
                     [
                         'status'  => 'success',
@@ -260,8 +260,6 @@ class Paypal {
                     break;
             }
 
-            set_transient( $event_key, 1, 30 * DAY_IN_SECONDS );
-
             echo wp_json_encode(
                 [
 					'status' => 'success',
@@ -269,6 +267,11 @@ class Paypal {
 				]
             );
         } catch ( \Exception $e ) {
+            // A failed event is not marked handled, so PayPal's retry runs it again.
+            if ( ! empty( $event_key ) ) {
+                delete_option( $event_key );
+            }
+
             echo wp_json_encode(
                 [
 					'status' => 'error',
@@ -276,6 +279,30 @@ class Paypal {
 				]
             );
         }
+    }
+
+    /**
+     * Claim a webhook event so that only one request handles it
+     *
+     * INSERT IGNORE on the unique option name is atomic, so two deliveries of one
+     * event at the same moment cannot both run it (a transient check and set could).
+     * Claims older than the 30-day window are pruned on the way.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $event_key Option name of the event
+     *
+     * @return bool True when this request owns the event
+     */
+    private function claim_event( $event_key ) {
+        global $wpdb;
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- an atomic insert is the point; the options API cannot do it.
+        $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value < %d LIMIT 50", $wpdb->esc_like( 'wpuf_paypal_event_' ) . '%', time() - 30 * DAY_IN_SECONDS ) );
+        $claimed = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $event_key, time() ) );
+        // phpcs:enable
+
+        return (bool) $claimed;
     }
 
     /**
@@ -2735,10 +2762,15 @@ class Paypal {
                 && (int) $user_pack['pack_id'] === $pack_id
                 && ! empty( $user_pack['posts'] );
 
-            if ( ! $has_usable_pack ) {
-                $trial_days = isset( $custom_data['trial_period_days'] ) ? intval( $custom_data['trial_period_days'] ) : 0;
-                $is_trial   = $trial_days > 0 || $this->is_subscription_in_trial( $subscription );
+            $trial_days = isset( $custom_data['trial_period_days'] ) ? intval( $custom_data['trial_period_days'] ) : 0;
+            $is_trial   = $trial_days > 0 || $this->is_subscription_in_trial( $subscription );
 
+            // The trial counts as used once its subscription is active, also when the pack was already granted.
+            if ( $is_trial && ! get_user_meta( $user_id, '_wpuf_used_trial', true ) ) {
+                update_user_meta( $user_id, '_wpuf_used_trial', 'yes' );
+            }
+
+            if ( ! $has_usable_pack ) {
                 if ( $is_trial ) {
                     // Zero-cost trial transaction: wpuf_payment_received grants the
                     // pack through User_Subscription::add_pack().

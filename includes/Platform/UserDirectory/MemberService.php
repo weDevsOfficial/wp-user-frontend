@@ -266,13 +266,17 @@ class MemberService {
         foreach ( (array) ( $settings['about_tabs_content'] ?? [] ) as $item ) {
             if ( is_array( $item ) && in_array( $item['type'] ?? '', [ 'meta_field', 'meta' ], true ) && ! empty( $item['search_by_meta'] ) && ! empty( $item['meta_key'] ) && 'user_email' !== $item['meta_key'] && ! self::is_secret_key( $item['meta_key'] ) ) {
                 // A field this visitor may not see is no search choice either: the match count would tell its values (wpuf-pro#2029).
+                $roles = (array) ( $item['viewer_roles'] ?? $item['viewer_role'] ?? [ 'all' ] );
+
                 if ( function_exists( 'wpuf_ud_check_field_viewer_access' ) ) {
-                    $roles  = $item['viewer_roles'] ?? $item['viewer_role'] ?? [ 'all' ];
-                    $access = wpuf_ud_check_field_viewer_access( [ 'viewer_roles' => (array) $roles ] + $item );
+                    $access = wpuf_ud_check_field_viewer_access( [ 'viewer_roles' => $roles ] + $item );
 
                     if ( empty( $access['has_access'] ) ) {
                         continue;
                     }
+                } elseif ( [ 'all' ] !== array_values( $roles ) || [ 'all' ] !== array_values( (array) ( $item['viewer_subscription_packs'] ?? [ 'all' ] ) ) ) {
+                    // Without the add-on's access check, a restricted field is no search choice (fail closed).
+                    continue;
                 }
 
                 $fields[] = [
@@ -1080,11 +1084,17 @@ class MemberService {
             $key = is_array( $item ) && 'meta_field' === ( $item['type'] ?? '' ) ? (string) ( $item['meta_key'] ?? '' ) : '';
 
             // A field this visitor may not see is no sort choice either (its order would tell its values); the directory's own order stays.
-            if ( '' !== $key && $key !== $stored && function_exists( 'wpuf_ud_check_field_viewer_access' ) ) {
-                $roles  = $item['viewer_roles'] ?? $item['viewer_role'] ?? [ 'all' ];
-                $access = wpuf_ud_check_field_viewer_access( [ 'viewer_roles' => (array) $roles ] + $item );
+            if ( '' !== $key && $key !== $stored ) {
+                $roles = (array) ( $item['viewer_roles'] ?? $item['viewer_role'] ?? [ 'all' ] );
 
-                if ( empty( $access['has_access'] ) ) {
+                if ( function_exists( 'wpuf_ud_check_field_viewer_access' ) ) {
+                    $access = wpuf_ud_check_field_viewer_access( [ 'viewer_roles' => $roles ] + $item );
+
+                    if ( empty( $access['has_access'] ) ) {
+                        continue;
+                    }
+                } elseif ( [ 'all' ] !== array_values( $roles ) || [ 'all' ] !== array_values( (array) ( $item['viewer_subscription_packs'] ?? [ 'all' ] ) ) ) {
+                    // Without the add-on's access check, a restricted field is no sort choice (fail closed).
                     continue;
                 }
             }

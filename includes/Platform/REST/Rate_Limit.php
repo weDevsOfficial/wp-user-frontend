@@ -13,7 +13,10 @@ use WeDevs\Wpuf\Platform\Contracts\Rate_Limiter;
 /**
  * Counts hits per key (a guest's IP, a user id) inside a sliding window.
  * Used by the login, password and registration routes, and by guest post
- * submissions and uploads in both UIs (`allow_guest()`).
+ * submissions and uploads on the new UI's REST routes (`allow_guest()`; the
+ * classic UI's admin-ajax paths are not limited). Visitors are counted per
+ * `REMOTE_ADDR`: behind a proxy or CDN that hides it, return the real address
+ * with the `wpuf_rate_limit_client_address` filter or all guests share one count.
  *
  * @since WPUF_SINCE
  */

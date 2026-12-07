@@ -132,6 +132,13 @@ class PreReleaseFixesTest extends WP_UnitTestCase {
         $this->assertSame( $user, Simple_Login::check_wp_login_recaptcha( $user ), 'a WPUF form checked its own captcha' );
         Simple_Login::$form_sign_in = false;
 
+        add_filter( 'wpuf_wp_login_recaptcha_required', '__return_false' );
+        $this->assertSame( $user, Simple_Login::check_wp_login_recaptcha( $user ), 'a site can turn the requirement off' );
+        remove_filter( 'wpuf_wp_login_recaptcha_required', '__return_false' );
+
+        $form = wp_login_form( [ 'echo' => false ] );
+        $this->assertStringContainsString( 'g-recaptcha', $form, "core's wp_login_form() carries the widget" );
+
         $GLOBALS['pagenow'] = 'xmlrpc.php';
         $this->assertSame( $user, Simple_Login::check_wp_login_recaptcha( $user ), 'other logins never showed it' );
 
@@ -191,5 +198,21 @@ class PreReleaseFixesTest extends WP_UnitTestCase {
 
         $this->assertSame( 7, wpuf_form_posts_count( $form ) );
         $this->assertCount( 7, wpuf_posts_submitted_by( $form ) );
+    }
+
+    /**
+     * wpuf-pro#2014: one request handles a PayPal webhook event.
+     */
+    public function test_paypal_webhook_event_is_claimed_once() {
+        $paypal = new \WeDevs\Wpuf\Lib\Gateway\Paypal();
+        $claim  = new ReflectionMethod( $paypal, 'claim_event' );
+        $claim->setAccessible( true );
+        $key = 'wpuf_paypal_event_' . md5( 'zzfix-event' );
+
+        $this->assertTrue( $claim->invoke( $paypal, $key ) );
+        $this->assertFalse( $claim->invoke( $paypal, $key ), 'a second delivery of the same event is skipped' );
+
+        delete_option( $key );
+        $this->assertTrue( $claim->invoke( $paypal, $key ), 'a released claim (failed handler) can run again' );
     }
 }

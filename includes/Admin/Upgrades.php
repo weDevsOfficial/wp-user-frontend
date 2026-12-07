@@ -29,6 +29,9 @@ class Upgrades {
         '4.1.0'  => 'upgrades/upgrade-4.1.0.php',
         '4.1.7'  => 'upgrades/upgrade-4.1.7.php',
         '4.3.9'  => 'upgrades/upgrade-4.3.9.php',
+        // The same column check again: a reinstall over a table older than 4.3.9 skipped it (the version
+        // was set to the new one on activation), and Payment::insert_payment() then wrote no row.
+        '5.0.0'  => 'upgrades/upgrade-4.3.9.php',
     ];
 
     /**

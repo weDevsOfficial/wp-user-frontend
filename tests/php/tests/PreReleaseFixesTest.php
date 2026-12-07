@@ -248,4 +248,23 @@ class PreReleaseFixesTest extends WP_UnitTestCase {
         $this->assertLessThanOrEqual( 127, strlen( $json ) );
         $this->assertArrayHasKey( 's', json_decode( $json, true ) );
     }
+
+    /**
+     * A transaction table left by an older install gets the 4.3.9 columns back on activation;
+     * without them every payment insert failed silently while the pack was still granted.
+     */
+    public function test_installer_adds_missing_transaction_columns() {
+        global $wpdb;
+
+        $table = $wpdb->prefix . 'wpuf_transaction';
+        ( new \WeDevs\Wpuf\Installer() )->create_tables();
+        $wpdb->query( "ALTER TABLE {$table} DROP COLUMN `discount`, DROP COLUMN `coupon_id`" ); // phpcs:ignore WordPress.DB
+        $this->assertNotContains( 'discount', $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ) ); // phpcs:ignore WordPress.DB
+
+        ( new \WeDevs\Wpuf\Installer() )->create_tables();
+
+        $columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB
+        $this->assertContains( 'discount', $columns );
+        $this->assertContains( 'coupon_id', $columns );
+    }
 }

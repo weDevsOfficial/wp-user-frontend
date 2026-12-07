@@ -65,7 +65,7 @@ class Installer {
         }
 
         $table_schema = [
-            "CREATE TABLE IF NOT EXISTS `{$wpdb->prefix}wpuf_transaction` (
+            "CREATE TABLE `{$wpdb->prefix}wpuf_transaction` (
                 `id` int(11) NOT NULL AUTO_INCREMENT,
                 `user_id` bigint(20) DEFAULT NULL,
                 `status` varchar(60) NOT NULL DEFAULT 'pending_payment',
@@ -90,7 +90,7 @@ class Installer {
                 key `payer_email` (`payer_email`)
             ) $collate;",
 
-            "CREATE TABLE IF NOT EXISTS `{$wpdb->prefix}wpuf_subscribers` (
+            "CREATE TABLE `{$wpdb->prefix}wpuf_subscribers` (
                 `id` int(11) NOT NULL AUTO_INCREMENT,
                 `user_id` int(11) NOT NULL,
                 `name` varchar(191) NOT NULL,
@@ -105,6 +105,8 @@ class Installer {
             ) $collate;",
         ];
 
+        // No IF NOT EXISTS: dbDelta checks the table itself, and with it would never add a missing
+        // column to a table left by an older install (see upgrades/upgrade-4.3.9.php).
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
         foreach ( $table_schema as $table ) {

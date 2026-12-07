@@ -669,7 +669,10 @@ class Payment {
         }
 
         if ( ! $result ) {
-            $wpdb->insert( $table, $db_data );
+            // The payment is still granted below (it was paid), but a row that was not written must leave a trace.
+            if ( false === $wpdb->insert( $table, $db_data ) ) {
+                wpuf_log( 'Transaction not recorded (' . $transaction_id . '): ' . $wpdb->last_error, 'error' );
+            }
         } else {
             $wpdb->update( $table, $db_data, [ 'transaction_id' => $transaction_id ] );
         }

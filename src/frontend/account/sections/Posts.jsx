@@ -102,7 +102,8 @@ export default function Posts( { type, label, pageUrl } ) {
             { state.error && <Notice kind="error" onClose={ () => setPostsError( type, '' ) }>{ state.error }</Notice> }
 
             <Card className="wpuf-posts-card">
-                { state.loading && ! data ? (
+                { /* Every load (page change, after a delete) shows the skeleton, not the previous rows. */ }
+                { state.loading ? (
                     <SkeletonRows rows={ 5 } cols={ 4 } />
                 ) : ! data || ! data.items.length ? (
                     <EmptyState

@@ -201,7 +201,8 @@ export default function Dashboard( { mountKey, signed } ) {
                         </div>
                     ) }
 
-                    { list.loading && ! data.items.length ? (
+                    { /* Every load (filter, search, page, after a delete) shows the skeleton, not the previous rows. */ }
+                    { list.loading ? (
                         <SkeletonRows rows={ 5 } cols={ 4 } />
                     ) : ! data.items.length ? (
                         <EmptyState

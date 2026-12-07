@@ -10,7 +10,8 @@
 import { __, sprintf } from '@wordpress/i18n';
 import cn from './cn';
 
-const LINK = 'inline-flex items-center min-h-8 py-1 px-3 border rounded-fe text-fe-text no-underline text-[13px]';
+// No text colour here: the current page and the others set their own (a shared one won by CSS order).
+const LINK = 'inline-flex items-center min-h-8 py-1 px-3 border rounded-fe no-underline text-[13px]';
 
 /**
  * @param {Object}   props
@@ -34,7 +35,7 @@ export function Pagination( { page, pages, onChange, hrefFor } ) {
         <a
             key={ typeof label === 'string' ? label : n }
             href={ hrefFor ? hrefFor( n ) : '#' }
-            className={ cn( 'wpuf-pagination__link', LINK, n === page ? 'is-current bg-fe-primary border-fe-primary text-fe-primary-text' : 'border-fe-border hover:bg-fe-hover', className ) }
+            className={ cn( 'wpuf-pagination__link', LINK, n === page ? 'is-current bg-fe-primary border-fe-primary text-fe-primary-text' : 'text-fe-text border-fe-border hover:bg-fe-hover', className ) }
             aria-current={ n === page ? 'page' : undefined }
             onClick={ ( event ) => {
                 event.preventDefault();

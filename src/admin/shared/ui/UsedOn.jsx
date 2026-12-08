@@ -23,6 +23,9 @@ const STATUS = {
     future: __( 'Scheduled', 'wp-user-frontend' ),
 };
 
+// The label of "Add to a page" shows on hover / keyboard focus only.
+const ADD_CSS = '.wpuf-used-on-add .wpuf-used-on-add__label{display:none;white-space:nowrap}.wpuf-used-on-add:hover,.wpuf-used-on-add:focus-visible{border-color:#059669!important;color:#059669}.wpuf-used-on-add:hover .wpuf-used-on-add__label,.wpuf-used-on-add:focus-visible .wpuf-used-on-add__label{display:inline}';
+
 const LINK = 'inline-flex items-center gap-1 text-[13px] font-medium text-gray-900 no-underline hover:text-primary hover:underline focus-visible:text-primary';
 
 /**
@@ -56,10 +59,22 @@ export default function UsedOn( { pages, title, shortcode, note = null } ) {
 
     if ( ! pages.length ) {
         // Quick action: the new page screen with the shortcode in it.
+        // Only the icon until hover or keyboard focus shows the words (a column of
+        // "Add to a page" rows was noise); screen readers get the name either way.
         return (
-            <a href={ newPageUrl( title, shortcode ) } target="_blank" rel="noopener noreferrer" className={ `${ LINK } text-gray-500` }>
+            <a
+                href={ newPageUrl( title, shortcode ) }
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={ __( 'Add to a page', 'wp-user-frontend' ) }
+                title={ __( 'Add to a page', 'wp-user-frontend' ) }
+                className={ `${ LINK } wpuf-used-on-add justify-center text-gray-500 hover:no-underline` }
+                // Inline: the lists' table resets link padding, so utilities lose here.
+                style={ { height: 24, minWidth: 24, padding: '0 6px', boxSizing: 'border-box', border: '1px dashed #d1d5db', borderRadius: 999 } }
+            >
+                <style>{ ADD_CSS }</style>
                 <Plus size={ 12 } className="shrink-0" aria-hidden="true" />
-                { __( 'Add to a page', 'wp-user-frontend' ) }
+                <span className="wpuf-used-on-add__label" aria-hidden="true">{ __( 'Add to a page', 'wp-user-frontend' ) }</span>
             </a>
         );
     }

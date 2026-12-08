@@ -2,30 +2,33 @@
  * Page header of the WPUF admin screens (develop look, src/admin/apps/subscriptions/components/Header.jsx):
  * logo, product title, plan + version badges, "Upgrade to PRO" (free only),
  * Headway changelog icon (`#wpuf-headway-icon`, the id the Headway widget
- * attaches to), "Submit Ideas" and "Support".
+ * attaches to), "Submit Ideas" and "Support" (icon buttons).
  * - variant "bleed" (forms lists, subscriptions): the white strip at the top
  *   of the gray page (FlyHR top bar), spanning the screen root's 20px side
  *   padding, 16px inside above and below, 2px bottom border;
  * - variant "card" (settings): white block, 20px padding, 2px bottom border.
  * Data comes from the boot payload (version, proVersion, plan, isPro, assetUrl).
+ * In the plugin menu mode (or with WordPress's menu collapsed) the main
+ * sections show as pills in this row and the rest in a rail (MenuBar.jsx).
  */
 import { __ } from '@wordpress/i18n';
 import { useEffect } from '@wordpress/element';
 import { addQueryArgs } from '@wordpress/url';
 import { cn } from '@wedevs/plugin-ui';
-import { Megaphone } from 'lucide-react';
+import { Headset, Lightbulb, Megaphone } from 'lucide-react';
 
 import { useBoot } from '../hooks';
 import { UPGRADE_URL } from './ProBadge';
+import { MenuPills, MenuRail, MenuSwitch, useMenu } from './MenuBar';
 
 export const SUPPORT_URL = 'https://wedevs.com/contact/?utm_source=wpuf-subscription';
 export const IDEAS_URL = 'https://feedback.wedevs.com/b/user-frontend';
 
 // Plan / version pills on the app's emerald scale (were Tailwind green, develop's look).
 const BADGE = 'ml-2 inline-flex items-center rounded-full bg-emerald-50 px-2 py-1 text-xs text-emerald-700 ring-1 ring-inset ring-emerald-600/20';
+// Round icon buttons of the header (help, What's New, Submit Ideas, Support).
+const ICON_BUTTON = 'inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-solid no-underline focus:shadow-none';
 const SHADOW = 'shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]';
-// develop's Ideas link: WordPress body text color (#3c434a), not the link color (measured on develop, 4.1a).
-const OUTLINE = 'border border-solid border-gray-100 mr-3 text-center rounded-md px-3 py-1.5 text-[13px] font-semibold text-[#3c434a] no-underline hover:bg-slate-100 hover:text-[#3c434a] focus:bg-slate-100 focus:text-[#3c434a] focus:shadow-none';
 
 /**
  * "pro-business" -> "Pro Business".
@@ -73,11 +76,17 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
     };
 
     const boot = useBoot();
+    // The plugin's own menu (pills in this row, a rail on the left) or WordPress's menu collapsed.
+    const menu = useMenu();
+    const own = 'card' !== variant;
+    const plugin = own && 'plugin' === menu.mode;
+    const top = own && ( plugin || menu.collapsed );
     const isPro = true === boot.isPro;
     const version = isPro && boot.proVersion ? boot.proVersion : boot.version;
     const plan = isPro ? planLabel( boot.plan ) : '';
 
     return (
+        <>
         <div
             data-wpuf-ui=""
             data-wpuf-bleed={ 'card' === variant ? undefined : '' }
@@ -89,7 +98,14 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
         >
             <div className="flex min-w-0 justify-start items-center">
                 { boot.assetUrl && <img src={ boot.assetUrl + '/images/wpuf-icon-circle.svg' } alt={ __( 'WPUF Icon', 'wp-user-frontend' ) } className="w-9 h-auto mr-3" /> }
-                <p className="m-0 text-lg leading-6 font-semibold text-[#1d2327]">{ isPro ? __( 'WP User Frontend Pro', 'wp-user-frontend' ) : __( 'WP User Frontend', 'wp-user-frontend' ) }</p>
+                { /* With the menu bar below, the logo names the plugin; the long name gives way. */ }
+                <p className={ cn( 'm-0 text-lg leading-6 font-semibold text-[#1d2327]', top && 'sr-only' ) }>{ isPro ? __( 'WP User Frontend Pro', 'wp-user-frontend' ) : __( 'WP User Frontend', 'wp-user-frontend' ) }</p>
+                { /* ... but the edition stays on screen. */ }
+                { top && (
+                    <span aria-hidden="true" className={ cn( BADGE, 'ml-0 font-semibold', ! isPro && 'bg-gray-100 text-gray-700 ring-gray-500/20' ) }>
+                        { isPro ? __( 'Pro', 'wp-user-frontend' ) : __( 'Free', 'wp-user-frontend' ) }
+                    </span>
+                ) }
                 { /* Badges and button texts give way on phones (the header stays one row). */ }
                 { plan && <span className={ cn( BADGE, 'hidden sm:inline-flex font-semibold' ) }>{ plan }</span> }
                 { version && <span className={ cn( BADGE, 'hidden sm:inline-flex font-medium' ) }>{ 'v' + version }</span> }
@@ -104,7 +120,10 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                     </a>
                 ) }
             </div>
+            { top && <MenuPills items={ menu.items } rail={ plugin } /> }
+            { plugin && <MenuRail items={ menu.items } onLeave={ () => menu.setMode( 'wordpress' ) } /> }
             <div className="flex shrink-0 justify-end items-center">
+                { own && <MenuSwitch mode={ menu.mode } setMode={ menu.setMode } /> }
                 { extra }
                 { helpUrl && (
                     <a
@@ -134,22 +153,31 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                 >
                     <Megaphone className="pointer-events-none size-4" aria-hidden="true" />
                 </span>
-                <a className={ cn( OUTLINE, SHADOW, 'wpuf-feedback-link' ) } target="_blank" rel="noreferrer" href={ IDEAS_URL } title={ __( 'Submit Ideas', 'wp-user-frontend' ) }>
-                    { '💡' }<span className="hidden sm:inline">{ ' ' + __( 'Submit Ideas', 'wp-user-frontend' ) }</span>
+                { /* Icon buttons like What's New (owner 2026-12-08): the names are tooltips and accessible names. */ }
+                <a
+                    className={ cn( ICON_BUTTON, SHADOW, 'wpuf-feedback-link mr-3 border-gray-100 bg-white text-amber-500 hover:bg-slate-100 hover:text-amber-600 focus:text-amber-600' ) }
+                    target="_blank"
+                    rel="noreferrer"
+                    href={ IDEAS_URL }
+                    title={ __( 'Submit Ideas', 'wp-user-frontend' ) }
+                    aria-label={ __( 'Submit Ideas', 'wp-user-frontend' ) }
+                >
+                    <Lightbulb className="pointer-events-none size-4" aria-hidden="true" />
                 </a>
                 { supportUrl && (
                     <a
                         href={ supportUrl }
                         target="_blank"
                         rel="noreferrer"
-                        className={ cn( 'rounded-md text-center bg-primary px-3 py-1.5 text-[13px] font-semibold text-white no-underline hover:bg-[#10b981] hover:text-white focus:bg-[#10b981] focus:text-white', SHADOW ) }
+                        title={ __( 'Support', 'wp-user-frontend' ) }
+                        aria-label={ __( 'Support', 'wp-user-frontend' ) }
+                        className={ cn( ICON_BUTTON, SHADOW, 'border-primary bg-primary text-white hover:bg-[#10b981] hover:text-white focus:bg-[#10b981] focus:text-white' ) }
                     >
-                        { /* develop: "Support ", two no-break spaces, then a space before the icon; icon only on phones */ }
-                        <span className="hidden sm:inline">{ __( 'Support', 'wp-user-frontend' ) + ' \u00a0\u00a0 ' }</span>
-                        <span className="dashicons dashicons-businessperson" aria-hidden="true"></span>
+                        <Headset className="pointer-events-none size-4" aria-hidden="true" />
                     </a>
                 ) }
             </div>
         </div>
+        </>
     );
 }

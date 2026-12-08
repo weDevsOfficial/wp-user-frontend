@@ -1,6 +1,6 @@
 /**
  * The user's posts table, shared by the account Posts section and the
- * `[wpuf_dashboard]` list: thumbnail, title (+ Featured), the optional
+ * `[wpuf_dashboard]` list: title with its featured image (+ Featured), the optional
  * dashboard columns (category, meta fields, excerpt), status pill, date,
  * payment, and the row actions (view, edit, delete). Columns and rows come
  * from the server (Account_Service::post_row(), Dashboard_Service).
@@ -11,9 +11,9 @@
  */
 import { __ } from '@wordpress/i18n';
 import { Button, Pill } from './primitives';
-import { Eye, Pencil, Trash2 } from '../icons';
+import { Eye, FileText, Pencil, Trash2 } from '../icons';
 
-const THUMB = 'wpuf-table__thumb block size-14 rounded-fe object-cover bg-fe-hover';
+const THUMB = 'wpuf-table__thumb block shrink-0 size-10 rounded-fe object-cover bg-fe-hover';
 
 const TONE = {
     publish: 'green',
@@ -47,7 +47,7 @@ function Payment( { post } ) {
  * @param {Object}   props
  * @param {string}   props.type       Post type(s), as classes (the classic `items-table <type>`).
  * @param {Object[]} props.items      Rows.
- * @param {Object}   props.columns    { thumbnail, payment, category, excerpt, meta: [ { key, label } ] }.
+ * @param {Object}   props.columns    { payment, category, excerpt, meta: [ { key, label } ] } (the image always shows with the title).
  * @param {number}   [props.deleting] ID of the row being deleted.
  * @param {Function} [props.onDelete] Called with the row.
  * @param {boolean}  [props.busy]     A page is loading.
@@ -60,7 +60,6 @@ export default function PostsTable( { type = 'post', items, columns = {}, deleti
             <table className={ `items-table ${ type } wpuf-table` }>
                 <thead>
                     <tr className="items-list-header">
-                        { columns.thumbnail && <th scope="col">{ __( 'Featured Image', 'wp-user-frontend' ) }</th> }
                         <th scope="col">{ __( 'Title', 'wp-user-frontend' ) }</th>
                         { columns.category && <th scope="col">{ __( 'Category', 'wp-user-frontend' ) }</th> }
                         { meta.map( ( column ) => <th scope="col" key={ column.key }>{ column.label }</th> ) }
@@ -74,17 +73,19 @@ export default function PostsTable( { type = 'post', items, columns = {}, deleti
                 <tbody>
                     { items.map( ( post ) => (
                         <tr key={ post.id }>
-                            { columns.thumbnail && (
-                                <td data-label={ __( 'Featured Image', 'wp-user-frontend' ) }>
-                                    { /* Linked to the post like the classic table's picture. */ }
-                                    { post.thumbnail && post.permalink ? (
-                                        <a href={ post.permalink } tabIndex={ -1 } aria-hidden="true"><img className={ THUMB } src={ post.thumbnail } alt="" /></a>
-                                    ) : post.thumbnail ? <img className={ THUMB } src={ post.thumbnail } alt="" /> : <span className={ `${ THUMB } wpuf-table__thumb--empty` } /> }
-                                </td>
-                            ) }
+                            { /* The featured image sits with the title on every row (an icon when the post has none). */ }
                             <td data-label={ __( 'Title', 'wp-user-frontend' ) } className="wpuf-table__title font-medium">
-                                { post.permalink ? <a href={ post.permalink } className="text-fe-text no-underline hover:underline">{ post.title }</a> : post.title }
-                                { post.featured && <Pill tone="amber" className="ms-2">{ __( 'Featured', 'wp-user-frontend' ) }</Pill> }
+                                <span className="flex items-center gap-3 min-w-0">
+                                    { post.thumbnail ? (
+                                        <img className={ THUMB } src={ post.thumbnail } alt="" loading="lazy" />
+                                    ) : (
+                                        <span className={ `${ THUMB } wpuf-table__thumb--empty inline-flex items-center justify-center text-fe-muted` } aria-hidden="true"><FileText size={ 16 } /></span>
+                                    ) }
+                                    <span className="min-w-0">
+                                        { post.permalink ? <a href={ post.permalink } className="text-fe-text no-underline hover:underline">{ post.title }</a> : post.title }
+                                        { post.featured && <Pill tone="amber" className="ms-2">{ __( 'Featured', 'wp-user-frontend' ) }</Pill> }
+                                    </span>
+                                </span>
                             </td>
                             { columns.category && (
                                 <td data-label={ __( 'Category', 'wp-user-frontend' ) } className="wpuf-table__terms">

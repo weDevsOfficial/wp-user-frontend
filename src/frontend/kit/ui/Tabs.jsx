@@ -7,7 +7,7 @@
  */
 import cn from './cn';
 
-const TAB = 'wpuf-tabs__tab relative -mb-px py-2.5 px-3 border-0 border-b-2 border-solid bg-transparent bg-none [font-family:inherit] text-[14px] font-medium leading-[1.25] cursor-pointer focus-visible:outline-none focus-visible:shadow-fe-focus';
+const TAB = 'wpuf-tabs__tab relative -mb-px py-2.5 px-3 border-0 border-b-2 border-solid bg-transparent bg-none [font-family:inherit] text-[14px] font-medium leading-[1.25] cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:shadow-fe-focus';
 
 export const STATES = {
     active: 'border-fe-primary text-fe-text',

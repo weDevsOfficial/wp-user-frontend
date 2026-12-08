@@ -959,6 +959,19 @@
     margin: 0;
 }
 
+/* A section: its head, notices and card, 24px apart (as the profile forms).
+   Pro's invoices list uses the same wrapper class. */
+.wpuf-frontend .wpuf-posts-section {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* A server-rendered account section (Submit Post) prints its head before the form. */
+.wpuf-frontend .wpuf-account-html > .wpuf-section-head {
+    margin-bottom: 24px;
+}
+
 .wpuf-frontend .wpuf-section-head__title {
     margin: 0;
     font-size: 24px;

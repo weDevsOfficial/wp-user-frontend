@@ -10,6 +10,10 @@
  * @since WPUF_SINCE
  */
 import {
+    Dribbble,
+    Facebook,
+    Instagram,
+    Linkedin,
     EllipsisVertical,
     ExternalLink,
     MessageSquare,
@@ -80,6 +84,10 @@ import {
 } from 'lucide-react';
 
 export {
+    Dribbble,
+    Facebook,
+    Instagram,
+    Linkedin,
     EllipsisVertical,
     ExternalLink,
     MessageSquare,

@@ -836,9 +836,11 @@
     background: var(--wpuf-fe-primary-hover) !important;
 }
 
-/* Subscription section: header, then the card. */
-.wpuf-frontend .wpuf-account-subscription .wpuf-section-head {
-    margin-bottom: 16px;
+/* Subscription section: header, notices, then the card, 24px apart (as every section). */
+.wpuf-frontend .wpuf-account-subscription {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
 }
 
 /* Password strength (WordPress' meter): a bar and the word under the new password. */

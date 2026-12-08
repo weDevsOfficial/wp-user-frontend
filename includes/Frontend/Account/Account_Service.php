@@ -336,6 +336,8 @@ class Account_Service {
             'cover'        => [
                 'url' => $cover_url ? (string) $cover_url : '',
             ],
+            // The social profile fields (Pro's User Directory fields), as links.
+            'social'       => $this->social_links( $user->ID ),
             'edit_url'     => add_query_arg( [ 'section' => 'edit-profile' ], $this->page_url() ),
             // wp_logout_url() escapes & as &amp; for markup; in JSON the browser would read `amp;_wpnonce` and log nobody out.
             'logout_url'   => html_entity_decode( wp_logout_url( $this->page_url() ), ENT_QUOTES, 'UTF-8' ),
@@ -439,6 +441,53 @@ class Account_Service {
         }
 
         return $address;
+    }
+
+    /**
+     * The user's social profile links: the `wpuf_social_*` fields hold a user
+     * name or a full URL (the User Directory builds the URL the same way).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $user_id User id
+     *
+     * @return array[] network, label, url
+     */
+    private function social_links( $user_id ) {
+        $networks = [
+            'facebook'  => [ 'Facebook', 'https://facebook.com/' ],
+            'twitter'   => [ 'X', 'https://x.com/' ],
+            'instagram' => [ 'Instagram', 'https://instagram.com/' ],
+            'dribbble'  => [ 'Dribbble', 'https://dribbble.com/' ],
+            'linkedin'  => [ 'LinkedIn', 'https://linkedin.com/in/' ],
+        ];
+        $links    = [];
+
+        foreach ( $networks as $network => $info ) {
+            $value = trim( (string) get_user_meta( $user_id, 'wpuf_social_' . $network, true ) );
+
+            if ( '' === $value ) {
+                continue;
+            }
+
+            if ( preg_match( '#^https?://#i', $value ) ) {
+                $url = esc_url_raw( $value );
+            } elseif ( preg_match( '/^@?[A-Za-z0-9._-]+$/', $value ) ) {
+                $url = esc_url_raw( $info[1] . ltrim( $value, '@' ) );
+            } else {
+                continue;
+            }
+
+            if ( $url ) {
+                $links[] = [
+                    'network' => $network,
+                    'label'   => $info[0],
+                    'url'     => $url,
+                ];
+            }
+        }
+
+        return $links;
     }
 
     /**

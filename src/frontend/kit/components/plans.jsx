@@ -248,7 +248,7 @@ export function SubscriptionCard( { info } ) {
 
                 { /* Usage first (what the user acts on), then what the plan includes: side by side when the card has room. */ }
                 { ( ( info.limits || [] ).length > 0 || ( info.features || [] ).length > 0 ) && (
-                    <div className="wpuf-plan-status__body grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-x-8 gap-y-5">
+                    <div className="wpuf-plan-status__body grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-x-8 gap-y-5">
                         { ( info.limits || [] ).length > 0 && (
                             <div className="wpuf-plan-status__limits">
                                 <h4 className={ SUBHEAD }>{ __( 'What is left', 'wp-user-frontend' ) }</h4>

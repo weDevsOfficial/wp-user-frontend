@@ -11,7 +11,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { applyFilters, doAction } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
-import { Avatar, AvatarPhoto, CoverPhotoActions, EmptyState, Notice, Pill, ProfileHero, RailItem, ServerHtml, SkeletonLines, api, icons, loadAssets } from '@wpuf/frontend-kit';
+import { Avatar, AvatarPhoto, Button, CoverPhotoActions, EmptyState, Notice, Pill, ProfileHero, RailItem, ServerHtml, SkeletonLines, api, icons, loadAssets } from '@wpuf/frontend-kit';
 import { listen, pageOf, urlFor } from './router';
 import Overview from './sections/Overview';
 import Posts from './sections/Posts';
@@ -19,7 +19,7 @@ import { ChangePassword, EditProfile } from './sections/Profile';
 import Subscription from './sections/Subscription';
 import { store } from './store';
 
-const { CalendarDays, LogOut, Mail, iconByName } = icons;
+const { CalendarDays, ChevronDown, Files, LogOut, Mail, Receipt, iconByName } = icons;
 
 // PHP sections shown in the Change Password look (header + card).
 const CARD_SECTIONS = {
@@ -36,6 +36,49 @@ const CARD_SECTIONS = {
 // WPUF's own server-rendered sections (they bring their own look); any other
 // section comes from another plugin and gets the standard frame.
 const OWN_SECTIONS = [ 'dashboard', 'subscription', 'edit-profile', 'change-password', 'billing-address', 'submit-post', 'invoices', 'message' ];
+
+/**
+ * A saved billing address as a card; "Edit billing address" opens the form
+ * (kept mounted, so its scripts and the unsaved-changes guard keep working).
+ *
+ * @param {Object}   props
+ * @param {string[]} props.lines Address parts (Account_Service billing stat)
+ * @param {Object}   props.form  The address form section
+ */
+function AddressSection( { lines, form } ) {
+    const [ editing, setEditing ] = useState( false );
+    // The form posts and reloads the page; its "updated" message sits in the closed form, so the card says it.
+    const [ saved, setSaved ] = useState( () => {
+        const flag = window.sessionStorage?.getItem( 'wpuf_billing_saved' );
+
+        window.sessionStorage?.removeItem( 'wpuf_billing_saved' );
+
+        return !! flag;
+    } );
+
+    return (
+        <>
+            { saved && <Notice kind="success" onClose={ () => setSaved( false ) }>{ __( 'Billing address is updated.', 'wp-user-frontend' ) }</Notice> }
+            { ! editing && (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4">
+                    <section className="wpuf-card wpuf-address-card flex flex-col gap-4 p-6">
+                        <span className="inline-flex items-center justify-center size-10 rounded-fe bg-fe-soft text-fe-text" aria-hidden="true"><Receipt size={ 20 } /></span>
+                        <h3 className="m-0 text-[16px] font-semibold leading-[1.4] text-fe-text">{ __( 'Billing Address', 'wp-user-frontend' ) }</h3>
+                        <address className="m-0 not-italic text-[14px] leading-[1.7] text-fe-muted">
+                            { lines.map( ( line, index ) => <span key={ index } className="block">{ line }</span> ) }
+                        </address>
+                        <div className="mt-auto pt-2">
+                            <Button size="sm" onClick={ () => setEditing( true ) }>{ __( 'Edit billing address', 'wp-user-frontend' ) }</Button>
+                        </div>
+                    </section>
+                </div>
+            ) }
+            <section className="wpuf-card wpuf-account-form-card" hidden={ ! editing } onSubmit={ () => window.sessionStorage?.setItem( 'wpuf_billing_saved', '1' ) }>
+                <div className="wpuf-card__body">{ form }</div>
+            </section>
+        </>
+    );
+}
 
 function HtmlSection( { slug, initial, search } ) {
     const preloaded = initial && initial.slug === slug ? initial.html : null;
@@ -106,6 +149,9 @@ export default function App( { data, root } ) {
     const fallback = sections.some( ( item ) => item.slug === settings.default_tab ) ? settings.default_tab : ( sections[ 0 ] || {} ).slug;
     const active = known ? current : fallback;
     const section = sections.find( ( item ) => item.slug === active ) || sections[ 0 ];
+    // Post type sections other than Posts (the "Posts on the account page" setting).
+    const customTypes = useMemo( () => sections.filter( ( item ) => 'posts' === item.kind && item.post_type && 'post' !== item.post_type ), [ sections ] );
+    const [ typesOpen, setTypesOpen ] = useState( () => customTypes.some( ( item ) => item.slug === active ) );
 
     // Unsaved input in the open section asks first (navigate resolves false on Stay).
     const go = useCallback( ( slug, extra = {} ) => navigate( urlFor( settings.page_url, slug, extra ) ).then( ( went ) => {
@@ -200,7 +246,7 @@ export default function App( { data, root } ) {
     if ( ! section ) {
         body = <EmptyState className="wpuf-card" title={ __( 'There is nothing to show on this page yet.', 'wp-user-frontend' ) } />;
     } else if ( 'dashboard' === section.slug && 'native' === section.kind ) {
-        body = <Overview profile={ person } stats={ stats } sections={ sections } quickLinks={ settings.quick_links } go={ go } pageUrl={ settings.page_url } />;
+        body = <Overview profile={ person } stats={ stats } sections={ sections } go={ go } />;
     } else if ( 'posts' === section.kind ) {
         body = <Posts type={ section.post_type } label={ section.label } pageUrl={ settings.page_url } />;
     } else if ( 'edit-profile' === section.slug && 'native' === section.kind ) {
@@ -217,15 +263,21 @@ export default function App( { data, root } ) {
 
         // Edit Profile (a profile form) and Billing Address in the Change Password look:
         // section header, one card, the form's fields in the kit style (account.css).
+        const saved = 'billing-address' === section.slug ? ( stats.find( ( stat ) => 'billing' === stat.kind )?.value || [] ) : [];
+
         body = card ? (
             <div className={ `wpuf-account-form-section wpuf-account-form-section--${ section.slug } flex flex-col gap-6` }>
                 <header className="wpuf-section-head">
                     <h2 className="wpuf-section-head__title">{ card.title }</h2>
                     <p className="wpuf-section-head__lead">{ card.lead }</p>
                 </header>
-                <section className="wpuf-card wpuf-account-form-card">
-                    <div className="wpuf-card__body">{ html }</div>
-                </section>
+                { Array.isArray( saved ) && saved.length > 0 ? (
+                    <AddressSection key={ search } lines={ saved } form={ html } />
+                ) : (
+                    <section className="wpuf-card wpuf-account-form-card">
+                        <div className="wpuf-card__body">{ html }</div>
+                    </section>
+                ) }
             </div>
         ) : html;
 
@@ -291,6 +343,11 @@ export default function App( { data, root } ) {
                     <nav className={ 'wpuf-account-nav' + ( menuOpen ? ' is-open' : '' ) } aria-label={ __( 'Account sections', 'wp-user-frontend' ) }>
                         <ul>
                             { sections.map( ( item ) => {
+                                // Two or more custom post types: one collapsible group, last in the rail.
+                                if ( customTypes.length > 1 && customTypes.includes( item ) ) {
+                                    return null;
+                                }
+
                                 const Icon = iconByName( item.icon );
 
                                 return (
@@ -304,6 +361,33 @@ export default function App( { data, root } ) {
                                     />
                                 );
                             } ) }
+                            { customTypes.length > 1 && (
+                                <li key="wpuf-cpt-group" className="wpuf-account-nav-group">
+                                    <button
+                                        type="button"
+                                        className="wpuf-account-nav-item w-full border-0 bg-transparent text-start [font:inherit] cursor-pointer hover:bg-fe-hover hover:text-fe-text focus-visible:outline-none focus-visible:shadow-fe-focus"
+                                        aria-expanded={ typesOpen }
+                                        onClick={ () => setTypesOpen( ( open ) => ! open ) }
+                                    >
+                                        <span className="wpuf-account-nav-item__icon inline-flex flex-none" aria-hidden="true"><Files size={ 16 } /></span>
+                                        <span className="wpuf-account-nav-item__label flex-1 min-w-0">{ __( 'Custom Post Types', 'wp-user-frontend' ) }</span>
+                                        <ChevronDown size={ 16 } aria-hidden="true" className={ 'flex-none transition-transform ' + ( typesOpen ? 'rotate-180' : '' ) } />
+                                    </button>
+                                    { typesOpen && (
+                                        <ul className="ms-5! ps-2! border-s border-fe-border">
+                                            { customTypes.map( ( type ) => (
+                                                <RailItem
+                                                    key={ type.slug }
+                                                    label={ type.label }
+                                                    href={ type.url || urlFor( settings.page_url, type.slug ) }
+                                                    active={ type.slug === active }
+                                                    onSelect={ () => go( type.slug ) }
+                                                />
+                                            ) ) }
+                                        </ul>
+                                    ) }
+                                </li>
+                            ) }
                         </ul>
                     </nav>
                     { /* `.wpuf-logout-section`: the classic wrapper (Elementor account widget styles it). */ }

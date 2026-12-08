@@ -22,6 +22,8 @@ export default function SettingsNav( { ia, activeTab, onSelect, search, onSearch
                         key={ tab.id }
                         aria-current={ activeTab === tab.id ? 'page' : undefined }
                         onClick={ () => onSelect( tab.id ) }
+                        // The active colour eases in, as the admin menu's pills do.
+                        style={ { transition: 'background-color .15s ease, color .15s ease' } }
                         className={ `focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium ${
                             activeTab === tab.id
                                 ? 'bg-primary! text-white!'

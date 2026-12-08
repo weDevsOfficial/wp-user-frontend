@@ -53,6 +53,7 @@ const ICONS = {
 export const MENU_CSS = `
 /* Plugin menu: no WordPress menu, the content clears the rail, the header and footer still span the screen. */
 body.wpuf-menu-plugin #adminmenumain{display:none}
+body.wpuf-menu-plugin .wpuf-page-header{background:transparent!important;border-bottom-color:transparent!important}
 body.wpuf-menu-plugin #wpcontent,body.wpuf-menu-plugin #wpfooter{margin-left:0}
 @media (min-width:783px){body.wpuf-menu-plugin #wpcontent{padding-left:88px!important}body.wpuf-menu-plugin:not(.wpuf-builder-screen) #wpuf-admin-app:not([data-wpuf-app="form-builder"]):not([data-wpuf-app="ai-form-builder"]) [data-wpuf-bleed]{width:calc(var(--wpuf-app-w, calc(100% + 40px)) + 88px)!important;margin-left:calc((100% - var(--wpuf-app-w, calc(100% + 40px))) / 2 - 88px)!important}}
 .wpuf-menu-pills{display:flex;align-items:center;gap:4px;min-width:0;margin:0;padding:0;list-style:none;flex-wrap:nowrap;overflow:hidden}

@@ -288,8 +288,17 @@ const activateStyles = async ( group ) => {
 
     document.querySelectorAll( 'template[data-wpuf-route-style]' ).forEach( ( placeholder ) => {
         const owners = ( placeholder.dataset.screens || '' ).split( ' ' );
+        const existing = document.getElementById( placeholder.dataset.id );
 
-        if ( ! owners.includes( group ) || document.getElementById( placeholder.dataset.id ) ) {
+        // A sheet preloaded for this switch (preloadStyles): switch it on below.
+        if ( owners.includes( group ) && existing && existing.dataset.wpufPending ) {
+            delete existing.dataset.wpufPending;
+            added.push( existing );
+
+            return;
+        }
+
+        if ( ! owners.includes( group ) || existing ) {
             return;
         }
 
@@ -343,6 +352,41 @@ const activateStyles = async ( group ) => {
 };
 
 /**
+ * Fetch a group's new stylesheets without applying them (media `print`), so a
+ * route switch can wait for them while the old screen stays on screen and
+ * usable; activateStyles() then switches them on.
+ *
+ * @param {string} group Load group.
+ *
+ * @return {Promise} Resolves once every new sheet has loaded (or failed).
+ */
+const preloadStyles = ( group ) => {
+    const loads = [];
+
+    document.querySelectorAll( 'template[data-wpuf-route-style]' ).forEach( ( placeholder ) => {
+        if ( ! ( placeholder.dataset.screens || '' ).split( ' ' ).includes( group ) || document.getElementById( placeholder.dataset.id ) ) {
+            return;
+        }
+
+        const link = document.createElement( 'link' );
+
+        link.rel = 'stylesheet';
+        link.id = placeholder.dataset.id;
+        link.href = placeholder.dataset.href;
+        link.media = 'print';
+        link.dataset.media = placeholder.dataset.media || 'all';
+        link.dataset.wpufPending = '1';
+        loads.push( new Promise( ( resolve ) => {
+            link.addEventListener( 'load', resolve, { once: true } );
+            link.addEventListener( 'error', resolve, { once: true } );
+        } ) );
+        placeholder.after( link, ...[ ...placeholder.content.childNodes ].map( ( node ) => node.cloneNode( true ) ) );
+    } );
+
+    return Promise.all( loads );
+};
+
+/**
  * Put a group's stylesheets in the order its own page printed them, in the
  * slots they already take (their order against other sheets stays). Two
  * screens can print the same sheets in a different order, and rules of the
@@ -392,13 +436,13 @@ const motionStyles = () => {
     const style = document.createElement( 'style' );
 
     style.id = 'wpuf-motion';
-    style.textContent = '@keyframes wpuf-page-in{from{opacity:0;transform:translateY(4px)}}'
-        + '.wpuf-page-enter{animation:wpuf-page-in 180ms cubic-bezier(.16,1,.3,1) backwards}'
+    style.textContent = '@keyframes wpuf-page-in{from{opacity:0;transform:translateY(6px)}}'
+        + '.wpuf-page-enter{animation:wpuf-page-in 200ms cubic-bezier(.16,1,.3,1) backwards}'
         // Route switches with the View Transitions API: the old screen fades out while the
         // new one fades in and settles; the page header stays put (view-transition-name).
         + '@keyframes wpuf-vt-out{to{opacity:0}}@keyframes wpuf-vt-in{from{opacity:0;transform:translateY(6px)}}'
-        + '::view-transition-old(root){animation:120ms ease-out both wpuf-vt-out}'
-        + '::view-transition-new(root){animation:220ms cubic-bezier(.16,1,.3,1) 60ms both wpuf-vt-in}'
+        + '::view-transition-old(root){animation:90ms ease-out both wpuf-vt-out}'
+        + '::view-transition-new(root){animation:160ms cubic-bezier(.16,1,.3,1) 30ms both wpuf-vt-in}'
         + '::view-transition-group(wpuf-page-header){animation-duration:0s}'
         + '@media (prefers-reduced-motion:reduce){.wpuf-page-enter{animation:none}::view-transition-old(root),::view-transition-new(root){animation:none}}';
     document.head.append( style );
@@ -481,8 +525,24 @@ const render = async () => {
     // Same route and params: only the query changed (e.g. back/forward inside
     // a screen). The screen follows it without a remount.
     if ( current && current.key === key ) {
-        current.query = query;
-        queryListeners.forEach( ( listener ) => listener( query ) );
+        const tabChanged = ( current.query || {} ).tab !== query.tab;
+        const notify = async () => {
+            current.query = query;
+            queryListeners.forEach( ( listener ) => listener( query ) );
+            // Let React commit before the transition captures the new state.
+            await new Promise( ( resolve ) => window.setTimeout( resolve, 0 ) );
+        };
+
+        // A tab switch (Settings sections, Tools tabs...) cross-fades like a route;
+        // other query changes (search, paging, filters) stay instant.
+        if ( tabChanged && 'function' === typeof document.startViewTransition && ! window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches ) {
+            const transition = document.startViewTransition( notify );
+
+            transition.ready.catch( () => {} );
+            await transition.updateCallbackDone.catch( () => {} );
+        } else {
+            await notify();
+        }
 
         return;
     }
@@ -500,6 +560,14 @@ const render = async () => {
     const animate = !! current && 'function' === typeof document.startViewTransition && ! window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches;
 
     if ( animate ) {
+        // The new route's sheets load first, with the old screen still live: the
+        // transition then only covers the swap itself, so it never feels stuck.
+        await preloadStyles( route.group || route.screen );
+
+        if ( token !== renderToken ) {
+            return;
+        }
+
         const transition = document.startViewTransition( () => swap( { route, params, query, key, screen, token, animate } ) );
 
         transition.ready.catch( () => {} );
@@ -595,9 +663,11 @@ const swap = async ( { route, params, query, key, screen, token, animate } ) => 
     doAction( 'wpuf.admin.routeChanged', { route, params, query } );
 
     // In a view transition the new state is captured when this resolves: let
-    // React paint the screen first (two frames).
+    // React commit the screen first. Not requestAnimationFrame: rendering is
+    // paused during the transition's update, so a frame callback only ran at
+    // the browser's 4s timeout (every switch took 4s).
     if ( animate ) {
-        await new Promise( ( resolve ) => window.requestAnimationFrame( () => window.requestAnimationFrame( resolve ) ) );
+        await new Promise( ( resolve ) => window.setTimeout( resolve, 0 ) );
     }
 };
 

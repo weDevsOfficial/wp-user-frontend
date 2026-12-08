@@ -20,7 +20,7 @@
 import { createPortal, useEffect, useLayoutEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { cn } from '@wedevs/plugin-ui';
-import { BadgeDollarSign, Blocks, ChartColumn, ChevronDown, FileText, KeyRound, LayoutDashboard, LifeBuoy, PanelLeft, PanelTop, Receipt, Settings, Tags, TicketPercent, UserPlus, Users, Wrench } from 'lucide-react';
+import { BadgeDollarSign, Blocks, ChartColumn, ChevronDown, Crown, FileText, KeyRound, LayoutDashboard, LifeBuoy, PanelLeft, PanelTop, Receipt, Settings, Tags, TicketPercent, UserPlus, Users, Wrench } from 'lucide-react';
 
 const MENU = '#toplevel_page_wp-user-frontend .wp-submenu li:not(.wp-submenu-head) > a';
 const STORE = 'wpuf-admin-menu';
@@ -44,6 +44,8 @@ const ICONS = {
     modules: Blocks,
     help: LifeBuoy,
     settings: Settings,
+    premium: Crown,
+    'wpuf-premium': Crown,
     'wpuf-license': KeyRound,
     license: KeyRound,
 };
@@ -66,7 +68,7 @@ body.wpuf-menu-plugin #wpcontent,body.wpuf-menu-plugin #wpfooter{margin-left:0}
 .wpuf-menu-more a:hover,.wpuf-menu-more a:focus{background:#f9fafb;color:#111827;box-shadow:none;outline:none}
 .wpuf-menu-more a[aria-current="page"]{background:#ecfdf5;color:#047857}
 .wpuf-menu-more svg{width:16px;height:16px;color:#9ca3af}
-.wpuf-menu-rail{position:fixed;z-index:9990;left:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:8px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:999px;box-shadow:0 10px 30px rgba(17,24,39,.10)}
+.wpuf-menu-rail{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;position:fixed;z-index:9990;left:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:8px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:999px;box-shadow:0 10px 30px rgba(17,24,39,.10)}
 .wpuf-menu-rail li{margin:0;position:relative}
 .wpuf-menu-rail a,.wpuf-menu-rail button{display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;border-radius:999px;background:#f9fafb;color:#4b5563;text-decoration:none;cursor:pointer}
 .wpuf-menu-rail a:hover,.wpuf-menu-rail a:focus,.wpuf-menu-rail button:hover,.wpuf-menu-rail button:focus{background:#f3f4f6;color:#111827;box-shadow:none;outline:none}

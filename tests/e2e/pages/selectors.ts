@@ -2808,12 +2808,12 @@ export const Selectors = {
         },
 
         usedOn: {
-            countButton: (count: number) => `button:text-is("${count} ${1 === count ? 'page' : 'pages'}")`,
+            // A chip (page icon + count, the word on hover): found by its accessible name.
+            countButton: (count: number) => `button[aria-label="Shown on ${count} ${1 === count ? 'page' : 'pages'}"]`,
             // An icon link (the words show on hover): found by its accessible name.
             addToPage: (formTitle: string) => `tr:has-text("${formTitle}") a[aria-label="Add to a page"]`,
-            // "1 page" / "N pages": the row's only button with that word (a regex in a quoted
-            // selector loses its backslashes to CSS unescaping, so no \d here).
-            countIn: (formTitle: string) => `tr:has-text("${formTitle}") button:has-text(" page")`,
+            // "1 page" / "N pages": the row's page chip.
+            countIn: (formTitle: string) => `tr:has-text("${formTitle}") button.wpuf-used-on-chip`,
         },
 
         stateCard: {

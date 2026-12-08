@@ -443,15 +443,15 @@ export default function OptionDataInput( { optionField, field } ) {
                                                 </td>
                                             ) }
                                             { /* Fixed width: the last row's add button does not narrow its inputs. */ }
-                                            <td style={ { width: 64, flexShrink: 0 } }>
-                                                <div className="flex items-center gap-0.5 ml-1">
-                                                    { /* Remove / add an option: the shared icon buttons. */ }
+                                            <td style={ { width: 96, flexShrink: 0 } }>
+                                                <div className="flex items-center gap-1.5 ml-2">
+                                                    { /* Remove / add an option: bordered buttons as tall as the option input (36px). */ }
                                                     <Button
-                                                        variant="icon"
-                                                        size="xs"
+                                                        variant="secondary"
+                                                        size="md"
                                                         onClick={ () => deleteOption( index ) }
                                                         disabled={ options.length < 2 }
-                                                        className="action-buttons enabled:hover:bg-red-50 enabled:hover:text-red-600"
+                                                        className="action-buttons w-9 px-0 text-gray-500 enabled:hover:border-red-300 enabled:hover:bg-red-50 enabled:hover:text-red-600"
                                                         // translators: %s: option label
                                                         aria-label={ sprintf( __( 'Remove option %s', 'wp-user-frontend' ), option.label ) }
                                                     >
@@ -459,10 +459,10 @@ export default function OptionDataInput( { optionField, field } ) {
                                                     </Button>
                                                     { index === options.length - 1 && (
                                                         <Button
-                                                            variant="icon"
-                                                            size="xs"
+                                                            variant="secondary"
+                                                            size="md"
                                                             onClick={ addOption }
-                                                            className="plus-buttons enabled:hover:text-primary"
+                                                            className="plus-buttons w-9 px-0 text-gray-500 enabled:hover:border-primary enabled:hover:text-primary"
                                                             aria-label={ __( 'Add option', 'wp-user-frontend' ) }
                                                         >
                                                             <Plus className="size-4" aria-hidden="true" />

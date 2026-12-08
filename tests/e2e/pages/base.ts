@@ -629,7 +629,7 @@ export class Base {
             return true;
         } catch (error) {
             console.log('\x1b[31m%s\x1b[0m', `❌ Failed to check element text ${locator}: ${error}`);
-            return false;
+            throw error;
         }
     }
 

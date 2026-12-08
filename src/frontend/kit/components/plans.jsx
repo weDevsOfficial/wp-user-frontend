@@ -241,7 +241,7 @@ export function SubscriptionCard( { info } ) {
                                 <RotateCcw size={ 14 } aria-hidden="true" />
                                 { __( 'Billing', 'wp-user-frontend' ) }
                             </dt>
-                            <dd className={ FACT_VALUE }>{ info.cancel ? __( 'Renews automatically', 'wp-user-frontend' ) : __( 'One-time payment', 'wp-user-frontend' ) }</dd>
+                            <dd className={ FACT_VALUE }>{ info.recurring ? __( 'Renews automatically', 'wp-user-frontend' ) : __( 'One-time payment', 'wp-user-frontend' ) }</dd>
                         </div>
                     ) }
                 </dl>

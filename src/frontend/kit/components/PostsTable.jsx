@@ -82,7 +82,7 @@ export default function PostsTable( { type = 'post', items, columns = {}, deleti
                             { /* The featured image sits with the title on every row (an icon when the post has none). */ }
                             <td data-label={ __( 'Title', 'wp-user-frontend' ) } className="wpuf-table__title font-medium">
                                 <span className="flex items-center gap-3 min-w-0">
-                                    { post.thumbnail ? (
+                                    { ! columns.thumbnail ? null : post.thumbnail ? (
                                         <img className={ THUMB } src={ post.thumbnail } alt="" loading="lazy" />
                                     ) : (
                                         <span className={ `${ THUMB } wpuf-table__thumb--empty inline-flex items-center justify-center text-fe-muted` } aria-hidden="true"><FileText size={ 16 } /></span>

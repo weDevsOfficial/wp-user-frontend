@@ -47,14 +47,26 @@ const OWN_SECTIONS = [ 'dashboard', 'subscription', 'edit-profile', 'change-pass
  */
 function AddressSection( { lines, form } ) {
     const [ editing, setEditing ] = useState( false );
-    // The form posts and reloads the page; its "updated" message sits in the closed form, so the card says it.
-    const [ saved, setSaved ] = useState( () => {
-        const flag = window.sessionStorage?.getItem( 'wpuf_billing_saved' );
+    // The form posts and reloads the page; the server's "updated" message lands in the
+    // closed form, so the card repeats it (only when the server printed it).
+    const [ saved, setSaved ] = useState( false );
+    const card = useRef( null );
 
-        window.sessionStorage?.removeItem( 'wpuf_billing_saved' );
+    useEffect( () => {
+        const section = card.current;
 
-        return !! flag;
-    } );
+        if ( ! section ) {
+            return;
+        }
+
+        const look = () => section.querySelector( '.wpuf-bg-green-50' ) && setSaved( true );
+        const watch = window.MutationObserver ? new window.MutationObserver( look ) : null;
+
+        look();
+        watch?.observe( section, { childList: true, subtree: true } );
+
+        return () => watch?.disconnect();
+    }, [] );
 
     return (
         <>
@@ -70,7 +82,7 @@ function AddressSection( { lines, form } ) {
                     <Button size="sm" variant="secondary" onClick={ () => setEditing( true ) }>{ __( 'Edit billing address', 'wp-user-frontend' ) }</Button>
                 </section>
             ) }
-            <section className="wpuf-card wpuf-account-form-card" hidden={ ! editing } onSubmit={ () => window.sessionStorage?.setItem( 'wpuf_billing_saved', '1' ) }>
+            <section ref={ card } className="wpuf-card wpuf-account-form-card" hidden={ ! editing }>
                 <div className="wpuf-card__body">{ form }</div>
             </section>
         </>
@@ -149,6 +161,13 @@ export default function App( { data, root } ) {
     // Post type sections other than Posts (the "Posts on the account page" setting).
     const customTypes = useMemo( () => sections.filter( ( item ) => 'posts' === item.kind && item.post_type && 'post' !== item.post_type ), [ sections ] );
     const [ typesOpen, setTypesOpen ] = useState( () => customTypes.some( ( item ) => item.slug === active ) );
+
+    // Opening a custom post type from elsewhere ("All Downloads") opens its group.
+    useEffect( () => {
+        if ( customTypes.some( ( item ) => item.slug === active ) ) {
+            setTypesOpen( true );
+        }
+    }, [ active, customTypes ] );
 
     // Unsaved input in the open section asks first (navigate resolves false on Stay).
     const go = useCallback( ( slug, extra = {} ) => navigate( urlFor( settings.page_url, slug, extra ) ).then( ( went ) => {

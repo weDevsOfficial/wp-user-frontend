@@ -159,7 +159,7 @@ function AboutSection( { profile, address, onEdit } ) {
 
 const TONES = [ 'gray', 'green', 'violet', 'amber', 'blue' ];
 
-const RECENT = 6;
+const RECENT = 5;
 const STATE_PILLS = {
     active: [ 'green', __( 'Active', 'wp-user-frontend' ) ],
     expired: [ 'red', __( 'Expired', 'wp-user-frontend' ) ],
@@ -222,7 +222,7 @@ function SubscriptionSummary( { stat, onShow } ) {
                             <li key={ limit.label } className="flex items-center gap-2 m-0 text-[13px] text-fe-muted">
                                 <span className="size-1.5 shrink-0 rounded-full bg-fe-text" aria-hidden="true" />
                                 { /* translators: 1: what is left (Posts), 2: amount */ }
-                                { sprintf( __( 'Remaining %1$s: %2$s', 'wp-user-frontend' ), limit.label.toLowerCase(), limit.value ) }
+                                { sprintf( __( '%1$s left: %2$s', 'wp-user-frontend' ), limit.label, limit.value ) }
                             </li>
                         ) ) }
                     </ul>
@@ -248,7 +248,8 @@ function RecentPosts( { types, go } ) {
     const { loadPosts } = useDispatch( store );
 
     useEffect( () => {
-        if ( ! state.data ) {
+        // The newest posts: page 1 (the Posts section may have left another page here).
+        if ( ! state.data || 1 !== Number( state.data.page ) ) {
             loadPosts( type, 1 );
         }
     }, [ type ] ); // eslint-disable-line react-hooks/exhaustive-deps -- once per type; the Posts section reloads its own pages.
@@ -275,8 +276,7 @@ function RecentPosts( { types, go } ) {
             <div id={ single ? undefined : tabsPanelId( 'wpuf-recent', type ) } role={ single ? undefined : 'tabpanel' }>
                 { state.error && <Notice kind="error">{ state.error }</Notice> }
                 { ! state.error && ! items.length && ( state.loading ? <SkeletonLines lines={ 3 } /> : (
-                    /* translators: %s: post type name (posts) */
-                    <p className="m-0 text-[14px] text-fe-muted">{ sprintf( __( 'No %s yet.', 'wp-user-frontend' ), stat.label.toLowerCase() ) }</p>
+                    <p className="m-0 text-[14px] text-fe-muted">{ __( 'Nothing here yet.', 'wp-user-frontend' ) }</p>
                 ) ) }
                 { items.length > 0 && (
                     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-x-6 gap-y-4 m-0 p-0 list-none">

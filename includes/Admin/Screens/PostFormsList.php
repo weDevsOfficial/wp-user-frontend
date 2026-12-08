@@ -107,6 +107,8 @@ class PostFormsList extends Screen {
                 'template_nonce'         => wp_create_nonce( 'wpuf_create_from_template' ),
                 'is_plain_permalink'     => empty( Stores::settings()->wp_option( 'permalink_structure' ) ),
                 'permalink_settings_url' => admin_url( 'options-permalink.php' ),
+                // The builder's preview page, for "View in frontend" of a form on no page (read only: no page is created here).
+                'preview_url'            => wpuf_forms_list_preview_url(),
                 'ai_configured'          => $ai_configured,
                 // In the admin app: the settings route (no page load).
                 'ai_settings_url'        => $in_app ? wpuf_admin_app_url( '/settings', [ 'hash' => 'wpuf_ai' ] ) : admin_url( 'admin.php?page=wpuf-settings#wpuf_ai' ),

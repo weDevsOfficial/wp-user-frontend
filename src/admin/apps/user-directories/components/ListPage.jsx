@@ -12,7 +12,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { ActionMenu, Button, Checkbox, EmptyState, ErrorState, PageFooter, PageHeader, PageShell, Pagination, ProBadge, SearchInput, Tabs, TableSkeleton, UsedOn, dialogs, newPageUrl, notify } from '@wpuf/components';
-import { Copy, FilePlus2, Pencil, Plus, RotateCcw, SearchX, Trash2, Users } from 'lucide-react';
+import { Copy, Eye, FilePlus2, Pencil, Plus, RotateCcw, SearchX, Trash2, Users } from 'lucide-react';
 
 import SelectionBar from '../../forms-list/components/SelectionBar';
 import ShortcodeCopy from '../../forms-list/components/ShortcodeCopy';
@@ -236,6 +236,8 @@ export default function ListPage( { context } ) {
 
         return [
             { key: 'edit', icon: <Pencil size={ 16 } aria-hidden="true" />, label: __( 'Edit', 'wp-user-frontend' ), onClick: () => edit( row ) },
+            // The first page that shows the directory (a directory has no preview page).
+            ...( ( row.pages || [] ).some( ( page ) => page.view ) ? [ { key: 'view', icon: <Eye size={ 16 } aria-hidden="true" />, label: __( 'View in frontend', 'wp-user-frontend' ), onClick: () => window.open( row.pages.find( ( page ) => page.view ).view, '_blank', 'noopener' ) } ] : [] ),
             { key: 'new-page', icon: <FilePlus2 size={ 16 } aria-hidden="true" />, label: __( 'Add to a new page', 'wp-user-frontend' ), onClick: () => window.open( newPageUrl( row.title, row.shortcode ), '_blank', 'noopener' ) },
             options.pro
                 ? { key: 'duplicate', icon: <Copy size={ 16 } aria-hidden="true" />, label: __( 'Duplicate', 'wp-user-frontend' ), onClick: () => act( row, 'duplicate' ) }

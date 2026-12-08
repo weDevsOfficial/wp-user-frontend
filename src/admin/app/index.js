@@ -539,7 +539,14 @@ const render = async () => {
             const transition = document.startViewTransition( notify );
 
             transition.ready.catch( () => {} );
-            await transition.updateCallbackDone.catch( () => {} );
+            await transition.updateCallbackDone.catch( ( error ) => {
+                // swap() or a screen's mount threw: the old screen is gone, so say so.
+                window.console?.error( error );
+
+                if ( ! current ) {
+                    showNotFound();
+                }
+            } );
         } else {
             await notify();
         }
@@ -661,6 +668,14 @@ const swap = async ( { route, params, query, key, screen, token, animate } ) => 
     current.cleanup = 'function' === typeof cleanup ? cleanup : screen.unmount || null;
 
     doAction( 'wpuf.admin.routeChanged', { route, params, query } );
+
+    // The plugin menu (MenuBar) hides WordPress's menu only on screens that show it:
+    // a screen without the page header (the form builder) keeps WordPress's menu.
+    window.setTimeout( () => {
+        if ( current && current.key === key && ! container()?.querySelector( '.wpuf-page-header' ) ) {
+            document.body.classList.remove( 'wpuf-menu-plugin' );
+        }
+    }, 0 );
 
     // In a view transition the new state is captured when this resolves: let
     // React commit the screen first. Not requestAnimationFrame: rendering is

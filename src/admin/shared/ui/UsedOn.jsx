@@ -23,8 +23,23 @@ const STATUS = {
     future: __( 'Scheduled', 'wp-user-frontend' ),
 };
 
-// The label of "Add to a page" shows on hover / keyboard focus only.
-const ADD_CSS = '.wpuf-used-on-add .wpuf-used-on-add__label{display:none;white-space:nowrap}.wpuf-used-on-add:hover,.wpuf-used-on-add:focus-visible{border-color:#059669!important;color:#059669}.wpuf-used-on-add:hover .wpuf-used-on-add__label,.wpuf-used-on-add:focus-visible .wpuf-used-on-add__label{display:inline}';
+// "Add to a page" and "N pages" are chips: icon (and count) only, the words on hover /
+// keyboard focus. Added to the page once (not once per row); inline styles below, as the
+// lists' table resets link and button spacing.
+const CHIP_CSS = '.wpuf-used-on-chip .wpuf-used-on-chip__label{display:none;white-space:nowrap}.wpuf-used-on-chip:hover,.wpuf-used-on-chip:focus-visible{border-color:#059669!important;color:#059669!important}.wpuf-used-on-chip:hover .wpuf-used-on-chip__label,.wpuf-used-on-chip:focus-visible .wpuf-used-on-chip__label{display:inline}';
+const CHIP = { display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, minWidth: 24, padding: '0 7px', boxSizing: 'border-box', borderRadius: 999, background: '#fff', fontSize: 13, fontWeight: 500, lineHeight: 1, cursor: 'pointer', textDecoration: 'none', transition: 'border-color .15s ease, color .15s ease' };
+
+const chipStyles = () => {
+    if ( document.getElementById( 'wpuf-used-on-chip' ) ) {
+        return;
+    }
+
+    const style = document.createElement( 'style' );
+
+    style.id = 'wpuf-used-on-chip';
+    style.textContent = CHIP_CSS;
+    document.head.append( style );
+};
 
 const LINK = 'inline-flex items-center gap-1 text-[13px] font-medium text-gray-900 no-underline hover:text-primary hover:underline focus-visible:text-primary';
 
@@ -57,6 +72,8 @@ export const newPageUrl = ( title, shortcode ) => addQueryArgs( 'post-new.php', 
 export default function UsedOn( { pages, title, shortcode, note = null } ) {
     const [ open, setOpen ] = useState( false );
 
+    chipStyles();
+
     if ( ! pages.length ) {
         // Quick action: the new page screen with the shortcode in it.
         // Only the icon until hover or keyboard focus shows the words (a column of
@@ -67,14 +84,11 @@ export default function UsedOn( { pages, title, shortcode, note = null } ) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={ __( 'Add to a page', 'wp-user-frontend' ) }
-                title={ __( 'Add to a page', 'wp-user-frontend' ) }
-                className={ `${ LINK } wpuf-used-on-add justify-center text-gray-500 hover:no-underline` }
-                // Inline: the lists' table resets link padding, so utilities lose here.
-                style={ { height: 24, minWidth: 24, padding: '0 6px', boxSizing: 'border-box', border: '1px dashed #d1d5db', borderRadius: 999 } }
+                className="wpuf-used-on-chip justify-center text-gray-500"
+                style={ { ...CHIP, padding: '0 5px', border: '1px dashed #d1d5db' } }
             >
-                <style>{ ADD_CSS }</style>
                 <Plus size={ 12 } className="shrink-0" aria-hidden="true" />
-                <span className="wpuf-used-on-add__label" aria-hidden="true">{ __( 'Add to a page', 'wp-user-frontend' ) }</span>
+                <span className="wpuf-used-on-chip__label" aria-hidden="true">{ __( 'Add to a page', 'wp-user-frontend' ) }</span>
             </a>
         );
     }
@@ -84,11 +98,14 @@ export default function UsedOn( { pages, title, shortcode, note = null } ) {
             <button
                 type="button"
                 onClick={ () => setOpen( true ) }
-                className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[13px] font-medium text-gray-900 hover:text-primary hover:underline focus-visible:text-primary"
+                /* translators: %d: number of pages */
+                aria-label={ sprintf( _n( 'Shown on %d page', 'Shown on %d pages', pages.length, 'wp-user-frontend' ), pages.length ) }
+                className="wpuf-used-on-chip text-gray-900"
+                style={ { ...CHIP, border: '1px solid #e5e7eb' } }
             >
-                <FileText size={ 14 } className="text-gray-400" aria-hidden="true" />
-                { /* translators: %d: number of pages */ }
-                { sprintf( _n( '%d page', '%d pages', pages.length, 'wp-user-frontend' ), pages.length ) }
+                <FileText size={ 13 } className="shrink-0 text-gray-400" aria-hidden="true" />
+                { pages.length }
+                <span className="wpuf-used-on-chip__label" aria-hidden="true">{ _n( 'page', 'pages', pages.length, 'wp-user-frontend' ) }</span>
             </button>
             { note }
             <Modal

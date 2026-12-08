@@ -23,6 +23,7 @@ import TemplatePicker from './TemplatePicker';
 import QuickEditDialog from './QuickEditDialog';
 import { newPageUrl } from './FormPages';
 import { getRouteQuery, inApp, openRoute, setRouteQuery } from '../../../app/client';
+import { addQueryArgs } from '@wordpress/url';
 import { adminScript, formTemplates } from '../boot';
 
 const FormsList = ( {
@@ -251,9 +252,34 @@ const FormsList = ( {
         return lines.length ? ' ' + lines.join( ' ' ) : '';
     };
 
+    // "View in frontend": a page that shows the form, else its preview (the builder's).
+    const viewUrl = ( form ) => {
+        const pages = selectData( formsListStore ).getPages( form.ID );
+        const page = Array.isArray( pages ) ? pages.find( ( item ) => item.view ) : null;
+
+        if ( page ) {
+            return page.view;
+        }
+
+        const preview = wpuf_forms_list.preview_url || '';
+
+        return preview ? addQueryArgs( preview, { wpuf_preview: 1, form_id: form.ID } ) : '';
+    };
+
     // Row action handler
     const handleAction = useCallback( async ( action, form ) => {
         // WordPress's new page screen with the shortcode in it (nothing saved until published).
+        // The first page that shows the form, else the builder's preview of it.
+        if ( 'view' === action ) {
+            const url = viewUrl( form );
+
+            if ( url ) {
+                window.open( url, '_blank', 'noopener' );
+            }
+
+            return;
+        }
+
         if ( 'add_page' === action ) {
             window.open( newPageUrl( form, pageShortcode( form ) ), '_blank', 'noopener' );
 
@@ -404,6 +430,7 @@ const FormsList = ( {
             { key: 'quick_edit', label: __( 'Quick Edit', 'wp-user-frontend' ) },
             // Only on drafts: a draft form shows visitors an error instead of the form.
             { key: 'publish', label: __( 'Publish', 'wp-user-frontend' ), when: ( form ) => 'publish' !== form.form_status },
+            { key: 'view', label: __( 'View in frontend', 'wp-user-frontend' ), when: ( form ) => !! viewUrl( form ) },
             { key: 'duplicate', label: __( 'Duplicate', 'wp-user-frontend' ) },
             { key: 'add_page', label: __( 'Add to a new page', 'wp-user-frontend' ) },
             { key: 'trash', label: __( 'Trash', 'wp-user-frontend' ), destructive: true },

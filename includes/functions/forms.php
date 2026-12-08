@@ -580,6 +580,20 @@ function wpuf_show_form_limit_message( $form_id ) {
 }
 
 /**
+ * The form preview page's URL when it exists, without creating it (the forms
+ * lists' "View in frontend"; get_wpuf_preview_page() creates the page).
+ *
+ * @since WPUF_SINCE
+ *
+ * @return string URL, or '' before the builder made the page.
+ */
+function wpuf_forms_list_preview_url() {
+    $page_id = (int) get_option( 'wpuf_preview_page', 0 );
+
+    return $page_id && get_post( $page_id ) ? (string) get_permalink( $page_id ) : '';
+}
+
+/**
  * Create a private page for form preview
  *
  * @return bool|false|string|WP_Error

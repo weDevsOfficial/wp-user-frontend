@@ -607,7 +607,9 @@ class Account_Service {
                 'singular' => (string) $object->labels->singular_name,
             ],
             'columns'   => [
-                'thumbnail' => 'on' === Stores::settings()->get( 'wpuf_dashboard', 'show_ft_image' ),
+                // The account page always shows the image with the title (owner 2026-12-08);
+                // [wpuf_dashboard] keeps its own setting and attribute (Dashboard_Service).
+                'thumbnail' => true,
                 'payment'   => $payments,
             ],
         ];

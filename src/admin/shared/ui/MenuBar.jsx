@@ -49,25 +49,27 @@ const ICONS = {
 };
 
 export const MENU_CSS = `
+/* The header is its own layer (view-transition-name): keep it, and the More menu in it, above the page. */
+.wpuf-page-header{position:relative;z-index:50}
 /* Plugin menu: no WordPress menu, the content clears the rail, the header and footer still span the screen. */
-body.wpuf-menu-plugin #adminmenumain{display:none}
-body.wpuf-menu-plugin .wpuf-page-header{background:transparent!important;border-bottom-color:transparent!important}
-body.wpuf-menu-plugin #wpcontent,body.wpuf-menu-plugin #wpfooter{margin-left:0}
-@media (min-width:783px){body.wpuf-menu-plugin #wpcontent{padding-left:88px!important}body.wpuf-menu-plugin:not(.wpuf-builder-screen) #wpuf-admin-app:not([data-wpuf-app="form-builder"]):not([data-wpuf-app="ai-form-builder"]) [data-wpuf-bleed]{width:calc(var(--wpuf-app-w, calc(100% + 40px)) + 88px)!important;margin-left:calc((100% - var(--wpuf-app-w, calc(100% + 40px))) / 2 - 88px)!important}}
-.wpuf-menu-pills{display:flex;align-items:center;gap:4px;min-width:0;margin:0;padding:0;list-style:none;flex-wrap:nowrap;overflow:hidden}
+@media (min-width:783px){body.wpuf-menu-plugin #adminmenumain{display:none}
+body.wpuf-menu-plugin .wpuf-page-header{background:transparent!important;border-bottom-color:transparent!important;padding-inline:24px!important}
+body.wpuf-menu-plugin #wpcontent,body.wpuf-menu-plugin #wpfooter{margin-inline-start:0}
+body.wpuf-menu-plugin #wpcontent{padding-inline-start:88px!important}body.wpuf-menu-plugin:not(.wpuf-builder-screen) #wpuf-admin-app:not([data-wpuf-app="form-builder"]):not([data-wpuf-app="ai-form-builder"]) [data-wpuf-bleed]{width:calc(var(--wpuf-app-w, calc(100% + 40px)) + 88px)!important;margin-inline-start:calc((100% - var(--wpuf-app-w, calc(100% + 40px))) / 2 - 88px)!important}}
+.wpuf-menu-pills{position:relative;display:flex;align-items:center;gap:4px;min-width:0;margin:0;padding:0;list-style:none;flex-wrap:nowrap;overflow:hidden}
 .wpuf-menu-pills li{margin:0;flex:none}
 .wpuf-menu-pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid #e5e7eb;border-radius:999px;background:#fff;color:#374151;font-size:13px;font-weight:500;line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .wpuf-menu-pill:hover,.wpuf-menu-pill:focus{border-color:#d1d5db;background:#f9fafb;color:#111827;box-shadow:none;outline:none}
 .wpuf-menu-pill:focus-visible{outline:2px solid #059669;outline-offset:2px}
 .wpuf-menu-pill svg{flex:none;width:16px;height:16px;color:#6b7280}
-.wpuf-menu-pill[aria-current="page"]{border-color:#059669;background:#059669;color:#fff}
-.wpuf-menu-pill[aria-current="page"] svg{color:#fff}
-.wpuf-menu-more{position:absolute;z-index:60;top:calc(100% + 6px);right:0;min-width:210px;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 10px 24px rgba(17,24,39,.12)}
+.wpuf-menu-pill[aria-current="page"],.wpuf-menu-pill[data-current]{border-color:#059669;background:#059669;color:#fff}
+.wpuf-menu-pill[aria-current="page"] svg,.wpuf-menu-pill[data-current] svg{color:#fff}
+.wpuf-menu-more{position:absolute;z-index:60;top:calc(100% + 6px);inset-inline-end:0;min-width:210px;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 10px 24px rgba(17,24,39,.12)}
 .wpuf-menu-more a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;color:#374151;font-size:13px;font-weight:500;text-decoration:none}
 .wpuf-menu-more a:hover,.wpuf-menu-more a:focus{background:#f9fafb;color:#111827;box-shadow:none;outline:none}
 .wpuf-menu-more a[aria-current="page"]{background:#ecfdf5;color:#047857}
 .wpuf-menu-more svg{width:16px;height:16px;color:#9ca3af}
-.wpuf-menu-rail{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;position:fixed;z-index:9990;left:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:8px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:999px;box-shadow:0 10px 30px rgba(17,24,39,.10)}
+.wpuf-menu-rail{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;position:fixed;z-index:9990;inset-inline-start:16px;top:112px;bottom:16px;margin-block:auto;height:fit-content;max-height:calc(100vh - 128px);display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:8px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:999px;box-shadow:0 10px 30px rgba(17,24,39,.10)}
 .wpuf-menu-rail li{margin:0;position:relative}
 .wpuf-menu-rail a,.wpuf-menu-rail button{display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;border-radius:999px;background:#f9fafb;color:#4b5563;text-decoration:none;cursor:pointer}
 .wpuf-menu-rail a:hover,.wpuf-menu-rail a:focus,.wpuf-menu-rail button:hover,.wpuf-menu-rail button:focus{background:#f3f4f6;color:#111827;box-shadow:none;outline:none}
@@ -75,8 +77,12 @@ body.wpuf-menu-plugin #wpcontent,body.wpuf-menu-plugin #wpfooter{margin-left:0}
 .wpuf-menu-rail a[aria-current="page"]{background:#059669;color:#fff}
 .wpuf-menu-rail svg{width:18px;height:18px}
 .wpuf-menu-rail hr{width:24px;margin:2px 0;border:0;border-top:1px solid #e5e7eb}
-.wpuf-menu-rail [data-tip]:hover::after,.wpuf-menu-rail [data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);padding:5px 8px;border-radius:6px;background:#111827;color:#fff;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap;pointer-events:none}
-@media (max-width:782px){.wpuf-menu-rail{display:none}}
+.wpuf-menu-rail [data-tip]:hover::after,.wpuf-menu-rail [data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;inset-inline-start:calc(100% + 10px);top:50%;transform:translateY(-50%);padding:5px 8px;border-radius:6px;background:#111827;color:#fff;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap;pointer-events:none}
+@media (max-width:782px){.wpuf-menu-rail{display:none}
+.wpuf-page-header{flex-wrap:wrap!important}
+.wpuf-page-header .wpuf-menu-nav{order:3!important;flex:0 0 100%!important;max-width:100%;padding:10px 0 0!important;justify-content:flex-start}
+.wpuf-page-header .wpuf-menu-pills{justify-content:flex-start!important;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}}
+@media (max-height:820px){.wpuf-menu-rail{overflow-y:auto;scrollbar-width:none}}
 nav .wpuf-menu-pills button.wpuf-menu-pill,.wpuf-menu-rail button,.wpuf-menu-switch button.wpuf-menu-switch__button{border-radius:999px!important;font-family:inherit;margin:0}
 .wpuf-menu-pill,.wpuf-menu-rail a,.wpuf-menu-rail button,.wpuf-menu-more a{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .1s ease}
 .wpuf-menu-pill:active,.wpuf-menu-rail a:active,.wpuf-menu-rail button:active{transform:scale(.96)}
@@ -87,7 +93,7 @@ nav .wpuf-menu-pills button.wpuf-menu-pill,.wpuf-menu-rail button,.wpuf-menu-swi
 [data-wpuf-tip]{position:relative}
 [data-wpuf-tip]::after{content:attr(data-wpuf-tip);position:absolute;z-index:100;top:calc(100% + 8px);left:50%;transform:translate(-50%,-2px);padding:5px 8px;border-radius:6px;background:#111827;color:#fff;font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s ease,transform .12s ease,visibility .12s}
 [data-wpuf-tip]:hover::after,[data-wpuf-tip]:focus-visible::after{opacity:1;visibility:visible;transform:translate(-50%,0)}
-[data-wpuf-tip-end]::after{left:auto;right:0;transform:translateY(-2px)}
+[data-wpuf-tip-end]::after{left:auto;inset-inline-end:0;transform:translateY(-2px)}
 [data-wpuf-tip-end]:hover::after,[data-wpuf-tip-end]:focus-visible::after{transform:none}
 @media (prefers-reduced-motion:reduce){[data-wpuf-tip]::after{transition:none}.wpuf-menu-pill,.wpuf-menu-rail a,.wpuf-menu-rail button,.wpuf-menu-more a,.wpuf-menu-more-toggle svg{transition:none}.wpuf-menu-pill:active,.wpuf-menu-rail a:active,.wpuf-menu-rail button:active{transform:none}.wpuf-menu-more{animation:none}}
 `;
@@ -226,6 +232,13 @@ export function MenuPills( { items, rail } ) {
         }
 
         const measure = () => {
+            // Phones and small tablets: the pills have their own scrolling row (CSS), all of them.
+            if ( window.matchMedia?.( '(max-width: 782px)' ).matches ) {
+                setFit( primary.length );
+
+                return;
+            }
+
             const widths = [ ...ul.querySelectorAll( ':scope > li[data-measure]' ) ].map( ( li ) => li.offsetWidth + 4 );
             const total = widths.reduce( ( sum, width ) => sum + width, 0 );
             if ( total <= ul.clientWidth ) {
@@ -282,7 +295,7 @@ export function MenuPills( { items, rail } ) {
     const rest = primary.slice( fit );
 
     return (
-        <nav aria-label={ __( 'User Frontend menu', 'wp-user-frontend' ) } className="relative flex min-w-0 flex-1 justify-center px-4">
+        <nav aria-label={ __( 'User Frontend menu', 'wp-user-frontend' ) } className="wpuf-menu-nav relative flex min-w-0 flex-1 justify-center px-4">
             <ul ref={ list } className="wpuf-menu-pills" style={ { width: '100%', justifyContent: 'center' } }>
                 { primary.map( ( item ) => (
                     <li key={ 'm' + item.href } data-measure="" aria-hidden="true" style={ { position: 'absolute', visibility: 'hidden', pointerEvents: 'none' } }>
@@ -298,7 +311,7 @@ export function MenuPills( { items, rail } ) {
                             type="button"
                             className="wpuf-menu-pill wpuf-menu-more-toggle"
                             aria-expanded={ open }
-                            aria-current={ rest.some( ( item ) => item.current ) ? 'page' : undefined }
+                            data-current={ rest.some( ( item ) => item.current ) ? '' : undefined }
                             onClick={ () => setOpen( ! open ) }
                         >
                             { __( 'More', 'wp-user-frontend' ) }

@@ -123,3 +123,11 @@ export function getI18n( state ) {
     return state.i18n;
 }
 
+
+export function canUndo( state ) {
+    return !! ( state.past && state.past.length );
+}
+
+export function canRedo( state ) {
+    return !! ( state.future && state.future.length );
+}

@@ -21,6 +21,8 @@ import {
     OPEN_FIELD_SETTINGS,
     SET_INDEX_TO_INSERT,
     TOGGLE_PANEL_SECTION,
+    UNDO,
+    REDO,
     SET_PANEL_SECTIONS,
     SET_PANEL_SECTION_FIELDS,
     SET_FORM_SETTINGS,
@@ -127,8 +129,11 @@ export function setIndexToInsert( index ) {
     return { type: SET_INDEX_TO_INSERT, index };
 }
 
-export function togglePanelSection( index ) {
-    return { type: TOGGLE_PANEL_SECTION, index };
+/**
+ * @param {string|number} sectionId The section's id (an index still works for old callers).
+ */
+export function togglePanelSection( sectionId ) {
+    return { type: TOGGLE_PANEL_SECTION, sectionId };
 }
 
 export function setPanelSections( sections ) {
@@ -157,4 +162,13 @@ export function markDirty() {
 
 export function markClean() {
     return { type: MARK_CLEAN };
+}
+
+// History
+export function undo() {
+    return { type: UNDO };
+}
+
+export function redo() {
+    return { type: REDO };
 }

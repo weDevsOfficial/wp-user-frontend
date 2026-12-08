@@ -1,9 +1,10 @@
 import { useState, useMemo, useCallback } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
+import { Button } from '@wpuf/components';
 import { STORE_NAME } from '../../store';
 import { openProFieldAlert, openValidationAlert } from '../../common/BuilderDialogs';
-import { filterPanelSections } from '../../extensions/hooks';
+import { offeredSections } from '../../utils/panelSections';
 import useAddField from '../../hooks/useAddField';
 import FieldSearch from './FieldSearch';
 import FieldGroup from './FieldGroup';
@@ -26,20 +27,17 @@ export default function FieldPanel() {
 
     // Filter sections by search term
     const filteredSections = useMemo( () => {
-        // The Events Calendar field group is only offered on event forms (#1807).
-        let sections = filterPanelSections( panelSections ).map( ( section ) => (
-            'events-calendar' === section.id
-                ? { ...section, fields: 'tribe_events' === postType ? data.tec_fields || [] : [] }
-                : section
-        ) );
+        const sections = offeredSections( panelSections, postType );
 
         if ( ! searchTerm ) {
             return sections;
         }
 
-        const term = searchTerm.toLowerCase();
+        // Title or template name ("textarea", "phone"), case-insensitive.
+        const term = searchTerm.trim().toLowerCase();
         const matchedFields = Object.keys( fieldSettings ).filter( ( key ) =>
-            fieldSettings[ key ].title && fieldSettings[ key ].title.toLowerCase().includes( term )
+            key.toLowerCase().replace( /_/g, ' ' ).includes( term ) ||
+            ( fieldSettings[ key ].title && fieldSettings[ key ].title.toLowerCase().includes( term ) )
         );
 
         return sections.map( ( section ) => ( {
@@ -72,8 +70,8 @@ export default function FieldPanel() {
         <div>
             <FieldSearch onSearch={ setSearchTerm } />
             <div className="wpuf-form-builder-form-fields">
-                { filteredSections.map( ( section, index ) => (
-                    <FieldGroup key={ section.id } section={ section } index={ index }>
+                { filteredSections.map( ( section ) => (
+                    <FieldGroup key={ section.id } section={ section } open={ !! searchTerm || undefined }>
                         { section.fields.map( ( template ) => (
                             <FieldItem
                                 key={ template }
@@ -104,14 +102,9 @@ export default function FieldPanel() {
                 <p className="text-gray-500 text-[13px] mt-0! mb-3!">
                     { __( 'We\'d love to hear it!', 'wp-user-frontend' ) }
                 </p>
-                <a
-                    className="wpuf-btn-primary px-3! py-1.5! text-[13px]!"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    href="https://feedback.wedevs.com/b/user-frontend"
-                >
+                <Button size="sm" href="https://feedback.wedevs.com/b/user-frontend" target="_blank" rel="noopener noreferrer">
                     { __( 'Share Your Idea', 'wp-user-frontend' ) }
-                </a>
+                </Button>
             </div>
         </div>
     );

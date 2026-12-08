@@ -29,7 +29,7 @@ function getIconUrl( template, fieldConfig, isProActive ) {
  * through the builder's DndContext (components/Dnd, design.md D16).
  */
 function DraggableFieldItem( { template, title, iconUrl, onAdd } ) {
-    const { attributes, listeners, setNodeRef } = useDraggable( {
+    const { attributes, listeners, setNodeRef, isDragging } = useDraggable( {
         id: 'palette:' + template,
         data: { kind: 'palette', template, label: title },
     } );
@@ -46,7 +46,8 @@ function DraggableFieldItem( { template, title, iconUrl, onAdd } ) {
             onKeyDown={ ( e ) => {
                 listeners.onKeyDown( e );
 
-                if ( 'Enter' === e.key ) {
+                // Enter while dragging by keyboard drops the field: adding it too gave two.
+                if ( 'Enter' === e.key && ! isDragging ) {
                     onAdd( template );
                 }
             } }

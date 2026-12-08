@@ -1,4 +1,5 @@
 import { useState, useMemo } from '@wordpress/element';
+import { useInstanceId } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { ChevronDown, ChevronRight, MousePointerClick } from 'lucide-react';
@@ -9,6 +10,7 @@ import { BUILDER_SLOTS, BuilderSlot } from '../../slots';
 
 function SettingSection( { title, settings, field, defaultOpen, isBasic = false } ) {
     const [ isOpen, setIsOpen ] = useState( defaultOpen );
+    const bodyId = `wpuf-field-options-section-${ useInstanceId( SettingSection ) }`;
 
     // Develop always prints the basic section; the others only with settings.
     if ( ! isBasic && ! settings.length ) {
@@ -17,20 +19,23 @@ function SettingSection( { title, settings, field, defaultOpen, isBasic = false 
 
     return (
         <div className={ isBasic ? 'option-fields-section mt-2' : 'option-fields-section mt-2' }>
-            <h3
-                className={ `flex items-center mt-0 mb-4 justify-between hover:cursor-pointer font-semibold text-sm! ${ isOpen ? 'text-primary' : 'text-gray-500' }` }
-                onClick={ () => setIsOpen( ! isOpen ) }
-                role="button"
-                tabIndex={ 0 }
-                onKeyDown={ ( e ) => e.key === 'Enter' && setIsOpen( ! isOpen ) }
-            >
-                { title }
-                { isOpen
-                    ? <ChevronDown className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    : <ChevronRight className="size-4 shrink-0 text-gray-500" aria-hidden="true" /> }
+            <h3 className="mt-0 mb-4">
+                { /* A disclosure toggle, not an action: a plain button keeps the heading look. */ }
+                <button
+                    type="button"
+                    aria-expanded={ isOpen }
+                    aria-controls={ bodyId }
+                    onClick={ () => setIsOpen( ! isOpen ) }
+                    className={ `flex w-full items-center justify-between border-0 bg-transparent p-0 text-left text-sm font-semibold hover:cursor-pointer ${ isOpen ? 'text-primary' : 'text-gray-500' }` }
+                >
+                    { title }
+                    { isOpen
+                        ? <ChevronDown className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                        : <ChevronRight className="size-4 shrink-0 text-gray-500" aria-hidden="true" /> }
+                </button>
             </h3>
             { /* Hidden, not unmounted, when closed (develop's v-show): inputs keep their state. */ }
-            <div className="option-field-section-fields" style={ isOpen ? undefined : { display: 'none' } }>
+            <div id={ bodyId } className="option-field-section-fields" style={ isOpen ? undefined : { display: 'none' } }>
                 { settings.map( ( setting ) => (
                     <SettingInput
                         key={ setting.name }

@@ -33,6 +33,8 @@ import {
     UPDATE_INTEGRATION,
     MARK_DIRTY,
     MARK_CLEAN,
+    UNDO,
+    REDO,
 } from './constants';
 import { metaKeyFollowsLabel } from '../utils/metaKeyFollowsLabel';
 import { moveField as moveInTree } from '../utils/dndTree';
@@ -53,6 +55,10 @@ export const DEFAULT_STATE = {
     formType: '',
     showCustomFieldTooltip: true,
     i18n: {},
+    // Undo / redo of the form fields (the builder session only).
+    past: [],
+    future: [],
+    lastEdit: '',
 };
 
 /**
@@ -63,6 +69,67 @@ export const DEFAULT_STATE = {
  */
 function deepClone( value ) {
     return JSON.parse( JSON.stringify( value ) );
+}
+
+/**
+ * Every meta key in the form, inner fields too.
+ *
+ * @param {Array} fields
+ * @return {Set<string>} Names.
+ */
+function allNames( fields ) {
+    const names = new Set();
+    const add = ( list ) => ( list || [] ).forEach( ( field ) => {
+        if ( ! field ) {
+            return;
+        }
+
+        if ( field.name ) {
+            names.add( String( field.name ) );
+        }
+
+        if ( Array.isArray( field.inner_fields ) ) {
+            add( field.inner_fields );
+        } else if ( field.inner_fields && 'object' === typeof field.inner_fields ) {
+            Object.values( field.inner_fields ).forEach( add );
+        }
+    } );
+
+    add( fields );
+
+    return names;
+}
+
+/**
+ * A copy's meta key: `name_copy`, then `name_copy_2`, ... until no field of the
+ * form uses it (copying twice gave two `name_copy` fields, refused only at save).
+ *
+ * @param {string}      name  Source meta key.
+ * @param {Set<string>} taken Keys in use; the new one is added.
+ * @return {string} Unique key.
+ */
+function copyName( name, taken ) {
+    const base = `${ name || 'field' }_copy`;
+    let next = base;
+
+    for ( let i = 2; taken.has( next ); i++ ) {
+        next = `${ base }_${ i }`;
+    }
+
+    taken.add( next );
+
+    return next;
+}
+
+/**
+ * A copied inner field: new session id and a unique meta key.
+ *
+ * @param {Object}      field Inner field.
+ * @param {Set<string>} taken Keys in use.
+ * @return {Object} Copy.
+ */
+function copyInner( field, taken ) {
+    return { ...field, id: generateFieldId(), name: copyName( field.name, taken ), is_new: true };
 }
 
 /**
@@ -288,7 +355,7 @@ function updateFieldInArray( fields, fieldId, fieldName, value ) {
     } );
 }
 
-export default function reducer( state = DEFAULT_STATE, action ) {
+function baseReducer( state = DEFAULT_STATE, action ) {
     switch ( action.type ) {
 
         case INITIALIZE_STATE:
@@ -351,23 +418,22 @@ export default function reducer( state = DEFAULT_STATE, action ) {
             if ( ! sourceField ) {
                 return state;
             }
+            const taken = allNames( state.formFields );
             const clone = deepClone( sourceField );
             clone.id = action.newId;
-            clone.name = clone.name + '_copy';
+            clone.name = copyName( clone.name, taken );
             clone.is_new = true;
 
-            // Clone inner fields for column fields with new IDs
+            // Inner fields get new ids and keys too: a copy sharing them was edited,
+            // dragged and selected together with the original.
             if ( clone.template === 'column_field' && clone.inner_fields ) {
                 for ( const col in clone.inner_fields ) {
                     if ( clone.inner_fields.hasOwnProperty( col ) ) {
-                        clone.inner_fields[ col ] = clone.inner_fields[ col ].map( ( f ) => ( {
-                            ...f,
-                            id: generateFieldId(),
-                            name: f.name + '_copy',
-                            is_new: true,
-                        } ) );
+                        clone.inner_fields[ col ] = clone.inner_fields[ col ].map( ( f ) => copyInner( f, taken ) );
                     }
                 }
+            } else if ( clone.template === 'repeat_field' && Array.isArray( clone.inner_fields ) ) {
+                clone.inner_fields = clone.inner_fields.map( ( f ) => copyInner( f, taken ) );
             }
 
             const insertIndex = state.formFields.findIndex(
@@ -474,7 +540,7 @@ export default function reducer( state = DEFAULT_STATE, action ) {
 
                 const clone = deepClone( source );
                 clone.id = action.newId;
-                clone.name = clone.name + '_copy';
+                clone.name = copyName( clone.name, allNames( state.formFields ) );
                 clone.is_new = true;
 
                 const sourceIndex = innerFields[ action.column ].findIndex(
@@ -590,7 +656,7 @@ export default function reducer( state = DEFAULT_STATE, action ) {
                 }
                 const clone = deepClone( source );
                 clone.id = action.newId;
-                clone.name = clone.name + '_copy';
+                clone.name = copyName( clone.name, allNames( state.formFields ) );
                 clone.is_new = true;
                 innerFields.splice( action.index + 1, 0, clone );
                 return { ...field, inner_fields: innerFields };
@@ -647,8 +713,10 @@ export default function reducer( state = DEFAULT_STATE, action ) {
             };
 
         case TOGGLE_PANEL_SECTION: {
+            // By id: the sidebar may show a filtered or reordered list (wpuf.formBuilder.panelSections).
+            const key = undefined !== action.sectionId ? action.sectionId : action.index;
             const newSections = state.panelSections.map( ( section, i ) => {
-                if ( i === action.index ) {
+                if ( ( 'number' === typeof key && i === key ) || ( 'number' !== typeof key && section.id === key ) ) {
                     return { ...section, show: ! section.show };
                 }
                 return section;
@@ -762,4 +830,124 @@ export default function reducer( state = DEFAULT_STATE, action ) {
         default:
             return state;
     }
+}
+
+// Actions that change the form fields and can be undone.
+const HISTORY_ACTIONS = new Set( [
+    ADD_FIELD,
+    REMOVE_FIELD,
+    MOVE_FIELD,
+    CLONE_FIELD,
+    UPDATE_FIELD,
+    ADD_COLUMN_FIELD,
+    REMOVE_COLUMN_FIELD,
+    MOVE_COLUMN_FIELD,
+    CLONE_COLUMN_FIELD,
+    MERGE_COLUMN_FIELDS,
+    ADD_REPEAT_FIELD,
+    REMOVE_REPEAT_FIELD,
+    MOVE_REPEAT_FIELD,
+    MOVE_FIELD_TO,
+    CLONE_REPEAT_FIELD,
+] );
+
+const HISTORY_LIMIT = 50;
+
+/**
+ * Whether a field id is still in the form (inner fields too).
+ *
+ * @param {Array}  fields
+ * @param {number} id
+ * @return {boolean} Found.
+ */
+function hasField( fields, id ) {
+    return ( fields || [] ).some( ( field ) => {
+        if ( ! field ) {
+            return false;
+        }
+
+        if ( parseInt( field.id ) === parseInt( id ) ) {
+            return true;
+        }
+
+        if ( Array.isArray( field.inner_fields ) ) {
+            return hasField( field.inner_fields, id );
+        }
+
+        return !! field.inner_fields && 'object' === typeof field.inner_fields && Object.values( field.inner_fields ).some( ( list ) => hasField( list, id ) );
+    } );
+}
+
+/**
+ * The fields after undo / redo: the field being edited may be gone.
+ *
+ * @param {Object} state
+ * @param {Array}  formFields
+ * @return {Object} State.
+ */
+function restore( state, formFields ) {
+    const editing = state.editingFieldId && hasField( formFields, state.editingFieldId );
+
+    return {
+        ...state,
+        formFields,
+        isDirty: true,
+        lastEdit: '',
+        ...( editing ? {} : { editingFieldId: 0, currentPanel: 'field-options' === state.currentPanel ? 'form-fields-v4-1' : state.currentPanel } ),
+    };
+}
+
+/**
+ * The builder reducer with undo / redo of the form fields. Typing in one
+ * option of one field is one step (UPDATE_FIELDs on the same field and option
+ * in a row), so undo does not go back a letter at a time.
+ *
+ * @param {Object} state
+ * @param {Object} action
+ * @return {Object} State.
+ */
+export default function reducer( state = DEFAULT_STATE, action ) {
+    if ( UNDO === action.type ) {
+        const past = state.past || [];
+
+        if ( ! past.length ) {
+            return state;
+        }
+
+        return { ...restore( state, past[ past.length - 1 ] ), past: past.slice( 0, -1 ), future: [ state.formFields, ...( state.future || [] ) ] };
+    }
+
+    if ( REDO === action.type ) {
+        const future = state.future || [];
+
+        if ( ! future.length ) {
+            return state;
+        }
+
+        return { ...restore( state, future[ 0 ] ), past: [ ...( state.past || [] ), state.formFields ], future: future.slice( 1 ) };
+    }
+
+    const next = baseReducer( state, action );
+
+    // A fresh form (load, AI import, template) starts a new history.
+    if ( INITIALIZE_STATE === action.type || SET_FORM_FIELDS === action.type ) {
+        return { ...next, past: [], future: [], lastEdit: '' };
+    }
+
+    if ( ! HISTORY_ACTIONS.has( action.type ) || next.formFields === state.formFields ) {
+        return next;
+    }
+
+    const edit = UPDATE_FIELD === action.type ? `${ action.fieldId }:${ action.fieldName }` : '';
+
+    if ( edit && edit === state.lastEdit ) {
+        return { ...next, lastEdit: edit };
+    }
+
+    return {
+        ...next,
+        past: [ ...( state.past || [] ), state.formFields ].slice( -HISTORY_LIMIT ),
+        future: [],
+        lastEdit: edit,
+    };
 }

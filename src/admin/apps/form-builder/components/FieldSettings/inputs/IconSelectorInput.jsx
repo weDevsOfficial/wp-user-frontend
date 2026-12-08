@@ -31,6 +31,7 @@ export default function IconSelectorInput( { optionField, field, value, onChange
     const [ searchTerm, setSearchTerm ] = useState( '' );
     const [ activeTab, setActiveTab ] = useState( 'icon' );
     const wrapperRef = useRef( null );
+    const triggerRef = useRef( null );
 
     const icons = useMemo( () => builderData().icons || [], [] );
     const i18n = builderData().i18n || {};
@@ -96,9 +97,22 @@ export default function IconSelectorInput( { optionField, field, value, onChange
             }
         }
 
-        document.addEventListener( 'click', handleClickOutside );
+        // Escape closes the picker and returns focus to its trigger.
+        function handleEscape( e ) {
+            if ( 'Escape' === e.key ) {
+                e.stopPropagation();
+                setShowIconPicker( false );
+                triggerRef.current?.focus();
+            }
+        }
 
-        return () => document.removeEventListener( 'click', handleClickOutside );
+        document.addEventListener( 'click', handleClickOutside );
+        document.addEventListener( 'keydown', handleEscape );
+
+        return () => {
+            document.removeEventListener( 'click', handleClickOutside );
+            document.removeEventListener( 'keydown', handleEscape );
+        };
     }, [ showIconPicker ] );
 
     const selectIcon = useCallback( ( iconClass ) => {
@@ -159,9 +173,18 @@ export default function IconSelectorInput( { optionField, field, value, onChange
                         setShowIconPicker( ! showIconPicker );
                     } }
                     className="w-full mt-1.5 min-w-full py-2! px-3! text-gray-700 font-medium shadow-xs! border border-gray-300! rounded-md! hover:text-gray-700! flex justify-between items-center text-sm! cursor-pointer"
+                    ref={ triggerRef }
                     role="button"
                     tabIndex={ 0 }
-                    onKeyDown={ ( e ) => e.key === 'Enter' && setShowIconPicker( ! showIconPicker ) }
+                    aria-haspopup="dialog"
+                    aria-expanded={ showIconPicker }
+                    onKeyDown={ ( e ) => {
+                        // Enter and Space, as a button; not from the clear control inside it.
+                        if ( e.target === e.currentTarget && ( 'Enter' === e.key || ' ' === e.key ) ) {
+                            e.preventDefault();
+                            setShowIconPicker( ! showIconPicker );
+                        }
+                    } }
                 >
                     <div className="flex items-center gap-2">
                         { isImageValue && (
@@ -174,13 +197,14 @@ export default function IconSelectorInput( { optionField, field, value, onChange
                     </div>
                     <div className="flex items-center gap-1">
                         { value && (
-                            <i
-                                className="fa fa-times text-gray-500 hover:text-red-500 cursor-pointer p-1"
+                            <button
+                                type="button"
+                                className="inline-flex cursor-pointer items-center border-0 bg-transparent p-1 text-gray-500 hover:text-red-500"
                                 onClick={ clearIcon }
-                                role="button"
-                                tabIndex={ 0 }
-                                onKeyDown={ ( e ) => e.key === 'Enter' && clearIcon( e ) }
-                            />
+                                aria-label={ __( 'Remove icon', 'wp-user-frontend' ) }
+                            >
+                                <i className="fa fa-times" aria-hidden="true" />
+                            </button>
                         ) }
                         <i className={ `fa ${ showIconPicker ? 'fa-angle-up' : 'fa-angle-down' } text-base` } />
                     </div>

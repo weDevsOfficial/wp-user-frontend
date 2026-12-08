@@ -1,8 +1,8 @@
-import { useState, useRef } from '@wordpress/element';
+import { useEffect, useState, useRef } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { Input, cn } from '@wedevs/plugin-ui';
-import { ChartColumn, Check, Eye, Inbox, PencilRuler, Save, Settings } from 'lucide-react';
+import { ChartColumn, Check, Eye, Inbox, PencilRuler, Redo2, Save, Settings, Undo2 } from 'lucide-react';
 import { Button } from '@wpuf/components';
 import { STORE_NAME } from '../../store';
 import useFormSave from '../../hooks/useFormSave';
@@ -23,9 +23,59 @@ export default function Header( { activeTab, onTabChange } ) {
         };
     }, [] );
 
-    const { updateField, markDirty } = useDispatch( STORE_NAME );
+    const { markDirty, undo, redo } = useDispatch( STORE_NAME );
     const { isSaving, saveForm } = useFormSave();
-    const isDirty = useSelect( ( select ) => select( STORE_NAME ).getIsDirty(), [] );
+    const { isDirty, canUndo, canRedo } = useSelect( ( select ) => ( {
+        isDirty: select( STORE_NAME ).getIsDirty(),
+        canUndo: select( STORE_NAME ).canUndo(),
+        canRedo: select( STORE_NAME ).canRedo(),
+    } ), [] );
+
+    // Cmd/Ctrl+S saves; Cmd/Ctrl+Z / Shift+Z (or Ctrl+Y) undo and redo field
+    // changes. A text box keeps its own undo.
+    const keys = useRef( {} );
+    keys.current = { isDirty, isSaving, saveForm, undo, redo };
+
+    useEffect( () => {
+        const onKey = ( event ) => {
+            if ( ! ( event.metaKey || event.ctrlKey ) || event.altKey ) {
+                return;
+            }
+
+            const key = event.key.toLowerCase();
+            const now = keys.current;
+
+            if ( 's' === key ) {
+                event.preventDefault();
+
+                if ( now.isDirty && ! now.isSaving ) {
+                    now.saveForm();
+                }
+
+                return;
+            }
+
+            if ( 'z' !== key && 'y' !== key ) {
+                return;
+            }
+
+            if ( event.target.closest && event.target.closest( 'input, textarea, select, [contenteditable="true"], .mce-content-body' ) ) {
+                return;
+            }
+
+            event.preventDefault();
+
+            if ( 'y' === key || event.shiftKey ) {
+                now.redo();
+            } else {
+                now.undo();
+            }
+        };
+
+        window.addEventListener( 'keydown', onKey );
+
+        return () => window.removeEventListener( 'keydown', onKey );
+    }, [] );
 
     const [ isTitleEditing, setIsTitleEditing ] = useState( false );
     const [ title, setTitle ] = useState( post.post_title || '' );
@@ -98,18 +148,19 @@ export default function Header( { activeTab, onTabChange } ) {
                                 ) }
                             />
                             { isTitleEditing && (
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="icon"
+                                    size="xs"
                                     onMouseDown={ ( event ) => event.preventDefault() }
                                     onClick={ ( event ) => {
                                         handleTitleConfirm();
                                         event.currentTarget.previousElementSibling?.blur();
                                     } }
                                     aria-label={ __( 'Done', 'wp-user-frontend' ) }
-                                    className="absolute right-1 inline-flex size-6 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-500 cursor-pointer hover:bg-gray-100 hover:text-primary"
+                                    className="absolute right-1 size-6 hover:text-primary"
                                 >
                                     <Check className="size-4" aria-hidden="true" />
-                                </button>
+                                </Button>
                             ) }
                         </div>
                         { ! isTitleEditing && forms.length > 1 && <FormSwitcher forms={ forms } current={ post.ID } formType={ formType } /> }
@@ -147,13 +198,13 @@ export default function Header( { activeTab, onTabChange } ) {
                                 className="wpuf-nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium leading-5 rounded-md text-gray-500 hover:text-gray-900 focus:shadow-none hover:cursor-pointer wpuf-transition-all"
                                 href={ overviewUrl }
                                 title={ __( 'Overview', 'wp-user-frontend' ) }
-                                role="tab"
-                                aria-selected={ false }
                             >
                                 <ChartColumn className="size-4" aria-hidden="true" />
                                 <span className="max-xl:sr-only">{ __( 'Overview', 'wp-user-frontend' ) }</span>
                             </a>
                         ) : null }
+                        { /* Editor and Settings are tabs of this page; Overview and Submissions are links to other pages. */ }
+                        <div role="tablist" aria-label={ __( 'Form builder', 'wp-user-frontend' ) } className="contents">
                         { tabs.map( ( tab ) => (
                             <a
                                 key={ tab.id }
@@ -171,6 +222,7 @@ export default function Header( { activeTab, onTabChange } ) {
                                 <span className="max-xl:sr-only">{ tab.label }</span>
                             </a>
                         ) ) }
+                        </div>
                         { /* Post forms: the posts the form created, on the list's Submissions page. */ }
                         { isPostForm && post.ID ? (
                             <a
@@ -181,8 +233,6 @@ export default function Header( { activeTab, onTabChange } ) {
                                 className="wpuf-nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium leading-5 rounded-md text-gray-500 hover:text-gray-900 focus:shadow-none hover:cursor-pointer wpuf-transition-all"
                                 href={ submissionsUrl }
                                 title={ __( 'Submissions', 'wp-user-frontend' ) }
-                                role="tab"
-                                aria-selected={ false }
                             >
                                 <Inbox className="size-4" aria-hidden="true" />
                                 <span className="max-xl:sr-only">{ __( 'Submissions', 'wp-user-frontend' ) }</span>
@@ -195,6 +245,16 @@ export default function Header( { activeTab, onTabChange } ) {
                     </div>
                 </div>
                 <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+                    { 'form-editor' === activeTab && (
+                        <div className="flex items-center">
+                            <Button variant="icon" size="md" onClick={ undo } disabled={ ! canUndo } aria-label={ __( 'Undo', 'wp-user-frontend' ) } aria-keyshortcuts="Control+Z Meta+Z" title={ __( 'Undo (Ctrl/Cmd+Z)', 'wp-user-frontend' ) }>
+                                <Undo2 className="size-4" aria-hidden="true" />
+                            </Button>
+                            <Button variant="icon" size="md" onClick={ redo } disabled={ ! canRedo } aria-label={ __( 'Redo', 'wp-user-frontend' ) } aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" title={ __( 'Redo (Ctrl/Cmd+Shift+Z)', 'wp-user-frontend' ) }>
+                                <Redo2 className="size-4" aria-hidden="true" />
+                            </Button>
+                        </div>
+                    ) }
                     { previewUrl && (
                         <Button
                             variant="secondary"
@@ -214,7 +274,8 @@ export default function Header( { activeTab, onTabChange } ) {
                         onClick={ saveForm }
                         busy={ isSaving }
                         disabled={ ! isDirty }
-                        title={ isDirty || isSaving ? undefined : __( 'No changes to save', 'wp-user-frontend' ) }
+                        aria-keyshortcuts="Control+S Meta+S"
+                        title={ isDirty || isSaving ? __( 'Save (Ctrl/Cmd+S)', 'wp-user-frontend' ) : __( 'No changes to save', 'wp-user-frontend' ) }
                     >
                         { ! isSaving && <Save size={ 16 } strokeWidth={ 2 } aria-hidden="true" /> }
                         { isSaving ? __( 'Saving Form Data', 'wp-user-frontend' ) : __( 'Save', 'wp-user-frontend' ) }

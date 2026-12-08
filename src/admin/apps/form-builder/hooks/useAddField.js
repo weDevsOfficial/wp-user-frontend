@@ -1,9 +1,27 @@
 import { useCallback } from '@wordpress/element';
-import { useSelect, useDispatch } from '@wordpress/data';
+import { useDispatch, useRegistry } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { STORE_NAME } from '../store';
 import { createField, isFieldSingleInstance, containsField } from '../utils/fieldUtils';
 import { showOops } from '../common/BuilderDialogs';
+import { builderData } from '../utils/boot';
+
+/**
+ * Bring a newly added field into view and give it focus (a field added at the
+ * end of a long form landed out of sight).
+ *
+ * @param {number} id Field id.
+ */
+function reveal( id ) {
+    window.requestAnimationFrame( () => {
+        const row = document.querySelector( `#form-preview-stage [data-field-id="${ id }"]` );
+
+        if ( row ) {
+            row.scrollIntoView( { block: 'nearest', behavior: 'smooth' } );
+            row.focus( { preventScroll: true } );
+        }
+    } );
+}
 
 /**
  * Add a palette field to the form: single-instance check, new field, insert
@@ -13,28 +31,21 @@ import { showOops } from '../common/BuilderDialogs';
  * @return {Function} `( template, dropIndex? ) => void`
  */
 export default function useAddField() {
-    const { fieldSettings, formFields, indexToInsert } = useSelect( ( select ) => {
-        const store = select( STORE_NAME );
-        return {
-            fieldSettings: store.getFieldSettings(),
-            formFields: store.getFormFields(),
-            indexToInsert: store.getIndexToInsert(),
-        };
-    }, [] );
-
+    // Read at add time: subscribing re-rendered every seam and tile on each edit.
+    const registry = useRegistry();
     const { addField, setIndexToInsert } = useDispatch( STORE_NAME );
 
-    const data = window.wpuf_form_builder || {};
-    const singleObjects = data.wpuf_single_objects || [];
-
     const handleAddField = useCallback( ( template, dropIndex ) => {
+        const store = registry.select( STORE_NAME );
+        const formFields = store.getFormFields();
+
         // Single-instance check
-        if ( isFieldSingleInstance( template, singleObjects ) && containsField( formFields, template ) ) {
+        if ( isFieldSingleInstance( template, builderData().wpuf_single_objects || [] ) && containsField( formFields, template ) ) {
             showOops( __( 'You already have this field in the form', 'wp-user-frontend' ) );
             return;
         }
 
-        const field = createField( template, fieldSettings, formFields );
+        const field = createField( template, store.getFieldSettings(), formFields );
 
         if ( ! field ) {
             return;
@@ -44,11 +55,13 @@ export default function useAddField() {
         // passes its position, as develop's add_form_field did per event type.
         let insertAt = dropIndex;
         if ( undefined === insertAt ) {
+            const indexToInsert = store.getIndexToInsert();
             insertAt = indexToInsert === 0 ? formFields.length : indexToInsert;
         }
         addField( field, insertAt );
         setIndexToInsert( 0 );
-    }, [ formFields, fieldSettings, indexToInsert, singleObjects, addField, setIndexToInsert ] );
+        reveal( field.id );
+    }, [ registry, addField, setIndexToInsert ] );
 
     return handleAddField;
 }

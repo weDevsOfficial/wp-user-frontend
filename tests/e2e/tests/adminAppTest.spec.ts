@@ -819,7 +819,7 @@ test.describe('Admin app', () => {
         for (const [cell, label] of [['column-1', 'Inner A'], ['column-2', 'Inner B']]) {
             const inner = column.locator(`[data-column="${cell}"] li[class*="form-field-"]`).first();
             await inner.hover();
-            await inner.locator('.wpuf-column-field-control-buttons span.inline-flex.h-6').first().click();
+            await inner.locator('.wpuf-column-field-control-buttons button[aria-label^="Edit"]').first().click();
             await expect.poll(() => page.evaluate(() => {
                 const w = window as unknown as { wp: { data: { select: ( n: string ) => { getEditingField: () => { label?: string } | null } } }; wpuf: { storeName: string } };
                 const f = w.wp.data.select( w.wpuf.storeName ).getEditingField();

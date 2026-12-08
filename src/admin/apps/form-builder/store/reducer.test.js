@@ -17,6 +17,8 @@ import {
     OPEN_FIELD_SETTINGS,
     TOGGLE_PANEL_SECTION,
     UPDATE_FORM_SETTING,
+    UNDO,
+    REDO,
 } from './constants';
 
 // Helper to create a basic field
@@ -635,5 +637,65 @@ describe( 'stripSessionIds', () => {
         expect( saved[ 0 ].inner_fields[ 'column-2' ][ 0 ] ).toEqual( { id: 55, name: 'b', template: 'text_field' } );
         expect( saved[ 1 ].inner_fields[ 0 ] ).toEqual( { name: 'c', template: 'text_field' } );
         expect( saved[ 0 ].id ).toBe( 1 );
+    } );
+} );
+
+describe( 'copies, groups and history', () => {
+    const base = ( formFields ) => ( { ...DEFAULT_STATE, formFields } );
+
+    it( 'gives a copied repeat field\'s inner fields new ids and keys', () => {
+        const inner = makeField( { id: 11, name: 'phone' } );
+        const repeat = makeField( { id: 10, template: 'repeat_field', name: 'contacts', inner_fields: [ inner ] } );
+        const state = reducer( base( [ repeat ] ), { type: CLONE_FIELD, fieldId: 10, newId: 20 } );
+        const copy = state.formFields[ 1 ];
+
+        expect( copy.name ).toBe( 'contacts_copy' );
+        expect( copy.inner_fields[ 0 ].id ).not.toBe( 11 );
+        expect( copy.inner_fields[ 0 ].name ).toBe( 'phone_copy' );
+        expect( state.formFields[ 0 ].inner_fields[ 0 ] ).toBe( inner );
+    } );
+
+    it( 'never gives two copies the same meta key', () => {
+        let state = reducer( base( [ makeField( { id: 1, name: 'city' } ) ] ), { type: CLONE_FIELD, fieldId: 1, newId: 2 } );
+        state = reducer( state, { type: CLONE_FIELD, fieldId: 1, newId: 3 } );
+
+        expect( state.formFields.map( ( f ) => f.name ).sort() ).toEqual( [ 'city', 'city_copy', 'city_copy_2' ] );
+    } );
+
+    it( 'toggles a group by its id', () => {
+        const state = reducer( { ...DEFAULT_STATE, panelSections: [ { id: 'a', show: true }, { id: 'b', show: true } ] }, { type: TOGGLE_PANEL_SECTION, sectionId: 'b' } );
+
+        expect( state.panelSections.map( ( s ) => s.show ) ).toEqual( [ true, false ] );
+    } );
+
+    it( 'undoes and redoes field changes, one step per edited option', () => {
+        const field = makeField( { id: 1, label: 'A' } );
+        let state = reducer( base( [ field ] ), { type: UPDATE_FIELD, fieldId: 1, fieldName: 'label', value: 'AB' } );
+        state = reducer( state, { type: UPDATE_FIELD, fieldId: 1, fieldName: 'label', value: 'ABC' } );
+        state = reducer( state, { type: ADD_FIELD, field: makeField( { id: 2, name: 'b' } ), index: 1 } );
+
+        expect( state.past ).toHaveLength( 2 );
+
+        state = reducer( state, { type: UNDO } );
+        expect( state.formFields ).toHaveLength( 1 );
+        expect( state.formFields[ 0 ].label ).toBe( 'ABC' );
+
+        state = reducer( state, { type: UNDO } );
+        expect( state.formFields[ 0 ].label ).toBe( 'A' );
+        expect( reducer( state, { type: UNDO } ) ).toBe( state );
+
+        state = reducer( state, { type: REDO } );
+        state = reducer( state, { type: REDO } );
+        expect( state.formFields ).toHaveLength( 2 );
+        expect( state.isDirty ).toBe( true );
+    } );
+
+    it( 'closes the options of a field an undo removed', () => {
+        let state = reducer( base( [] ), { type: ADD_FIELD, field: makeField( { id: 5 } ), index: 0 } );
+        state = reducer( state, { type: OPEN_FIELD_SETTINGS, fieldId: 5 } );
+        state = reducer( state, { type: UNDO } );
+
+        expect( state.editingFieldId ).toBe( 0 );
+        expect( state.currentPanel ).toBe( 'form-fields-v4-1' );
     } );
 } );

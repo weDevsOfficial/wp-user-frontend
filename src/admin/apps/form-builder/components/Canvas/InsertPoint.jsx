@@ -16,13 +16,14 @@
  *
  * @since WPUF_SINCE
  */
-import { useMemo, useState } from '@wordpress/element';
+import { memo, useMemo, useState } from '@wordpress/element';
+import { useInstanceId } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { Popover, PopoverContent, PopoverTrigger } from '@wedevs/plugin-ui';
 import { Plus, Search } from 'lucide-react';
 import { STORE_NAME } from '../../store';
-import { filterPanelSections } from '../../extensions/hooks';
+import { offeredSections } from '../../utils/panelSections';
 import { getFieldValidators } from '../../extensions/registry';
 import { isFailedToValidate } from '../../utils/globalHelpers';
 import { openProFieldAlert, openValidationAlert } from '../../common/BuilderDialogs';
@@ -30,6 +31,7 @@ import useAddField from '../../hooks/useAddField';
 import usePaletteDrop from '../Dnd/usePaletteDrop';
 import { canDrop } from '../../utils/dndTree';
 import { builderData } from '../../utils/boot';
+import { ProBadge } from '@wpuf/components';
 
 // Inline styles: the list renders in a body portal, outside the builder's
 // scoped utility classes.
@@ -43,7 +45,7 @@ const S = {
     item: { display: 'flex', width: '100%', alignItems: 'center', gap: 8, padding: '7px 8px', border: 0, borderRadius: 6, background: 'transparent', color: '#374151', fontSize: 13, textAlign: 'left', cursor: 'pointer' },
     itemActive: { background: '#ecfdf5', color: '#065f46' },
     icon: { width: 16, height: 16, flexShrink: 0 },
-    badge: { marginLeft: 'auto', width: 39, height: 22, flexShrink: 0 },
+    badge: { marginLeft: 'auto', flexShrink: 0, lineHeight: 0 },
     empty: { padding: 16, fontSize: 13, color: '#6b7280', textAlign: 'center' },
 };
 
@@ -66,37 +68,37 @@ const iconUrl = ( config, isProActive ) => {
 };
 
 /**
- * Seam with the "+".
+ * The searchable list of field types. Mounted only while the popover is open,
+ * so a closed seam (one per field on the canvas) subscribes to nothing.
  *
- * @since WPUF_SINCE
+ * @param {Object}   props
+ * @param {number}   props.index     Position a picked field lands at.
+ * @param {string}   props.container Drop list id of a column cell ('' for the stage).
+ * @param {() => void} props.onDone Close the popover.
  *
- * @param {Object} props
- * @param {number} props.index       Position a picked field lands at.
- * @param {string} [props.container] Drop list id of a column cell (stage when empty).
- * @param {string} [props.variant]   seam|cell|empty (default seam).
- *
- * @return {JSX.Element} Seam.
+ * @return {Element} List.
  */
-export default function InsertPoint( { index, container = '', variant = 'seam' } ) {
-    const { panelSections, fieldSettings, isProActive } = useSelect( ( select ) => {
+function InsertList( { index, container, onDone } ) {
+    const { panelSections, fieldSettings, isProActive, postType } = useSelect( ( select ) => {
         const store = select( STORE_NAME );
 
         return {
             panelSections: store.getPanelSections(),
             fieldSettings: store.getFieldSettings(),
             isProActive: store.getIsProActive(),
+            postType: ( store.getSettings() || {} ).post_type || 'post',
         };
     }, [] );
     const addField = useAddField();
     const dropField = usePaletteDrop();
-    const [ open, setOpen ] = useState( false );
     const [ term, setTerm ] = useState( '' );
-    const [ hover, setHover ] = useState( '' );
+    const [ active, setActive ] = useState( '' );
+    const listId = `wpuf-insert-list-${ useInstanceId( InsertList ) }`;
 
     const sections = useMemo( () => {
         const needle = term.trim().toLowerCase();
 
-        return filterPanelSections( panelSections )
+        return offeredSections( panelSections, postType )
             .map( ( section ) => ( {
                 ...section,
                 fields: section.fields.filter( ( template ) => {
@@ -106,18 +108,22 @@ export default function InsertPoint( { index, container = '', variant = 'seam' }
                         return false;
                     }
 
-                    return ! needle || String( config.title || template ).toLowerCase().includes( needle );
+                    return ! needle || template.toLowerCase().replace( /_/g, ' ' ).includes( needle ) || String( config.title || template ).toLowerCase().includes( needle );
                 } ),
             } ) )
             .filter( ( section ) => section.fields.length );
-    }, [ panelSections, fieldSettings, term, container ] );
+    }, [ panelSections, fieldSettings, term, container, postType ] );
+
+    // Every option in list order, for the arrow keys.
+    const flat = useMemo( () => sections.flatMap( ( section ) => section.fields ), [ sections ] );
+    const current = flat.includes( active ) ? active : flat[ 0 ] || '';
+    const optionId = ( template ) => `${ listId }-${ template }`;
 
     const pick = ( template ) => {
         const config = fieldSettings[ template ] || {};
         const data = builderData();
 
-        setOpen( false );
-        setTerm( '' );
+        onDone();
 
         if ( ! isProActive && config.pro_feature ) {
             openProFieldAlert( config.title || template, ( ( data.i18n || {} ).pro_field_message || {} )[ template ] );
@@ -137,6 +143,101 @@ export default function InsertPoint( { index, container = '', variant = 'seam' }
             addField( template, index );
         }
     };
+
+    const move = ( step ) => {
+        if ( ! flat.length ) {
+            return;
+        }
+
+        const next = flat[ ( Math.max( 0, flat.indexOf( current ) ) + step + flat.length ) % flat.length ];
+
+        setActive( next );
+        document.getElementById( optionId( next ) )?.scrollIntoView( { block: 'nearest' } );
+    };
+
+    return (
+        <div style={ S.panel }>
+            <div style={ S.searchWrap }>
+                <Search size={ 14 } style={ S.searchIcon } aria-hidden="true" />
+                <input
+                    type="search"
+                    // The list opened from the "+": typing filters it straight away.
+                    // eslint-disable-next-line jsx-a11y/no-autofocus
+                    autoFocus
+                    role="combobox"
+                    aria-expanded="true"
+                    aria-controls={ listId }
+                    aria-activedescendant={ current ? optionId( current ) : undefined }
+                    value={ term }
+                    onChange={ ( e ) => setTerm( e.target.value ) }
+                    onKeyDown={ ( e ) => {
+                        if ( 'ArrowDown' === e.key || 'ArrowUp' === e.key ) {
+                            e.preventDefault();
+                            move( 'ArrowDown' === e.key ? 1 : -1 );
+                        } else if ( 'Enter' === e.key && current ) {
+                            e.preventDefault();
+                            pick( current );
+                        }
+                    } }
+                    placeholder={ __( 'Search fields', 'wp-user-frontend' ) }
+                    aria-label={ __( 'Search fields', 'wp-user-frontend' ) }
+                    style={ S.search }
+                />
+            </div>
+            <div id={ listId } style={ S.list } role="listbox" aria-label={ __( 'Field types', 'wp-user-frontend' ) }>
+                { sections.length ? sections.map( ( section ) => (
+                    <div key={ section.id } role="group" aria-label={ section.title }>
+                        <div style={ S.group } aria-hidden="true">{ section.title }</div>
+                        { section.fields.map( ( template ) => {
+                            const config = fieldSettings[ template ] || {};
+                            const locked = ! isProActive && config.pro_feature;
+                            const url = iconUrl( config, isProActive );
+
+                            return (
+                                // Options of the combobox above: focus stays in the search box,
+                                // which takes the arrow keys and Enter.
+                                // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+                                <div
+                                    key={ template }
+                                    id={ optionId( template ) }
+                                    role="option"
+                                    tabIndex={ -1 }
+                                    aria-selected={ current === template }
+                                    data-insert-field={ template }
+                                    onMouseEnter={ () => setActive( template ) }
+                                    onMouseDown={ ( e ) => e.preventDefault() }
+                                    onClick={ () => pick( template ) }
+                                    style={ { ...S.item, ...( current === template ? S.itemActive : {} ), opacity: locked ? 0.6 : 1 } }
+                                >
+                                    { url ? <img src={ url } alt="" style={ S.icon } /> : <span style={ S.icon } /> }
+                                    <span>{ config.title || template }</span>
+                                    { locked ? <span style={ S.badge }><ProBadge link={ false } /></span> : null }
+                                </div>
+                            );
+                        } ) }
+                    </div>
+                ) ) : (
+                    <div style={ S.empty }>{ __( 'No fields found', 'wp-user-frontend' ) }</div>
+                ) }
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Seam with the "+".
+ *
+ * @since WPUF_SINCE
+ *
+ * @param {Object} props
+ * @param {number} props.index       Position a picked field lands at.
+ * @param {string} [props.container] Drop list id of a column cell (stage when empty).
+ * @param {string} [props.variant]   seam|cell|empty (default seam).
+ *
+ * @return {Element} Seam.
+ */
+function InsertPoint( { index, container = '', variant = 'seam' } ) {
+    const [ open, setOpen ] = useState( false );
 
     const shown = open ? 'opacity-100! border-primary text-primary' : `opacity-0 ${ 'seam' === variant ? 'group-hover/seam:opacity-100!' : 'group-hover/cell:opacity-100!' }`;
     const label = container ? __( 'Add a field to this column', 'wp-user-frontend' ) : __( 'Add a field here', 'wp-user-frontend' );
@@ -159,7 +260,7 @@ export default function InsertPoint( { index, container = '', variant = 'seam' }
             ) : (
                 <span aria-hidden="true" className={ `pointer-events-none absolute inset-x-1 top-1/2 h-px ${ open ? 'bg-primary/40' : 'bg-transparent group-hover/cell:bg-primary/40' }` } />
             ) }
-            <Popover open={ open } onOpenChange={ ( next ) => { setOpen( next ); if ( ! next ) { setTerm( '' ); } } }>
+            <Popover open={ open } onOpenChange={ setOpen }>
                 <PopoverTrigger
                     aria-label={ label }
                     className={ `${ 'seam' === variant ? 'absolute z-20' : 'pointer-events-auto relative' } flex size-6 cursor-pointer items-center justify-center rounded-full border border-solid border-gray-300 bg-white p-0 text-gray-500 shadow-sm transition-opacity hover:border-primary hover:text-primary focus-visible:opacity-100! ${ shown }` }
@@ -167,61 +268,12 @@ export default function InsertPoint( { index, container = '', variant = 'seam' }
                     <Plus size={ 14 } aria-hidden="true" />
                 </PopoverTrigger>
                 <PopoverContent align="center" className="p-0">
-                    <div style={ S.panel }>
-                        <div style={ S.searchWrap }>
-                            <Search size={ 14 } style={ S.searchIcon } aria-hidden="true" />
-                            { /* eslint-disable-next-line jsx-a11y/no-autofocus */ }
-                            <input
-                                type="search"
-                                autoFocus
-                                value={ term }
-                                onChange={ ( e ) => setTerm( e.target.value ) }
-                                onKeyDown={ ( e ) => {
-                                    if ( 'Enter' === e.key && sections.length ) {
-                                        e.preventDefault();
-                                        pick( sections[ 0 ].fields[ 0 ] );
-                                    }
-                                } }
-                                placeholder={ __( 'Search fields', 'wp-user-frontend' ) }
-                                aria-label={ __( 'Search fields', 'wp-user-frontend' ) }
-                                style={ S.search }
-                            />
-                        </div>
-                        <div style={ S.list } role="listbox" aria-label={ __( 'Field types', 'wp-user-frontend' ) }>
-                            { sections.length ? sections.map( ( section ) => (
-                                <div key={ section.id }>
-                                    <div style={ S.group }>{ section.title }</div>
-                                    { section.fields.map( ( template ) => {
-                                        const config = fieldSettings[ template ] || {};
-                                        const locked = ! isProActive && config.pro_feature;
-                                        const url = iconUrl( config, isProActive );
-
-                                        return (
-                                            <button
-                                                key={ template }
-                                                type="button"
-                                                role="option"
-                                                aria-selected={ hover === template }
-                                                data-insert-field={ template }
-                                                onMouseEnter={ () => setHover( template ) }
-                                                onMouseLeave={ () => setHover( '' ) }
-                                                onClick={ () => pick( template ) }
-                                                style={ { ...S.item, ...( hover === template ? S.itemActive : {} ), opacity: locked ? 0.6 : 1 } }
-                                            >
-                                                { url ? <img src={ url } alt="" style={ S.icon } /> : <span style={ S.icon } /> }
-                                                <span>{ config.title || template }</span>
-                                                { locked ? <img src={ `${ builderData().asset_url || '' }/images/pro-badge.svg` } alt="" style={ S.badge } /> : null }
-                                            </button>
-                                        );
-                                    } ) }
-                                </div>
-                            ) ) : (
-                                <div style={ S.empty }>{ __( 'No fields found', 'wp-user-frontend' ) }</div>
-                            ) }
-                        </div>
-                    </div>
+                    { open && <InsertList index={ index } container={ container } onDone={ () => setOpen( false ) } /> }
                 </PopoverContent>
             </Popover>
         </Wrap>
     );
 }
+
+// Rows re-render on every field edit; a seam only needs its own props.
+export default memo( InsertPoint );

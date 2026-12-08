@@ -1185,7 +1185,7 @@ export const Selectors = {
         // Step-by-step type — renders a .wpuf-step-wizard of .wpuf-step-item circles, each with
         // a .wpuf-step-label carrying the step legend: an unnamed "Step Start" shows as "Step 1" (#1949).
         multiStepByStep: '//div[contains(@class,"wpuf-step-wizard")]//div[contains(@class,"wpuf-step-label") and normalize-space(text())="Step 1"]',
-        removeStepStart: '(//li[contains(@class,"form-field-step_start")]//span[@aria-label="Remove"])[1]',
+        removeStepStart: '(//li[contains(@class,"form-field-step_start")]//button[starts-with(@aria-label,"Remove")])[1]',
         confirmDelete: '//button[normalize-space()="Yes, delete it"]',
         threeDotButton: '(//div[contains(@class,"wpuf-relative wpuf-inline-block")]//button)[1]',
         // React account Posts list: the row's Edit link (no options menu any more).
@@ -1903,7 +1903,7 @@ export const Selectors = {
             // Field-specific options for different field types
             dropdownOptions: {
                 showValues: '(//*[self::label or self::div or self::span][normalize-space(text())="Options"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-                addOption: '(//div[@class="action-buttons hover:wpuf-cursor-pointer"]/following-sibling::div | //*[contains(@class,"plus-buttons")][@role="button"])[1]',
+                addOption: '(//button[contains(@class,"plus-buttons")])[1]',
                 optionLabel1:'(//*[self::span or self::div][normalize-space(text())="Label & Values"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[2]',
                 optionValue1:'(//*[self::span or self::div][normalize-space(text())="Label & Values"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[3]',
                 optionLabel2:'(//*[self::span or self::div][normalize-space(text())="Label & Values"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[5]',

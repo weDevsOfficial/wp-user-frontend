@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import { useCallback, useState } from '@wordpress/element';
+import { memo, useCallback, useState } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { STORE_NAME } from '../../store';
 import { applyFilters } from '@wordpress/hooks';
@@ -26,7 +26,7 @@ const TOP_LEVEL = { type: 'top' };
  * design.md D16), started from the move handle in its action bar, and a row of
  * its list for the drop hit test (`data-dnd-item`, `data-index`).
  */
-export default function SortableField( { field, index, container = TOP_LEVEL, indicator = null } ) {
+function SortableField( { field, index, container = TOP_LEVEL, indicator = null } ) {
     const {
         attributes,
         listeners,
@@ -67,9 +67,10 @@ export default function SortableField( { field, index, container = TOP_LEVEL, in
         }
     }, [ field.id, field.template, fieldSettings, openFieldSettings, container.type ] );
 
-    // Alt+Up / Alt+Down move the selected top-level field one place (FlyForms).
+    // Alt+Up / Alt+Down move the selected top-level field one place (FlyForms),
+    // from the row or its action bar; a form control in the preview keeps its keys.
     const handleKeyDown = useCallback( ( event ) => {
-        if ( 'top' !== container.type || ! event.altKey || event.target !== event.currentTarget ) {
+        if ( 'top' !== container.type || ! event.altKey || event.target.closest( 'input, textarea, select, [contenteditable="true"]' ) ) {
             return;
         }
 
@@ -131,6 +132,7 @@ export default function SortableField( { field, index, container = TOP_LEVEL, in
             className={ classNames }
             data-dnd-item=""
             data-index={ index }
+            data-field-id={ field.id }
             data-source={ 'top' === variant ? 'stage' : variant + '-field-stage' }
             onClick={ handleSelect }
             onKeyDown={ handleKeyDown }
@@ -153,3 +155,6 @@ export default function SortableField( { field, index, container = TOP_LEVEL, in
         </li>
     );
 }
+
+// A field edit makes a new form array; rows whose field did not change skip the render.
+export default memo( SortableField );

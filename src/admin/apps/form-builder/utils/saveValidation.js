@@ -180,6 +180,27 @@ export function validateFieldMetaKeys( formFields, offending = [], before = null
  * @param {Array} formFields Form fields.
  * @return {Object} { missing: [ { label, id } ], groups: { group: { key: [ { label, row, id } ] } } }
  */
+/**
+ * The meta key problem of one field, for the field options (the save reports
+ * the same ones): `missing`, `duplicate` or null.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param {Array}  formFields Form fields.
+ * @param {number} id         Field id.
+ * @return {string|null} Problem.
+ */
+export function fieldMetaKeyProblem( formFields, id ) {
+    const { missing, groups } = metaKeyProblems( formFields );
+    const same = ( entry ) => parseInt( entry.id ) === parseInt( id );
+
+    if ( missing.some( same ) ) {
+        return 'missing';
+    }
+
+    return Object.values( groups ).some( ( group ) => Object.values( group ).some( ( list ) => list.length > 1 && list.some( same ) ) ) ? 'duplicate' : null;
+}
+
 function metaKeyProblems( formFields ) {
     const missing = [];
     const groups = { form: {} };

@@ -3,6 +3,7 @@ import { repeatContainer } from '../../utils/dndTree';
 import { usePlaceholder } from '../Dnd/dropTarget';
 import { Indicator, dropListProps, indicatorFor } from '../Dnd/DropList';
 import SortableField from './SortableField';
+import InsertPoint from './InsertPoint';
 import HelpText from '../FieldPreview/HelpText';
 import SettingHelpText from '../FieldSettings/inputs/SettingHelpText';
 
@@ -28,6 +29,7 @@ export default function RepeatField( { field } ) {
                 { field.label } <SettingHelpText text={ field.help_text } />
             </label>
             <hr className="mt-4" />
+            <div className="group/cell relative">
             <ul
                 { ...dropListProps( container, innerFields.length ) }
                 className={ `wpuf-repeat-fields-sortable-list relative min-h-16 list-none p-0 m-0 transition-colors ${ placeholder ? ( placeholder.blocked ? 'bg-red-50' : 'bg-primary/5' ) : '' }` }
@@ -42,7 +44,7 @@ export default function RepeatField( { field } ) {
                             { __( 'No fields added yet', 'wp-user-frontend' ) }
                         </h3>
                         <p className="text-xs text-gray-500 max-w-sm">
-                            { __( 'Drag and drop fields from the sidebar to build your repeatable section.', 'wp-user-frontend' ) }
+                            { __( 'Drag fields here from the sidebar, or use the + to add one.', 'wp-user-frontend' ) }
                         </p>
                     </div>
                 ) }
@@ -56,11 +58,13 @@ export default function RepeatField( { field } ) {
                     />
                 ) ) }
             </ul>
+            { placeholder ? null : <InsertPoint index={ innerFields.length } container={ container } variant={ innerFields.length ? 'cell' : 'empty' } /> }
+            </div>
 
-            { /* Static + and - icons, as develop (no interactivity in the builder). */ }
-            <div className="wpuf-repeat-controls p-4">
-                <button type="button" className="mr-1 inline-flex size-7 items-center justify-center rounded-md border border-solid border-gray-200 bg-white text-sm text-gray-600 shadow-xs">+</button>
-                <button type="button" className="inline-flex size-7 items-center justify-center rounded-md border border-solid border-gray-200 bg-white text-sm text-gray-600 shadow-xs">-</button>
+            { /* Static + and - icons, as develop: a picture of the frontend controls, not buttons. */ }
+            <div className="wpuf-repeat-controls p-4" aria-hidden="true">
+                <span className="mr-1 inline-flex size-7 items-center justify-center rounded-md border border-solid border-gray-200 bg-white text-sm text-gray-600 shadow-xs">+</span>
+                <span className="inline-flex size-7 items-center justify-center rounded-md border border-solid border-gray-200 bg-white text-sm text-gray-600 shadow-xs">-</span>
             </div>
 
             <HelpText text={ field.help } />

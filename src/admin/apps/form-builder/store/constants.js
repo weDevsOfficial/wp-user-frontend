@@ -52,3 +52,7 @@ export const UPDATE_INTEGRATION = 'UPDATE_INTEGRATION';
 // Dirty state
 export const MARK_DIRTY = 'MARK_DIRTY';
 export const MARK_CLEAN = 'MARK_CLEAN';
+
+// History (form fields only)
+export const UNDO = 'UNDO';
+export const REDO = 'REDO';

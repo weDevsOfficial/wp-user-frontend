@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from '@wordpress/element';
 import { request, restPath } from '@wpuf/api';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
 import { STORE_NAME } from '../../../store';
 import {
@@ -19,7 +19,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { RadioGroup, RadioGroupItem } from '@wedevs/plugin-ui';
-import { ListPlus } from 'lucide-react';
+import { GripVertical, ListPlus, Minus, Plus } from 'lucide-react';
 import { AIConfigModal, AiButton, Button, Checkbox, Modal, Notice, ProBadge, TextInput, Textarea, dialogs } from '@wpuf/components';
 import SettingHelpText from './SettingHelpText';
 import { BUILDER_SLOTS, BuilderSlot } from '../../../slots';
@@ -27,13 +27,6 @@ import { openRoute } from '../../../../../app/client';
 import { builderData } from '../../../utils/boot';
 import { optionProblems } from '../../../utils/saveValidation';
 
-// Enter / Space on a div role="button".
-const activate = ( event, run ) => {
-    if ( 'Enter' === event.key || ' ' === event.key ) {
-        event.preventDefault();
-        run();
-    }
-};
 
 /**
  * Generate a random ID for option rows.
@@ -105,7 +98,9 @@ export default function OptionDataInput( { optionField, field } ) {
 
     // Only an edit (new state object) is written back to the store.
     const initialOptions = useRef( options );
-    const initialSelected = useRef( selected );
+    // The first run only: comparing with the opening value skipped a default
+    // cleared back to '' (a deleted default option stayed saved).
+    const selectedReady = useRef( false );
 
     // Sync options back to field store
     useEffect( () => {
@@ -122,13 +117,69 @@ export default function OptionDataInput( { optionField, field } ) {
 
     // Sync selected back to field store
     useEffect( () => {
-        if ( selected === initialSelected.current ) {
+        if ( ! selectedReady.current ) {
+            selectedReady.current = true;
             return;
         }
         updateField( field.id, 'selected', selected );
     }, [ selected, field.id, updateField ] );
 
+    // Mouse drag; the handle's Up / Down arrows move an option by keyboard
+    // (inside the radio group a keyboard drag never got the arrow keys).
     const sensors = useSensors( useSensor( PointerSensor, { activationConstraint: { distance: 4 } } ) );
+
+    const moveByKey = useCallback( ( event, index ) => {
+        const delta = { ArrowUp: -1, ArrowDown: 1 }[ event.key ];
+
+        if ( ! delta ) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const to = index + delta;
+
+        if ( to < 0 || to >= options.length ) {
+            return;
+        }
+
+        const handle = event.currentTarget;
+        const table = handle.closest( 'table' );
+
+        setOptions( ( current ) => arrayMove( current, index, to ) );
+
+        // Focus follows the moved option's handle.
+        window.requestAnimationFrame( () => table?.querySelectorAll( '.sort-handler' )[ to ]?.focus() );
+    }, [ options.length ] );
+
+    // The default choice follows its option: a removed option is no longer a
+    // default, a renamed value is renamed in the default (a stale value was saved).
+    const followSelected = useCallback( ( from, to ) => {
+        if ( from === to ) {
+            return;
+        }
+
+        const swap = ( v ) => {
+            if ( v !== from ) {
+                return [ v ];
+            }
+
+            return undefined === to ? [] : [ to ];
+        };
+
+        setSelected( ( prev ) => {
+            if ( Array.isArray( prev ) ) {
+                return prev.includes( from ) ? prev.flatMap( swap ) : prev;
+            }
+
+            if ( prev !== from ) {
+                return prev;
+            }
+
+            return undefined === to ? '' : to;
+        } );
+    }, [] );
 
     const handleSortEnd = useCallback( ( { active, over } ) => {
         if ( ! over || active.id === over.id ) {
@@ -158,9 +209,10 @@ export default function OptionDataInput( { optionField, field } ) {
             return;
         }
         const newOptions = [ ...options ];
-        newOptions.splice( index, 1 );
+        const [ removed ] = newOptions.splice( index, 1 );
         setOptions( newOptions );
-    }, [ options, i18n.last_choice_warn_msg ] );
+        followSelected( removed.value, undefined );
+    }, [ options, i18n.last_choice_warn_msg, followSelected ] );
 
     const setOptionLabel = useCallback( ( index, label ) => {
         const newOptions = [ ...options ];
@@ -169,13 +221,15 @@ export default function OptionDataInput( { optionField, field } ) {
             newOptions[ index ].value = label.toLocaleLowerCase().replace( /\s/g, '_' );
         }
         setOptions( newOptions );
-    }, [ options, syncValue ] );
+        followSelected( options[ index ].value, newOptions[ index ].value );
+    }, [ options, syncValue, followSelected ] );
 
     const setOptionValue = useCallback( ( index, value ) => {
         const newOptions = [ ...options ];
         newOptions[ index ] = { ...newOptions[ index ], value };
         setOptions( newOptions );
-    }, [ options ] );
+        followSelected( options[ index ].value, value );
+    }, [ options, followSelected ] );
 
     const handleSelectedChange = useCallback( ( optValue, checked ) => {
         if ( isMultiple ) {
@@ -359,7 +413,16 @@ export default function OptionDataInput( { optionField, field } ) {
                                                         className="cursor-pointer"
                                                     />
                                                 ) }
-                                                <i className="fa fa-bars sort-handler hover:cursor-move! text-gray-400 ml-1" { ...handleProps } />
+                                                <span
+                                                    className="sort-handler ml-1 inline-flex text-gray-400 hover:cursor-move hover:text-gray-600"
+                                                    { ...handleProps }
+                                                    onKeyDown={ ( event ) => moveByKey( event, index ) }
+                                                    aria-keyshortcuts="ArrowUp ArrowDown"
+                                                    // translators: %s: option label
+                                                    aria-label={ sprintf( __( 'Reorder %s (arrow keys move it)', 'wp-user-frontend' ), option.label ) }
+                                                >
+                                                    <GripVertical size={ 16 } aria-hidden="true" />
+                                                </span>
                                             </td>
                                             <td>
                                                 <TextInput
@@ -382,32 +445,26 @@ export default function OptionDataInput( { optionField, field } ) {
                                             { /* Fixed width: the last row's add button does not narrow its inputs. */ }
                                             <td style={ { width: 60, flexShrink: 0 } }>
                                                 <div className="flex ml-2">
-                                                    <div
-                                                        onClick={ () => options.length > 1 && deleteOption( index ) }
-                                                        className={ `action-buttons ${ options.length > 1 ? 'hover:cursor-pointer text-gray-700 hover:text-red-600' : 'cursor-not-allowed opacity-40' }` }
-                                                        role="button"
-                                                        aria-label={ __( 'Remove option', 'wp-user-frontend' ) }
-                                                        aria-disabled={ options.length > 1 ? undefined : 'true' }
-                                                        tabIndex={ options.length > 1 ? 0 : -1 }
-                                                        onKeyDown={ ( e ) => options.length > 1 && activate( e, () => deleteOption( index ) ) }
+                                                    { /* Round icon controls of the option row (develop's look), real buttons. */ }
+                                                    <button
+                                                        type="button"
+                                                        onClick={ () => deleteOption( index ) }
+                                                        disabled={ options.length < 2 }
+                                                        className={ `action-buttons inline-flex size-6 items-center justify-center rounded-2xl border border-solid border-gray-400 bg-transparent p-0 ${ options.length > 1 ? 'cursor-pointer text-gray-700 hover:border-red-600 hover:text-red-600' : 'cursor-not-allowed opacity-40' }` }
+                                                        /* translators: %s: option label */
+                                                        aria-label={ sprintf( __( 'Remove option %s', 'wp-user-frontend' ), option.label ) }
                                                     >
-                                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className={ `size-6 border rounded-2xl border-gray-400 p-1 ${ options.length > 1 ? 'hover:border-red-600' : '' }` } aria-hidden="true">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
-                                                        </svg>
-                                                    </div>
+                                                        <Minus size={ 14 } aria-hidden="true" />
+                                                    </button>
                                                     { index === options.length - 1 && (
-                                                        <div
+                                                        <button
+                                                            type="button"
                                                             onClick={ addOption }
-                                                            className="plus-buttons hover:cursor-pointer border-0!"
-                                                            role="button"
+                                                            className="plus-buttons ml-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-2xl border border-solid border-gray-400 bg-transparent p-0 text-gray-700 hover:border-primary hover:text-primary"
                                                             aria-label={ __( 'Add option', 'wp-user-frontend' ) }
-                                                            tabIndex={ 0 }
-                                                            onKeyDown={ ( e ) => activate( e, addOption ) }
                                                         >
-                                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="ml-1 size-6 border rounded-2xl border-gray-400 hover:border-primary p-1" aria-hidden="true">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                                            </svg>
-                                                        </div>
+                                                            <Plus size={ 14 } aria-hidden="true" />
+                                                        </button>
                                                     ) }
                                                 </div>
                                             </td>

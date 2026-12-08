@@ -443,28 +443,30 @@ export default function OptionDataInput( { optionField, field } ) {
                                                 </td>
                                             ) }
                                             { /* Fixed width: the last row's add button does not narrow its inputs. */ }
-                                            <td style={ { width: 60, flexShrink: 0 } }>
-                                                <div className="flex ml-2">
-                                                    { /* Round icon controls of the option row (develop's look), real buttons. */ }
-                                                    <button
-                                                        type="button"
+                                            <td style={ { width: 64, flexShrink: 0 } }>
+                                                <div className="flex items-center gap-0.5 ml-1">
+                                                    { /* Remove / add an option: the shared icon buttons. */ }
+                                                    <Button
+                                                        variant="icon"
+                                                        size="xs"
                                                         onClick={ () => deleteOption( index ) }
                                                         disabled={ options.length < 2 }
-                                                        className={ `action-buttons inline-flex size-6 items-center justify-center rounded-2xl border border-solid border-gray-400 bg-transparent p-0 ${ options.length > 1 ? 'cursor-pointer text-gray-700 hover:border-red-600 hover:text-red-600' : 'cursor-not-allowed opacity-40' }` }
-                                                        /* translators: %s: option label */
+                                                        className="action-buttons enabled:hover:bg-red-50 enabled:hover:text-red-600"
+                                                        // translators: %s: option label
                                                         aria-label={ sprintf( __( 'Remove option %s', 'wp-user-frontend' ), option.label ) }
                                                     >
-                                                        <Minus size={ 14 } aria-hidden="true" />
-                                                    </button>
+                                                        <Minus className="size-4" aria-hidden="true" />
+                                                    </Button>
                                                     { index === options.length - 1 && (
-                                                        <button
-                                                            type="button"
+                                                        <Button
+                                                            variant="icon"
+                                                            size="xs"
                                                             onClick={ addOption }
-                                                            className="plus-buttons ml-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-2xl border border-solid border-gray-400 bg-transparent p-0 text-gray-700 hover:border-primary hover:text-primary"
+                                                            className="plus-buttons enabled:hover:text-primary"
                                                             aria-label={ __( 'Add option', 'wp-user-frontend' ) }
                                                         >
-                                                            <Plus size={ 14 } aria-hidden="true" />
-                                                        </button>
+                                                            <Plus className="size-4" aria-hidden="true" />
+                                                        </Button>
                                                     ) }
                                                 </div>
                                             </td>

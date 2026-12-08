@@ -209,9 +209,19 @@ const syncNotices = () => {
 
     box.hidden = ! shown;
 
+    // The notices push the header down: the Plugin menu rail starts that much lower (MenuBar's MENU_CSS).
+    const style = shown ? window.getComputedStyle( box ) : null;
+    const height = shown ? box.getBoundingClientRect().height + parseFloat( style.marginTop ) + parseFloat( style.marginBottom ) : 0;
+    document.body.style.setProperty( '--wpuf-notices-h', `${ Math.round( height ) }px` );
+
     if ( ! noticesWatched && window.MutationObserver ) {
         noticesWatched = true;
         new window.MutationObserver( syncNotices ).observe( box, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'style', 'class' ] } );
+
+        // A narrower window wraps the notice text and makes the area taller.
+        if ( window.ResizeObserver ) {
+            new window.ResizeObserver( syncNotices ).observe( box );
+        }
     }
 };
 

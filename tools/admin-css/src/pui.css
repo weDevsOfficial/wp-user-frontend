@@ -338,6 +338,13 @@ body.wpuf-builder-screen form#wpuf-form-builder {
     backdrop-filter: none !important;
 }
 
+/* A dialog opened over the full-screen template picker (z-index 100000), such
+   as Delete template, stacks above it instead of behind it. */
+body:has(.wpuf-template-picker) .pui-root:has(> [data-slot="alert-dialog-content"]) {
+    position: relative;
+    z-index: 100001;
+}
+
 /*
  * Toasts: plugin-ui's Toaster with sonner's rich colours, mapped to WPUF's
  * palette (success = primary emerald). Scoped above sonner's injected rules.

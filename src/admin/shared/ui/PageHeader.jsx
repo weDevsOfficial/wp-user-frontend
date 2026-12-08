@@ -27,7 +27,7 @@ export const IDEAS_URL = 'https://feedback.wedevs.com/b/user-frontend';
 // Plan / version pills on the app's emerald scale (were Tailwind green, develop's look).
 const BADGE = 'ml-2 inline-flex items-center rounded-full bg-emerald-50 px-2 py-1 text-xs text-emerald-700 ring-1 ring-inset ring-emerald-600/20';
 // Round icon buttons of the header (help, What's New, Submit Ideas, Support).
-const ICON_BUTTON = 'inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-solid no-underline focus:shadow-none';
+const ICON_BUTTON = 'inline-flex size-10.5 shrink-0 items-center justify-center rounded-full border border-solid no-underline focus:shadow-none';
 const SHADOW = 'shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]';
 
 /**
@@ -101,7 +101,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
             ) }
         >
             <div className="flex min-w-0 justify-start items-center">
-                { boot.assetUrl && <img src={ boot.assetUrl + '/images/wpuf-icon-circle.svg' } alt={ __( 'WPUF Icon', 'wp-user-frontend' ) } className="w-9 h-auto mr-3" /> }
+                { boot.assetUrl && <img src={ boot.assetUrl + '/images/wpuf-icon-circle.svg' } alt={ __( 'WPUF Icon', 'wp-user-frontend' ) } className="w-10.5 h-auto mr-3" /> }
                 { /* With the menu bar below, the logo names the plugin; the long name gives way. */ }
                 <p className={ cn( 'm-0 text-lg leading-6 font-semibold text-[#1d2327]', top && 'sr-only' ) }>{ isPro ? __( 'WP User Frontend Pro', 'wp-user-frontend' ) : __( 'WP User Frontend', 'wp-user-frontend' ) }</p>
                 { /* ... but the edition stays on screen. */ }
@@ -122,7 +122,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                         aria-label={ __( 'Upgrade to PRO', 'wp-user-frontend' ) }
                         className={ cn( ICON_BUTTON, SHADOW, 'ml-3 border-primary bg-primary text-white hover:bg-[#10b981] hover:text-white focus:bg-[#10b981] focus:text-white' ) }
                     >
-                        <Crown className="pointer-events-none size-4" aria-hidden="true" />
+                        <Crown className="pointer-events-none size-4.5" aria-hidden="true" />
                     </a>
                 ) }
             </div>
@@ -138,7 +138,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                         rel="noreferrer"
                         data-wpuf-tip={ helpLabel || __( 'Documentation', 'wp-user-frontend' ) }
                         aria-label={ helpLabel || __( 'Documentation', 'wp-user-frontend' ) }
-                        className={ cn( 'mr-4 inline-flex size-8 items-center justify-center rounded-full border border-solid border-gray-100 bg-white text-gray-500 no-underline hover:bg-slate-100 hover:text-gray-700 focus:text-gray-700 focus:shadow-none', SHADOW ) }
+                        className={ cn( 'mr-4 inline-flex size-10.5 items-center justify-center rounded-full border border-solid border-gray-100 bg-white text-gray-500 no-underline hover:bg-slate-100 hover:text-gray-700 focus:text-gray-700 focus:shadow-none', SHADOW ) }
                     >
                         <svg className="size-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <circle cx="10" cy="10" r="7.5" />
@@ -155,9 +155,9 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                     aria-label={ __( "What's New", 'wp-user-frontend' ) }
                     onClick={ toggleHeadway }
                     onKeyDown={ ( event ) => ( 'Enter' === event.key || ' ' === event.key ) && ( event.preventDefault(), toggleHeadway( event ) ) }
-                    className={ cn( 'wpuf-headway-trigger relative mr-3 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-gray-100 bg-white text-gray-500 hover:bg-slate-100 hover:text-gray-700', SHADOW ) }
+                    className={ cn( 'wpuf-headway-trigger relative mr-3 inline-flex size-10.5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-gray-100 bg-white text-gray-500 hover:bg-slate-100 hover:text-gray-700', SHADOW ) }
                 >
-                    <Megaphone className="pointer-events-none size-4" aria-hidden="true" />
+                    <Megaphone className="pointer-events-none size-4.5" aria-hidden="true" />
                 </span>
                 { /* Icon buttons like What's New (owner 2026-12-08): the names are tooltips and accessible names. */ }
                 <a
@@ -168,7 +168,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                     data-wpuf-tip={ __( 'Submit Ideas', 'wp-user-frontend' ) }
                     aria-label={ __( 'Submit Ideas', 'wp-user-frontend' ) }
                 >
-                    <Lightbulb className="pointer-events-none size-4" aria-hidden="true" />
+                    <Lightbulb className="pointer-events-none size-4.5" aria-hidden="true" />
                 </a>
                 { supportUrl && (
                     <a
@@ -180,7 +180,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                         aria-label={ __( 'Support', 'wp-user-frontend' ) }
                         className={ cn( ICON_BUTTON, SHADOW, 'border-primary bg-primary text-white hover:bg-[#10b981] hover:text-white focus:bg-[#10b981] focus:text-white' ) }
                     >
-                        <Headset className="pointer-events-none size-4" aria-hidden="true" />
+                        <Headset className="pointer-events-none size-4.5" aria-hidden="true" />
                     </a>
                 ) }
             </div>

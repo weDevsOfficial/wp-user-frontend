@@ -2632,7 +2632,7 @@ export const Selectors = {
             actionEdit: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[normalize-space()="Edit"]`,
             actionCopy: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[normalize-space()="Copy"]`,
             actionRemove: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[normalize-space()="Remove"]`,
-            dragHandle: (type: string) => `//li[contains(@class,"form-field-${type}")]//button[starts-with(@aria-label,"Move")]`,
+            dragHandle: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[@aria-roledescription="draggable"]`,
             stepStart: '//*[@id="form-preview-stage"]//li[@data-dnd-item][contains(.,"Step Start")]',
             helpText: (type: string) => `//li[contains(@class,"form-field-${type}")]//p[contains(@class,"wpuf-help") or contains(@class,"wpuf-text-gray")]`,
             selectOptions: (type: string) => `//li[contains(@class,"form-field-${type}")]//select/option`,

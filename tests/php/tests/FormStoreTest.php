@@ -245,4 +245,33 @@ class FormStoreTest extends WP_UnitTestCase {
         $this->assertSame( $stored, Normalizers::form_post_newlines( [ 'body' => "a\nb", 'nested' => [ 'x' => "c\nd" ] ], $stored ) );
         $this->assertSame( [ 'body' => "a\r\nb\r\nz" ], Normalizers::form_post_newlines( [ 'body' => "a\nb\nz" ], $stored ) );
     }
+
+    public function test_a_form_saved_as_template_creates_forms_of_its_type_and_deletes_with_its_fields() {
+        $form_id = $this->new_form();
+        wpuf_legacy_insert_form_field( $form_id, [ 'template' => 'text_field', 'label' => 'Title', 'name' => 'title' ], null, 0 );
+        update_post_meta( $form_id, 'wpuf_form_settings', [ 'submit_text' => 'Send' ] );
+
+        $template_id = $this->store->save_as_template( $form_id, 'My layout' );
+
+        $this->assertSame( FormStore::TEMPLATE_TYPE, get_post_type( $template_id ) );
+        $this->assertSame( 'wpuf_forms', $this->store->template_form_type( $template_id ) );
+        $this->assertSame( [ [ 'id' => $template_id, 'title' => 'My layout' ] ], $this->store->templates( 'wpuf_forms' ) );
+        $this->assertSame( [], $this->store->templates( 'wpuf_profile' ) );
+
+        $new_id = $this->store->create_from_saved_template( $template_id );
+
+        $this->assertSame( 'wpuf_forms', get_post_type( $new_id ) );
+        $this->assertSame( 'publish', get_post_status( $new_id ) );
+        $this->assertSame( 'Send', wpuf_get_form_settings( $new_id )['submit_text'] );
+        $this->assertCount( 1, wpuf_get_form_fields( $new_id ) );
+
+        // A form id is not a template: it can not be used or deleted as one.
+        $this->assertSame( 0, $this->store->create_from_saved_template( $form_id ) );
+        $this->assertFalse( $this->store->delete_template( $form_id ) );
+        $this->assertNotNull( get_post( $form_id ) );
+
+        $this->assertTrue( $this->store->delete_template( $template_id ) );
+        $this->assertSame( [], get_children( [ 'post_parent' => $template_id, 'post_type' => 'wpuf_input' ] ) );
+        $this->assertCount( 1, wpuf_get_form_fields( $new_id ) );
+    }
 }

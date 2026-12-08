@@ -6,29 +6,20 @@
  * same templates, links, search and categories, from
  * `formTemplates()` (Admin\Forms\Template_Picker). A category's
  * count is the number of cards it shows (Blank and AI Forms included; the PHP
- * modal left them out of the category count). Each card shows
- * the top of a screenshot of the created form; hovering or focusing a card
- * opens a preview that scrolls through the whole screenshot.
+ * modal left them out of the category count). Each card shows a thumbnail
+ * of the created form, as develop's modal (no larger preview). "My Templates"
+ * lists the forms saved with the list's Save as Template (REST
+ * `admin/forms/templates`); a card creates a form from it or deletes it.
  *
  * @since WPUF_SINCE
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Loader2 } from 'lucide-react';
-import { Button, ProBadge, TextInput, notify } from '@wpuf/components';
+import { LayoutTemplate, Loader2, Trash2 } from 'lucide-react';
+import { Button, ProBadge, TextInput, notify, useConfirm } from '@wpuf/components';
 import { request, restPath } from '@wpuf/api';
 import { inApp, openRoute } from '../../../app/client';
 import { formTemplates } from '../boot';
-
-const PREVIEW_WIDTH = 460;
-const PREVIEW_GAP = 12;
-const OPEN_DELAY = 300;
-const CLOSE_DELAY = 150;
-const SCROLL_STEP = 80;
-// Auto scroll of the preview: pixels per second, and the waits at both ends.
-const AUTO_SPEED = 110;
-const AUTO_START_WAIT = 600;
-const AUTO_END_WAIT = 1400;
 
 const PlusIcon = () => (
     <svg className="size-8 text-gray-400" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" aria-hidden="true">
@@ -57,144 +48,14 @@ const CloseIcon = () => (
 );
 
 /**
- * Where the preview sits: beside the card, on the side with room.
- *
- * @param {DOMRect} rect Card rectangle.
- * @return {Object} Fixed position and max height.
- */
-function previewPlace( rect ) {
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const maxHeight = Math.min( viewportHeight - 32, 720 );
-    const fitsEnd = rect.right + PREVIEW_GAP + PREVIEW_WIDTH <= viewportWidth - 16;
-    const left = fitsEnd ? rect.right + PREVIEW_GAP : Math.max( 16, rect.left - PREVIEW_GAP - PREVIEW_WIDTH );
-    const top = Math.max( 16, Math.min( rect.top, viewportHeight - maxHeight - 16 ) );
-
-    return { left, top, maxHeight };
-}
-
-/**
- * The hover / focus preview: the whole screenshot, scrolling by itself from
- * top to bottom and around again. The wheel, a drag or the arrow keys hand the
- * scroll to the user; reduced motion keeps it still.
- *
- * @param {Object}   props
- * @param {Object}   props.preview   `{ item, place }`.
- * @param {Object}   props.scrollRef Ref of the scroll area (arrow keys of the card).
- * @param {Object}   props.manualRef Ref flag: the user scrolls.
- * @param {Function} props.onEnter   Pointer on the preview.
- * @param {Function} props.onLeave   Pointer left the preview.
- */
-function TemplatePreview( { preview, scrollRef, manualRef, onEnter, onLeave } ) {
-    const [ shown, setShown ] = useState( false );
-    const [ loaded, setLoaded ] = useState( false );
-
-    // Fade in.
-    useEffect( () => {
-        const frame = window.requestAnimationFrame( () => setShown( true ) );
-
-        return () => window.cancelAnimationFrame( frame );
-    }, [] );
-
-    useEffect( () => {
-        const area = scrollRef.current;
-        const still = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
-
-        manualRef.current = false;
-
-        if ( ! loaded || ! area || still ) {
-            return undefined;
-        }
-
-        let frame = 0;
-        let last = 0;
-        let position = 0;
-        let waitUntil = window.performance.now() + AUTO_START_WAIT;
-
-        const tick = ( now ) => {
-            if ( manualRef.current ) {
-                return;
-            }
-
-            const end = area.scrollHeight - area.clientHeight;
-
-            if ( end > 0 && now >= waitUntil ) {
-                position += ( AUTO_SPEED * ( now - ( last || now ) ) ) / 1000;
-
-                if ( position >= end ) {
-                    // Bottom: wait, then start again from the top.
-                    area.scrollTop = end;
-                    position = 0;
-                    waitUntil = now + AUTO_END_WAIT * 2;
-                    window.setTimeout( () => {
-                        if ( ! manualRef.current && scrollRef.current === area ) {
-                            area.scrollTo( { top: 0, behavior: 'smooth' } );
-                        }
-                    }, AUTO_END_WAIT );
-                } else {
-                    area.scrollTop = position;
-                }
-            }
-
-            last = now;
-            frame = window.requestAnimationFrame( tick );
-        };
-
-        frame = window.requestAnimationFrame( tick );
-
-        return () => window.cancelAnimationFrame( frame );
-    }, [ loaded, scrollRef, manualRef ] );
-
-    const takeOver = () => {
-        manualRef.current = true;
-    };
-
-    return (
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- keeps the hover preview open while the pointer is on it
-        <div
-            className={ `wpuf-template-preview fixed z-[100001] flex flex-col overflow-hidden rounded-[10px] border border-solid border-gray-200 bg-white shadow-xl transition duration-200 ease-out motion-reduce:transition-none ${ shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2' }` }
-            style={ { left: preview.place.left, top: preview.place.top, width: PREVIEW_WIDTH, maxHeight: preview.place.maxHeight } }
-            onMouseEnter={ onEnter }
-            onMouseLeave={ onLeave }
-            onWheel={ takeOver }
-            onPointerDown={ takeOver }
-            onTouchStart={ takeOver }
-        >
-            <div className="flex shrink-0 items-center justify-between gap-4 border-0 border-b border-solid border-gray-200 px-4 py-3">
-                <span className="text-sm font-semibold leading-5 text-gray-800">{ preview.item.title }</span>
-                <span className="shrink-0 text-xs leading-5 text-gray-500">{ __( 'Scroll to see the full form', 'wp-user-frontend' ) }</span>
-            </div>
-            <div ref={ scrollRef } className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
-                <img
-                    src={ preview.item.image }
-                    alt={ sprintf(
-                        /* translators: %s: template name */
-                        __( 'Preview of the %s form', 'wp-user-frontend' ),
-                        preview.item.title
-                    ) }
-                    onLoad={ () => setLoaded( true ) }
-                    className="block h-auto w-full max-w-none"
-                />
-            </div>
-        </div>
-    );
-}
-
-/**
  * One template card.
  *
  * @param {Object}   props
  * @param {Object}   props.item      Card data.
- * @param {Function} props.onPreview Open / close the preview ( item|null, element ).
- * @param {Function} props.onKeyDown Arrow keys scroll the preview.
- * @param {boolean}  props.previewed The preview of this card is open.
  * @param {Function} props.onCreate  Create from this card in the app ( item, event ).
  * @param {string}   props.creating  Key of the card being created ('' when none).
  */
-function TemplateCard( { item, onPreview, onKeyDown, previewed, onCreate, creating } ) {
-    const ref = useRef( null );
-    const hasPreview = !! item.image;
-    const hintId = `wpuf-template-hint-${ item.key }`;
+function TemplateCard( { item, onCreate, creating } ) {
     const dimmed = ! item.enabled && ! item.action;
     const busy = creating === item.key;
 
@@ -207,7 +68,6 @@ function TemplateCard( { item, onPreview, onKeyDown, previewed, onCreate, creati
             <Button
                 size="lg"
                 href={ item.url }
-                aria-describedby={ hasPreview ? hintId : undefined }
                 onClick={ item.template ? ( event ) => onCreate( item, event ) : undefined }
                 aria-disabled={ creating ? 'true' : undefined }
                 { ...( item.is_pro || item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {} ) }
@@ -219,14 +79,8 @@ function TemplateCard( { item, onPreview, onKeyDown, previewed, onCreate, creati
 
     return (
         <div
-            ref={ ref }
             data-template={ item.key }
-            className={ `wpuf-template-card group relative overflow-hidden rounded-[10px] border border-solid bg-white shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 hover:border-primary ${ previewed ? 'border-primary' : 'border-gray-200' }` }
-            onMouseEnter={ () => hasPreview && onPreview( item, ref.current, true ) }
-            onMouseLeave={ () => hasPreview && onPreview( null ) }
-            onFocus={ () => hasPreview && onPreview( item, ref.current ) }
-            onBlur={ () => hasPreview && onPreview( null ) }
-            onKeyDown={ hasPreview ? onKeyDown : undefined }
+            className={ `wpuf-template-card group relative overflow-hidden rounded-[10px] border border-solid bg-white shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 hover:border-primary border-gray-200` }
         >
             <div className="relative aspect-[5/5] overflow-hidden border-0 border-b border-solid border-gray-200 bg-white">
                 { item.image && (
@@ -244,6 +98,21 @@ function TemplateCard( { item, onPreview, onKeyDown, previewed, onCreate, creati
                     </div>
                 ) }
 
+                { item.onDelete && (
+                    <Button
+                        variant="icon"
+                        onClick={ item.onDelete }
+                        disabled={ !! creating }
+                        aria-label={ sprintf(
+                            // translators: %s: template name
+                            __( 'Delete the %s template', 'wp-user-frontend' ),
+                            item.title
+                        ) }
+                        className="absolute end-2 top-2 z-20 rounded-md border border-solid border-gray-200 bg-white text-gray-500 hover:text-red-600"
+                    >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                    </Button>
+                ) }
                 { item.is_pro && (
                     <span className="absolute end-2 top-2 z-20"><ProBadge utm="wpuf-form-templates" link={ false } /></span>
                 ) }
@@ -279,10 +148,6 @@ function TemplateCard( { item, onPreview, onKeyDown, previewed, onCreate, creati
             <div className="flex min-h-12 items-center px-4 py-2.5">
                 <span className="text-sm font-semibold leading-5 text-gray-900">{ item.title }</span>
             </div>
-
-            { hasPreview && (
-                <span id={ hintId } className="screen-reader-text">{ __( 'Use the up and down arrow keys to scroll the preview.', 'wp-user-frontend' ) }</span>
-            ) }
         </div>
     );
 }
@@ -297,13 +162,49 @@ function TemplateCard( { item, onPreview, onKeyDown, previewed, onCreate, creati
 export default function TemplatePicker( { open, onClose, data, onAI } ) {
     const [ search, setSearch ] = useState( '' );
     const [ category, setCategory ] = useState( 'all' );
-    const [ preview, setPreview ] = useState( null );
     const dialogRef = useRef( null );
-    const previewRef = useRef( null );
-    const timer = useRef( null );
-    const manualScroll = useRef( false );
     const returnFocus = useRef( null );
     const [ creating, setCreating ] = useState( '' );
+    const [ saved, setSaved ] = useState( [] );
+    const [ confirm, confirmDialog ] = useConfirm();
+    const formPostType = 'profile' === data.form_type ? 'wpuf_profile' : 'wpuf_forms';
+
+    // "My Templates": the forms saved as templates, read each time the picker opens.
+    useEffect( () => {
+        if ( ! open ) {
+            return undefined;
+        }
+
+        let live = true;
+
+        request( restPath( 'wpuf/v1', '/admin/forms/templates', { type: formPostType } ) )
+            .then( ( response ) => live && setSaved( Array.isArray( response?.data ) ? response.data : [] ) )
+            .catch( () => live && setSaved( [] ) );
+
+        return () => {
+            live = false;
+        };
+    }, [ open, formPostType ] );
+
+    const deleteSaved = useCallback( async ( template ) => {
+        const asked = await confirm( {
+            title: __( 'Delete Template', 'wp-user-frontend' ),
+            /* translators: %s: template name */
+            message: sprintf( __( 'Delete the "%s" template? Forms made from it stay as they are.', 'wp-user-frontend' ), template.title ),
+            confirmText: __( 'Delete', 'wp-user-frontend' ),
+        } );
+
+        if ( ! asked ) {
+            return;
+        }
+
+        try {
+            await request( restPath( 'wpuf/v1', `/admin/forms/templates/${ template.id }` ), { method: 'DELETE' } );
+            setSaved( ( list ) => list.filter( ( item ) => item.id !== template.id ) );
+        } catch ( error ) {
+            notify( error?.message || __( 'The template could not be deleted.', 'wp-user-frontend' ), 'error' );
+        }
+    }, [ confirm ] );
 
     // Create from a template card through the admin forms REST route and open
     // the builder in the app; the card's link (develop's page request) stays
@@ -393,8 +294,23 @@ export default function TemplatePicker( { open, onClose, data, onAI } ) {
             } );
         } );
 
+        saved.forEach( ( template ) => {
+            list.push( {
+                key: `saved_${ template.id }`,
+                title: template.title || __( '(no title)', 'wp-user-frontend' ),
+                category: 'saved',
+                enabled: true,
+                url: '#',
+                actionLabel: __( 'Create Form', 'wp-user-frontend' ),
+                action: true,
+                template: `saved_${ template.id }`,
+                icon: <LayoutTemplate className="size-8 text-gray-400" aria-hidden="true" />,
+                onDelete: () => deleteSaved( template ),
+            } );
+        } );
+
         return list;
-    }, [ data, onAI ] );
+    }, [ data, onAI, saved, deleteSaved ] );
 
     const counts = useMemo( () => {
         const result = { all: items.length };
@@ -411,37 +327,7 @@ export default function TemplatePicker( { open, onClose, data, onAI } ) {
         ? item.title.toLowerCase().includes( term )
         : 'all' === category || item.category === category ) );
 
-    // Hover opens after a short wait and closes late enough to reach the preview.
-    const showPreview = useCallback( ( item, element, delayed ) => {
-        window.clearTimeout( timer.current );
-
-        if ( ! item ) {
-            timer.current = window.setTimeout( () => setPreview( null ), CLOSE_DELAY );
-            return;
-        }
-
-        const openNow = () => setPreview( { item, place: previewPlace( element.getBoundingClientRect() ) } );
-
-        if ( delayed ) {
-            timer.current = window.setTimeout( openNow, OPEN_DELAY );
-        } else {
-            openNow();
-        }
-    }, [] );
-
-    const scrollPreview = useCallback( ( event ) => {
-        const steps = { ArrowDown: SCROLL_STEP, ArrowUp: -SCROLL_STEP, PageDown: SCROLL_STEP * 4, PageUp: -SCROLL_STEP * 4 };
-
-        if ( steps[ event.key ] && previewRef.current ) {
-            event.preventDefault();
-            manualScroll.current = true;
-            previewRef.current.scrollTop += steps[ event.key ];
-        }
-    }, [] );
-
     const close = useCallback( () => {
-        window.clearTimeout( timer.current );
-        setPreview( null );
         onClose();
     }, [ onClose ] );
 
@@ -462,7 +348,6 @@ export default function TemplatePicker( { open, onClose, data, onAI } ) {
 
         return () => {
             document.body.style.overflow = overflow;
-            window.clearTimeout( timer.current );
             returnFocus.current?.focus?.();
         };
     }, [ open ] );
@@ -496,10 +381,15 @@ export default function TemplatePicker( { open, onClose, data, onAI } ) {
         }
     };
 
-    const categories = [ { slug: 'all', label: __( 'All Templates', 'wp-user-frontend' ) }, ...( data.categories || [] ) ];
+    const categories = [
+        { slug: 'all', label: __( 'All Templates', 'wp-user-frontend' ) },
+        ...( data.categories || [] ),
+        { slug: 'saved', label: __( 'My Templates', 'wp-user-frontend' ) },
+    ];
 
     return (
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape and the Tab loop of the dialog
+        <>
+        { /* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape and the Tab loop of the dialog */ }
         <div
             ref={ dialogRef }
             role="dialog"
@@ -523,7 +413,7 @@ export default function TemplatePicker( { open, onClose, data, onAI } ) {
                 </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto" onScroll={ () => preview && setPreview( null ) }>
+            <div className="min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto flex max-w-[1400px] items-start gap-6 px-8 py-6">
                     <div className="sticky top-6 w-60 shrink-0 rounded-[10px] border border-solid border-gray-200 bg-white p-2 shadow-sm">
                         <div className="relative mb-2">
@@ -576,9 +466,6 @@ export default function TemplatePicker( { open, onClose, data, onAI } ) {
                                     <TemplateCard
                                         key={ item.key }
                                         item={ item }
-                                        onPreview={ showPreview }
-                                        onKeyDown={ scrollPreview }
-                                        previewed={ preview?.item.key === item.key }
                                         onCreate={ createFromTemplate }
                                         creating={ creating }
                                     />
@@ -587,27 +474,20 @@ export default function TemplatePicker( { open, onClose, data, onAI } ) {
                         ) }
                         { 0 === visible.length && (
                             <p className="m-0 rounded-[10px] border border-solid border-gray-200 bg-white px-6 py-12 text-center text-sm text-gray-500" role="status">
-                                { sprintf(
-                                    /* translators: %s: search term */
-                                    __( 'No templates found for "%s".', 'wp-user-frontend' ),
-                                    search.trim()
-                                ) }
+                                { term
+                                    ? sprintf(
+                                        /* translators: %s: search term */
+                                        __( 'No templates found for "%s".', 'wp-user-frontend' ),
+                                        search.trim()
+                                    )
+                                    : __( 'No saved templates yet. Use Save as Template in a form\'s actions on the forms list.', 'wp-user-frontend' ) }
                             </p>
                         ) }
                     </div>
                 </div>
             </div>
-
-            { preview && (
-                <TemplatePreview
-                    key={ preview.item.key }
-                    preview={ preview }
-                    scrollRef={ previewRef }
-                    manualRef={ manualScroll }
-                    onEnter={ () => window.clearTimeout( timer.current ) }
-                    onLeave={ () => showPreview( null ) }
-                />
-            ) }
         </div>
+        { confirmDialog }
+        </>
     );
 }

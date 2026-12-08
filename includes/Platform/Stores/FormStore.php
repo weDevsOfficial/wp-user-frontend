@@ -25,6 +25,20 @@ class FormStore implements DataStore {
     use QueriesPosts;
 
     /**
+     * Post type of the forms saved as templates ("My Templates").
+     *
+     * @since WPUF_SINCE
+     */
+    const TEMPLATE_TYPE = 'wpuf_form_template';
+
+    /**
+     * Meta key of a saved template: the form post type it creates.
+     *
+     * @since WPUF_SINCE
+     */
+    const TEMPLATE_FORM_TYPE_KEY = '_wpuf_template_form_type';
+
+    /**
      * Field store.
      *
      * @var FieldStore
@@ -402,20 +416,154 @@ class FormStore implements DataStore {
             return null;
         }
 
-        $new_id = wp_insert_post(
+        $new_id = $this->copy_form( $form_id, $post->post_type, 'draft', $post->post_title );
+
+        if ( $new_id ) {
+            wp_update_post(
+                [
+                    'ID'         => $new_id,
+                    'post_title' => $post->post_title . ' (#' . $new_id . ')',
+                ]
+            );
+        }
+
+        return $new_id;
+    }
+
+    /**
+     * Save a form as a template of the template picker's "My Templates": a
+     * copy of its fields, settings, notifications and integrations, stored as
+     * a private `wpuf_form_template` post that remembers the form type.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int    $form_id Source form id
+     * @param string $title   Template title (empty: the form title)
+     *
+     * @return int Template id (0 when the form does not exist or the copy failed)
+     */
+    public function save_as_template( $form_id, $title = '' ) {
+        $post = get_post( $form_id );
+
+        if ( ! $post || ! $this->is_form( $form_id ) ) {
+            return 0;
+        }
+
+        $title       = '' !== trim( $title ) ? $title : $post->post_title;
+        $template_id = $this->copy_form( $form_id, self::TEMPLATE_TYPE, 'publish', $title );
+
+        if ( $template_id ) {
+            update_post_meta( $template_id, self::TEMPLATE_FORM_TYPE_KEY, $post->post_type );
+        }
+
+        return $template_id;
+    }
+
+    /**
+     * Saved templates of one form type, newest first.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $form_type `wpuf_forms` or `wpuf_profile`
+     *
+     * @return array[] `[ 'id' => int, 'title' => string ]`
+     */
+    public function templates( $form_type ) {
+        $posts = get_posts(
             [
-                'post_title'  => $post->post_title,
-                'post_type'   => $post->post_type,
-                'post_status' => 'draft',
+                'post_type'   => self::TEMPLATE_TYPE,
+                'post_status' => 'publish',
+                'numberposts' => -1,
+                'orderby'     => 'date',
+                'order'       => 'DESC',
+                'meta_key'    => self::TEMPLATE_FORM_TYPE_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one small, admin-only list.
+                'meta_value'  => $form_type, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
             ]
         );
 
-        $this->fields->copy( $form_id, $new_id );
+        return array_map(
+            static function ( $post ) {
+                return [
+                    'id'    => (int) $post->ID,
+                    'title' => $post->post_title,
+                ];
+            },
+            $posts
+        );
+    }
 
-        wp_update_post(
+    /**
+     * The form type a saved template creates, or '' when the id is not a saved template.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $template_id Template id
+     *
+     * @return string
+     */
+    public function template_form_type( $template_id ) {
+        if ( self::TEMPLATE_TYPE !== get_post_type( absint( $template_id ) ) ) {
+            return '';
+        }
+
+        return (string) get_post_meta( $template_id, self::TEMPLATE_FORM_TYPE_KEY, true );
+    }
+
+    /**
+     * Create a published form from a saved template (the picker's "My Templates").
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $template_id Template id
+     *
+     * @return int Form id (0 when the id is not a saved template or the copy failed)
+     */
+    public function create_from_saved_template( $template_id ) {
+        $form_type = $this->template_form_type( $template_id );
+
+        if ( ! in_array( $form_type, $this->post_types(), true ) ) {
+            return 0;
+        }
+
+        return $this->copy_form( $template_id, $form_type, 'publish', get_the_title( $template_id ) );
+    }
+
+    /**
+     * Delete a saved template with its field posts.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $template_id Template id
+     *
+     * @return bool Whether a saved template was deleted
+     */
+    public function delete_template( $template_id ) {
+        if ( self::TEMPLATE_TYPE !== get_post_type( absint( $template_id ) ) ) {
+            return false;
+        }
+
+        $this->delete( absint( $template_id ) );
+
+        return null === get_post( $template_id );
+    }
+
+    /**
+     * Copy a form or saved template into a new post of `$post_type`: its fields,
+     * settings, notifications, integrations and version.
+     *
+     * @param int    $from_id   Source post id
+     * @param string $post_type Post type of the copy
+     * @param string $status    Post status of the copy
+     * @param string $title     Title of the copy
+     *
+     * @return int New post id (0 when it could not be created)
+     */
+    private function copy_form( $from_id, $post_type, $status, $title ) {
+        $new_id = wp_insert_post(
             [
-                'ID'         => $new_id,
-                'post_title' => $post->post_title . ' (#' . $new_id . ')',
+                'post_title'  => $title,
+                'post_type'   => $post_type,
+                'post_status' => $status,
             ]
         );
 
@@ -423,12 +571,14 @@ class FormStore implements DataStore {
             return 0;
         }
 
-        update_post_meta( $new_id, 'wpuf_form_settings', wpuf_get_form_settings( $form_id ) );
-        update_post_meta( $new_id, 'notifications', wpuf_get_form_notifications( $form_id ) );
+        $this->fields->copy( $from_id, $new_id );
+
+        update_post_meta( $new_id, 'wpuf_form_settings', wpuf_get_form_settings( $from_id ) );
+        update_post_meta( $new_id, 'notifications', wpuf_get_form_notifications( $from_id ) );
 
         foreach ( [ 'integrations', 'wpuf_form_version' ] as $meta_key ) {
-            if ( metadata_exists( 'post', $form_id, $meta_key ) ) {
-                update_post_meta( $new_id, $meta_key, get_post_meta( $form_id, $meta_key, true ) );
+            if ( metadata_exists( 'post', $from_id, $meta_key ) ) {
+                update_post_meta( $new_id, $meta_key, get_post_meta( $from_id, $meta_key, true ) );
             }
         }
 

@@ -143,6 +143,14 @@ class Admin_Form {
 				'show_in_menu' => false,
 			]
         );
+        // Forms saved as templates ("My Templates" of the template picker), WPUF_SINCE.
+        register_post_type(
+            'wpuf_form_template', [
+				'public'       => false,
+				'show_ui'      => false,
+				'show_in_menu' => false,
+			]
+        );
     }
 
     /**

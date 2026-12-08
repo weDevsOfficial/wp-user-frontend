@@ -47,23 +47,12 @@ test.describe('Form template picker', () => {
             // The "All" count is the number of cards.
             await expect(picker.locator('[data-category="all"]')).toContainText(String(await cards.count()));
 
-            // Mouse: the preview opens beside the card and scrolls by itself.
+            // Thumbnails only, as develop's modal: hovering a card shows its action, no larger preview.
             const card = picker.locator(`[data-template="${screen.template}"]`);
             await card.scrollIntoViewIfNeeded();
             await card.hover();
-            const area = page.locator('.wpuf-template-preview > div').last();
-            await expect(area).toBeVisible();
-            await expect.poll(() => area.evaluate((element) => element.scrollTop), { timeout: 5000 }).toBeGreaterThan(20);
-
-            // Keyboard: focus opens it, the arrow keys take the scroll over.
-            await page.mouse.move(2, 400);
+            await expect(card.locator('a').first()).toBeVisible();
             await expect(page.locator('.wpuf-template-preview')).toHaveCount(0);
-            await card.locator('a').focus();
-            await expect(area).toBeVisible();
-            await page.keyboard.press('ArrowDown');
-            const held = await area.evaluate((element) => element.scrollTop);
-            await page.waitForTimeout(900);
-            expect(await area.evaluate((element) => element.scrollTop)).toBe(held);
 
             // Search and Escape.
             await picker.getByPlaceholder('Search Templates').fill('no such template');

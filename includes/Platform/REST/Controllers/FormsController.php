@@ -26,9 +26,14 @@ use WP_REST_Server;
  *   `{ success, data: { form_fields, form_settings } }`), DELETE deletes it
  *   permanently with its fields;
  * - POST `/duplicate`, `/trash`, `/restore` do what the forms list row actions do
- *   (same store calls), for React screens that work without a page reload.
+ *   (same store calls), for React screens that work without a page reload;
+ * - POST `/template` saves the form as a template; GET `admin/forms/templates`
+ *   lists the saved ones of a form type and DELETE `admin/forms/templates/{id}`
+ *   removes one ("My Templates" of the template picker; a form is created from
+ *   one with POST `admin/forms` and `template: saved_<id>`).
  *
- * Every route needs the manage-forms capability and an id that is a builder form.
+ * Every route needs the manage-forms capability; the `{id}` routes need an id
+ * that is a builder form (the templates routes: a saved template).
  *
  * @since WPUF_SINCE
  */
@@ -47,6 +52,13 @@ class FormsController extends RestController {
      * @var string
      */
     protected $rest_base = 'admin/forms';
+
+    /**
+     * Template key prefix of a saved template in the picker (`saved_<id>`).
+     *
+     * @since WPUF_SINCE
+     */
+    const SAVED_TEMPLATE_PREFIX = 'saved_';
 
     /**
      * Form store.
@@ -246,6 +258,72 @@ class FormsController extends RestController {
                     'methods'             => WP_REST_Server::CREATABLE,
                     'callback'            => [ $this, 'save_quick_edit' ],
                     'permission_callback' => [ $this, 'update_item_permissions_check' ],
+                ],
+            ]
+        );
+
+        // Save a form as a template (forms list "Save as Template").
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>[\d]+)/template',
+            [
+                'args' => [
+                    'id' => [
+                        'type'              => 'integer',
+                        'required'          => true,
+                        'sanitize_callback' => 'absint',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::CREATABLE,
+                    'callback'            => [ $this, 'save_template_item' ],
+                    'permission_callback' => [ $this, 'update_item_permissions_check' ],
+                    'args'                => [
+                        'title' => [
+                            'type'              => 'string',
+                            'required'          => false,
+                            'sanitize_callback' => 'sanitize_text_field',
+                        ],
+                    ],
+                ],
+            ]
+        );
+
+        // The saved templates of a form type (template picker "My Templates").
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/templates',
+            [
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_templates' ],
+                    'permission_callback' => $this->permission( Caps::MANAGE_FORMS ),
+                    'args'                => [
+                        'type' => [
+                            'type'     => 'string',
+                            'required' => true,
+                            'enum'     => array_keys( BuilderBoot::SCREENS ),
+                        ],
+                    ],
+                ],
+            ]
+        );
+
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/templates/(?P<id>[\d]+)',
+            [
+                'args' => [
+                    'id' => [
+                        'type'              => 'integer',
+                        'required'          => true,
+                        'sanitize_callback' => 'absint',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::DELETABLE,
+                    'callback'            => [ $this, 'delete_template_item' ],
+                    'permission_callback' => $this->permission( Caps::MANAGE_FORMS ),
                 ],
             ]
         );
@@ -523,6 +601,19 @@ class FormsController extends RestController {
      * @return int|\WP_Error Form id
      */
     private function create_from_template( $template, $type ) {
+        // A template saved from a form ("My Templates"): `saved_<id>`.
+        if ( 0 === strpos( $template, self::SAVED_TEMPLATE_PREFIX ) ) {
+            $template_id = absint( substr( $template, strlen( self::SAVED_TEMPLATE_PREFIX ) ) );
+
+            if ( $this->forms->template_form_type( $template_id ) !== $type ) {
+                return $this->error( 'invalid_template', __( 'This template is not available.', 'wp-user-frontend' ), 400 );
+            }
+
+            $form_id = $this->forms->create_from_saved_template( $template_id );
+
+            return $form_id ? $form_id : $this->error( 'not_created', __( 'The form could not be created.', 'wp-user-frontend' ), 500 );
+        }
+
         $form_id = null;
 
         if ( 'wpuf_forms' === $type ) {
@@ -772,6 +863,68 @@ class FormsController extends RestController {
         $response->set_status( 201 );
 
         return $response;
+    }
+
+    /**
+     * Save a form as a template (the list's Save as Template).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response|\WP_Error
+     */
+    public function save_template_item( $request ) {
+        $template_id = $this->forms->save_as_template( (int) $request['id'], (string) $request['title'] );
+
+        if ( ! $template_id ) {
+            return $this->error( 'not_saved', __( 'The template could not be saved.', 'wp-user-frontend' ), 500 );
+        }
+
+        $response = rest_ensure_response(
+            [
+                'success' => true,
+                'data'    => [ 'id' => (int) $template_id ],
+            ]
+        );
+        $response->set_status( 201 );
+
+        return $response;
+    }
+
+    /**
+     * The saved templates of a form type.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response
+     */
+    public function get_templates( $request ) {
+        return rest_ensure_response(
+            [
+                'success' => true,
+                'data'    => $this->forms->templates( (string) $request['type'] ),
+            ]
+        );
+    }
+
+    /**
+     * Delete a saved template.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response|\WP_Error
+     */
+    public function delete_template_item( $request ) {
+        if ( ! $this->forms->delete_template( (int) $request['id'] ) ) {
+            return $this->error( 'not_found', __( 'Invalid template id', 'wp-user-frontend' ), 404 );
+        }
+
+        return rest_ensure_response( [ 'success' => true ] );
     }
 
     /**

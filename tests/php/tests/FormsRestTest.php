@@ -452,6 +452,43 @@ class FormsRestTest extends WP_UnitTestCase {
         $this->assertSame( 'publish', get_post_status( $page ) );
     }
 
+    public function test_save_as_template_list_create_and_delete() {
+        $form_id = $this->make_form();
+        $route   = '/wpuf/v1/admin/forms/' . $form_id . '/template';
+
+        // Only form managers: a visitor and an editor are refused, nothing is stored.
+        $this->assertSame( 401, $this->server->dispatch( new WP_REST_Request( 'POST', $route ) )->get_status() );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+        $this->assertSame( 403, $this->server->dispatch( new WP_REST_Request( 'POST', $route ) )->get_status() );
+        $list = new WP_REST_Request( 'GET', '/wpuf/v1/admin/forms/templates' );
+        $list->set_param( 'type', 'wpuf_forms' );
+        $this->assertSame( 403, $this->server->dispatch( $list )->get_status() );
+        $this->assertSame( [], get_posts( [ 'post_type' => 'wpuf_form_template' ] ) );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $saved = $this->server->dispatch( new WP_REST_Request( 'POST', $route ) );
+        $this->assertSame( 201, $saved->get_status() );
+        $template_id = $saved->get_data()['data']['id'];
+
+        $this->assertSame( [ [ 'id' => $template_id, 'title' => 'REST form' ] ], $this->server->dispatch( $list )->get_data()['data'] );
+
+        $create = new WP_REST_Request( 'POST', '/wpuf/v1/admin/forms' );
+        $create->set_param( 'type', 'wpuf_forms' );
+        $create->set_param( 'template', 'saved_' . $template_id );
+        $created = $this->server->dispatch( $create );
+        $this->assertSame( 201, $created->get_status() );
+        $this->assertSame( 'wpuf_forms', get_post_type( $created->get_data()['data']['id'] ) );
+
+        // A form id is not a template.
+        $create->set_param( 'template', 'saved_' . $form_id );
+        $this->assertSame( 400, $this->server->dispatch( $create )->get_status() );
+        $this->assertSame( 404, $this->server->dispatch( new WP_REST_Request( 'DELETE', '/wpuf/v1/admin/forms/templates/' . $form_id ) )->get_status() );
+        $this->assertSame( 'publish', get_post_status( $form_id ) );
+
+        $this->assertSame( 200, $this->server->dispatch( new WP_REST_Request( 'DELETE', '/wpuf/v1/admin/forms/templates/' . $template_id ) )->get_status() );
+        $this->assertSame( [], $this->server->dispatch( $list )->get_data()['data'] );
+    }
+
     public function test_trash_restore_delete_need_the_delete_cap_of_the_form() {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
         $form_id = $this->make_form();

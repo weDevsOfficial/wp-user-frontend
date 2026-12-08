@@ -301,6 +301,32 @@ const FormsList = ( {
         }
 
         const name = form.post_title || __( '(no title)', 'wp-user-frontend' );
+        // Save as Template: a copy of the form for "My Templates" in the template picker.
+        if ( 'save_template' === action ) {
+            const asked = await confirm( {
+                title: __( 'Save as Template', 'wp-user-frontend' ),
+                /* translators: %s: form title */
+                message: sprintf( __( 'Save "%s" with all its fields and settings as a template? New forms can start from it under My Templates in Add New.', 'wp-user-frontend' ), name ),
+                confirmText: __( 'Save as Template', 'wp-user-frontend' ),
+                tone: 'primary',
+                icon: 'info',
+            } );
+
+            if ( ! asked ) {
+                return;
+            }
+
+            try {
+                await request( restPath( 'wpuf/v1', `/admin/forms/${ form.ID }/template` ), { method: 'POST' } );
+                /* translators: %s: form title */
+                notify( sprintf( __( '"%s" was saved as a template.', 'wp-user-frontend' ), name ), 'success' );
+            } catch ( requestError ) {
+                notify( requestError?.message || __( 'The template could not be saved.', 'wp-user-frontend' ), 'error' );
+            }
+
+            return;
+        }
+
         const impact = formImpact( form );
         const asks = {
             delete: {
@@ -432,6 +458,7 @@ const FormsList = ( {
             { key: 'publish', label: __( 'Publish', 'wp-user-frontend' ), when: ( form ) => 'publish' !== form.form_status },
             { key: 'view', label: __( 'View in frontend', 'wp-user-frontend' ), when: ( form ) => !! viewUrl( form ) },
             { key: 'duplicate', label: __( 'Duplicate', 'wp-user-frontend' ) },
+            { key: 'save_template', label: __( 'Save as Template', 'wp-user-frontend' ) },
             { key: 'add_page', label: __( 'Add to a new page', 'wp-user-frontend' ) },
             { key: 'trash', label: __( 'Trash', 'wp-user-frontend' ), destructive: true },
         ];

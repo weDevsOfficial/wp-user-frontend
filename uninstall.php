@@ -201,7 +201,7 @@ class WPUF_Uninstaller {
      * @return void
      */
     private function delete_forms() {
-        $post_types = [ 'wpuf_forms', 'wpuf_input', 'wpuf_subscription' ];
+        $post_types = [ 'wpuf_forms', 'wpuf_input', 'wpuf_subscription', 'wpuf_form_template' ];
         $pro        = $this->is_pro_installed();
 
         // WP User Frontend Pro builds its registration forms on wpuf_profile, keep them while Pro is installed

@@ -399,7 +399,7 @@ class WPUF_Uninstaller {
     private function drop_tables() {
         global $wpdb;
 
-        foreach ( [ 'wpuf_transaction', 'wpuf_subscribers' ] as $table ) {
+        foreach ( [ 'wpuf_transaction', 'wpuf_subscribers', 'wpuf_webhook_log' ] as $table ) {
             $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
         }
     }

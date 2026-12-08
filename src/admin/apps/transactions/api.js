@@ -17,3 +17,13 @@ export const runAction = ( action, rows ) => request( restPath( 'wpuf/v1', 'admi
     method: 'POST',
     data: { items: rows.map( ( row ) => ( { kind: row.kind, id: row.id } ) ) },
 } );
+
+/**
+ * A page of payment webhook events.
+ *
+ * @param {Object}      query  { status, page, per_page }
+ * @param {AbortSignal} signal Abort signal.
+ *
+ * @return {Promise<Object>} { items, total, counts }
+ */
+export const getWebhookEvents = ( query, signal ) => request( restPath( 'wpuf/v1', 'admin/transactions/webhooks', query ), { signal } );

@@ -103,6 +103,21 @@ class Installer {
                 PRIMARY KEY (`id`),
                 key `user_id` (`user_id`)
             ) $collate;",
+
+            // Payment webhook deliveries (Transactions > Webhook events), kept 30 days.
+            "CREATE TABLE `{$wpdb->prefix}wpuf_webhook_log` (
+                `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                `gateway` varchar(30) NOT NULL DEFAULT '',
+                `event` varchar(100) NOT NULL DEFAULT '',
+                `status` varchar(20) NOT NULL DEFAULT '',
+                `reference` varchar(191) NOT NULL DEFAULT '',
+                `message` text,
+                `created` datetime NOT NULL,
+                PRIMARY KEY (`id`),
+                key `created` (`created`),
+                key `status` (`status`),
+                key `gateway` (`gateway`)
+            ) $collate;",
         ];
 
         // No IF NOT EXISTS: dbDelta checks the table itself, and with it would never add a missing

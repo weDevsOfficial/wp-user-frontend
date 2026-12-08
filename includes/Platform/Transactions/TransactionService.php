@@ -55,6 +55,11 @@ class TransactionService {
     const BANK_LABEL = TransactionStore::BANK_LABEL;
 
     /**
+     * Webhook event outcomes.
+     */
+    const WEBHOOK_STATUSES = TransactionStore::WEBHOOK_STATUSES;
+
+    /**
      * The rows.
      *
      * @var TransactionStore
@@ -659,5 +664,39 @@ class TransactionService {
             // Where WordPress keeps the classic page's screen option.
             Stores::users()->set_meta( get_current_user_id(), 'transactions_per_page', $per_page );
         }
+    }
+
+    /**
+     * A page of payment webhook events (Transactions > Webhook events).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $args `status`, `gateway`, `reference`, `page`, `per_page`
+     *
+     * @return array items, total, counts, gateways
+     */
+    public function webhook_events( array $args ) {
+        $page   = $this->store->webhook_events( $args );
+        $format = Stores::settings()->wp_option( 'date_format' ) . ' ' . Stores::settings()->wp_option( 'time_format' );
+        $items  = [];
+
+        foreach ( $page['rows'] as $row ) {
+            $items[] = [
+                'id'        => (int) $row->id,
+                'gateway'   => (string) $row->gateway,
+                'event'     => (string) $row->event,
+                'status'    => (string) $row->status,
+                'reference' => (string) $row->reference,
+                'message'   => (string) $row->message,
+                'date'      => mysql2date( $format, $row->created ),
+            ];
+        }
+
+        return [
+            'items'    => $items,
+            'total'    => $page['total'],
+            'counts'   => $page['counts'],
+            'gateways' => $page['gateways'],
+        ];
     }
 }

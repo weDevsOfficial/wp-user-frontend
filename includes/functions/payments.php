@@ -1438,3 +1438,37 @@ function wpuf_clean_product_price( $post_id, $meta_key ) {
 
     return (string) $price;
 }
+
+/**
+ * Record a payment webhook delivery for Transactions > Webhook events (kept
+ * 30 days). Never put secrets or full payloads in the message.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $gateway   Gateway (paypal, stripe, ...)
+ * @param string $event     The gateway's event type
+ * @param string $status    processed|ignored|failed
+ * @param string $message   What happened, one line
+ * @param string $reference Event or payment id at the gateway
+ *
+ * @return void
+ */
+function wpuf_log_webhook( $gateway, $event, $status, $message = '', $reference = '' ) {
+    // Failed deliveries include unsigned requests anyone can send: at most 60 rows an hour.
+    if ( 'failed' === $status ) {
+        $window = get_transient( 'wpuf_webhook_failed_count' );
+        $window = is_array( $window ) && isset( $window['n'], $window['until'] ) ? $window : [
+            'n'     => 0,
+            'until' => time() + HOUR_IN_SECONDS,
+        ];
+
+        if ( $window['n'] >= 60 ) {
+            return;
+        }
+
+        ++$window['n'];
+        set_transient( 'wpuf_webhook_failed_count', $window, max( 1, $window['until'] - time() ) );
+    }
+
+    Stores::transactions()->add_webhook_event( compact( 'gateway', 'event', 'status', 'message', 'reference' ) );
+}

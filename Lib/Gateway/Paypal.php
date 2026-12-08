@@ -180,6 +180,7 @@ class Paypal {
 
             // Verify webhook signature (once: handle_webhook_request() may have verified this body already).
             if ( ! $this->is_verified_input( $raw_input ) && ! $this->verify_webhook_signature_from_input( $raw_input ) ) {
+                wpuf_log_webhook( 'paypal', '', 'failed', 'Signature check failed' );
                 http_response_code( 401 );
                 echo wp_json_encode(
                     [
@@ -202,7 +203,11 @@ class Paypal {
             $event_key  = 'wpuf_paypal_event_' . md5( isset( $event['id'] ) ? (string) $event['id'] : $raw_input );
             $event_time = isset( $event['create_time'] ) ? strtotime( (string) $event['create_time'] ) : false;
 
+            $event_type = isset( $event['event_type'] ) ? (string) $event['event_type'] : '';
+            $reference  = isset( $event['resource']['id'] ) ? (string) $event['resource']['id'] : ( isset( $event['id'] ) ? (string) $event['id'] : '' );
+
             if ( ( $event_time && $event_time < time() - 30 * DAY_IN_SECONDS ) || ! $this->claim_event( $event_key ) ) {
+                wpuf_log_webhook( 'paypal', $event_type, 'ignored', 'Already handled or older than 30 days', $reference );
                 echo wp_json_encode(
                     [
                         'status'  => 'success',
@@ -260,6 +265,8 @@ class Paypal {
                     break;
             }
 
+            wpuf_log_webhook( 'paypal', $event_type, 'processed', '', $reference );
+
             echo wp_json_encode(
                 [
 					'status' => 'success',
@@ -271,6 +278,8 @@ class Paypal {
             if ( ! empty( $event_key ) ) {
                 delete_option( $event_key );
             }
+
+            wpuf_log_webhook( 'paypal', $event_type ?? '', 'failed', $e->getMessage(), $reference ?? '' );
 
             echo wp_json_encode(
                 [
@@ -669,6 +678,8 @@ class Paypal {
             } catch ( \Exception $e ) {
                 // Never re-throw here: an uncaught exception would return a 500 HTML page to
                 // PayPal instead of the acknowledgement below, and PayPal would keep retrying.
+                $data = json_decode( (string) $raw_input, true );
+                wpuf_log_webhook( 'paypal', is_array( $data ) && isset( $data['event_type'] ) ? (string) $data['event_type'] : '', 'failed', $e->getMessage(), is_array( $data ) && isset( $data['id'] ) ? (string) $data['id'] : '' );
                 if ( defined( 'WPUF_DEBUG' ) && WPUF_DEBUG ) {
                     error_log( 'WPUF Debug: PayPal webhook processing failed: ' . $e->getMessage() );
                 }

@@ -115,6 +115,49 @@ class TransactionsController extends RestController {
             ]
         );
 
+        // Payment webhook deliveries (the screen's Webhook events section).
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/webhooks',
+            [
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_webhook_events' ],
+                    'permission_callback' => $this->permission( Caps::MANAGE_SUBSCRIPTIONS ),
+                    'args'                => [
+                        'status'    => [
+                            'type'    => 'string',
+                            'enum'    => array_merge( [ 'all' ], TransactionService::WEBHOOK_STATUSES ),
+                            'default' => 'all',
+                        ],
+                        'gateway'   => [
+                            'type'              => 'string',
+                            'default'           => '',
+                            'sanitize_callback' => 'sanitize_key',
+                        ],
+                        // A payment, subscription or event id (or part of one).
+                        'reference' => [
+                            'type'              => 'string',
+                            'default'           => '',
+                            'maxLength'         => 191,
+                            'sanitize_callback' => 'sanitize_text_field',
+                        ],
+                        'page'      => [
+                            'type'    => 'integer',
+                            'default' => 1,
+                            'minimum' => 1,
+                        ],
+                        'per_page'  => [
+                            'type'    => 'integer',
+                            'default' => 20,
+                            'minimum' => 1,
+                            'maximum' => 100,
+                        ],
+                    ],
+                ],
+            ]
+        );
+
         register_rest_route(
             $this->namespace,
             '/' . $this->rest_base . '/(?P<action>accept|reject|delete)',
@@ -273,5 +316,28 @@ class TransactionsController extends RestController {
         $result['counts']  = $this->transactions->counts();
 
         return rest_ensure_response( $result );
+    }
+
+    /**
+     * A page of payment webhook events.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response
+     */
+    public function get_webhook_events( $request ) {
+        return rest_ensure_response(
+            $this->transactions->webhook_events(
+                [
+                    'status'    => $request['status'],
+                    'gateway'   => $request['gateway'],
+                    'reference' => $request['reference'],
+                    'page'      => (int) $request['page'],
+                    'per_page'  => (int) $request['per_page'],
+                ]
+            )
+        );
     }
 }

@@ -90,8 +90,9 @@ const Group = ( { title, action, children } ) => (
  * @param {boolean}  props.canManage Actions allowed.
  * @param {Function} [props.onScope] ( key, id ) => void: list one user's / pack's / coupon's payments.
  * @param {Function} [props.onGatewaySettings] () => void: open the payment settings.
+ * @param {Function} [props.onWebhooks] ( transactionId ) => void: show this payment's webhook events.
  */
-export default function TransactionDetails( { row, onClose, onAction, canManage, onScope, onGatewaySettings } ) {
+export default function TransactionDetails( { row, onClose, onAction, canManage, onScope, onGatewaySettings, onWebhooks } ) {
     if ( ! row ) {
         return null;
     }
@@ -177,6 +178,7 @@ export default function TransactionDetails( { row, onClose, onAction, canManage,
                                     <span className="sr-only">{ __( '(opens the payment at the gateway)', 'wp-user-frontend' ) }</span>
                                 </a>
                             ) : row.transaction_id }
+                            { onWebhooks && <ScopeLink onClick={ () => onWebhooks( row.transaction_id ) }>{ __( 'Webhook events', 'wp-user-frontend' ) }</ScopeLink> }
                         </Row>
                     ) }
                 </Group>

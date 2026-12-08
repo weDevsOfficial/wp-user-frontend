@@ -16,6 +16,7 @@ import { openRoute } from '../../app/client';
 import SummaryCards from './SummaryCards';
 import { store } from './store';
 import TableSkeleton from './TableSkeleton';
+import WebhookEvents from './WebhookEvents';
 import TransactionDetails from './TransactionDetails';
 import TransactionsTable from './TransactionsTable';
 
@@ -82,6 +83,8 @@ export default function TransactionsPage( { context } ) {
     const { fetchTransactions, runAction } = useDispatch( store );
     const [ selected, setSelected ] = useState( [] );
     const [ viewing, setViewing ] = useState( null );
+    // A payment whose webhook events the section below shows ({ reference, at }).
+    const [ webhookFocus, setWebhookFocus ] = useState( null );
     const [ busy, setBusy ] = useState( false );
     const perPageSent = useRef( false );
 
@@ -392,6 +395,8 @@ export default function TransactionsPage( { context } ) {
 
                     { content }
                 </div>
+
+                <WebhookEvents focus={ webhookFocus } />
             </div>
 
             <TransactionDetails
@@ -405,6 +410,10 @@ export default function TransactionsPage( { context } ) {
                     setQuery( { search: '', user_id: '', pack_id: '', coupon_id: '', [ key ]: String( id ), status: 'all', page: 1 } );
                 } }
                 onGatewaySettings={ () => goTo( '/settings?tab=wpuf_payment' ) }
+                onWebhooks={ ( reference ) => {
+                    setViewing( null );
+                    setWebhookFocus( { reference, at: Date.now() } );
+                } }
             />
             <PageFooter classic="wpuf_transaction" />
         </PageShell>

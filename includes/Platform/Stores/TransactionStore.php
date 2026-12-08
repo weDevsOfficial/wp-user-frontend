@@ -46,6 +46,16 @@ class TransactionStore implements DataStore {
     const BANK_LABEL = 'Bank/Manual';
 
     /**
+     * Webhook event outcomes (wpuf_log_webhook()).
+     */
+    const WEBHOOK_STATUSES = [ 'processed', 'ignored', 'failed' ];
+
+    /**
+     * Days a webhook event is kept.
+     */
+    const WEBHOOK_KEEP_DAYS = 30;
+
+    /**
      * Columns of the transaction table a single-value read may ask for.
      *
      * @since WPUF_SINCE
@@ -648,5 +658,111 @@ class TransactionStore implements DataStore {
      */
     public function delete_order( $order_id ) {
         return wp_delete_post( $order_id, true );
+    }
+
+    /**
+     * Record one payment webhook delivery and drop events older than the
+     * keep window. Never fails the webhook: a missing table (schema sync not
+     * run yet) or a failed insert is ignored.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $row `gateway`, `event`, `status`, `reference`, `message`
+     *
+     * @return void
+     */
+    public function add_webhook_event( array $row ) {
+        global $wpdb;
+
+        $table  = $wpdb->prefix . 'wpuf_webhook_log';
+        $status = in_array( $row['status'] ?? '', self::WEBHOOK_STATUSES, true ) ? $row['status'] : 'processed';
+        $errors = $wpdb->suppress_errors( true );
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $wpdb->insert(
+            $table,
+            [
+                'gateway'   => substr( sanitize_key( (string) ( $row['gateway'] ?? '' ) ), 0, 30 ),
+                'event'     => substr( sanitize_text_field( (string) ( $row['event'] ?? '' ) ), 0, 100 ),
+                'status'    => $status,
+                'reference' => substr( sanitize_text_field( (string) ( $row['reference'] ?? '' ) ), 0, 191 ),
+                'message'   => substr( sanitize_text_field( (string) ( $row['message'] ?? '' ) ), 0, 1000 ),
+                'created'   => current_time( 'mysql' ),
+            ],
+            [ '%s', '%s', '%s', '%s', '%s', '%s' ]
+        );
+
+        // `created` is site time (current_time( 'mysql' )), so the cut-off is too.
+        $cutoff = gmdate( 'Y-m-d H:i:s', strtotime( current_time( 'mysql' ) ) - self::WEBHOOK_KEEP_DAYS * DAY_IN_SECONDS );
+
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name from the prefix
+        $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE created < %s LIMIT 100", $cutoff ) );
+
+        $wpdb->suppress_errors( $errors );
+    }
+
+    /**
+     * A page of webhook events, newest first, with the count per status (of
+     * the chosen gateway) and the gateways that sent any.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $args `status` (all|processed|ignored|failed), `gateway`, `reference` (a payment,
+     *                    subscription or event id, or part of one), `page`, `per_page`
+     *
+     * @return array { rows: object[], total: int, counts: array, gateways: string[] }
+     */
+    public function webhook_events( array $args ) {
+        global $wpdb;
+
+        $table    = $wpdb->prefix . 'wpuf_webhook_log';
+        $status   = in_array( $args['status'] ?? '', self::WEBHOOK_STATUSES, true ) ? $args['status'] : '';
+        $per_page = max( 1, min( 100, (int) ( $args['per_page'] ?? 20 ) ) );
+        $offset   = ( max( 1, (int) ( $args['page'] ?? 1 ) ) - 1 ) * $per_page;
+        $gateway  = sanitize_key( (string) ( $args['gateway'] ?? '' ) );
+        $search   = substr( sanitize_text_field( (string) ( $args['reference'] ?? '' ) ), 0, 191 );
+        $counts   = [ 'all' => 0 ] + array_fill_keys( self::WEBHOOK_STATUSES, 0 );
+        $errors   = $wpdb->suppress_errors( true );
+        $scope    = [];
+
+        if ( $gateway ) {
+            $scope[] = $wpdb->prepare( 'gateway = %s', $gateway );
+        }
+
+        if ( '' !== $search ) {
+            $scope[] = $wpdb->prepare( 'reference LIKE %s', '%' . $wpdb->esc_like( $search ) . '%' );
+        }
+
+        $by = $scope ? 'WHERE ' . implode( ' AND ', $scope ) : '';
+
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name from the prefix, where clause prepared above
+        foreach ( (array) $wpdb->get_results( "SELECT status, COUNT(*) AS total FROM {$table} {$by} GROUP BY status" ) as $count ) {
+            if ( isset( $counts[ $count->status ] ) ) {
+                $counts[ $count->status ] = (int) $count->total;
+                $counts['all']           += (int) $count->total;
+            }
+        }
+
+        $where = $scope;
+
+        if ( $status ) {
+            $where[] = $wpdb->prepare( 'status = %s', $status );
+        }
+
+        $where = $where ? 'WHERE ' . implode( ' AND ', $where ) : '';
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name from the prefix, where clause prepared above
+        $rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} {$where} ORDER BY id DESC LIMIT %d, %d", $offset, $per_page ) );
+
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name from the prefix
+        $gateways = (array) $wpdb->get_col( "SELECT DISTINCT gateway FROM {$table} WHERE gateway <> '' ORDER BY gateway" );
+
+        $wpdb->suppress_errors( $errors );
+
+        return [
+            'rows'     => $rows,
+            'total'    => $status ? $counts[ $status ] : $counts['all'],
+            'counts'   => $counts,
+            'gateways' => $gateways,
+        ];
     }
 }

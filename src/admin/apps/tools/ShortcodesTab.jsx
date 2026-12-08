@@ -32,7 +32,7 @@ function CopyButton( { text } ) {
     );
 }
 
-const ProTag = () => <ProBadge link={ false } size="sm" />;
+const ProTag = () => <ProBadge link={ false } />;
 
 /**
  * @param {Object}  props

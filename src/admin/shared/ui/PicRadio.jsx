@@ -98,7 +98,7 @@ export default function PicRadio( { id, label, options = {}, value, onChange, si
                         </button>
                         { locked && (
                             <span className="absolute right-1.5 top-1.5 z-10">
-                                <ProBadge utm={ utm } size="sm" />
+                                <ProBadge utm={ utm } />
                             </span>
                         ) }
                         { option.image ? (

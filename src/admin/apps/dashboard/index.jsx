@@ -262,7 +262,7 @@ function StartBuilding( { data } ) {
                             <div className="flex-1 border-0 border-t border-solid border-gray-200 p-4">
                                 <p className="m-0 flex items-center gap-2 text-sm font-semibold text-gray-900">
                                     { card.title }
-                                    { card.pro && <ProBadge size="sm" link={ false } /> }
+                                    { card.pro && <ProBadge link={ false } /> }
                                 </p>
                                 <p className="m-0 mt-1 text-xs leading-5 text-gray-500">{ card.desc }</p>
                             </div>

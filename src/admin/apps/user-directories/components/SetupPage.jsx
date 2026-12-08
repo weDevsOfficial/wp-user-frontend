@@ -478,7 +478,7 @@ export default function SetupPage( { id: routeId, context } ) {
                             <Row
                                 label={ __( 'About Tab', 'wp-user-frontend' ) }
                                 help={ __( 'Show profile fields, custom meta (WPUF fields too), sections, posts, comments and files in the About tab.', 'wp-user-frontend' ) }
-                                badge={ ! pro && <ProBadge utm="wpuf-user-directory-add-content" size="sm" /> }
+                                badge={ ! pro && <ProBadge utm="wpuf-user-directory-add-content" /> }
                             >
                                 { pro ? (
                                     <AboutBuilder
@@ -518,7 +518,7 @@ export default function SetupPage( { id: routeId, context } ) {
                             <Row id="wpuf-ud-max" label={ __( 'Number of Users in Directory', 'wp-user-frontend' ) } help={ __( 'The most users the directory lists. Leave empty for all users.', 'wp-user-frontend' ) } error={ errors.max_item }>
                                 <NumberInput id="wpuf-ud-max" className="h-9 w-32 px-3 text-sm" min={ 1 } value={ draft.max_item } placeholder={ __( 'All', 'wp-user-frontend' ) } onChange={ ( max_item ) => set( { max_item } ) } aria-invalid={ !! errors.max_item } aria-describedby={ errors.max_item ? 'wpuf-ud-max-error' : undefined } />
                             </Row>
-                            <Row id="wpuf-ud-sort" label={ __( 'Default Sort', 'wp-user-frontend' ) } help={ pro ? __( 'The field users are sorted by, and the order. About tab meta fields can be used too.', 'wp-user-frontend' ) : __( 'The field users are sorted by, and the order.', 'wp-user-frontend' ) } badge={ ! pro && <ProBadge utm="wpuf-user-directory-sort-by" size="sm" /> }>
+                            <Row id="wpuf-ud-sort" label={ __( 'Default Sort', 'wp-user-frontend' ) } help={ pro ? __( 'The field users are sorted by, and the order. About tab meta fields can be used too.', 'wp-user-frontend' ) : __( 'The field users are sorted by, and the order.', 'wp-user-frontend' ) } badge={ ! pro && <ProBadge utm="wpuf-user-directory-sort-by" /> }>
                                 <div className="flex flex-wrap gap-3">
                                     <Select id="wpuf-ud-sort" className="w-56" options={ sortOptions } value={ draft.orderby } onChange={ ( orderby ) => set( { orderby } ) } aria-label={ __( 'Sort by', 'wp-user-frontend' ) } />
                                     <Select className="w-32" options={ [ { value: 'asc', label: __( 'Ascending', 'wp-user-frontend' ) }, { value: 'desc', label: __( 'Descending', 'wp-user-frontend' ) } ] } value={ draft.order } onChange={ ( order ) => set( { order } ) } aria-label={ __( 'Sort order', 'wp-user-frontend' ) } />
@@ -536,7 +536,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                     <Checkbox id="wpuf-ud-show-phone" label={ __( 'Show phone', 'wp-user-frontend' ) } value={ draft.show_phone } onChange={ ( show_phone ) => set( { show_phone } ) } />
                                 </div>
                             </Row>
-                            <Row id="wpuf-ud-social" label={ __( 'Social Profiles', 'wp-user-frontend' ) } help={ __( 'Social links shown on profiles. Set up the matching WPUF social fields in the account too.', 'wp-user-frontend' ) } badge={ ! pro && <ProBadge utm="wpuf-user-directory-social-profiles" size="sm" /> }>
+                            <Row id="wpuf-ud-social" label={ __( 'Social Profiles', 'wp-user-frontend' ) } help={ __( 'Social links shown on profiles. Set up the matching WPUF social fields in the account too.', 'wp-user-frontend' ) } badge={ ! pro && <ProBadge utm="wpuf-user-directory-social-profiles" /> }>
                                 { pro ? (
                                     <MultiSelect id="wpuf-ud-social" className="max-w-md" options={ options.socials || [] } value={ draft.social_fields || [] } onChange={ ( social_fields ) => set( { social_fields } ) } placeholder={ __( 'Select social profiles…', 'wp-user-frontend' ) } />
                                 ) : (
@@ -563,7 +563,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                         const selected = String( draft.avatar_size ) === size.value;
 
                                         return (
-                                            <span key={ size.value } className="relative">
+                                            <span key={ size.value } className="group/size relative">
                                                 <button
                                                     type="button"
                                                     role="radio"
@@ -575,7 +575,8 @@ export default function SetupPage( { id: routeId, context } ) {
                                                     { size.label }
                                                     { recommended === size.value && <span className="ml-1 rounded bg-emerald-100 px-1 text-[10px] font-semibold uppercase text-emerald-800">{ __( 'Rec', 'wp-user-frontend' ) }</span> }
                                                 </button>
-                                                { size.pro && <span className="absolute -right-2 -top-2"><ProBadge utm="wpuf-user-directory-avatar-size" size="sm" /></span> }
+                                                { /* Pro sizes: the badge shows in the middle of the chip on hover or keyboard focus. */ }
+                                                { size.pro && <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-md bg-white/85 opacity-0 transition-opacity duration-150 group-hover/size:pointer-events-auto! group-hover/size:opacity-100! group-focus-within/size:pointer-events-auto! group-focus-within/size:opacity-100!"><ProBadge utm="wpuf-user-directory-avatar-size" /></span> }
                                             </span>
                                         );
                                     } ) }
@@ -583,7 +584,7 @@ export default function SetupPage( { id: routeId, context } ) {
                             </Row>
                             { pro && <DirectoryFeatures draft={ draft } options={ options } onChange={ set } /> }
                             { ! pro && (
-                                <Row label={ __( 'More directory features', 'wp-user-frontend' ) } badge={ <ProBadge utm="wpuf-user-directory-features" size="sm" /> }>
+                                <Row label={ __( 'More directory features', 'wp-user-frontend' ) } badge={ <ProBadge utm="wpuf-user-directory-features" /> }>
                                     <ProPreview utm="wpuf-user-directory-features" className="max-w-md" bodyClassName="flex flex-col gap-3 p-1">
                                         { PRO_FEATURES.map( ( label ) => <Toggle key={ label } label={ label } value="off" /> ) }
                                     </ProPreview>

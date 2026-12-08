@@ -135,7 +135,7 @@ export default function TabsEditor( { tabs, settings, pro, onChange } ) {
                             </span>
                         ) }
 
-                        { ! pro && 'about' !== key && <ProBadge utm="wpuf-user-directory-tab-names" size="sm" /> }
+                        { ! pro && 'about' !== key && <ProBadge utm="wpuf-user-directory-tab-names" /> }
                         <Toggle
                             value={ enabled.includes( key ) }
                             checkedValue={ true }

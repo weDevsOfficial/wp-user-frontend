@@ -107,7 +107,7 @@ export default function FieldItem( { template, onAdd, onProAlert, onValidationAl
                 { /* The badge sits on the tile's top-right corner (as the Bulk Add teaser's), so it
                      never covers the label; also shown on keyboard focus. */ }
                 <div className="absolute -top-2 -right-1.5 z-10 pointer-events-none opacity-0 group-hover/pro-field:opacity-100 group-focus-visible/pro-field:opacity-100 wpuf-transition-all">
-                    <ProBadge link={ false } size="sm" />
+                    <ProBadge link={ false } />
                 </div>
             </div>
         );

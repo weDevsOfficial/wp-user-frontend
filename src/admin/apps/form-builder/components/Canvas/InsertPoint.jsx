@@ -43,7 +43,7 @@ const S = {
     item: { display: 'flex', width: '100%', alignItems: 'center', gap: 8, padding: '7px 8px', border: 0, borderRadius: 6, background: 'transparent', color: '#374151', fontSize: 13, textAlign: 'left', cursor: 'pointer' },
     itemActive: { background: '#ecfdf5', color: '#065f46' },
     icon: { width: 16, height: 16, flexShrink: 0 },
-    badge: { marginLeft: 'auto', height: 14 },
+    badge: { marginLeft: 'auto', width: 39, height: 22, flexShrink: 0 },
     empty: { padding: 16, fontSize: 13, color: '#6b7280', textAlign: 'center' },
 };
 

@@ -243,7 +243,7 @@ export default function ListPage( { context } ) {
             { key: 'new-page', icon: <FilePlus2 size={ 16 } aria-hidden="true" />, label: __( 'Add to a new page', 'wp-user-frontend' ), onClick: () => window.open( newPageUrl( row.title, row.shortcode ), '_blank', 'noopener' ) },
             options.pro
                 ? { key: 'duplicate', icon: <Copy size={ 16 } aria-hidden="true" />, label: __( 'Duplicate', 'wp-user-frontend' ), onClick: () => act( row, 'duplicate' ) }
-                : { key: 'duplicate', icon: <Copy size={ 16 } aria-hidden="true" />, label: <span className="inline-flex items-center gap-2">{ __( 'Duplicate', 'wp-user-frontend' ) }<ProBadge utm="wpuf-user-directory-duplicate" size="sm" link={ false } /></span>, disabled: true },
+                : { key: 'duplicate', icon: <Copy size={ 16 } aria-hidden="true" />, label: <span className="inline-flex items-center gap-2">{ __( 'Duplicate', 'wp-user-frontend' ) }<ProBadge utm="wpuf-user-directory-duplicate" link={ false } /></span>, disabled: true },
             { key: 'trash', icon: <Trash2 size={ 16 } aria-hidden="true" />, label: __( 'Move to Trash', 'wp-user-frontend' ), onClick: () => act( row, 'trash' ), destructive: true },
         ];
     };

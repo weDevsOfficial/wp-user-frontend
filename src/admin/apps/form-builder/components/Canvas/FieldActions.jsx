@@ -204,7 +204,7 @@ export default function FieldActions( { field, index, container = { type: 'top' 
                             rel="noopener noreferrer"
                             className="rounded-r-md hover:bg-slate-500 hover:cursor-pointer transition duration-150 wpuf-ease-out hover:transition-all"
                         >
-                            <img src={ `${ data.asset_url || '' }/images/pro-badge.svg` } alt="" className="h-4" />
+                            <img src={ `${ data.asset_url || '' }/images/pro-badge.svg` } alt="" width="39" height="22" className="block h-[22px] w-[39px] max-w-none" />
                         </a>
                     </span>
                 ) }

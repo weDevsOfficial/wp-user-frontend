@@ -1173,8 +1173,9 @@ export const Selectors = {
         checkPostTitle: (title: string) => `//h1[normalize-space(text())='${title}']`,
         checkSuccessMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
         checkPageTitle: (title: string) => `//h1[normalize-space(text())='${title}']`,
-        postTitleColumn: (title: string, a: string) => `//td${a}[normalize-space(text())="${title}"]`,
-        postStatusColumn: (title: string, status: string, a: string, b: string) => `//td${a}[normalize-space(text())="${title}"]//..${b}//span[normalize-space(text())="${status}"]`,
+        // Account posts table: the title cell holds a thumbnail and the title (a link once published).
+        postTitleColumn: (title: string, a: string) => `//td${a}[normalize-space(.)="${title}"]`,
+        postStatusColumn: (title: string, status: string, a: string, b: string) => `//tr[td${a}[normalize-space(.)="${title}"]]/td[normalize-space(.)="${status}"]`,
         saveDraftButton: '//a[normalize-space(text())="Save Draft"]',
         draftSavedAlert: '//span[@class="wpuf-draft-saved"]',
         // Progressbar ("progressive") type — the default. The frontend renders a header

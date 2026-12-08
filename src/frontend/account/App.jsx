@@ -13,13 +13,13 @@ import { applyFilters, doAction } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
 import { Avatar, AvatarPhoto, Button, CoverPhotoActions, EmptyState, Notice, Pill, ProfileHero, RailItem, ServerHtml, SkeletonLines, api, icons, loadAssets } from '@wpuf/frontend-kit';
 import { listen, pageOf, urlFor } from './router';
-import Overview from './sections/Overview';
+import Overview, { addressLines } from './sections/Overview';
 import Posts from './sections/Posts';
 import { ChangePassword, EditProfile } from './sections/Profile';
 import Subscription from './sections/Subscription';
 import { store } from './store';
 
-const { CalendarDays, ChevronDown, Files, Globe, LogOut, Mail, Receipt, iconByName } = icons;
+const { CalendarDays, ChevronDown, Files, Globe, LogOut, Mail, MapPin, iconByName } = icons;
 
 // PHP sections shown in the Change Password look (header + card).
 const CARD_SECTIONS = {
@@ -60,18 +60,15 @@ function AddressSection( { lines, form } ) {
         <>
             { saved && <Notice kind="success" onClose={ () => setSaved( false ) }>{ __( 'Billing address is updated.', 'wp-user-frontend' ) }</Notice> }
             { ! editing && (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4">
-                    <section className="wpuf-card wpuf-address-card flex flex-col gap-4 p-6">
-                        <span className="inline-flex items-center justify-center size-10 rounded-fe bg-fe-soft text-fe-text" aria-hidden="true"><Receipt size={ 20 } /></span>
-                        <h3 className="m-0 text-[16px] font-semibold leading-[1.4] text-fe-text">{ __( 'Billing Address', 'wp-user-frontend' ) }</h3>
-                        <address className="m-0 not-italic text-[14px] leading-[1.7] text-fe-muted">
+                <section className="wpuf-card wpuf-address-card flex flex-wrap items-start justify-between gap-4 p-6">
+                    <div className="flex items-start gap-4 min-w-0">
+                        <span className="inline-flex items-center justify-center size-10 shrink-0 rounded-fe bg-fe-soft text-fe-text" aria-hidden="true"><MapPin size={ 20 } /></span>
+                        <address className="m-0 not-italic text-[14px] leading-[1.7] text-fe-text wrap-anywhere">
                             { lines.map( ( line, index ) => <span key={ index } className="block">{ line }</span> ) }
                         </address>
-                        <div className="mt-auto pt-2">
-                            <Button size="sm" onClick={ () => setEditing( true ) }>{ __( 'Edit billing address', 'wp-user-frontend' ) }</Button>
-                        </div>
-                    </section>
-                </div>
+                    </div>
+                    <Button size="sm" variant="secondary" onClick={ () => setEditing( true ) }>{ __( 'Edit billing address', 'wp-user-frontend' ) }</Button>
+                </section>
             ) }
             <section className="wpuf-card wpuf-account-form-card" hidden={ ! editing } onSubmit={ () => window.sessionStorage?.setItem( 'wpuf_billing_saved', '1' ) }>
                 <div className="wpuf-card__body">{ form }</div>
@@ -263,7 +260,8 @@ export default function App( { data, root } ) {
 
         // Edit Profile (a profile form) and Billing Address in the Change Password look:
         // section header, one card, the form's fields in the kit style (account.css).
-        const saved = 'billing-address' === section.slug ? ( stats.find( ( stat ) => 'billing' === stat.kind )?.value || [] ) : [];
+        const billingStat = 'billing-address' === section.slug ? stats.find( ( stat ) => 'billing' === stat.kind ) : null;
+        const saved = addressLines( billingStat );
 
         body = card ? (
             <div className={ `wpuf-account-form-section wpuf-account-form-section--${ section.slug } flex flex-col gap-6` }>

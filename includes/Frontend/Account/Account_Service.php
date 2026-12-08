@@ -398,6 +398,8 @@ class Account_Service {
                 'kind'    => 'billing',
                 'label'   => __( 'Billing Address', 'wp-user-frontend' ),
                 'value'   => is_array( $address ) ? array_values( array_filter( array_map( 'strval', $address ) ) ) : [],
+                // The same address by field (add_line_1, add_line_2, city, state, zip_code, country), for the address card.
+                'detail'  => is_array( $address ) ? array_map( 'strval', $address ) : [],
                 'section' => 'billing-address',
             ];
         }

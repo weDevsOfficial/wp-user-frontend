@@ -30,9 +30,9 @@ const LIST = 'm-0 p-0 list-none';
 const LIST_ITEM = 'flex items-start gap-2 m-0 text-[14px] leading-[1.45] text-fe-text';
 const CHECK = 'shrink-0 mt-0.5';
 const FACT = 'flex flex-col justify-center gap-1.5 min-w-0 py-3.5 px-4 bg-fe-soft';
-const FACT_LABEL = 'wpuf-plan-fact__label inline-flex items-center gap-1.5 m-0 text-[12px] font-semibold leading-[1.4] tracking-[0.04em] uppercase text-fe-muted';
+const FACT_LABEL = 'wpuf-plan-fact__label inline-flex items-center gap-1.5 m-0 text-[13px] font-medium leading-[1.4] text-fe-muted';
 const FACT_VALUE = 'wpuf-plan-fact__value flex flex-wrap items-baseline gap-1.5 m-0 text-[15px] font-semibold leading-[1.4] text-fe-text';
-const SUBHEAD = 'mt-0 mx-0 mb-2 text-[12px] font-semibold text-fe-muted uppercase tracking-[0.04em]';
+const SUBHEAD = 'mt-0 mx-0 mb-2 text-[13px] font-semibold text-fe-text';
 
 /**
  * The classic cancel form: hidden fields from the server, a confirm, then a

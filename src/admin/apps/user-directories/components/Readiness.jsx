@@ -52,7 +52,7 @@ export default function Readiness( { id, title, pages = [], checks = [] } ) {
                         </span>
                         <div className="flex flex-wrap items-center gap-3">
                             <ShortcodeCopy shortcode={ shortcode } copiedKey="bar" currentCopiedKey={ copied } onCopy={ onCopy } />
-                            <Button size="xs" href={ newPageUrl( title, shortcode ) } target="_blank" rel="noopener noreferrer">
+                            <Button size="xs" variant="secondary" href={ newPageUrl( title, shortcode ) } target="_blank" rel="noopener noreferrer">
                                 <FilePlus2 size={ 12 } aria-hidden="true" />
                                 { __( 'Add to a new page', 'wp-user-frontend' ) }
                             </Button>

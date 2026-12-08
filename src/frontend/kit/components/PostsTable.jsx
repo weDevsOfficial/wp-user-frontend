@@ -31,7 +31,13 @@ const TONE = {
  */
 function Payment( { post } ) {
     if ( ! post.payment_status ) {
-        return <span className="wpuf-muted">{ __( 'Not Applicable', 'wp-user-frontend' ) }</span>;
+        // A dash on screen (the word repeated on every row is noise); screen readers still hear it.
+        return (
+            <span className="wpuf-muted">
+                <span aria-hidden="true">–</span>
+                <span className="sr-only">{ __( 'Not Applicable', 'wp-user-frontend' ) }</span>
+            </span>
+        );
     }
 
     if ( 'completed' === post.payment_status ) {

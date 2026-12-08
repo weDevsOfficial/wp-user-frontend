@@ -193,6 +193,8 @@ const FormsTable = ( {
                                     <button
                                         type="button"
                                         onClick={ () => openSubmissions( form ) }
+                                        /* translators: 1: number of submissions, 2: form name */
+                                        aria-label={ sprintf( __( '%1$d submissions: view posts submitted through %2$s', 'wp-user-frontend' ), total, form.post_title ) }
                                         className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-gray-900 hover:text-primary hover:underline focus-visible:text-primary"
                                     >
                                         { total }

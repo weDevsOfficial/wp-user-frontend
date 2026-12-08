@@ -639,10 +639,10 @@ test.describe('Admin app', () => {
             const row = page.locator('tr', { hasText: title }).first();
             await expect(row).toBeVisible({ timeout: 30000 });
             await expect(page.locator('thead th', { hasText: /^Submissions$/i })).toHaveCount(1);
-            await expect(row.locator('button[title^="View posts submitted"]')).toHaveText('4');
+            await expect(row.getByRole('button', { name: /^4 submissions: view posts submitted through/ })).toHaveText('4');
             await expect(row.getByRole('button', { name: '2 pending' })).toBeVisible();
 
-            await row.locator('button[title^="View posts submitted"]').click();
+            await row.getByRole('button', { name: /^4 submissions: view posts submitted through/ }).click();
             await expect(page).toHaveURL(new RegExp(`#/post-forms/${id}/submissions`));
             const app = page.locator('#wpuf-admin-app');
             await expect(app.getByRole('tab', { name: 'Submissions', selected: true })).toBeVisible({ timeout: 30000 });

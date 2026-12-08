@@ -350,7 +350,7 @@ export default function ListPage( { context } ) {
                                         { row.members && row.members_url ? (
                                             /* translators: %s: directory name */
                                             <Tooltip asTrigger content={ sprintf( __( 'View the members of %s', 'wp-user-frontend' ), row.title ) }>
-                                                <button type="button" onClick={ () => setViewing( row ) } className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-gray-900 hover:text-primary hover:underline focus-visible:text-primary">
+                                                <button type="button" onClick={ () => setViewing( row ) } /* translators: 1: number of members, 2: directory name */ aria-label={ sprintf( __( '%1$d members: view the members of %2$s', 'wp-user-frontend' ), row.members, row.title ) } className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-gray-900 hover:text-primary hover:underline focus-visible:text-primary">
                                                     { row.members }
                                                 </button>
                                             </Tooltip>

@@ -92,9 +92,9 @@ function routePage( boot ) {
 /**
  * Minimum height that makes an element reach the bottom of the window, so a
  * short screen still has its footer at the bottom. Only the window counts:
- * the page then follows its content, and a long WordPress admin menu (other
- * plugins' items) no longer stretches every screen with empty space above the
- * footer. Notices above the element take their part. Follows menu fold /
+ * the page then follows its content; with a WordPress admin menu longer than
+ * the window (other plugins' items) it reaches the menu's end, so the footer
+ * sits at the page end at its own height. Notices above the element take their part. Follows menu fold /
  * responsive changes (body class) and window resizes.
  *
  * @param {Object} ref Ref of the element.
@@ -110,7 +110,12 @@ export function usePageFillHeight( ref ) {
                 return;
             }
 
-            const pageHeight = window.innerHeight;
+            // The window, or WordPress's admin menu when it runs longer (other plugins'
+            // items): the footer then sits at the page end at its own height instead of
+            // a white band below it (the menu is hidden in the plugin menu mode).
+            const menu = document.getElementById( 'adminmenuwrap' );
+            const menuBottom = menu && menu.offsetHeight ? menu.getBoundingClientRect().bottom + window.scrollY : 0;
+            const pageHeight = Math.max( window.innerHeight, menuBottom );
             const top = ref.current.getBoundingClientRect().top + window.scrollY;
 
             setMinHeight( Math.max( 0, Math.floor( pageHeight - top ) ) );
@@ -120,10 +125,14 @@ export function usePageFillHeight( ref ) {
         window.addEventListener( 'resize', update );
         const observer = new window.MutationObserver( update );
         observer.observe( document.body, { attributes: true, attributeFilter: [ 'class' ] } );
+        const menu = document.getElementById( 'adminmenuwrap' );
+        const menuSize = window.ResizeObserver && menu ? new window.ResizeObserver( update ) : null;
+        menuSize?.observe( menu );
 
         return () => {
             window.removeEventListener( 'resize', update );
             observer.disconnect();
+            menuSize?.disconnect();
         };
     }, [ ref ] );
 

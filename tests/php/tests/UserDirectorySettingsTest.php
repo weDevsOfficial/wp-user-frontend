@@ -194,4 +194,29 @@ class UserDirectorySettingsTest extends WP_UnitTestCase {
         // A saved directory with no roles of its own still lists everyone, as before.
         $this->assertNotSame( [ 'subscriber' ], $service->defaults()['roles'] );
     }
+
+    public function test_free_offers_only_the_128_avatar_and_reads_a_stored_pro_size_as_128() {
+        $service = wpuf()->platform()->get( DirectoryService::class );
+
+        if ( $service->is_pro() ) {
+            $this->markTestSkipped( 'Pro offers every avatar size.' );
+        }
+
+        $free = wp_list_pluck( wp_list_filter( $service->options()['avatar_sizes'], [ 'pro' => false ] ), 'value' );
+
+        $this->assertSame( [ '128' ], array_values( $free ) );
+        $this->assertSame( '128', $service->defaults()['avatar_size'] );
+
+        // develop's free wizard saved 192 by default: free shows 128, the stored value is kept for Pro.
+        $id = (int) wpuf()->platform()->get( UserDirectoryStore::class )->create( 'Members', [ 'avatar_size' => '192' ] );
+
+        $this->assertSame( '128', $service->get( $id )['settings']['avatar_size'] );
+        $this->assertSame( '192', $this->stored( $id )['avatar_size'] );
+
+        // A Pro size sent by the screen is refused; 128 is saved.
+        $service->save( $id, 'Members', [ 'avatar_size' => '256' ] );
+        $this->assertSame( '192', $this->stored( $id )['avatar_size'] );
+        $service->save( $id, 'Members', [ 'avatar_size' => '128' ] );
+        $this->assertSame( '128', $this->stored( $id )['avatar_size'] );
+    }
 }

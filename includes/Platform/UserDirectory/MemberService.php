@@ -128,7 +128,7 @@ class MemberService {
         if ( ! array_key_exists( $id, $this->settings ) ) {
             // The model alone: DirectoryService::get() also scans posts for the admin's "Used on" list.
             $model                 = $id && $this->directories->available() ? $this->store->find( $id ) : null;
-            $this->settings[ $id ] = $model && 'publish' === $model->get_status() ? array_merge( $this->directories->defaults(), $model->get_settings() ) : null;
+            $this->settings[ $id ] = $model && 'publish' === $model->get_status() ? $this->directories->free_avatar_size( array_merge( $this->directories->defaults(), $model->get_settings() ) ) : null;
 
             // Free has develop's one layout pair: a directory saved with Pro's layouts falls back to it.
             if ( $this->settings[ $id ] && ! $this->directories->is_pro() ) {

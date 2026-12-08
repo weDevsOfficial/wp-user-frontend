@@ -343,6 +343,8 @@ export default function SetupPage( { id: routeId, context } ) {
     }
 
     const lockedSizes = ( options.avatar_sizes || [] );
+    // The layout's recommended size, when this site may pick it (a Pro size keeps the current one).
+    const freeSize = ( value ) => ( lockedSizes.some( ( size ) => size.value === value && ! size.pro ) ? value : undefined );
     const recommended = AVATAR_FOR_LAYOUT[ draft?.directory_layout ];
 
     return (
@@ -437,7 +439,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                     utm="wpuf-user-directory-layout"
                                     options={ asMap( options.directory_layouts ) }
                                     value={ draft.directory_layout }
-                                    onChange={ ( layout ) => set( { directory_layout: layout, avatar_size: AVATAR_FOR_LAYOUT[ layout ] || draft.avatar_size } ) }
+                                    onChange={ ( layout ) => set( { directory_layout: layout, avatar_size: freeSize( AVATAR_FOR_LAYOUT[ layout ] ) || draft.avatar_size } ) }
                                 />
                             </div>
                             { pro && 'layout-1' === draft.directory_layout && (

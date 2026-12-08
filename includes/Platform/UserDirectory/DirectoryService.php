@@ -196,7 +196,8 @@ class DirectoryService {
         foreach ( [ 32, 48, 80, 128, 160, 192, 256 ] as $size ) {
             $avatar_sizes[ (string) $size ] = [
                 'label'   => $size . ' × ' . $size,
-                'is_free' => in_array( $size, [ 128, 192 ], true ),
+                // Owner 2026-12-08: only 128 is free (develop's wizard allowed only 128 too).
+                'is_free' => 128 === $size,
             ];
         }
 
@@ -427,7 +428,7 @@ class DirectoryService {
             'roles'              => [],
             'exclude_users'      => '',
             'profile_base'       => 'username',
-            'avatar_size'        => '192',
+            'avatar_size'        => $this->is_pro() ? '192' : '128',
             'profile_size'       => 'medium',
             'searchable_fields'  => [ 'display_name', 'user_login' ],
             'enable_search'      => true,
@@ -640,7 +641,7 @@ class DirectoryService {
             'id'       => $model->get_id(),
             'title'    => $model->get_title(),
             'status'   => $model->get_status(),
-            'settings' => array_merge( $this->defaults(), $model->get_settings() ),
+            'settings' => $this->free_avatar_size( array_merge( $this->defaults(), $model->get_settings() ) ),
             // The pages that show it (setup page quick actions: View page / Add to a new page).
             'pages'    => $this->pages_of( [ $model->get_id() ] )[ $model->get_id() ] ?? [],
         ];
@@ -702,6 +703,38 @@ class DirectoryService {
         }
 
         return $id ? $this->directories->update( $id, $title, $settings ) : $this->directories->create( $title, $settings );
+    }
+
+    /**
+     * The avatar size a site may show: a size free does not offer reads as
+     * 128 (develop's free wizard saved 192 by default while it offered only
+     * 128). The stored value is kept, so it shows again once Pro is active.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings Directory settings
+     *
+     * @return array
+     */
+    public function free_avatar_size( array $settings ) {
+        // Pro offers every size (and its About data makes options() costly on the frontend).
+        if ( $this->is_pro() ) {
+            return $settings;
+        }
+
+        $size = (string) ( $settings['avatar_size'] ?? '' );
+
+        foreach ( $this->options()['avatar_sizes'] as $option ) {
+            if ( $option['value'] === $size ) {
+                if ( ! empty( $option['pro'] ) ) {
+                    $settings['avatar_size'] = '128';
+                }
+
+                break;
+            }
+        }
+
+        return $settings;
     }
 
     /**

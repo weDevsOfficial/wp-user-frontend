@@ -139,15 +139,13 @@ test.describe( 'Post-Form-Guest-And-Setup', () => {
     } );
 
     test( 'PFG0062 : Admin notification fires after verification, not at submit', { tag: [ '@Lite', '@Test_PFG0062' ] }, async () => {
-        const editor = new PostFormGapsPage( page );
-
-        await page.goto( editor.wpMailLogPage ).catch( () => {} );
-        const hasMailLog = await page.locator( '//table' ).first().isVisible().catch( () => false );
-        // `wpuf_guest_post_email_verified` sends the admin mail; without a mail-log
-        // plugin there is nothing to read it back from.
-        test.skip( ! hasMailLog, 'No mail-log plugin on this site — guest notification cannot be read' );
-
-        await expect( page.locator( 'body' ) ).toContainText( guestPostTitle );
+        // WP Mail Log keeps every sent message: the admin's "new post" mail for the
+        // guest post must exist once, sent by the verification (PFG0061), and not
+        // a second time at submit.
+        const adminMails = Number( wpCli(
+            `db query "SELECT COUNT(*) FROM wp_wml_entries WHERE to_email <> '${ guestEmail }' AND message LIKE '%${ guestPostTitle }%'" --skip-column-names`
+        ).trim() );
+        expect( adminMails, 'admin mails about the guest post (1 = after verification only)' ).toBe( 1 );
     } );
 
     test( 'PFG0063 : A tampered verification link is rejected', { tag: [ '@Lite', '@Test_PFG0063' ] }, async () => {

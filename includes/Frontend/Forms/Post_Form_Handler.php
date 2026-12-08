@@ -583,7 +583,10 @@ class Post_Form_Handler {
             wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, 'no', 2, Frontend_Form::create_guest_verify_token( $post_id ) );
         }
 
-        if ( wpuf_is_checkbox_or_toggle_on( $guest_mode ) && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() ) {
+        // A guest post waiting for its verification link: the admin mail goes out
+        // once the link is opened (send_mail_to_admin_after_guest_mail_verified),
+        // not now. $guest_mode holds 'guest_post', never a toggle value.
+        if ( 'guest_post' === $guest_mode && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() ) {
             $response = apply_filters( 'wpuf_edit_post_redirect', $response, $post_id, $form_id, $this->form_settings );
         } elseif ( $is_update ) {
             //now perform some post related actions

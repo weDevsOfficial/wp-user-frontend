@@ -37,6 +37,8 @@ class Renderer implements App_Renderer {
         'registration'   => [ 'forms', [] ],
         'profile'        => [ 'forms', [] ],
         'login'          => [ 'login', [ 'login-form.php' ] ],
+        // The logged-in view of [wpuf-login] / [wpuf-registration]: a server-rendered card in the kit look.
+        'logged_in'      => [ 'login', [ 'logged-in.php' ] ],
         'lost_password'  => [ 'login', [ 'lost-pass-form.php' ] ],
         'reset_password' => [ 'login', [ 'reset-pass-form.php' ] ],
         'plans'          => [ 'plans', [ 'subscriptions/listing.php', 'subscriptions/pack-details.php' ] ],
@@ -241,6 +243,44 @@ class Renderer implements App_Renderer {
      */
     public function building() {
         return '' !== $this->building;
+    }
+
+    /**
+     * The logged-in view of the login and registration shortcodes: the login
+     * app's `loggedin` view (avatar, greeting, account and log out buttons;
+     * the classic `logged-in.php` shows the same facts).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_User $user The current user
+     *
+     * @return string
+     */
+    public function logged_in_card( \WP_User $user ) {
+        $account = (int) wpuf_get_option( 'account_page', 'wpuf_my_account', 0 );
+        $here    = get_permalink() ? get_permalink() : home_url( '/' );
+        $avatar  = wpuf_get_user_avatar_data( $user, 144 );
+
+        return $this->markup(
+            'logged_in',
+            [
+                'view'        => 'loggedin',
+                'user'        => [
+                    'display_name' => (string) $user->display_name,
+                    'login'        => (string) $user->user_login,
+                    'avatar'       => [
+                        'url'      => $avatar['url'] ? (string) $avatar['url'] : '',
+                        'initials' => (string) $avatar['initials'],
+                    ],
+                ],
+                // No account button on the account page itself.
+                'account_url' => $account && get_queried_object_id() !== $account ? (string) get_permalink( $account ) : '',
+                // wp_logout_url() escapes & for markup; JSON needs the plain URL.
+                'logout_url'  => html_entity_decode( wp_logout_url( $here ), ENT_QUOTES, 'UTF-8' ),
+            ],
+            '',
+            'wpuf-user-loggedin'
+        );
     }
 
     /**

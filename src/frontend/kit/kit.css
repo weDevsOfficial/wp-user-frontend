@@ -1108,23 +1108,23 @@
 }
 
 /* Printed by the account and dashboard heroes (later Tailwind steps). */
+/* Profile hero facts (account + dashboard): icon and text, no chip border. */
 .wpuf-frontend .wpuf-meta-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
-    border: 1px solid var(--wpuf-fe-border);
-    border-radius: 999px;
-    background: var(--wpuf-fe-surface);
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--wpuf-fe-muted);
-    font-size: 12px;
+    font-size: 13px;
     text-decoration: none;
     overflow-wrap: anywhere;
 }
 
 .wpuf-frontend a.wpuf-meta-pill:hover {
-    border-color: #d1d5db;
     color: var(--wpuf-fe-text);
+    text-decoration: underline;
 }
 
 /* ---- Builder preview note (Form_Preview) ---- */

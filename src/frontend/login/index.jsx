@@ -3,7 +3,8 @@
  * root the `[wpuf-login]` shortcode rendered, with the data the server put
  * in the root's boot script (Login_Schema). The boot data's `view` picks
  * the screen: the login form, the lost password form
- * (`?action=lostpassword`) or the reset password form (`?action=rp`).
+ * (`?action=lostpassword`), the reset password form (`?action=rp`) or,
+ * for a logged-in user, the logged-in card.
  *
  * The forms have the registration form's markup. In free they follow the
  * theme (as the classic template did); with Pro the server marks the root
@@ -17,6 +18,7 @@
  */
 import { createRoot } from '@wordpress/element';
 import { mountAll } from '@wpuf/frontend-kit';
+import LoggedIn from './LoggedIn';
 import LoginForm from './LoginForm';
 import { proLogin } from './parts';
 import LostPasswordForm from './LostPasswordForm';
@@ -27,6 +29,7 @@ const VIEWS = {
     login: LoginForm,
     lostpassword: LostPasswordForm,
     resetpass: ResetPasswordForm,
+    loggedin: LoggedIn,
 };
 
 // Pro's colour settings → the variables login.css reads. Every variable is

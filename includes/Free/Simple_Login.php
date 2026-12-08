@@ -499,11 +499,17 @@ class Simple_Login {
 
         ob_start();
         if ( is_user_logged_in() ) {
-            wpuf_load_template(
-                'logged-in.php', [
-                    'user' => wp_get_current_user(),
-                ]
-            );
+            $renderer = function_exists( 'wpuf' ) && method_exists( wpuf(), 'platform' ) ? wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Renderer::class ) : null;
+
+            if ( $renderer && $renderer->mounts( 'logged_in' ) ) {
+                echo $renderer->logged_in_card( wp_get_current_user() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer::markup() escapes the attributes and JSON-encodes the data.
+            } else {
+                wpuf_load_template(
+                    'logged-in.php', [
+                        'user' => wp_get_current_user(),
+                    ]
+                );
+            }
         } else {
             $action = isset( $getdata['action'] ) ? sanitize_text_field( $getdata['action'] ) : 'login';
 

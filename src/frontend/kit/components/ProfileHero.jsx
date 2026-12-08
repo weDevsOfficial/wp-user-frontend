@@ -31,7 +31,7 @@ export default function ProfileHero( { person, avatar, coverActions, meta, actio
             <div className="wpuf-profile-header__main flex flex-wrap items-start gap-x-4 gap-y-3 pt-0 px-5 pb-5 @min-[760px]:px-8 @min-[760px]:pb-6">
                 { avatar || <Avatar url={ person.avatar?.url } initials={ person.avatar?.initials } alt={ person.display_name } size={ 96 } className="wpuf-profile-avatar" /> }
                 <div className="wpuf-profile-header__text flex-1 min-w-[200px] pt-3">
-                    <div className="wpuf-profile-header__name-row flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <div className="wpuf-profile-header__name-row flex flex-wrap items-center gap-x-4 gap-y-2">
                         <Heading className="wpuf-profile-name m-0 text-[20px] font-semibold leading-[1.3] text-fe-text">{ person.display_name }</Heading>
                         { /* A handle reads left to right in an RTL page too. */ }
                         { person.username && <span className="wpuf-profile-username m-0 text-fe-muted text-[length:var(--wpuf-fe-size)]" dir="ltr">@{ person.username }</span> }

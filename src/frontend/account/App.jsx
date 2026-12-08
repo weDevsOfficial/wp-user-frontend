@@ -19,7 +19,7 @@ import { ChangePassword, EditProfile } from './sections/Profile';
 import Subscription from './sections/Subscription';
 import { store } from './store';
 
-const { CalendarDays, ChevronDown, Files, LogOut, Mail, Receipt, iconByName } = icons;
+const { CalendarDays, ChevronDown, Files, Globe, LogOut, Mail, Receipt, iconByName } = icons;
 
 // PHP sections shown in the Change Password look (header + card).
 const CARD_SECTIONS = {
@@ -322,7 +322,7 @@ export default function App( { data, root } ) {
                             </span>
                         ) }
                         { person.website && (
-                            <a className="wpuf-meta-pill" href={ person.website } target="_blank" rel="noopener noreferrer">{ person.website.replace( /^https?:\/\//, '' ) }</a>
+                            <a className="wpuf-meta-pill" href={ person.website } target="_blank" rel="noopener noreferrer"><Globe size={ 14 } aria-hidden="true" /> { person.website.replace( /^https?:\/\//, '' ) }</a>
                         ) }
                     </>
                 }

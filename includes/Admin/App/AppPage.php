@@ -146,7 +146,9 @@ class AppPage {
         $globals  = [];
         $styles   = wp_styles();
         $baseline = $styles->queue;
-        $global   = $this->resolved_styles();
+        // WordPress enqueues `colors` (with `wp-admin` and `buttons`) on every
+        // admin page later, in admin-header.php: those sheets are never a screen's own.
+        $global   = $this->resolved_styles( [ 'colors' ] );
         $queue    = $baseline;
 
         foreach ( $this->screens->all() as $screen ) {
@@ -345,14 +347,16 @@ class AppPage {
     /**
      * Enqueued stylesheets with their dependencies resolved.
      *
+     * @param string[] $extra Handles to resolve with the queue
+     *
      * @return string[]
      */
-    private function resolved_styles() {
+    private function resolved_styles( array $extra = [] ) {
         $styles = clone wp_styles();
 
         $styles->to_do = [];
         $styles->done  = [];
-        $styles->all_deps( $styles->queue );
+        $styles->all_deps( array_merge( $styles->queue, $extra ) );
 
         return $styles->to_do;
     }

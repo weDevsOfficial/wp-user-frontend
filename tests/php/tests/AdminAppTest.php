@@ -176,6 +176,35 @@ class AdminAppTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'wpuf-admin-app', $this->app()->body_class( '' ) );
     }
 
+    public function test_core_admin_sheets_are_never_held_for_one_route() {
+        wp_register_style( 'wpuf-test-screen-sheet', 'https://example.org/a.css', [ 'buttons' ] );
+
+        $screen = new class() extends Screen {
+            public function slug() {
+                return 'test-sheet-screen';
+            }
+
+            public function render() {}
+
+            public function load() {
+                wp_enqueue_style( 'wpuf-test-screen-sheet' );
+            }
+
+            public function app_routes() {
+                return [ [ 'id' => 'sheet', 'path' => '/sheet', 'app' => 'sheet', 'in_app' => true ] ];
+            }
+        };
+        wpuf()->platform()->get( Registry::class )->add( $screen );
+
+        $this->app()->load();
+
+        // WordPress prints `buttons` on every admin page (`colors` depends on it),
+        // so a screen that also depends on it must not hold it for its own routes.
+        $tag = "<link rel='stylesheet' id='buttons-css' href='https://example.org/buttons.css' />";
+        $this->assertSame( $tag, $this->app()->route_style_tag( $tag, 'buttons' ) );
+        $this->assertStringContainsString( '<template', $this->app()->route_style_tag( 'x', 'wpuf-test-screen-sheet' ) );
+    }
+
     public function test_settings_subscriptions_and_lists_run_in_the_app() {
         $modes = wp_list_pluck( $this->app()->routes(), 'mode', 'id' );
 

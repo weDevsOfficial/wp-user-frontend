@@ -11,7 +11,7 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { ActionMenu, Button, Checkbox, EmptyState, ErrorState, PageFooter, PageHeader, PageShell, Pagination, ProBadge, SearchInput, Tabs, TableSkeleton, UsedOn, dialogs, newPageUrl, notify } from '@wpuf/components';
+import { ActionMenu, Button, Checkbox, EmptyState, ErrorState, Modal, PageFooter, PageHeader, PageShell, Pagination, ProBadge, SearchInput, Tabs, TableSkeleton, Tooltip, UsedOn, dialogs, newPageUrl, notify } from '@wpuf/components';
 import { Copy, Eye, FilePlus2, Pencil, Plus, RotateCcw, SearchX, Trash2, Users } from 'lucide-react';
 
 import SelectionBar from '../../forms-list/components/SelectionBar';
@@ -43,6 +43,8 @@ export default function ListPage( { context } ) {
     const [ search, setSearch ] = useState( query.search );
     const [ copied, setCopied ] = useState( '' );
     const [ selected, setSelected ] = useState( [] );
+    // The directory whose members show in the dialog (its own layout, Frontend_User_Directory::preview()).
+    const [ viewing, setViewing ] = useState( null );
     const { list, error, loading } = useSelect( ( select ) => ( {
         list: select( store ).getList(),
         error: select( store ).getError(),
@@ -344,7 +346,16 @@ export default function ListPage( { context } ) {
                                         ) }
                                     </td>
                                     <td className={ TD + ' whitespace-nowrap text-gray-500' }>{ row.id }</td>
-                                    <td className={ TD + ' whitespace-nowrap text-gray-500' }>{ row.members }</td>
+                                    <td className={ TD + ' whitespace-nowrap text-gray-500' }>
+                                        { row.members && row.members_url ? (
+                                            /* translators: %s: directory name */
+                                            <Tooltip asTrigger content={ sprintf( __( 'View the members of %s', 'wp-user-frontend' ), row.title ) }>
+                                                <button type="button" onClick={ () => setViewing( row ) } className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-gray-900 hover:text-primary hover:underline focus-visible:text-primary">
+                                                    { row.members }
+                                                </button>
+                                            </Tooltip>
+                                        ) : row.members }
+                                    </td>
                                     <td className={ TD + ' whitespace-nowrap font-medium text-gray-500' }>
                                         <ShortcodeCopy shortcode={ row.shortcode } copiedKey={ `ud-${ row.id }` } currentCopiedKey={ copied } onCopy={ onCopy } />
                                     </td>
@@ -411,6 +422,24 @@ export default function ListPage( { context } ) {
             </div>
 
             <PageFooter />
+            <Modal
+                open={ !! viewing }
+                onClose={ () => setViewing( null ) }
+                /* translators: 1: directory name, 2: number of members */
+                title={ viewing ? sprintf( _n( '%1$s: %2$d member', '%1$s: %2$d members', viewing.members, 'wp-user-frontend' ), viewing.title, viewing.members ) : '' }
+                // Full screen less a 24px margin, under the admin bar and beside WordPress's menu when it shows (plugin-ui's centring utilities are !important).
+                className="wpuf-members-dialog"
+            >
+                <style>{ '.wpuf-members-dialog[data-slot=dialog-content]{inset:56px 24px 24px!important;translate:none!important;width:auto!important;max-width:none!important;grid-template-rows:auto minmax(0,1fr)}body:not(.wpuf-menu-plugin) .wpuf-members-dialog[data-slot=dialog-content]{inset-inline-start:184px!important}body.folded:not(.wpuf-menu-plugin) .wpuf-members-dialog[data-slot=dialog-content]{inset-inline-start:60px!important}@media (max-width:960px){body.auto-fold:not(.wpuf-menu-plugin) .wpuf-members-dialog[data-slot=dialog-content]{inset-inline-start:60px!important}}@media (max-width:782px){body.wp-admin.wp-admin.wp-admin .wpuf-members-dialog[data-slot=dialog-content]{inset:62px 8px 8px!important}}' }</style>
+                { viewing && (
+                    <iframe
+                        src={ viewing.members_url }
+                        title={ viewing.title }
+                        className="block w-full rounded-md border border-solid border-gray-200 bg-white"
+                        style={ { height: '100%' } }
+                    />
+                ) }
+            </Modal>
         </PageShell>
     );
 }

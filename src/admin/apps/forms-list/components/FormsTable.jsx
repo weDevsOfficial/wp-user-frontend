@@ -15,7 +15,7 @@
 import { useMemo } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
-import { ActionMenu, Badge, Checkbox, SortHeader } from '@wpuf/components';
+import { ActionMenu, Badge, Checkbox, SortHeader, Tooltip } from '@wpuf/components';
 
 import ShortcodeCopy from './ShortcodeCopy';
 import FormPages from './FormPages';
@@ -188,15 +188,16 @@ const FormsTable = ( {
                     <td key="submissions" className={ TD + ' whitespace-nowrap text-gray-500' }>
                         { total ? (
                             <span className="inline-flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={ () => openSubmissions( form ) }
-                                    className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-gray-900 hover:text-primary hover:underline focus-visible:text-primary"
-                                    /* translators: %s: form name */
-                                    title={ sprintf( __( 'View posts submitted through %s', 'wp-user-frontend' ), form.post_title ) }
-                                >
-                                    { total }
-                                </button>
+                                { /* translators: %s: form name */ }
+                                <Tooltip asTrigger content={ sprintf( __( 'View posts submitted through %s', 'wp-user-frontend' ), form.post_title ) }>
+                                    <button
+                                        type="button"
+                                        onClick={ () => openSubmissions( form ) }
+                                        className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-gray-900 hover:text-primary hover:underline focus-visible:text-primary"
+                                    >
+                                        { total }
+                                    </button>
+                                </Tooltip>
                                 { pending ? (
                                     <button
                                         type="button"

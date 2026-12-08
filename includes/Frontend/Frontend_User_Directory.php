@@ -41,8 +41,49 @@ class Frontend_User_Directory {
      */
     public function __construct() {
         add_filter( 'pre_do_shortcode_tag', [ $this, 'render' ], 20, 3 );
+        // The admin list's member preview (`?wpuf_ud_preview=<id>`).
+        add_action( 'template_redirect', [ $this, 'preview' ] );
         // The directory's background Gravatar checks (free and Pro).
         add_action( 'init', [ $this, 'gravatar_cron' ] );
+    }
+
+    /**
+     * The directory alone on a bare page in its own layout, for the admin
+     * list's members dialog (`?wpuf_ud_preview=<id>`, site admins only).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function preview() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view for site admins.
+        $id = isset( $_GET['wpuf_ud_preview'] ) ? absint( wp_unslash( $_GET['wpuf_ud_preview'] ) ) : 0;
+
+        if ( ! $id || ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
+        show_admin_bar( false );
+        $html = do_shortcode( '[wpuf_user_listing id="' . $id . '"]' );
+        ?>
+<!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+<meta charset="<?php bloginfo( 'charset' ); ?>">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+        <?php wp_head(); ?>
+<style>html{margin-top:0!important}body.wpuf-ud-preview{margin:0;padding:24px;background:#fff}</style>
+</head>
+<body class="wpuf-ud-preview">
+        <?php
+        echo $html; // phpcs:ignore WordPress.Security.EscapingOutput.OutputNotEscaped -- the shortcode's own escaped markup.
+        wp_footer();
+        ?>
+</body>
+</html>
+        <?php
+        exit;
     }
 
     /**
@@ -87,7 +128,12 @@ class Frontend_User_Directory {
         $id       = $this->directory_id( $tag, (array) $atts, $members );
         $settings = $id ? $members->settings( $id ) : null;
 
-        // No (published) directory: the module's own notice.
+        // A directory that is gone, in the trash or not published: say so.
+        if ( null === $settings && $id && in_array( get_post_type( $id ), [ false, 'wpuf_user_listing' ], true ) ) {
+            return $renderer->notice( $renderer->unavailable_message( $id, 'directory' ) );
+        }
+
+        // No directory at all: the module's own notice.
         if ( null === $settings ) {
             return $output;
         }

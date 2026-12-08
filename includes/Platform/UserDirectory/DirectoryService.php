@@ -550,12 +550,13 @@ class DirectoryService {
 
         foreach ( $models as $model ) {
             $items[] = [
-                'id'        => $model->get_id(),
-                'title'     => $model->get_title(),
-                'status'    => $model->get_status(),
-                'members'   => isset( $members[ $model->get_id() ] ) ? $members[ $model->get_id() ] : 0,
-                'shortcode' => '[wpuf_user_listing id="' . $model->get_id() . '"]',
-                'pages'     => $pages[ $model->get_id() ] ?? [],
+                'id'          => $model->get_id(),
+                'title'       => $model->get_title(),
+                'status'      => $model->get_status(),
+                'members'     => isset( $members[ $model->get_id() ] ) ? $members[ $model->get_id() ] : 0,
+                'members_url' => 'publish' === $model->get_status() ? add_query_arg( 'wpuf_ud_preview', $model->get_id(), home_url( '/' ) ) : '',
+                'shortcode'   => '[wpuf_user_listing id="' . $model->get_id() . '"]',
+                'pages'       => $pages[ $model->get_id() ] ?? [],
             ];
         }
 

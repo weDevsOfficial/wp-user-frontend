@@ -9,8 +9,9 @@ import { Tooltip as PuiTooltip, TooltipContent, TooltipProvider, TooltipTrigger 
  * @param {*}      props.content  Tip text.
  * @param {*}      props.children The element the tip belongs to.
  * @param {string} [props.side]   top|bottom|left|right (default top).
+ * @param {boolean} [props.asTrigger] The child (a button or link) is the trigger itself: no extra focusable wrapper.
  */
-export default function Tooltip( { content, children, side = 'top' } ) {
+export default function Tooltip( { content, children, side = 'top', asTrigger = false } ) {
     if ( ! content ) {
         return children;
     }
@@ -18,7 +19,9 @@ export default function Tooltip( { content, children, side = 'top' } ) {
     return (
         <TooltipProvider delay={ 100 }>
             <PuiTooltip>
-                <TooltipTrigger render={ <span className="inline-flex" tabIndex={ 0 } /> }>{ children }</TooltipTrigger>
+                { asTrigger
+                    ? <TooltipTrigger render={ children } />
+                    : <TooltipTrigger render={ <span className="inline-flex" tabIndex={ 0 } /> }>{ children }</TooltipTrigger> }
                 <TooltipContent side={ side } className="max-w-xs bg-gray-900 text-white text-xs rounded-md px-2 py-1">
                     { content }
                 </TooltipContent>

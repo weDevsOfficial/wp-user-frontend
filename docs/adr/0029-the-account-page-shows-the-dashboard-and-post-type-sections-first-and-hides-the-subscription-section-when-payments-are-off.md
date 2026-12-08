@@ -34,6 +34,8 @@ Status: Accepted (retroactive: documents existing code)
 - **[Free]** `wpuf_get_account_sections()` builds the list: `dashboard`, the post types from `cp_on_acc_page` (default `post`), `edit-profile`, `change-password`, `subscription`, `billing-address`, then `apply_filters( 'wpuf_account_sections' )` (`free:includes/functions/users.php::wpuf_get_account_sections()`). An add-on adds sections through this filter.
 - **[Free] new UI.** `Account_Service` drops `subscription` when `wpuf_my_account[show_subscriptions]` is `off` or payments are off (`free:includes/Frontend/Account/Account_Service.php`).
 - **[Free] classic UI.** The 4.x `Frontend_Account` renders the same sections with PHP templates (`free:includes/Legacy/Frontend/Frontend_Account.php::shortcode()`).
+- **[Free] new UI.** The account rail keeps the section order, except that two or more post types other than `post` are grouped under one collapsible "Custom Post Types" item placed last; the group opens when one of its sections is active (`free:src/frontend/account/App.jsx`). One extra post type stays a plain rail item. Section slugs and URLs do not change.
+- **[Free] new UI.** The Dashboard section is an overview (`free:src/frontend/account/sections/Overview.jsx`): post counts per listed post type (a custom post type with no posts is left out), the profile card (bio, social links from `Account_Service::profile()`, address), a subscription summary when the Subscription section is shown, and the five most recent posts per listed post type with their images. Each part has an empty state.
 - **[Free] new UI.** `Account_Service` also drops `billing-address` when `wpuf_my_account[show_billing_address]` is `off` or payments are off.
 
 ## Settings that change it
@@ -52,6 +54,7 @@ Status: Accepted (retroactive: documents existing code)
 ## Edge cases
 
 - A post type that no longer exists is skipped.
+- New UI: a site listing `post` and one custom post type shows both as plain rail items; with `post`, `product` and `download` the rail shows Posts, then the other sections, then "Custom Post Types" holding Products and Downloads.
 
 ## Why
 
@@ -73,6 +76,7 @@ Status: Accepted (retroactive: documents existing code)
 
 - Do add account sections through `wpuf_account_sections`.
 - Do not rename a section slug.
+- Do not rely on the rail position of a custom post type section; link to it by slug.
 
 ## Related
 

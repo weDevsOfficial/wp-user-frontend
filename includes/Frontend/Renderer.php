@@ -246,6 +246,53 @@ class Renderer implements App_Renderer {
     }
 
     /**
+     * A notice in place of a part that cannot show (a closed form, a form or
+     * directory that is not published), in the frontend notice look.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $message Message (HTML allowed in post content)
+     *
+     * @return string
+     */
+    public function notice( $message ) {
+        wp_enqueue_style( 'wpuf-frontend-tw-style' ); // with the kit sheet (wpuf-frontend-runtime-style) before it
+
+        return '<div class="wpuf-frontend wpuf-form-gate"><div class="wpuf-info">' . wp_kses_post( $message ) . '</div></div>';
+    }
+
+    /**
+     * Why a form or a user directory does not show, by its status: visitors
+     * get a short line, users who can edit it get what to do.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int    $post_id Form or directory id
+     * @param string $kind    form|directory
+     *
+     * @return string
+     */
+    public function unavailable_message( $post_id, $kind = 'form' ) {
+        $status = get_post_status( $post_id );
+        $editor = $status && current_user_can( 'edit_post', $post_id );
+        $form   = 'directory' !== $kind;
+
+        if ( ! $status ) {
+            return $form ? __( 'Your selected form is no longer available.', 'wp-user-frontend' ) : __( 'This user directory is no longer available.', 'wp-user-frontend' );
+        }
+
+        if ( $editor && 'trash' === $status ) {
+            return $form ? __( 'This form is in the trash. Restore it to show it here.', 'wp-user-frontend' ) : __( 'This user directory is in the trash. Restore it to show it here.', 'wp-user-frontend' );
+        }
+
+        if ( $editor ) {
+            return $form ? __( 'This form is not published. Publish it to show it here.', 'wp-user-frontend' ) : __( 'This user directory is not published. Publish it to show it here.', 'wp-user-frontend' );
+        }
+
+        return $form ? __( 'This form is not available right now.', 'wp-user-frontend' ) : __( 'This user directory is not available right now.', 'wp-user-frontend' );
+    }
+
+    /**
      * The logged-in view of the login and registration shortcodes: the login
      * app's `loggedin` view (avatar, greeting, account and log out buttons;
      * the classic `logged-in.php` shows the same facts).

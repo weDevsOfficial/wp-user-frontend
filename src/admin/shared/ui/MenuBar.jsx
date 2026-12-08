@@ -69,7 +69,7 @@ body.wpuf-menu-plugin #wpcontent{padding-inline-start:88px!important}body.wpuf-m
 .wpuf-menu-more a:hover,.wpuf-menu-more a:focus{background:#f9fafb;color:#111827;box-shadow:none;outline:none}
 .wpuf-menu-more a[aria-current="page"]{background:#ecfdf5;color:#047857}
 .wpuf-menu-more svg{width:16px;height:16px;color:#9ca3af}
-.wpuf-menu-rail{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;position:fixed;z-index:9990;inset-inline-start:16px;top:112px;bottom:16px;margin-block:auto;height:fit-content;max-height:calc(100vh - 128px);display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:8px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:999px;box-shadow:0 10px 30px rgba(17,24,39,.10)}
+.wpuf-menu-rail{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;position:fixed;z-index:49;inset-inline-start:16px;top:112px;bottom:16px;margin-block:auto;height:fit-content;max-height:calc(100vh - 128px);display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:8px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:999px;box-shadow:0 10px 30px rgba(17,24,39,.10)}
 .wpuf-menu-rail li{margin:0;position:relative}
 .wpuf-menu-rail a,.wpuf-menu-rail button{display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;border-radius:999px;background:#f9fafb;color:#4b5563;text-decoration:none;cursor:pointer}
 .wpuf-menu-rail a:hover,.wpuf-menu-rail a:focus,.wpuf-menu-rail button:hover,.wpuf-menu-rail button:focus{background:#f3f4f6;color:#111827;box-shadow:none;outline:none}

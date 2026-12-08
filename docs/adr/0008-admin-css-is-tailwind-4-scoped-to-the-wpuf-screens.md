@@ -34,6 +34,7 @@ New-UI admin screens get one Tailwind 4 sheet per screen group, built by `tools/
 - **[Free]** `tools/admin-css` is a separate package with Tailwind 4 (`free:tools/admin-css/package.json`) that builds one sheet per screen group; the root package keeps Tailwind 3 only for the two classic Grunt sheets (`free:package.json`).
 - **[Free]** Utilities are wrapped for `.wpuf-admin-screen` (`free:tools/admin-css/build.mjs`, entry list); plugin-ui theme variables move from `:root` to `.pui-root` (`free:tools/admin-css/build.mjs::flatten()`); plugin-ui's `dist/index.css` is never loaded.
 - **[Free]** `node tools/admin-css/build.mjs <entry>` rebuilds one sheet (entries: settings, subscriptions, forms, forms-list, onboarding, pages, ai-form-builder). An add-on builds its own sheet for its screens.
+- **[Free] new UI.** Shared admin UI used on every screen (`free:src/admin/shared/ui/MenuBar.jsx::MENU_CSS`, `free:src/admin/shared/ui/UsedOn.jsx`) ships its few rules with the component (an inline `<style>` added once, or inline styles), because each screen's sheet holds only the utilities that screen's own files use. Those rules use only `wpuf-` prefixed classes or `body.wpuf-menu-plugin`.
 - **[Free] classic UI.** The 4.x sheets from `assets/legacy/css/`, unchanged.
 
 ## Settings that change it
@@ -69,6 +70,7 @@ None. The rule holds on every site.
 - Do rebuild the screen sheet after adding Tailwind classes to admin JSX.
 - Do not load plugin-ui `dist/index.css`.
 - Do not add unscoped utilities.
+- Do not rely on a utility class in a shared component unless every screen's sheet has it; ship the rule with the component under a `wpuf-` class instead.
 
 ## Related
 

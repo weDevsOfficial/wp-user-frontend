@@ -63,6 +63,17 @@ interface App_Renderer {
     public function form_markup( array $schema, $part );
 
     /**
+     * A notice in place of a part that cannot show, in the frontend notice look.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $message Message (HTML allowed in post content)
+     *
+     * @return string
+     */
+    public function notice( $message );
+
+    /**
      * Enqueue a frontend app's script and style.
      *
      * @since WPUF_SINCE

@@ -243,7 +243,7 @@ class Form_Schema implements Form_Schema_Provider {
         }
 
         if ( 'publish' !== get_post_status( $form_id ) ) {
-            return new WP_Error( 'wpuf_form_not_published', __( "Please make sure you've published your form.", 'wp-user-frontend' ), [ 'status' => 404 ] );
+            return new WP_Error( 'wpuf_form_not_published', wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Renderer::class )->unavailable_message( $form_id ), [ 'status' => 404 ] );
         }
 
         add_filter( 'wpuf_form_fields', [ $this, 'add_field_settings' ] );
@@ -342,7 +342,7 @@ class Form_Schema implements Form_Schema_Provider {
      */
     public function build_profile( $form_id, $mode, array $atts = [] ) {
         if ( 'publish' !== get_post_status( $form_id ) ) {
-            return new WP_Error( 'wpuf_form_not_published', __( "Please make sure you've published your form.", 'wp-user-frontend' ), [ 'status' => 404 ] );
+            return new WP_Error( 'wpuf_form_not_published', wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Renderer::class )->unavailable_message( $form_id ), [ 'status' => 404 ] );
         }
 
         add_filter( 'wpuf_form_fields', [ $this, 'add_field_settings' ] );

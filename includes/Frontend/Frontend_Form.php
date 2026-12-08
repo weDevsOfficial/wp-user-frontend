@@ -250,7 +250,7 @@ class Frontend_Form extends Frontend_Render_Form {
         );
 
         if ( is_wp_error( $schema ) ) {
-            return '<div class="wpuf-info">' . wp_kses_post( $schema->get_error_message() ) . '</div>';
+            return $this->renderer()->notice( $schema->get_error_message() );
         }
 
         return $this->renderer()->form_markup( $schema, $post_id ? 'edit_form' : 'post_form' );

@@ -353,20 +353,6 @@ export class FormEditorPage extends Base {
         await this.validateAttached( panelLocator );
     }
 
-    async doSetSubmitText( text: string ) {
-        await this.doOpenTab( 'Settings' );
-        await this.validateAndClick( this.fe.settings.sidebarItem( 'General' ) );
-        await this.validateAndFillStrings( this.fe.settings.submitTextField, text );
-        await this.doSaveForm();
-    }
-
-    async validateSubmitTextPersisted( text: string ) {
-        await this.page.reload();
-        await this.doOpenTab( 'Settings' );
-        await this.validateAndClick( this.fe.settings.sidebarItem( 'General' ) );
-        await expect( this.page.locator( this.fe.settings.submitTextField ) ).toHaveValue( text );
-    }
-
     /*********************************/
     /*********** Frontend ************/
     /*********************************/
@@ -541,22 +527,6 @@ export class FormEditorPage extends Base {
         expect( title ).toBe( previousName );
     }
 
-    // Dirty editor + navigation away must raise the browser's unsaved-changes guard.
-    async validateUnsavedChangesGuard() {
-        let guarded = false;
-        const onDialog = async ( dialog ) => {
-            guarded = guarded || dialog.type() === 'beforeunload';
-            await dialog.accept().catch( () => {} );
-        };
-
-        await this.doAddField( 'Text' );
-        this.page.on( 'dialog', onDialog );
-        await this.page.goto( this.wpufPostFormPage ).catch( () => {} );
-        this.page.off( 'dialog', onDialog );
-
-        expect( guarded ).toBeTruthy();
-    }
-
     /*********************************/
     /***** Settings (generic) ********/
     /*********************************/
@@ -565,12 +535,6 @@ export class FormEditorPage extends Base {
     // measured by attachment rather than visibility.
     async isSettingAvailable( id: string ): Promise<boolean> {
         return ( await this.page.locator( this.fe.settings.controlById( id ) ).count() ) > 0;
-    }
-
-    // Rows hidden behind a dependency (e.g. per-post cost) are attached but not
-    // shown — fillable controls must be checked for visibility.
-    async isSettingVisible( id: string ): Promise<boolean> {
-        return this.page.locator( this.fe.settings.controlById( id ) ).first().isVisible().catch( () => false );
     }
 
     async doOpenSettingsSection( section: string ) {
@@ -618,10 +582,6 @@ export class FormEditorPage extends Base {
         await expect( toggle ).toHaveAttribute( 'aria-checked', on ? 'true' : 'false' );
     }
 
-    async validateSettingValue( id: string, value: string ) {
-        await expect( this.page.locator( this.fe.settings.controlById( id ) ).first() ).toHaveValue( value );
-    }
-
     async validateSettingChecked( id: string, checked: boolean ) {
         await expect( this.toggleControl( id ) ).toHaveAttribute( 'aria-checked', checked ? 'true' : 'false' );
     }
@@ -664,22 +624,6 @@ export class FormEditorPage extends Base {
         await this.page.setInputFiles( this.fe.frontend.imageUploadInput, file );
         await expect( this.page.locator( this.fe.frontend.uploadedItem ).first() ).toBeVisible();
         await expect( this.page.locator( this.fe.frontend.imageUploadButton ).first() ).toBeHidden();
-    }
-
-    // Only the active fieldset is on screen; Next moves the field-active class
-    // to the following one.
-    async validateMultistepNavigation() {
-        await this.assertionValidate( this.fe.frontend.multistepProgress );
-
-        const steps = this.page.locator( this.fe.frontend.multistepFieldset );
-        expect( await steps.count() ).toBeGreaterThan( 1 );
-        await expect( steps.nth( 0 ) ).toHaveClass( /field-active/ );
-
-        // Next runs the step's required-field check first, so the step has to be
-        // valid before it will move.
-        await this.fillStringIfAvailable( this.fe.frontend.titleField, 'Multistep step one' );
-        await this.page.locator( this.fe.frontend.multistepNextButton ).first().click();
-        await expect( steps.nth( 1 ) ).toHaveClass( /field-active/ );
     }
 
     /*********************************/

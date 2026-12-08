@@ -104,14 +104,6 @@ export class UiSwitchPage extends Base {
         expect( ( await saved ).ok(), 'the classic pack update failed' ).toBe( true );
     }
 
-    /** Untouched save of Settings > General on the classic Settings screen. */
-    async doSaveClassicSettings(): Promise<void> {
-        await this.openAdminPage( 'wpuf-settings' );
-        await this.page.locator( S.settingsSave ).first().click();
-        await this.page.waitForLoadState( 'load' );
-        await expect( this.page.locator( S.settingsSaved ) ).toBeVisible();
-    }
-
     /** React Settings at a tab / sub-tab, with a full load (a hash change keeps the old tab). */
     async openReactSettings( tab: string, sub = '' ): Promise<void> {
         await this.page.goto( `${ Urls.baseUrl }/wp-admin/index.php` );

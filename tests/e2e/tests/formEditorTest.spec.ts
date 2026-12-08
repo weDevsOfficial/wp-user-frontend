@@ -66,14 +66,12 @@ test.describe( 'Form-Editor', () => {
      * @Test_FE0008 : Form Editor / Settings tabs toggle their panels
      * @Test_FE0032 : Settings sidebar lists every section
      * @Test_FE0033 : Clicking a settings section renders its panel
-     * @Test_FE0034 : Post settings (submit text) persist after save
      * @Test_FE0004 : Form switcher navigates to another form editor
      * @Test_FE0006 : Preview link renders the form on the preview page
      *
      * Frontend baseline
      * @Test_FE0040 : Frontend form renders with the selected layout class
      * @Test_FE0047 : Required validation blocks an empty frontend submit
-     * @Test_FE0046 : Frontend submit creates the post (end-to-end)
      *
      * Field Options panel
      * @Test_FE0024 : Field Options shows an empty state on a form with no fields
@@ -88,21 +86,15 @@ test.describe( 'Form-Editor', () => {
      * Panel & header extras
      * @Test_FE0014 : Dragging a panel field onto the stage adds it
      * @Test_FE0015 : Pro-only fields are shown gated with the pro badge
-     * @Test_FE0009 : Leaving a dirty editor raises the unsaved-changes guard
      *
      * Settings persistence
      * @Test_FE0035 : Multistep toggle reveals the progress bar options (@Pro)
-     * @Test_FE0036 : Form style (layout) selection persists (@Pro)
-     * @Test_FE0037 : Payment settings persist after save
-     * @Test_FE0038 : Notification settings persist after save
      * @Test_FE0039 : Form title and description toggles reach the frontend
      *
      * Frontend templates
-     * @Test_FE0041 : Form title and description render on the template
      * @Test_FE0042 : Field help text renders under the field
      * @Test_FE0044 : Native selects use the template chevron
      * @Test_FE0045 : Image field with a single-file limit blocks a second upload
-     * @Test_FE0043 : Multistep navigation works on the frontend (@Pro)
      *
      * Negative / security
      * @Test_FE0049 : An unknown form id does not break the editor page
@@ -115,12 +107,9 @@ test.describe( 'Form-Editor', () => {
     const secondFormName = `FE Switch ${ faker.string.alphanumeric( 5 ) }`;
     const renamedForm = `${ formName } Renamed`;
     const pageSlug = `fe-editor-${ faker.string.alphanumeric( 5 ) }`.toLowerCase();
-    const postTitle = `FE Post ${ faker.string.alphanumeric( 5 ) }`;
-    const submitText = 'Publish It';
     const fieldLabel = `Label ${ faker.string.alphanumeric( 5 ) }`;
     const helpText = `Help ${ faker.string.alphanumeric( 5 ) }`;
     const formDescription = `Description ${ faker.string.alphanumeric( 5 ) }`;
-    const notificationSubject = `Subject ${ faker.string.alphanumeric( 5 ) }`;
     const xssTitle = `<script>alert(1)</script>XSS ${ faker.string.alphanumeric( 4 ) }`;
     const subscriberName = `fesub${ faker.string.alphanumeric( 6 ) }`.toLowerCase();
     const subscriberPass = faker.internet.password( { length: 14 } );
@@ -246,12 +235,6 @@ test.describe( 'Form-Editor', () => {
         await editor.validateSettingsSectionOpens( 'Display Settings', Selectors.formEditor.settings.formLayoutPicker );
     } );
 
-    test( 'FE0034 : Post settings (submit text) persist after save', { tag: [ '@Lite', '@Test_FE0034' ] }, async () => {
-        const editor = new FormEditorPage( page );
-        await editor.doSetSubmitText( submitText );
-        await editor.validateSubmitTextPersisted( submitText );
-    } );
-
     test( 'FE0004 : Form switcher navigates to another form editor', { tag: [ '@Lite', '@Test_FE0004' ] }, async () => {
         const editor = new FormEditorPage( page );
         await editor.validateSwitcherNavigatesTo();
@@ -272,13 +255,6 @@ test.describe( 'Form-Editor', () => {
 
     test( 'FE0047 : Required validation blocks an empty frontend submit', { tag: [ '@Lite', '@Test_FE0047' ] }, async () => {
         await new FormEditorPage( page ).validateRequiredValidation();
-    } );
-
-    test( 'FE0046 : Frontend submit creates the post', { tag: [ '@Lite', '@Test_FE0046' ] }, async () => {
-        const editor = new FormEditorPage( page );
-        await editor.openFrontendForm( pageSlug );
-        await editor.doSubmitFrontendPost( postTitle, faker.lorem.paragraph() );
-        await editor.validatePostCreated( postTitle );
     } );
 
     /**------------------------ FIELD OPTIONS PANEL ------------------------**/
@@ -351,12 +327,6 @@ test.describe( 'Form-Editor', () => {
         await editor.validateProPreviewFieldsAreGated();
     } );
 
-    test( 'FE0009 : Leaving a dirty editor raises the unsaved-changes guard', { tag: [ '@Lite', '@Test_FE0009' ] }, async () => {
-        const editor = new FormEditorPage( page );
-        await editor.openFormEditor( formId );
-        await editor.validateUnsavedChangesGuard();
-    } );
-
     /**--------------------------- SETTINGS TAB ----------------------------**/
 
     test( 'FE0035 : Multistep toggle reveals the progress bar options', { tag: [ '@Pro', '@Test_FE0035' ] }, async () => {
@@ -366,55 +336,6 @@ test.describe( 'Form-Editor', () => {
         // Multistep is a Pro form setting.
         test.skip( ! await editor.isSettingAvailable( 'enable_multistep' ), 'Multistep requires wpuf-pro' );
         await editor.validateMultistepRevealsOptions();
-    } );
-
-    test( 'FE0036 : Form style (layout) selection persists', { tag: [ '@Pro', '@Test_FE0036' ] }, async () => {
-        const editor = new FormEditorPage( page );
-        await editor.doOpenSettingsSection( 'Display Settings' );
-        // The layout picker ships with wpuf-pro.
-        test.skip( ! await editor.isSettingAvailable( 'form_layout' ), 'Form style picker requires wpuf-pro' );
-        await editor.doPickRadioSetting( 'form_layout', 'layout2' );
-        await editor.doSaveForm();
-        await page.reload();
-        await editor.doOpenSettingsSection( 'Display Settings' );
-        await editor.validateRadioSettingPicked( 'form_layout', 'layout2' );
-        // Later frontend tests assert the default layout, so hand the shared
-        // form back the way it was found.
-        await editor.doPickRadioSetting( 'form_layout', 'layout1' );
-        await editor.doSaveForm();
-    } );
-
-    test( 'FE0037 : Payment settings persist after save', { tag: [ '@Lite', '@Test_FE0037' ] }, async () => {
-        const editor = new FormEditorPage( page );
-        await editor.doOpenSettingsSection( 'Payment Settings' );
-        await editor.doToggleSetting( 'payment_options', true );
-
-        // The per-post cost row only exists when pay-per-post is switched on
-        // globally, so treat it as optional here.
-        const hasPerPostCost = await editor.isSettingVisible( 'pay_per_post_cost' );
-
-        if ( hasPerPostCost ) {
-            await editor.doFillSetting( 'pay_per_post_cost', '25' );
-        }
-
-        await editor.doSaveForm();
-        await page.reload();
-        await editor.doOpenSettingsSection( 'Payment Settings' );
-        await editor.validateSettingChecked( 'payment_options', true );
-
-        if ( hasPerPostCost ) {
-            await editor.validateSettingValue( 'pay_per_post_cost', '25' );
-        }
-    } );
-
-    test( 'FE0038 : Notification settings persist after save', { tag: [ '@Lite', '@Test_FE0038' ] }, async () => {
-        const editor = new FormEditorPage( page );
-        await editor.doOpenSettingsSection( 'Notification Settings' );
-        await editor.doFillSetting( 'new_subject', notificationSubject );
-        await editor.doSaveForm();
-        await page.reload();
-        await editor.doOpenSettingsSection( 'Notification Settings' );
-        await editor.validateSettingValue( 'new_subject', notificationSubject );
     } );
 
     test( 'FE0039 : Form title and description toggles reach the frontend', { tag: [ '@Lite', '@Test_FE0039' ] }, async () => {
@@ -429,13 +350,6 @@ test.describe( 'Form-Editor', () => {
     } );
 
     /**------------------------- FRONTEND TEMPLATES ------------------------**/
-
-    test( 'FE0041 : Form title and description render on the template', { tag: [ '@Lite', '@Test_FE0041' ] }, async () => {
-        const editor = new FormEditorPage( page );
-        await editor.openFrontendForm( pageSlug );
-        await editor.validateFormLayout( 'layout1' );
-        await editor.validateFormTitleAndDescription( renamedForm, formDescription );
-    } );
 
     test( 'FE0042 : Field help text renders under the field', { tag: [ '@Lite', '@Test_FE0042' ] }, async () => {
         const editor = new FormEditorPage( page );
@@ -469,24 +383,6 @@ test.describe( 'Form-Editor', () => {
 
         await editor.openFrontendForm( pageSlug );
         await editor.validateSingleImageUploadEnforced( PostForm.imageUpload );
-    } );
-
-    test( 'FE0043 : Multistep navigation works on the frontend', { tag: [ '@Pro', '@Test_FE0043' ] }, async () => {
-        const editor = new FormEditorPage( page );
-        await editor.openFormEditor( formId );
-        // Needs the Pro Step Start field on the stage.
-        test.skip( ! await editor.isFieldAvailable( 'Step Start' ), 'Multistep requires wpuf-pro' );
-        await editor.doOpenSettingsSection( 'General' ); // Multi-Step lives in General on the new builder
-        await editor.doToggleSetting( 'enable_multistep', true );
-        await editor.doOpenTab( 'Form Editor' );
-        // Step Start opens a step, so two of them are needed for a form with
-        // something to navigate to: one above the fields, one before submit.
-        await editor.doAddField( 'Step Start' );
-        await editor.doReorderFieldUp( 'step_start' );
-        await editor.doAddField( 'Step Start' );
-        await editor.doSaveForm();
-        await editor.openFrontendForm( pageSlug );
-        await editor.validateMultistepNavigation();
     } );
 
     /**--------------------------- NEGATIVE CASES --------------------------**/

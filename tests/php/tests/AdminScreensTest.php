@@ -31,21 +31,12 @@ class AdminScreensTest extends WP_UnitTestCase {
         parent::tear_down();
     }
 
-    public function test_registry_is_shared_and_knows_the_free_screens() {
-        $registry = wpuf()->platform()->get( Registry::class );
-
-        $this->assertSame( $registry, wpuf()->platform()->get( Registry::class ) );
-        $this->assertInstanceOf( PostFormsList::class, $registry->get( 'wpuf-post-forms' ) );
-        $this->assertInstanceOf( Subscriptions::class, $registry->get( 'wpuf_subscription' ) );
-        $this->assertInstanceOf( Settings::class, $registry->get( 'wpuf-settings' ) );
-        $this->assertNull( $registry->get( 'nope' ) );
-    }
-
     public function test_current_screen_comes_from_plugin_page() {
         global $plugin_page;
 
         $registry = new Registry();
         $this->assertNull( $registry->current() );
+        $this->assertNull( $registry->get( 'nope' ) );
 
         $plugin_page = 'wpuf_subscription'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $this->assertInstanceOf( Subscriptions::class, $registry->current() );

@@ -6,11 +6,8 @@
  */
 
 use WeDevs\Wpuf\Platform\Stores\Stores;
-use WeDevs\Wpuf\Platform\Stores\SubmissionStore;
-use WeDevs\Wpuf\Platform\Stores\SubscriberStore;
 use WeDevs\Wpuf\Platform\Stores\SubscriptionStore;
 use WeDevs\Wpuf\Platform\Stores\TransactionStore;
-use WeDevs\Wpuf\Platform\Stores\UserPackStore;
 
 /**
  * The subscription domain stores: subscribers table, user pack meta, submission meta, pack and transaction lookups.
@@ -26,16 +23,6 @@ class SubscriptionDomainStoresTest extends WP_UnitTestCase {
         global $wpdb;
 
         return (bool) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->prefix . 'wpuf_subscribers' ) ) && (bool) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->prefix . 'wpuf_transaction' ) );
-    }
-
-    /**
-     * The stores are shared and reachable through the facade.
-     */
-    public function test_stores_are_shared() {
-        foreach ( [ 'subscribers' => SubscriberStore::class, 'user_packs' => UserPackStore::class, 'submissions' => SubmissionStore::class ] as $method => $class ) {
-            $this->assertInstanceOf( $class, Stores::$method() );
-            $this->assertSame( Stores::$method(), wpuf()->platform()->get( $class ) );
-        }
     }
 
     /**

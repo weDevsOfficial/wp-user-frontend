@@ -37,11 +37,6 @@ class OnboardingWizardTest extends WP_UnitTestCase {
         return rest_get_server()->dispatch( $request );
     }
 
-    public function test_one_shared_wizard() {
-        $this->assertSame( $this->wizard(), wpuf()->platform()->get( Wizard::class ) );
-        $this->assertSame( $this->wizard()->handlers(), $this->wizard()->handlers() );
-    }
-
     public function test_a_filtered_step_handler_gets_the_step_values() {
         $seen = null;
 

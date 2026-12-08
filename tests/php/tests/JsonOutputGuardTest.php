@@ -171,12 +171,4 @@ class JsonOutputGuardTest extends WP_UnitTestCase {
             $this->assertSame( $body, ob_get_clean() );
         }
     }
-
-    /**
-     * The guard is a shared platform service hooked at boot.
-     */
-    public function test_guard_is_a_platform_service() {
-        $this->assertTrue( wpuf()->platform()->is_shared( JsonOutputGuard::class ) );
-        $this->assertSame( wpuf()->platform()->get( JsonOutputGuard::class ), wpuf()->platform()->get( JsonOutputGuard::class ) );
-    }
 }

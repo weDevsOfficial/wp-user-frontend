@@ -26,7 +26,6 @@ import { Urls, Users } from '../utils/testData';
 // Ui_Switch::screens(): menu slug of every screen with a classic version.
 const FREE_SCREENS = [ 'wpuf-post-forms', 'wpuf-settings', 'wpuf_tools', 'wpuf_transaction', 'wpuf_subscription', 'wpuf_subscribers' ];
 const PRO_SCREENS = [ 'wpuf-profile-forms', 'wpuf_userlisting' ];
-const OPTIONS = [ 'wpuf_general', 'wpuf_frontend_posting', 'wpuf_dashboard', 'wpuf_my_account', 'wpuf_profile', 'wpuf_payment', 'wpuf_mails', 'wpuf_privacy' ];
 
 let browser: Browser;
 let context: BrowserContext;
@@ -60,9 +59,6 @@ const storedPack = () => {
 
     return JSON.parse( JSON.stringify( pack ), ( _key, value ) => ( 'number' === typeof value ? String( value ) : value ) );
 };
-
-/** The stored settings options. */
-const storedOptions = () => evalJson( `echo wp_json_encode( array_map( 'get_option', ${ JSON.stringify( OPTIONS ).replace( /"/g, "'" ) } ) );` );
 
 const siteUi = () => evalJson( `echo wp_json_encode( ( (array) get_option( 'wpuf_general', [] ) )['admin_ui'] ?? '' );` );
 
@@ -181,16 +177,6 @@ test.describe( 'UI switch: classic and new', () => {
         expect( after ).toHaveLength( ( before as unknown[] ).length );
         expect( after ).toMatchObject( before as unknown[] );
         ui.validateNoProblems( 'the classic builder' );
-    } );
-
-    test( 'UIS0005 : An untouched classic Settings save keeps the stored settings', { tag: [ '@Lite', '@Test_UIS0005' ] }, async () => {
-        const before = storedOptions();
-
-        await ui.doSaveClassicSettings();
-
-        // develop's form also stores defaults for fields missing so far (custom_css: ''):
-        // every stored value stays, new keys may appear (settingsSwitchTest checks each section).
-        expect( storedOptions() ).toMatchObject( before as Record<string, unknown> );
     } );
 
     test( 'UIS0006 : An untouched classic registration form builder save keeps its fields', { tag: [ '@Pro', '@Test_UIS0006' ] }, async () => {

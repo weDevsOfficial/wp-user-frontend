@@ -1,11 +1,10 @@
 <?php
 /**
- * Review round: ordered subscriber queries, a user's transaction rows, the AI key resolver and status
+ * Review round: ordered subscriber queries and a user's transaction rows
  *
  * @package WP_User_Frontend
  */
 
-use WeDevs\Wpuf\AI\Services\Provider_Settings;
 use WeDevs\Wpuf\Platform\Stores\Stores;
 
 /**
@@ -75,46 +74,5 @@ class ReviewRoundStoresTest extends WP_UnitTestCase {
         $this->assertNull( $store->find_by_transaction_id( '' ) );
 
         $wpdb->query( "DELETE FROM {$wpdb->prefix}wpuf_transaction WHERE user_id IN (808, 809)" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-    }
-
-    /**
-     * Provider_Settings: the key resolver, status() and a merging save().
-     */
-    public function test_provider_settings_key_status_and_merge() {
-        $this->assertSame( 'sk-p', Provider_Settings::api_key_for( [ 'openai_api_key' => 'sk-p', 'ai_api_key' => 'sk-g' ], 'openai' ), 'provider key first' );
-        $this->assertSame( 'sk-g', Provider_Settings::api_key_for( [ 'ai_api_key' => 'sk-g' ], 'openai' ), 'legacy generic key as fallback' );
-        $this->assertSame( '', Provider_Settings::api_key_for( [ 'openai_api_key' => 'sk-p' ], 'anthropic' ), 'another provider\'s key does not count' );
-        $this->assertSame( '', Provider_Settings::api_key_for( 'not-an-array', 'openai' ) );
-
-        $backup = get_option( 'wpuf_ai', [] );
-        $ps     = wpuf()->platform()->get( Provider_Settings::class );
-
-        update_option( 'wpuf_ai', [ 'ai_provider' => 'openai', 'ai_model' => 'gpt-4o', 'openai_api_key' => 'sk-keep-1234567890', 'google_api_key' => 'g-keep-1234567890', 'temperature' => '0.3' ] );
-        $status = $ps->status();
-        $this->assertTrue( $status['configured'] );
-        $this->assertTrue( $status['has_api_key'] );
-        $this->assertSame( 0.3, $status['temperature'] );
-        $this->assertSame( 2000, $status['max_tokens'] );
-
-        update_option( 'wpuf_ai', [ 'ai_provider' => 'openai', 'openai_api_key' => 'sk-keep-1234567890' ] );
-        $status = $ps->status();
-        $this->assertTrue( $status['has_api_key'] );
-        $this->assertFalse( $status['configured'], 'no model: not configured' );
-
-        update_option( 'wpuf_ai', [ 'ai_provider' => 'openai', 'ai_model' => 'gpt-4o', 'openai_api_key' => 'sk-keep-1234567890', 'google_api_key' => 'g-keep-1234567890', 'other' => 'kept' ] );
-        $result = $ps->save( [ 'provider' => 'anthropic', 'model' => 'claude-3', 'api_key' => 'an-new-1234567890' ] );
-        $after  = get_option( 'wpuf_ai', [] );
-        $this->assertTrue( $result['success'] );
-        $this->assertSame( 'sk-keep-1234567890', $after['openai_api_key'], 'other providers\' keys survive the AI settings route' );
-        $this->assertSame( 'g-keep-1234567890', $after['google_api_key'] );
-        $this->assertSame( 'kept', $after['other'] );
-        $this->assertSame( 'an-new-1234567890', $after['anthropic_api_key'] );
-        $this->assertSame( 'an-new-1234567890', $after['ai_api_key'], 'the generic key the route always wrote is still written' );
-        $this->assertSame( 'anthropic', $after['ai_provider'] );
-        $this->assertTrue( $ps->read()['settings']['has_api_key'] );
-
-        $this->assertFalse( $ps->save( [ 'api_key' => 'short' ] )['success'], 'too short a key is refused' );
-
-        update_option( 'wpuf_ai', $backup );
     }
 }

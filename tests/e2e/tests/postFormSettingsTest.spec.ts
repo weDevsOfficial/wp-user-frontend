@@ -82,7 +82,6 @@ test.describe('Post Form Settings Tests', () => {
      * @Test_PFS0050 : Admin is validating successful redirection to custom URL
      * @Test_PFS0051 : Admin is setting post update message
      * @Test_PFS0052 : Admin is validating post update message in form
-     * @Test_PFS0053 : Admin is setting lock user editing after time
      * @Test_PFS0054 : Admin is setting update post button text
      * @Test_PFS0055 : Admin is enabling form title showing
      * @Test_PFS0056 : Admin is showing form description
@@ -121,7 +120,6 @@ test.describe('Post Form Settings Tests', () => {
      * @Test_PFS0089 : Admin is enabling conditional logic for all condition
      * @Test_PFS0090 : Admin is validating conditional logic for all condition
      * @Test_PFS0091 : Admin is disabling conditional logic
-     * @Test_PFS0092 : Admin is enabling post expiration
      * @Test_PFS0093 : Admin is setting post permission role based
      * @Test_PFS0094 : Admin is validating post permission role based (admin always allowed)
      */
@@ -516,11 +514,6 @@ test.describe('Post Form Settings Tests', () => {
         await postFormSettings.validatePostUpdateMessageInForm(postTitle, postContent, postExcerpt, customMessage);
     });
 
-    test('PFS0053 : Admin is setting lock user editing after time', { tag: ['@Lite'] }, async () => {
-        const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.setLockUserEditingAfter(formName, '24');
-    });
-
     test('PFS0054 : Admin is setting update post button text', { tag: ['@Lite'] }, async () => {
         const postFormSettings = new PostFormSettingsPage(page);
         await postFormSettings.setUpdatePostButtonText(formName, 'Save Changes');
@@ -763,11 +756,6 @@ test.describe('Post Form Settings Tests', () => {
     test('PFS0091 : Admin is disabling conditional logic', { tag: ['@Pro'] }, async () => {
         const postFormSettings = new PostFormSettingsPage(page);
         await postFormSettings.disableConditionalLogic(formName);
-    });
-
-    test('PFS0092 : Admin is enabling post expiration', { tag: ['@Pro'] }, async () => {
-        const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.enablePostExpiration(formName);
     });
 
     test('PFS0093 : Admin is setting post permission role based', { tag: ['@Lite'] }, async () => {

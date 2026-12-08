@@ -12,9 +12,10 @@ Read before adding or modifying end-to-end tests.
 - `utils/`: helpers (summary generators, auth, etc.)
 - `features-map/`: feature-to-test mapping references
 - `uploadeditems/`: fixture files for upload-field tests
-- `Field_Options_Coverage_Analysis.md`: coverage notes for field option tests
 
 ## Running
+
+Copy `.env-example` to `.env` and set the site URL and the admin / test user credentials first.
 
 ```bash
 cd tests/e2e
@@ -93,6 +94,8 @@ at once. `pnpm run test:parallel` invokes `--project=e2e` four times
 - Run a single spec: `npx playwright test tests/<file>.spec.ts --headed`
 - Use `--debug` for inspector; `--trace on` for traces.
 - Check `test-results/` for failure screenshots and videos.
+- Page-object step logs (`✅ Clicked on //…`) are off by default (`pages/base.ts`) and the `list`
+  reporter runs with `printSteps: false`; set `E2E_VERBOSE=1` to get the per-action locator logs back.
 
 ## Environment-dependent tests (green-run prerequisites)
 
@@ -124,8 +127,8 @@ model list (`gemini-mock-flash`, `configureMock(key, 'google')`) and the builder
 (`AiFormBuilderPage.proActive()`), so the specs work on a dev checkout (`wpuf-pro`) and on the
 release zip (`wp-user-frontend-pro`).
 
-**Release smoke**: `tests/releaseSmokeTest.spec.ts` (RS0001-RS0008) opens every React admin
-screen and fails on a JS error, a 4xx/5xx plugin asset, a Vue runtime or Vue app, or an asset of
+**Release smoke**: `tests/releaseSmokeTest.spec.ts` (RS0002, RS0005, RS0007, RS0008) opens every React admin
+screen (and every old admin URL) and fails on a JS error, a 4xx/5xx plugin asset, a Vue runtime or Vue app, or an asset of
 the removed Vue admin (`VUE_ASSETS` in the spec). Run it on a site with the release
 packages installed (steps in `docs/build-and-test.md`, "Release build check"). Run against a local site with
 `QA_BASE_URL=http://site.test WPUF_E2E_WP_PATH=/path/to/site`. AI0015 / AI0016 need
@@ -259,6 +262,18 @@ menu rows) and RS0008 (reload on each route).
   cancel slot; "Okay" alone lets it reopen for the next custom field.
 - Leftover subscription packs restrict post content ("Access Restricted"): run the
   post form specs before, or on a different site than, the subscription spec.
+- **One failure skips the rest of its spec.** Stateful specs call `configureSpecFailFast()`
+  (serial mode, no retries), so the first failure marks every later test in that file
+  "did not run". Fix the first failure; it can expose the next real one behind it.
+- **A Math Captcha field silently blocks submit** until it is answered: no error, no
+  request, no save. A form with one needs `postForm.ts::solveMathCaptchaIfPresent()`
+  before every submit, edits included.
+- **Log front-end users out with `BasicLogoutPage.signOutFE()`**, not `logOut()`: `logOut()`
+  hovers the wp-admin bar "Howdy," menu, and a low-privilege user sent to `/wp-admin/`
+  lands on the front end where that menu does not exist, so the hover hangs.
+- **Stray `chromium` / `headless_shell` processes from killed runs** starve the shared
+  wp-env and give random timeouts in unrelated tests. Stop your own leftover runs and
+  `rm -rf test-results/.playwright-artifacts-*` before a full run.
 
 ## Full parallel run in one go
 

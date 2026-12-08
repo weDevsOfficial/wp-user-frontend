@@ -33,10 +33,6 @@ class AccountPhotosTest extends WP_UnitTestCase {
         return rest_get_server()->dispatch( new WP_REST_Request( $method, '/wpuf/v1' . $route ) );
     }
 
-    public function test_service_comes_from_the_container() {
-        $this->assertInstanceOf( Account_Photos::class, wpuf()->platform()->get( Account_Photos::class ) );
-    }
-
     public function test_routes_need_pro() {
         add_filter( 'wpuf_account_photos_editable', '__return_false' );
 

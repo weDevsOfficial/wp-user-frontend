@@ -35,15 +35,4 @@ class ModulesPreviewScreenTest extends WP_UnitTestCase {
         $this->assertNotEmpty( $data['upgradeUrl'] );
         $this->assertStringNotContainsString( '&amp;', $data['upgradeUrl'] );
     }
-
-    public function test_the_classic_page_assets_are_gone() {
-        $GLOBALS['wp_scripts'] = new WP_Scripts();
-        $GLOBALS['wp_styles']  = new WP_Styles();
-        wpuf()->assets->register_all_scripts();
-
-        $this->assertFalse( wp_script_is( 'wpuf-module', 'registered' ) );
-        $this->assertFalse( wp_style_is( 'wpuf-module', 'registered' ) );
-        $this->assertFalse( wp_script_is( 'wpuf-swiffy-slider', 'registered' ) );
-        $this->assertFalse( file_exists( WPUF_ROOT . '/assets/js/admin/wpuf-module.js' ) );
-    }
 }

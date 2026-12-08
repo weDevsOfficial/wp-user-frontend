@@ -10,9 +10,6 @@
 use WeDevs\Wpuf\Admin\Forms\Admin_Form_Builder;
 use WeDevs\Wpuf\Admin\Forms\Form_Manager;
 use WeDevs\Wpuf\Platform\Onboarding\Wizard;
-use WeDevs\Wpuf\Hooks\Form_Settings_Cleanup;
-use WeDevs\Wpuf\Platform\Stores\FieldStore;
-use WeDevs\Wpuf\Platform\Stores\FormStore;
 use WeDevs\Wpuf\Platform\Stores\Stores;
 
 /**
@@ -63,12 +60,6 @@ class FormWriterShimTest extends WP_UnitTestCase {
         return $snapshot;
     }
 
-    public function test_stores_resolve_from_the_container_and_are_shared() {
-        $this->assertInstanceOf( FormStore::class, Stores::forms() );
-        $this->assertInstanceOf( FieldStore::class, Stores::fields() );
-        $this->assertSame( Stores::forms(), wpuf()->platform()->get( FormStore::class ) );
-    }
-
     public function test_builder_save_shim_stores_the_same_bytes_and_fires_the_save_hook() {
         $legacy = $this->new_form();
         $shim   = $this->new_form();
@@ -86,16 +77,10 @@ class FormWriterShimTest extends WP_UnitTestCase {
         $shim_saved   = Admin_Form_Builder::save_form( $this->payload( $shim, $shim_kept ) );
 
         $this->assertEquals( $this->snapshot( $legacy ), $this->snapshot( $shim ) );
+        $this->assertCount( 2, $shim_saved );
+        $this->assertFalse( $shim_saved[0]['is_new'] );
         $this->assertSame( array_keys( $legacy_saved[0] ), array_keys( $shim_saved[0] ) );
         $this->assertSame( 1, $fired );
-    }
-
-    public function test_builder_save_shim_writes_nothing_for_a_post_that_is_not_a_form() {
-        $page   = self::factory()->post->create( [ 'post_type' => 'page', 'post_title' => 'Page' ] );
-        $before = $this->snapshot( $page );
-
-        $this->assertSame( [], Admin_Form_Builder::save_form( $this->payload( $page, 0 ) ) );
-        $this->assertEquals( $before, $this->snapshot( $page ) );
     }
 
     public function test_insert_form_field_matches_the_legacy_function() {
@@ -118,14 +103,18 @@ class FormWriterShimTest extends WP_UnitTestCase {
         update_post_meta( $source, 'wpuf_form_settings', [ 'a' => 'b\\c' ] );
         update_post_meta( $source, 'notifications', [ [ 'name' => 'n' ] ] );
         update_post_meta( $source, 'integrations', [ 'x' => 1 ] );
+        update_post_meta( $source, 'wpuf_form_version', '4.3.13' );
 
         $legacy  = $this->snapshot_without_id( wpuf_legacy_duplicate_form( $source ) );
         $shim    = $this->snapshot_without_id( wpuf_duplicate_form( $source ) );
         $manager = $this->snapshot_without_id( ( new Form_Manager() )->duplicate( $source ) );
+        $store   = $this->snapshot_without_id( Stores::forms()->duplicate( $source ) );
 
         $this->assertEquals( $legacy, $shim );
         $this->assertEquals( $legacy, $manager );
+        $this->assertEquals( $legacy, $store );
         $this->assertNull( wpuf_duplicate_form( 999999 ) );
+        $this->assertNull( Stores::forms()->duplicate( 999999 ) );
     }
 
     public function test_sample_form_matches_the_legacy_function() {
@@ -217,22 +206,5 @@ class FormWriterShimTest extends WP_UnitTestCase {
         }
 
         $this->assertFalse( $handlers->create_form_from_template( 'no_such_template' ) );
-    }
-
-    public function test_settings_cleanup_strip_matches_the_legacy_strip() {
-        $strip = new ReflectionMethod( Form_Settings_Cleanup::class, 'remove_pro_notification_settings' );
-        $strip->setAccessible( true );
-        $cleanup = ( new ReflectionClass( Form_Settings_Cleanup::class ) )->newInstanceWithoutConstructor();
-
-        $inputs = [
-            [ 'notification_edit' => 'on', 'notification_edit_body' => 'b', 'submit_text' => 'Go', 'notification' => [ 'new' => 'on', 'edit' => 'on', 'edit_subject' => 's' ] ],
-            [ 'notification' => 'not an array' ],
-            [],
-            'raw',
-        ];
-
-        foreach ( $inputs as $input ) {
-            $this->assertSame( wpuf_legacy_remove_pro_notification_settings( $input ), $strip->invoke( $cleanup, $input ) );
-        }
     }
 }

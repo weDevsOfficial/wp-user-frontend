@@ -31,24 +31,17 @@ class EditShortcodeOutputTest extends WP_UnitTestCase {
         $this->assertSame( 0, $open, 'no buffer left open' );
     }
 
-    public function test_early_messages_leave_no_buffer_open() {
-        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
-
-        [ $html, $printed, $open ] = $this->render();
-
-        $this->assertStringContainsString( 'Please re-open the post', $html );
-        $this->assertSame( '', $printed );
-        $this->assertSame( 0, $open );
-    }
-
     public function test_dead_end_notices_link_to_the_account_page() {
         $account = self::factory()->post->create( [ 'post_type' => 'page', 'post_status' => 'publish' ] );
         $options = (array) get_option( 'wpuf_my_account', [] );
         update_option( 'wpuf_my_account', array_merge( $options, [ 'account_page' => $account ] ) );
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
 
-        [ $html ] = $this->render();
+        [ $html, $printed, $open ] = $this->render();
 
+        $this->assertStringContainsString( 'Please re-open the post', $html );
+        $this->assertSame( '', $printed, 'early messages leave no buffer open' );
+        $this->assertSame( 0, $open );
         $this->assertStringContainsString( 'href="' . esc_url( get_permalink( $account ) ) . '"', $html, 'the empty edit page links back' );
         $this->assertStringContainsString( get_permalink( $account ), \WeDevs\Wpuf\Frontend\Forms\Form_Schema::account_link( 'Go' ) );
 

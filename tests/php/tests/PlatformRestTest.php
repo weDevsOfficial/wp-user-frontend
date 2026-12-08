@@ -106,30 +106,17 @@ class PlatformRestTest extends WP_UnitTestCase {
         $this->assertSame( '3', $headers['X-WP-TotalPages'] );
     }
 
-    public function test_capability_follows_the_admin_role_filter() {
-        $editor = self::factory()->user->create( [ 'role' => 'editor' ] );
-        wp_set_current_user( $editor );
-
+    public function test_site_capability_stays_manage_options_and_is_filterable() {
+        $this->assertSame( 'manage_options', Caps::capability( Caps::MANAGE_SITE ) );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
         $this->assertFalse( Caps::can( Caps::MANAGE_FORMS ) );
 
+        // The WPUF admin role filter decides the form capability but does not lower the site-wide actions.
         $role = function () {
             return 'edit_posts';
         };
         add_filter( 'wpuf_admin_role', $role );
         $this->assertTrue( Caps::can( Caps::MANAGE_FORMS ), 'wpuf_admin_role still decides' );
-        remove_filter( 'wpuf_admin_role', $role );
-    }
-
-    public function test_site_capability_stays_manage_options_and_is_filterable() {
-        $this->assertSame( 'manage_options', Caps::capability( Caps::MANAGE_SITE ) );
-
-        // The WPUF admin role filter does not lower the site-wide actions.
-        $role = function () {
-            return 'edit_posts';
-        };
-        add_filter( 'wpuf_admin_role', $role );
-        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
-        $this->assertTrue( Caps::can( Caps::MANAGE_FORMS ) );
         $this->assertFalse( Caps::can( Caps::MANAGE_SITE ) );
         $request = new WP_REST_Request( 'POST', '/wpuf/v1/admin/transactions/delete' );
         $request->set_param( 'items', [ [ 'kind' => 'transaction', 'id' => 1 ] ] );

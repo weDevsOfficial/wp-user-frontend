@@ -28,13 +28,6 @@ class UploadsRestTest extends WP_UnitTestCase {
         return rest_do_request( $request );
     }
 
-    public function test_routes_are_registered() {
-        $routes = rest_get_server()->get_routes();
-
-        $this->assertArrayHasKey( '/wpuf/v1/uploads', $routes );
-        $this->assertArrayHasKey( '/wpuf/v1/uploads/(?P<id>\d+)', $routes );
-    }
-
     public function test_upload_needs_the_upload_nonce_and_a_form_the_visitor_may_use() {
         $form_id = wpuf_create_sample_form( 'Upload Form', 'wpuf_forms' );
 

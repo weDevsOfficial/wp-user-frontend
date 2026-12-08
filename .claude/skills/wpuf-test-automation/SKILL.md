@@ -31,27 +31,25 @@ for the review bar. For releases, tests gate `wpuf-release`. Build and test comm
 - **Every behaviour gets an ID.** Name tests `'<ID> : <behavior>'` and tag `@Test_<ID>` plus
   `@Lite` / `@Pro` (and `@Basic`, `@Subscription`, `@Vendor`, `@FrontendLogin`, `@Negative`,
   `@EmailMarketing`, `@Block` where they fit). Prefixes in use: `LS`, `S` (setup), `PF`, `PFS`,
-  `PFD`, `RF`, `RFS`, `FOS`, `SB`, `FL`, `EM`, `AI`, `APP`, `SR`, `ONB`, `WEL`, `MOD`, `QR`,
+  `RF`, `RFS`, `FOS`, `SB`, `FL`, `EM`, `AI`, `APP`, `SR`, `ONB`, `WEL`, `MOD`, `QR`,
   `BLK`, `RS`, `AP`; parity `PAR`, `SET`, `SEC`, `HLT`, `CTR`, `ONB`.
   `features-map/features-map.yml` only lists LS, PF, PFS, RF, RFS, FOS, SB, FL, EM, AP, PAR,
   SET, SEC, HLT, CTR so far: add entries for the newer prefixes when you touch those specs.
 - **Pro-gate Pro tests** so Lite-only runs don't fail (tag `@Pro`; guard on Pro being active).
 - **Layout** (`tests/e2e/`): `pages/` (POM), `tests/` (specs), `tests/api/`, `parity/`,
   `utils/` (auth sessions, testData, fail-fast, wp-env CLI, parity sites), `wp/` (mu-plugins
-  such as the AI mock `wpuf-ai-mock.php`), `uploadeditems/` (upload fixtures), `features-map/`,
-  living coverage docs `coverage-gap.md`, `Field_Options_Coverage_Analysis.md`,
-  `Subscription_Scenarios_Coverage_Analysis.md` (update them).
+  such as the AI mock `wpuf-ai-mock.php`), `uploadeditems/` (upload fixtures), `features-map/`.
 
 ## Test the WHOLE plugin: coverage map
 
-Current state and priority gaps (keep in sync with `coverage-gap.md` as you add tests):
+Current state and priority gaps (keep this map in sync as you add tests):
 
 | Area | Status | Where |
 |---|---|---|
 | Setup, login, pages, settings | ✅ | `alphaSetupTest` (project `setup`) |
 | Post form builder + all field types | ✅ strong | `postFormTest`, `fieldAdd.ts`; parity `everyField`, `fieldFill`, `builderShapes`, `innerFields` |
 | Field options (validation, conditional logic, visibility, content restriction) | ✅ strong | `fieldOptionSettingsTest`; parity `fieldConditions` |
-| Post form settings + new-form defaults | ✅ strong | `postFormSettingsTest`, `postFormDefaultsTest`; parity `formSettings` |
+| Post form settings + new-form defaults | ✅ strong | `postFormSettingsTest`; parity `formSettings` |
 | Registration + settings (roles, approval, redirects, email verification, multi-step) | ✅ strong | `regFormTestPro`, `regFormSettingsTestPro`; parity `registrationSettings` |
 | Vendor registration (Dokan / WC Vendors / WCFM) | ✅ good | `regFormTestPro` |
 | React admin app (lists, Submissions page, builder, module screens, welcome) | ✅ | `adminAppTest`, `moduleScreensTest`, `welcomeTest` |
@@ -59,7 +57,7 @@ Current state and priority gaps (keep in sync with `coverage-gap.md` as you add 
 | Onboarding wizard | ✅ | `onboardingTest`; parity `onboarding` |
 | AI form builder (with the AI mock) | ✅ | `aiFormBuilderTest`; parity `aiFormBuilder` |
 | Post form block, frontend login, QR field (Pro), MailPoet on registration | ✅ / 🟡 | `blockFormTest`, `frontendLoginTest`, `qrCodeFieldTestPro`, `mailpoetRegistrationTestPro` |
-| Release package smoke (screens mount, no JS errors, no asset 4xx/5xx) | ✅ | `releaseSmokeTest` (RS0001-RS0008) |
+| Release package smoke (screens mount, no JS errors, no asset 4xx/5xx) | ✅ | `releaseSmokeTest` (RS0002, RS0005, RS0007, RS0008) |
 | REST API (`wpuf/v1`) | 🟡 AP0001-AP0015 | `tests/api/wpufRestApi.spec.ts`; per-route permissions in PHPUnit (`RestRoutesPermissionTest`, `PlatformRestTest`) |
 | Hooks keep firing / stored data unchanged | ✅ | parity `hookBridge`, `noopSave`, `contracts`, `security`, `health`; PHPUnit `ClassicHooksKeptTest`, store tests |
 | Subscriptions (free/paid/recurring, limits, cancel) | 🟡 bank transfer only | `subscriptionTest` |
@@ -70,9 +68,9 @@ Current state and priority gaps (keep in sync with `coverage-gap.md` as you add 
 | **Integrations**: Elementor, Events Calendar | 🔴 gap | `includes/Integrations` (free + Pro) |
 | **Negative / security / authorization in the UI** | 🟡 `@Negative` handful; parity `security` | all areas |
 
-When asked to "cover a feature," check this map, `coverage-gap.md` and `features-map.yml`
+When asked to "cover a feature," check this map and `features-map.yml`
 first; push logic into PHPUnit / jest / API where it can be proven there, extend the matching
-spec (or add one) for real user journeys, and update the coverage docs.
+spec (or add one) for real user journeys, and update this map and `features-map.yml`.
 
 ## Detecting locators with the Playwright MCP
 
@@ -131,18 +129,18 @@ routes are rate limited (`Platform\REST\Rate_Limit`). Pro adds its own controlle
   unauthorized access, payment failure / cancel / duplicate, direct-URL access to restricted content.
 - **Cross-browser / viewport.** Config is Chromium only. Add Firefox / WebKit and a mobile
   viewport for front-end flows deliberately (CI time is bounded).
-- **Traceability.** One ID per behaviour, tagged `@Test_<ID>`; keep the coverage docs current.
+- **Traceability.** One ID per behaviour, tagged `@Test_<ID>`; keep this map and `features-map.yml` current.
 
 ## How to add a test (workflow)
 
-1. **Scope & check**: find the feature area; check this map, `coverage-gap.md`, `features-map.yml`; reserve new IDs.
+1. **Scope & check**: find the feature area; check this map and `features-map.yml`; reserve new IDs.
 2. **Pick the layer**: PHPUnit / jest if it can be proven there; API for REST behaviour; e2e for the journey; parity when the claim is "same as develop".
 3. **Locators**: detect via Playwright MCP snapshot; add to `pages/selectors.ts`.
 4. **POM**: reuse or add `do*` (actions) and `validate*` (assertions) methods in the right `pages/*.ts`.
 5. **Spec**: `test('<ID> : <behavior>', { tag: ['@Pro'|'@Lite', '@Test_<ID>'] }, ...)` in the matching `tests/*.spec.ts`. A new spec file is picked up by project `e2e` automatically; also add it to a group in `.github/workflows/e2e-wpuf.yml` (CI runs explicit file lists).
 6. **Data**: faker + `.env` via `utils/testData.ts`; upload fixtures in `uploadeditems/`.
 7. **Run locally** (below); iterate to green.
-8. **Update docs**: feature-map entry + coverage `.md`; note Lite/Pro gating.
+8. **Update docs**: feature-map entry + the coverage map above; note Lite/Pro gating.
 
 ## Running
 

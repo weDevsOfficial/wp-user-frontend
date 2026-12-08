@@ -22,19 +22,6 @@ class AdminAssetsTest extends WP_UnitTestCase {
         parent::tear_down();
     }
 
-    public function test_apps_are_registered_in_the_shared_registry() {
-        wpuf()->assets->register_all_scripts();
-
-        foreach ( [ 'wpuf-forms-list-screen', 'wpuf-settings-screen', 'wpuf-subscriptions-screen', 'wpuf-form-builder-screen' ] as $handle ) {
-            $this->assertTrue( wp_script_is( $handle, 'registered' ), $handle );
-        }
-
-        foreach ( [ 'wpuf-settings-screen', 'wpuf-subscriptions-screen' ] as $handle ) {
-            $this->assertTrue( wp_style_is( $handle, 'registered' ), $handle . ' style' );
-        }
-
-    }
-
     public function test_shared_layer_handles_are_registered_but_not_enqueued() {
         wpuf()->assets->register_all_scripts();
         $scripts = wp_scripts();

@@ -896,34 +896,6 @@ export class PostFormSettingsPage extends Base {
         }
     }
 
-    async setLockUserEditingAfter(formName: string, hours: string) {
-
-        let flag = true;
-
-        while (flag == true) {
-            // Go to form edit page
-            await this.navigateToURL(this.wpufPostFormPage);
-
-            try {
-                await this.validateAndClick(Selectors.postFormSettings.clickForm(formName));
-            } catch (error) {
-                await this.navigateToURL(this.wpufPostFormPage);
-                await this.validateAndClick(Selectors.postFormSettings.clickForm(formName));
-            }
-
-
-            await this.validateAndClick(Selectors.postFormSettings.clickFormEditorSettings);
-            await this.assertionValidate(Selectors.postFormSettings.postSettingsSection.afterPostSettingsHeader);
-
-            // Clear and fill the hours field
-            await this.page.locator(Selectors.postFormSettings.postSettingsSection.lockUserEditingAfterInput).clear();
-            await this.validateAndFillStrings(Selectors.postFormSettings.postSettingsSection.lockUserEditingAfterInput, hours);
-
-            await this.validateAndClick(Selectors.postFormSettings.saveButton);
-            flag = await this.waitForFormSaved(Selectors.postFormSettings.messages.formSaved, Selectors.postFormSettings.saveButton);
-        }
-    }
-
     async setUpdatePostButtonText(formName: string, buttonText: string) {
 
         let flag = true;
@@ -2470,51 +2442,6 @@ export class PostFormSettingsPage extends Base {
             await this.assertionValidate(Selectors.postFormSettings.advancedSettingsSection.advancedSettingsHeader);
 
             await this.validateAndClick(Selectors.postFormSettings.advancedSettingsSection.condtonalLogicOff);
-
-            // Save settings
-            await this.validateAndClick(Selectors.postFormSettings.saveButton);
-
-            // Wait for save message
-            flag = await this.waitForFormSaved(Selectors.postFormSettings.messages.formSaved, Selectors.postFormSettings.saveButton);
-
-        }
-    }
-
-    async enablePostExpiration(formName: string) {
-
-        let flag = true;
-
-        while (flag == true) {
-            // Go to form edit page
-            await this.navigateToURL(this.wpufPostFormPage);
-
-            // Click on the form
-            try {
-                await this.validateAndClick(Selectors.postFormSettings.clickForm(formName));
-            } catch (error) {
-                await this.navigateToURL(this.wpufPostFormPage);
-                await this.validateAndClick(Selectors.postFormSettings.clickForm(formName));
-            }
-
-
-            // Click Settings tab
-            await this.validateAndClick(Selectors.postFormSettings.clickFormEditorSettings);
-
-            // Click Advanced Settings tab
-            await this.validateAndClick(Selectors.postFormSettings.postExpirationSettingsTab);
-
-            // Wait for notification settings to load
-            await this.assertionValidate(Selectors.postFormSettings.postExpirationSettingsSection.postExpirationSettingsHeader);
-
-            const isChecked = await this.page.locator(Selectors.postFormSettings.postExpirationSettingsSection.postExpirationToggle).isChecked();
-            if (!isChecked) {
-                await this.validateAndClick(Selectors.postFormSettings.postExpirationSettingsSection.postExpirationToggle);
-            }
-
-            // Enable post expiration message
-            await this.validateAndFillStrings(Selectors.postFormSettings.postExpirationSettingsSection.postExpirationTime, '1');
-            await this.validateAndClick(Selectors.postFormSettings.postExpirationSettingsSection.enablePostExpirationMessage);
-            await this.validateAndFillStrings(Selectors.postFormSettings.postExpirationSettingsSection.postExpirationMessage, 'Post expired');
 
             // Save settings
             await this.validateAndClick(Selectors.postFormSettings.saveButton);

@@ -146,11 +146,6 @@ export class FieldOptionSettingsPage extends Base {
         console.log('\x1b[33m%s\x1b[0m', `✅ Configured meta key: ${metaKey}`);
     }
 
-    async configureHelpText(helpText: string) {
-        await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.helpText, helpText);
-        console.log('\x1b[33m%s\x1b[0m', `✅ Configured help text: ${helpText}`);
-    }
-
     async configurePlaceholderText(placeholderText: string) {
 
         // Then fill placeholder text
@@ -208,11 +203,6 @@ export class FieldOptionSettingsPage extends Base {
             await this.validateAndClick(Selectors.fieldOptionsSettings.fieldOptionsPanel.hideFieldLabel.no);
         }
         console.log('\x1b[33m%s\x1b[0m', `✅ Configured hide field label: ${hideFieldLabel}`);
-    }
-
-    async configureVisibility(visibility: string) {
-        await this.validateAndClick(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.loggedInOnly);
-        console.log('\x1b[33m%s\x1b[0m', `✅ Configured visibility: ${visibility}`);
     }
 
     async configureVisibilityFrontend(visibility: string) {
@@ -337,42 +327,6 @@ export class FieldOptionSettingsPage extends Base {
         }
     }
 
-    async validateHelpText(expectedHelpText: string) {
-        try {
-            // Check if page is still available
-            if (this.page.isClosed()) {
-                console.log('⚠️ Page was closed, skipping help text validation');
-                return;
-            }
-
-            // Wait for the page to be ready
-            await this.waitForLoading();
-
-            // Try to find help text element with a more flexible approach
-            const helpTextSelector = `//div[contains(@class,"wpuf-help")]//text()[contains(.,"${expectedHelpText}")]`;
-            const helpTextElement = this.page.locator(helpTextSelector);
-
-            // Check if element exists before validating
-            const count = await helpTextElement.count();
-            if (count > 0) {
-                console.log('\x1b[32m%s\x1b[0m', `✅ Validated help text: ${expectedHelpText}`);
-            } else {
-                // Try alternative selector
-                const altSelector = `//p[contains(text(),"${expectedHelpText}")]`;
-                const altElement = this.page.locator(altSelector);
-                const altCount = await altElement.count();
-
-                if (altCount > 0) {
-                    console.log('\x1b[32m%s\x1b[0m', `✅ Validated help text (alternative): ${expectedHelpText}`);
-                } else {
-                    console.log('\x1b[33m%s\x1b[0m', `⚠️ Help text not found, but continuing: ${expectedHelpText}`);
-                }
-            }
-        } catch (error) {
-            console.log('\x1b[33m%s\x1b[0m', `⚠️ Help text validation error: ${error.message}`);
-        }
-    }
-
     async validatePlaceholderText(expectedPlaceholder: string) {
         const placeholder = await this.assertionValidate(Selectors.fieldOptionsSettings.frontend.placeHolderText(expectedPlaceholder));
         console.log('\x1b[32m%s\x1b[0m', `✅ Validated placeholder: ${expectedPlaceholder}`);
@@ -427,16 +381,6 @@ export class FieldOptionSettingsPage extends Base {
         }
     }
 
-    async validateShowDataInPost(expectedShowData: boolean) {
-
-        if (expectedShowData === true) {
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.showDataInPost.no)).toBe(false);
-        } else if (expectedShowData === false) {
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.showDataInPost.yes)).toBe(false);
-        }
-        console.log('\x1b[32m%s\x1b[0m', `✅ Validated show data in post: ${expectedShowData}`);
-    }
-
     async validateHideDataInPost(expectedShowData: boolean) {
         if (expectedShowData === true) {
             expect(await this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.showDataInPost.showData)).toBeVisible();
@@ -444,15 +388,6 @@ export class FieldOptionSettingsPage extends Base {
             expect(await this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.showDataInPost.showData)).not.toBeVisible();
         }
         console.log('\x1b[32m%s\x1b[0m', `✅ Validated hide data in post: ${expectedShowData}`);
-    }
-
-    async validateHideFieldLabel(expectedHideLabel: boolean) {
-        if (expectedHideLabel === true) {
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.hideFieldLabel.no)).toBe(false);
-        } else if (expectedHideLabel === false) {
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.hideFieldLabel.yes)).toBe(false);
-        }
-        console.log('\x1b[32m%s\x1b[0m', `✅ Validated hide field label: ${expectedHideLabel}`);
     }
 
     async validateHiddenFieldLabel(expectedHideLabel: boolean) {
@@ -472,27 +407,6 @@ export class FieldOptionSettingsPage extends Base {
             expect(await this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.hideFieldLabel.fieldlabel)).toBeVisible();
         }
         console.log('\x1b[32m%s\x1b[0m', `✅ Validated hide field label: ${expectedHideLabel}`);
-    }
-
-    async validateVisibility(expectedVisibility: string) {
-        if (expectedVisibility === 'logged_in_only') {
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.everyone)).toBe(false);
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.subscriptionOnly)).toBe(false);
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.hidden)).toBe(false);
-        } else if (expectedVisibility === 'hidden') {
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.everyone)).toBe(false);
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.subscriptionOnly)).toBe(false);
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.loggedInOnly)).toBe(false);
-        } else if (expectedVisibility === 'subscription_only') {
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.everyone)).toBe(false);
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.loggedInOnly)).toBe(false);
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.hidden)).toBe(false);
-        } else {
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.loggedInOnly)).toBe(false);
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.subscriptionOnly)).toBe(false);
-            expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.visibility.hidden)).toBe(false);
-        }
-        console.log('\x1b[32m%s\x1b[0m', `✅ Validated visibility: ${expectedVisibility}`);
     }
 
     async validateVisibilityFrontend(expectedVisibility: string) {
@@ -899,36 +813,7 @@ export class FieldOptionSettingsPage extends Base {
 
     // === FILE UPLOAD OPTIONS ===
 
-    async configureMaxFiles(maxFiles: number) {
-        await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.fileUploadOptions.maxFiles, maxFiles.toString());
-    }
-
-    async validateMaxFiles(expectedMaxFiles: number) {
-        for (let i = -1; i < expectedMaxFiles; i++) {
-            await this.page.setInputFiles(Selectors.postForms.postFormsFrontendCreate.postFileUploadFormsFE, PostForm.uploadFile);
-            await this.page.waitForLoadState('domcontentloaded', { timeout: 10000 });
-        }
-        console.log(`Max files validated: ${expectedMaxFiles}`);
-    }
-
     // === IMAGE UPLOAD OPTIONS ===
-
-    async configureMaxImageSize(maxImageSize: number) {
-        await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.imageUploadOptions.maxFileSize, maxImageSize.toString());
-    }
-
-    async validateMaxImageSize(expectedMaxImageSize: number) {
-        // One accept-all handler per page: a handler added on every call accepted the
-        // same dialog twice later on ("No dialog is showing") and failed that test.
-        const flagged = this.page as Page & { wpufAcceptDialogs?: boolean };
-        if (!flagged.wpufAcceptDialogs) {
-            flagged.wpufAcceptDialogs = true;
-            this.page.on('dialog', (dialog) => { dialog.accept().catch(() => { /* already handled */ }); });
-        }
-        await this.page.setInputFiles(Selectors.postForms.postFormsFrontendCreate.postImageUploadFormsFE, PostForm.imageUpload);
-        await this.page.waitForLoadState('domcontentloaded', { timeout: 10000 });
-        console.log(`Max image size validated: ${expectedMaxImageSize}KB`);
-    }
 
     async configureImageUploadButtonText(buttonText: string) {
         await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.imageUploadOptions.buttonText, buttonText);

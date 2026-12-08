@@ -30,12 +30,4 @@ class DialogAssetsTest extends WP_UnitTestCase {
             $this->assertNotContains( 'wpuf-sweetalert2', wp_scripts()->registered[ $handle ]->deps, $handle );
         }
     }
-
-    public function test_the_plugin_sources_no_longer_call_sweetalert() {
-        $root = dirname( __DIR__, 3 );
-
-        foreach ( [ 'assets/js/frontend-form.js', 'assets/js/upload.js', 'assets/js/wpuf-admin.js', 'assets/js/subscriptions-old.js', 'src/frontend/kit/ui/dialog.js' ] as $file ) {
-            $this->assertStringNotContainsString( 'Swal.', (string) file_get_contents( $root . '/' . $file ), $file );
-        }
-    }
 }

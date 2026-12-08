@@ -15,14 +15,10 @@ let page: Page;
  * to prove the release build carries every React part.
  *
  * @TestScenario : [Release build]
- * @Test_RS0001 : Post forms list mounts (React) with no JS error or missing plugin asset
  * @Test_RS0002 : New post form opens the React builder
- * @Test_RS0003 : Subscriptions screen mounts
- * @Test_RS0004 : Settings screen mounts
  * @Test_RS0005 : Registration forms list and a new registration form open in React (Pro)
- * @Test_RS0006 : AI form builder page mounts
  * @Test_RS0007 : Admin app: every in-app menu row opens its screen with no page load and no JS error
- * @Test_RS0008 : Admin app: a reload on each route (deep link) opens that screen
+ * @Test_RS0008 : Admin app: a reload on each route (deep link) and on each old admin URL opens that screen with no JS error
  *
  * Every screen also fails when it loads Vue: a Vue runtime or app, or a bundle / sheet of the
  * removed Vue admin (old forms list, old builder, old AI builder, old subscriptions admin).
@@ -103,12 +99,6 @@ async function expectClean(label: string) {
 }
 
 test.describe('Release smoke: React admin screens', () => {
-    test('RS0001 : Post forms list mounts with no JS error or missing plugin asset', { tag: ['@Lite', '@Test_RS0001'] }, async () => {
-        await visit('admin.php?page=wpuf-post-forms');
-        await expect(page.locator('button:has-text("AI Form Builder")').first()).toBeVisible({ timeout: 30000 });
-        await expectClean('post forms list');
-    });
-
     test('RS0002 : New post form opens the React builder', { tag: ['@Lite', '@Test_RS0002'] }, async () => {
         await visit('admin.php?page=wpuf-post-forms&action=add-new');
         await expect(page).toHaveURL(BUILDER_URL);
@@ -119,19 +109,6 @@ test.describe('Release smoke: React admin screens', () => {
         // later specs that open "Sample Form" by name (SB0037) find this empty one first.
         const created = builderFormId(page.url());
         if (created) aiWp(['post', 'delete', created, '--force']);
-    });
-
-    test('RS0003 : Subscriptions screen mounts', { tag: ['@Lite', '@Test_RS0003'] }, async () => {
-        await visit('admin.php?page=wpuf_subscription');
-        await expect(page.locator('body.wpuf-admin-screen')).toHaveCount(1);
-        await expect(page.getByText('Subscriptions', { exact: false }).first()).toBeVisible({ timeout: 30000 });
-        await expectClean('subscriptions');
-    });
-
-    test('RS0004 : Settings screen mounts', { tag: ['@Lite', '@Test_RS0004'] }, async () => {
-        await visit('admin.php?page=wpuf-settings');
-        await expect(page.locator('#wpuf-settings-root p', { hasText: /^WP User Frontend/ }).first()).toBeVisible({ timeout: 30000 });
-        await expectClean('settings');
     });
 
     test('RS0005 : Registration forms list and a new registration form open in React (Pro)', { tag: ['@Pro', '@Test_RS0005'] }, async () => {
@@ -146,21 +123,6 @@ test.describe('Release smoke: React admin screens', () => {
         await expectClean('registration form builder');
         const created = builderFormId(page.url());
         if (created) aiWp(['post', 'delete', created, '--force']);
-    });
-
-    test('RS0006 : AI form builder page mounts', { tag: ['@Lite', '@Test_RS0006'] }, async () => {
-        const ai = new AiFormBuilderPage(page);
-        ai.configureMock();
-
-        try {
-            await visit('admin.php?page=wpuf-post-forms');
-            await page.locator('button:has-text("AI Form Builder")').first().click();
-            await expect(page.locator('h2:has-text("Create Form with AI")')).toBeVisible({ timeout: 30000 });
-            await page.waitForLoadState('networkidle');
-            await expectClean('AI form builder');
-        } finally {
-            ai.restore();
-        }
     });
 
     test('RS0007 : Admin app: menu rows open their screens without a page load', { tag: ['@Lite', '@Test_RS0007'] }, async () => {
@@ -200,23 +162,28 @@ test.describe('Release smoke: React admin screens', () => {
         const ai = new AiFormBuilderPage(page);
         ai.configureMock();
 
-        const routes = [
+        const routes: { hash?: string; path?: string; ready: string }[] = [
             { hash: '#/post-forms', ready: '#wpuf-post-forms-list-table-view table' },
             { hash: (edit || '').replace(/^.*(#\/post-forms\/\d+\/edit).*$/, '$1'), ready: '#wpuf-form-builder input[name="post_title"]' },
             { hash: '#/post-forms/ai', ready: 'h2:has-text("Create Form with AI")' },
             { hash: '#/subscriptions', ready: '#wpuf-subscription-page button' },
             { hash: '#/settings?tab=general', ready: '#wpuf-settings-root nav button' },
             ...(pro ? [{ hash: '#/registration-forms', ready: '#wpuf-profile-forms-list-table-view' }] : []),
+            // Old admin URLs land on their app route.
+            { path: 'admin.php?page=wpuf-post-forms', ready: '#wpuf-post-forms-list-table-view table' },
+            { path: 'admin.php?page=wpuf_subscription', ready: '#wpuf-subscription-page button' },
+            { path: 'admin.php?page=wpuf-settings', ready: '#wpuf-settings-root nav button' },
         ];
 
         try {
             for (const route of routes) {
-                expect(route.hash, 'route hash').toMatch(/^#\//);
-                await visit(`admin.php?page=wp-user-frontend${route.hash}`);
+                const label = route.path || route.hash;
+                if (!route.path) expect(route.hash, 'route hash').toMatch(/^#\//);
+                await visit(route.path || `admin.php?page=wp-user-frontend${route.hash}`);
                 await page.reload();
                 await page.waitForLoadState('networkidle');
-                await expect(page.locator(route.ready).first(), `${route.hash} after a reload`).toBeVisible({ timeout: 30000 });
-                await expectClean(`route ${route.hash}`);
+                await expect(page.locator(route.ready).first(), `${label} after a reload`).toBeVisible({ timeout: 30000 });
+                await expectClean(`route ${label}`);
             }
         } finally {
             ai.restore();

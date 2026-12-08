@@ -6,6 +6,7 @@
  * @package WP_User_Frontend
  */
 
+use WeDevs\Wpuf\Admin\Forms\Admin_Form_Builder;
 use WeDevs\Wpuf\Platform\Stores\FieldStore;
 use WeDevs\Wpuf\Platform\Stores\FormStore;
 use WeDevs\Wpuf\Platform\Stores\Normalizers;
@@ -62,21 +63,6 @@ class FormStoreTest extends WP_UnitTestCase {
         return [ $kept, $removed ];
     }
 
-    public function test_save_stores_the_same_bytes_as_the_legacy_builder_save() {
-        $legacy_form = $this->new_form();
-        $store_form  = $this->new_form();
-        list( $legacy_kept ) = $this->seed_fields( $legacy_form );
-        list( $store_kept )  = $this->seed_fields( $store_form );
-
-        $legacy_saved = WPUF_Legacy_Form_Builder::save_form( $this->payload( $legacy_form, $legacy_kept ) );
-        $store_saved  = $this->store->save( $store_form, $this->payload( $store_form, $store_kept ) );
-
-        $this->assertEquals( $this->snapshot( $legacy_form ), $this->snapshot( $store_form ), 'post, field rows and meta identical' );
-        $this->assertCount( 2, $store_saved );
-        $this->assertFalse( $store_saved[0]['is_new'] );
-        $this->assertSame( array_keys( $legacy_saved[0] ), array_keys( $store_saved[0] ), 'returned fields have the same shape' );
-    }
-
     public function test_save_keeps_integrations_when_not_sent_and_writes_them_when_sent() {
         $form = $this->new_form();
         update_post_meta( $form, 'integrations', [ 'mailchimp' => [ 'enabled' => 'yes' ] ] );
@@ -110,12 +96,17 @@ class FormStoreTest extends WP_UnitTestCase {
     }
 
     public function test_save_refuses_other_post_types_and_settings_keys() {
-        $page = self::factory()->post->create( [ 'post_type' => 'page' ] );
+        $page   = self::factory()->post->create( [ 'post_type' => 'page' ] );
+        $before = $this->snapshot( $page );
 
         $this->assertSame( 'wpuf_form_invalid_form', $this->store->save( $page, [ 'post_title' => 'x' ] )->get_error_code() );
         $this->assertSame( 'Old title', get_post( $this->new_form() )->post_title );
         $this->assertSame( 'wpuf_form_invalid_settings', $this->store->save( $this->new_form(), [ 'form_settings_key' => '_edit_lock' ] )->get_error_code() );
         $this->assertEmpty( get_post_meta( $page, 'wpuf_form_settings', true ), 'nothing written for a refused save' );
+
+        // The builder save shim writes nothing for a post that is not a form.
+        $this->assertSame( [], Admin_Form_Builder::save_form( $this->payload( $page, 0 ) ) );
+        $this->assertEquals( $before, $this->snapshot( $page ) );
     }
 
     public function test_save_keeps_hidden_pro_taxonomy_fields_without_pro() {
@@ -131,73 +122,6 @@ class FormStoreTest extends WP_UnitTestCase {
         $this->assertNotNull( get_post( $hidden ), 'a custom taxonomy field the builder does not show is kept' );
     }
 
-    public function test_duplicate_matches_the_legacy_duplicate() {
-        $source = $this->new_form();
-        $this->seed_fields( $source );
-        update_post_meta( $source, 'wpuf_form_settings', [ 'a' => 'b\\c' ] );
-        update_post_meta( $source, 'notifications', [ [ 'name' => 'n' ] ] );
-        update_post_meta( $source, 'integrations', [ 'x' => 1 ] );
-        update_post_meta( $source, 'wpuf_form_version', '4.3.13' );
-
-        $legacy = wpuf_legacy_duplicate_form( $source );
-        $copy   = $this->store->duplicate( $source );
-
-        $legacy_snapshot = $this->snapshot( $legacy );
-        $store_snapshot  = $this->snapshot( $copy );
-        $legacy_snapshot['post'][2] = str_replace( (string) $legacy, 'ID', $legacy_snapshot['post'][2] );
-        $store_snapshot['post'][2]  = str_replace( (string) $copy, 'ID', $store_snapshot['post'][2] );
-
-        $this->assertEquals( $legacy_snapshot, $store_snapshot );
-        $this->assertNull( $this->store->duplicate( 999999 ) );
-    }
-
-    public function test_create_matches_the_sample_form_and_template_writers() {
-        $legacy = wpuf_legacy_create_sample_form( 'Sample', 'wpuf_forms' );
-        $sample = get_post( $legacy );
-        $store  = $this->store->create(
-            [
-                'post_title'     => 'Sample',
-                'post_type'      => 'wpuf_forms',
-                'comment_status' => 'closed',
-                'post_content'   => '',
-                'fields'         => wp_list_pluck( array_map( function ( $row ) { return [ 'c' => maybe_unserialize( $row['post_content'] ) ]; }, $this->snapshot( $legacy )['fields'] ), 'c' ),
-                'settings'       => get_post_meta( $legacy, 'wpuf_form_settings', true ),
-            ]
-        );
-        $this->assertEquals( $this->snapshot( $legacy ), $this->snapshot( $store ), 'sample form' );
-        $this->assertSame( 'closed', $sample->comment_status );
-
-        $template = new class() {
-            public function get_title() { return 'Tpl'; }
-            public function get_form_settings() { return [ 'redirect_to' => 'post' ]; }
-            public function get_form_fields() { return [ [ 'template' => 'post_title', 'pattern' => '\\d+' ], [ 'template' => 'post_content' ] ]; }
-        };
-        $legacy_template = wpuf_legacy_create_form_from_template( $template );
-        $store_template  = $this->store->create(
-            [
-                'post_title'     => $template->get_title(),
-                'post_author'    => get_current_user_id(),
-                'fields'         => $template->get_form_fields(),
-                'unslash_fields' => false,
-                'settings'       => $template->get_form_settings(),
-                'settings_first' => true,
-            ]
-        );
-        $this->assertEquals( $this->snapshot( $legacy_template ), $this->snapshot( $store_template ), 'template form (fields stored without unslash)' );
-    }
-
-    public function test_trash_keeps_fields_and_restore_brings_the_status_back() {
-        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish' ] );
-        list( $kept ) = $this->seed_fields( $form );
-
-        $this->store->trash( $form );
-        $this->assertSame( 'trash', get_post_status( $form ) );
-        $this->assertNotNull( get_post( $kept ) );
-
-        $this->store->restore( $form );
-        $this->assertSame( 'publish', get_post_status( $form ) );
-    }
-
     public function test_delete_permanently_removes_fields_only_when_the_form_is_gone() {
         $form = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish' ] );
         list( $kept ) = $this->seed_fields( $form );
@@ -208,24 +132,24 @@ class FormStoreTest extends WP_UnitTestCase {
         $this->assertNull( get_post( $kept ) );
     }
 
-    public function test_legacy_delete_matches_wpuf_delete_form() {
-        $legacy = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish' ] );
-        $store  = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish' ] );
-        $this->seed_fields( $legacy );
-        $this->seed_fields( $store );
-
-        wpuf_legacy_delete_form( $legacy );
-        $this->store->delete( $store );
-
-        $this->assertEquals( $this->snapshot( $legacy ), $this->snapshot( $store ) );
-    }
-
     public function test_normalizer_drops_pro_notification_settings_only_without_pro() {
         $settings = [ 'notification_edit' => 'on', 'submit_text' => 'Go', 'notification' => [ 'new' => 'on', 'edit_to' => 'x' ] ];
 
         $this->assertSame( [ 'submit_text' => 'Go', 'notification' => [ 'new' => 'on' ] ], Normalizers::form_settings( $settings, false ) );
         $this->assertSame( $settings, Normalizers::form_settings( $settings, true ) );
         $this->assertSame( 'raw', Normalizers::form_settings( 'raw', false ) );
+
+        // The settings cleanup strips with the same rule as the pre-store code.
+        $inputs = [
+            [ 'notification_edit' => 'on', 'notification_edit_body' => 'b', 'submit_text' => 'Go', 'notification' => [ 'new' => 'on', 'edit' => 'on', 'edit_subject' => 's' ] ],
+            [ 'notification' => 'not an array' ],
+            [],
+            'raw',
+        ];
+
+        foreach ( $inputs as $input ) {
+            $this->assertSame( wpuf_legacy_remove_pro_notification_settings( $input ), Normalizers::form_settings( $input, false ) );
+        }
     }
 
     public function test_registration_user_status_is_filled_like_develops_hidden_input() {

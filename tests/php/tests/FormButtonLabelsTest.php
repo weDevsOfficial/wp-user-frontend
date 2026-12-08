@@ -2,7 +2,9 @@
 /**
  * A post form whose settings were stored empty (a:0:{}) or with empty button
  * texts still renders a labelled submit button, with no PHP warning, on the
- * React form and on the classic renderer (block, Elementor).
+ * React form and on the classic renderer (block, Elementor). Guest Name /
+ * Email labels when the form has none saved (the Post Form template stores
+ * none): both renderers fall back to "Name" / "Email".
  *
  * @package WP_User_Frontend
  */
@@ -48,5 +50,39 @@ class FormButtonLabelsTest extends WP_UnitTestCase {
         ob_start();
         $render->submit_button( $this->form( [] ), [], $post_id );
         $this->assertStringContainsString( 'value="Update"', ob_get_clean() );
+    }
+
+    private function guest_facts( array $settings ) {
+        $method = new ReflectionMethod( Form_Schema::class, 'guest_facts' );
+        $method->setAccessible( true );
+
+        $schema = ( new ReflectionClass( Form_Schema::class ) )->newInstanceWithoutConstructor();
+
+        return $method->invoke( $schema, $settings );
+    }
+
+    public function test_classic_guest_fields_fall_back_to_default_labels() {
+        $render = new \WeDevs\Wpuf\Frontend_Render_Form();
+
+        ob_start();
+        $render->guest_fields( [ 'email_label' => '' ] );
+        $html = ob_get_clean();
+
+        $this->assertStringContainsString( 'Name <span class="required">', $html );
+        $this->assertStringContainsString( 'Email <span class="required">', $html );
+
+        ob_start();
+        $render->guest_fields( [ 'name_label' => 'Your name', 'email_label' => 'E-Mail' ] );
+        $html = ob_get_clean();
+
+        $this->assertStringContainsString( 'Your name <span class="required">', $html );
+        $this->assertStringContainsString( 'E-Mail <span class="required">', $html );
+    }
+
+    public function test_schema_guest_labels_fall_back_for_missing_and_empty() {
+        $facts = $this->guest_facts( [ 'post_permission' => 'guest_post', 'guest_details' => 'on', 'name_label' => '' ] );
+
+        $this->assertSame( 'Name', $facts['name_label'] );
+        $this->assertSame( 'Email', $facts['email_label'] );
     }
 }

@@ -270,21 +270,6 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         $this->assertSame( 'Nope, not today', $response->get_data()['data']['error'], 'the AJAX payload shape travels along' );
     }
 
-    public function test_request_superglobals_are_restored_after_a_submit() {
-        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
-        $form_id          = $this->form();
-        $_POST['marker']  = 'before';
-        $_REQUEST['keep'] = 'yes';
-
-        $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id ) );
-
-        $this->assertSame( 'before', $_POST['marker'] );
-        $this->assertSame( 'yes', $_REQUEST['keep'] );
-        $this->assertArrayNotHasKey( 'post_title', $_POST );
-
-        unset( $_POST['marker'], $_REQUEST['keep'] );
-    }
-
     public function test_draft_saves_a_pending_draft() {
         $user_id = self::factory()->user->create( [ 'role' => 'subscriber' ] );
         wp_set_current_user( $user_id );

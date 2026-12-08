@@ -1,16 +1,38 @@
 <?php
 /**
- * Platform container, providers and bootstrap (task 2.1)
+ * Platform container, providers and bootstrap (task 2.1); the shared
+ * services, the contracts Pro and add-ons resolve, and the old class names
+ * that still resolve to the new classes.
  *
  * @package WP_User_Frontend
  */
 
 use WeDevs\Wpuf\Builder\HookBridge;
+use WeDevs\Wpuf\Frontend\Billing\Billing_Address;
+use WeDevs\Wpuf\Frontend\Forms\Form_Schema;
+use WeDevs\Wpuf\Frontend\Forms\Post_Form_Handler;
+use WeDevs\Wpuf\Frontend\Forms\Upload_Handler;
+use WeDevs\Wpuf\Frontend\Renderer;
 use WeDevs\Wpuf\Platform\Bootstrap;
 use WeDevs\Wpuf\Platform\Container;
+use WeDevs\Wpuf\Platform\Contracts\App_Renderer;
+use WeDevs\Wpuf\Platform\Contracts\Form_Schema_Provider;
 use WeDevs\Wpuf\Platform\Contracts\Hookable;
+use WeDevs\Wpuf\Platform\Contracts\Rate_Limiter;
+use WeDevs\Wpuf\Platform\Http\JsonOutputGuard;
 use WeDevs\Wpuf\Platform\NotFoundException;
+use WeDevs\Wpuf\Platform\Onboarding\Wizard;
+use WeDevs\Wpuf\Platform\REST\Rate_Limit;
 use WeDevs\Wpuf\Platform\ServiceProvider;
+use WeDevs\Wpuf\Platform\Stores\FieldStore;
+use WeDevs\Wpuf\Platform\Stores\FormStore;
+use WeDevs\Wpuf\Platform\Stores\SettingsStore;
+use WeDevs\Wpuf\Platform\Stores\Stores;
+use WeDevs\Wpuf\Platform\Stores\SubmissionStore;
+use WeDevs\Wpuf\Platform\Stores\SubscriberStore;
+use WeDevs\Wpuf\Platform\Stores\SubscriptionStore;
+use WeDevs\Wpuf\Platform\Stores\UserPackStore;
+use WeDevs\Wpuf\Platform\Stores\UserStore;
 
 /**
  * Hookable test double: counts register_hooks() calls.
@@ -258,5 +280,86 @@ class PlatformContainerTest extends WP_UnitTestCase {
         $container->forget( 'thing' );
         $this->assertNotSame( $first, $container->get( 'thing' ) );
         $this->assertTrue( $container->has( 'thing' ), 'the factory stays registered' );
+    }
+
+    /**
+     * The stores behind the Stores facade, the JSON output guard and the
+     * wizard's step handlers are shared container services.
+     */
+    public function test_stores_and_guard_are_the_shared_container_services() {
+        $platform = wpuf()->platform();
+        $stores   = [
+            'forms'         => FormStore::class,
+            'fields'        => FieldStore::class,
+            'settings'      => SettingsStore::class,
+            'subscriptions' => SubscriptionStore::class,
+            'subscribers'   => SubscriberStore::class,
+            'user_packs'    => UserPackStore::class,
+            'submissions'   => SubmissionStore::class,
+            'users'         => UserStore::class,
+        ];
+
+        foreach ( $stores as $method => $class ) {
+            $this->assertInstanceOf( $class, Stores::$method(), $class );
+            $this->assertSame( Stores::$method(), $platform->get( $class ), $class );
+        }
+
+        $this->assertTrue( $platform->is_shared( JsonOutputGuard::class ) );
+        $this->assertSame( $platform->get( JsonOutputGuard::class ), $platform->get( JsonOutputGuard::class ) );
+
+        $wizard = $platform->get( Wizard::class );
+        $this->assertSame( $wizard->handlers(), $wizard->handlers() );
+    }
+
+
+    public function test_contracts_resolve_to_the_shared_services() {
+        $container = wpuf()->platform();
+        $pairs     = [
+            App_Renderer::class         => Renderer::class,
+            Form_Schema_Provider::class => Form_Schema::class,
+            Rate_Limiter::class         => Rate_Limit::class,
+        ];
+
+        foreach ( $pairs as $contract => $service ) {
+            $this->assertTrue( $container->has( $contract ), $contract );
+            $this->assertInstanceOf( $contract, $container->get( $contract ) );
+            $this->assertSame( $container->get( $service ), $container->get( $contract ), $contract . ' is the shared ' . $service );
+        }
+    }
+
+    public function aliases() {
+        return [
+            'submit handler' => [ 'WeDevs\\Wpuf\\Ajax\\Frontend_Form_Ajax', Post_Form_Handler::class ],
+            'upload handler' => [ 'WeDevs\\Wpuf\\Ajax\\Upload_Ajax', Upload_Handler::class ],
+            'billing'        => [ 'WeDevs\\Wpuf\\Ajax\\Address_Form_Ajax', Billing_Address::class ],
+        ];
+    }
+
+    /**
+     * @dataProvider aliases
+     */
+    public function test_old_name_is_the_new_class_and_the_same_service( $old, $new ) {
+        $this->assertTrue( class_exists( $old ), $old );
+        $this->assertSame( $new, ( new ReflectionClass( $old ) )->getName(), 'the old name is an alias of the new class' );
+        $this->assertSame( wpuf()->platform()->get( $new ), wpuf()->platform()->get( $old ) );
+        $this->assertInstanceOf( $old, wpuf()->platform()->get( $new ) );
+    }
+
+    public function test_old_static_entry_points_still_work() {
+        $this->assertTrue( method_exists( 'WeDevs\\Wpuf\\Ajax\\Upload_Ajax', 'attach_html' ) );
+        $this->assertTrue( method_exists( 'WeDevs\\Wpuf\\Ajax\\Address_Form_Ajax', 'wpuf_ajax_address_form' ) );
+    }
+
+    public function test_removed_public_api_still_resolves() {
+        $this->assertTrue( class_exists( 'WPUF_Frontend_Render_Form' ) );
+        $this->assertTrue( method_exists( 'WPUF_Frontend_Render_Form', 'render_form' ) );
+        $this->assertTrue( method_exists( wpuf_get_user( 1 )->subscription(), 'delete_pack' ) );
+
+        foreach ( [ 'wpuf_upload_attachment', 'wpuf_text', 'wpuf_pre', 'wpuf_is_license_expired', 'wpuf_admin_post_status', 'wpuf_get_pro_icon', 'wpuf_settings_multiselect', 'wpuf_settings_password_preview', 'wpuf_render_login_layout_field', 'wpuf_ai_api_key_field', 'wpuf_ai_temperature_field', 'wpuf_render_login_settings_section_header', 'wpuf_settings_field_profile' ] as $function ) {
+            $this->assertTrue( function_exists( $function ), $function );
+        }
+
+        $this->setExpectedDeprecated( 'wpuf_get_pro_icon' );
+        $this->assertStringEndsWith( '/images/pro-badge.svg', wpuf_get_pro_icon() );
     }
 }

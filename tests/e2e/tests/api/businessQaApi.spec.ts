@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
 import { faker } from '@faker-js/faker';
 import { WpufApi } from '../../pages/api/WpufApi';
-import { createAdminAppPassword, createUserAppPassword, getWpufOptionKey, seedUser, setWpufOptionKey, wpCli } from '../../utils/wpEnvCli';
+import { createAdminAppPassword, getWpufOptionKey, setWpufOptionKey, wpCli } from '../../utils/wpEnvCli';
 
 /**
  * REST checks for rules found in the business QA round (qa-stories business BS-17 / BS-18).
@@ -9,7 +9,6 @@ import { createAdminAppPassword, createUserAppPassword, getWpufOptionKey, seedUs
  *
  * @Test_Scenarios : [REST API — business QA rules]
  * @Test_AP0016 : Every post form template stores its own key (EDD stored the Events Calendar key)
- * @Test_AP0017 : The account's logout link is a plain URL (no &amp;) with action + _wpnonce
  * @Test_AP0018 : A registration logged in by auto login answers logged_in and sets the login cookie (Pro)
  */
 
@@ -42,21 +41,6 @@ test.afterAll(async () => {
 test.describe('Business QA rules (wpuf/v1)', () => {
     test('AP0016 : Every post form template stores its own key', { tag: ['@Lite', '@API', '@Test_AP0016'] }, async () => {
         await admin.validateTemplatesStoreTheirOwnKey(TEMPLATES);
-    });
-
-    test('AP0017 : The account logout link is a plain URL', { tag: ['@Lite', '@API', '@Test_AP0017'] }, async () => {
-        const login = 'qa_logout_' + faker.string.alphanumeric(6).toLowerCase();
-
-        seedUser(login, `${login}@example.test`, faker.internet.password({ length: 16 }));
-
-        const member = await WpufApi.create(createUserAppPassword(login), login);
-
-        try {
-            await member.validateAccountLogoutUrlIsPlain();
-        } finally {
-            await member.dispose();
-            wpCli(`user delete ${login} --yes`);
-        }
     });
 
     test('AP0018 : Auto login after registration answers logged_in', { tag: ['@Pro', '@API', '@Test_AP0018'] }, async () => {

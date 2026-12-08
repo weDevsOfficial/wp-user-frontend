@@ -8,7 +8,6 @@
  */
 
 use WeDevs\Wpuf\Platform\REST\Controllers\SettingsController as Settings_Api;
-use WeDevs\Wpuf\Platform\Stores\SettingsStore;
 use WeDevs\Wpuf\Platform\Stores\Stores;
 
 /**
@@ -178,11 +177,6 @@ class SettingsStoreTest extends WP_UnitTestCase {
         }
 
         return $data;
-    }
-
-    public function test_store_is_shared_from_the_container() {
-        $this->assertInstanceOf( SettingsStore::class, Stores::settings() );
-        $this->assertSame( Stores::settings(), wpuf()->platform()->get( SettingsStore::class ) );
     }
 
     public function test_full_save_stores_the_same_bytes_hook_and_response() {

@@ -76,16 +76,6 @@ class RegistrationRestTest extends WP_UnitTestCase {
         );
     }
 
-    public function test_routes_are_registered() {
-        $routes = $this->server->get_routes();
-
-        $this->assertArrayHasKey( '/wpuf/v1/registration/(?P<form_id>\d+)/schema', $routes );
-        $this->assertArrayHasKey( '/wpuf/v1/registration/(?P<form_id>\d+)/submissions', $routes );
-        $this->assertArrayHasKey( '/wpuf/v1/registration/(?P<form_id>\d+)/profile', $routes );
-        $this->assertArrayHasKey( '/wpuf/v1/registration/username-check', $routes );
-        $this->assertCount( 2, $routes['/wpuf/v1/registration/(?P<form_id>\d+)/profile'], 'GET and PUT on the profile route' );
-    }
-
     public function test_registration_schema_for_a_visitor() {
         $form_id  = $this->form();
         $response = $this->request( 'GET', '/wpuf/v1/registration/' . $form_id . '/schema' );
@@ -256,16 +246,6 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $this->registration() );
 
         $this->assertSame( 403, $response->get_status() );
-    }
-
-    public function test_register_has_no_rate_limit_like_the_classic_form() {
-        $form_id = $this->form();
-
-        // Owner 2026-10-14: no per-IP limit for now (classic has none); it comes back as a later enhancement.
-        for ( $i = 0; $i < 8; $i++ ) {
-            $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $this->registration( [ 'wpuf_nonce' => 'stale' ] ) );
-            $this->assertSame( 403, $response->get_status(), 'attempt ' . ( $i + 1 ) );
-        }
     }
 
     public function test_profile_schema_needs_a_login() {

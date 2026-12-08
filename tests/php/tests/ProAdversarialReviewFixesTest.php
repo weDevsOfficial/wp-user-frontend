@@ -86,11 +86,6 @@ class ProAdversarialReviewFixesTest extends WP_UnitTestCase {
         $this->assertTrue( $claim->invoke( null, $guest ) );
     }
 
-    /** AR-14: modules can still register a deactivation callback. */
-    public function test_module_deactivation_hook_helper_is_back() {
-        $this->assertTrue( function_exists( 'wpuf_register_deactivation_hook' ) );
-    }
-
     /** AR-16: coupons sharing a code (allowed by the classic editor) stay editable; a partial update keeps the status. */
     public function test_coupon_edits_keep_old_duplicates_and_status() {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );

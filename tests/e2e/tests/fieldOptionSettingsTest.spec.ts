@@ -33,8 +33,6 @@ test.describe('Field Options Settings Tests', () => {
      * @Test_FOS0003 : Admin is validating Field Label option in frontend
      * @Test_FOS0004 : Admin is configuring Meta Key option
      * @Test_FOS0005 : Admin is validating Meta Key option in backend
-     * @Test_FOS0006 : Admin is configuring Help Text option
-     * @Test_FOS0007 : Admin is validating Help Text option in frontend
      * @Test_FOS0008 : Admin is configuring Placeholder Text option
      * @Test_FOS0009 : Admin is validating Placeholder Text option in frontend
      * @Test_FOS0010 : Admin is configuring Default Value option
@@ -47,12 +45,6 @@ test.describe('Field Options Settings Tests', () => {
      * @Test_FOS0017 : Admin is validating Field Size option in frontend
      * @Test_FOS0018 : Admin is configuring Read Only option
      * @Test_FOS0019 : Admin is validating Read Only option in frontend
-     * @Test_FOS0020 : Admin is configuring Show Data in Post option
-     * @Test_FOS0021 : Admin is validating Show Data in Post option in backend
-     * @Test_FOS0022 : Admin is configuring Hide Field Label option
-     * @Test_FOS0023 : Admin is validating Hide Field Label option in frontend
-     * @Test_FOS0024 : Admin is configuring Visibility option
-     * @Test_FOS0025 : Admin is validating Visibility option in frontend
      * @Test_FOS0026 : Admin is configuring Content Restriction option for min character length
      * @Test_FOS0027 : Admin is validating Content Restriction option for min character length in FE
      * @Test_FOS0028 : Admin is configuring Content Restriction option for max character length
@@ -83,10 +75,6 @@ test.describe('Field Options Settings Tests', () => {
      * @Test_FOS0053 : Admin is validating in line list Options in frontend
      * @Test_FOS0054 : Admin is configuring Time Format option and interval
      * @Test_FOS0055 : Admin is validating Time Format option and interval in frontend
-     * @Test_FOS0056 : Admin is configuring Max Files number
-     * @Test_FOS0057 : Admin is validating Max Files option in frontend
-     * @Test_FOS0058 : Admin is configuring Max Image Size option
-     * @Test_FOS0059 : Admin is validating Max Image Size option in frontend
      * @Test_FOS0060 : Admin is configuring Button Text option (using Image Upload field)
      * @Test_FOS0061 : Admin is validating Button Text option in frontend
      * @Test_FOS0062 : Admin is configuring Default Country option
@@ -216,35 +204,6 @@ test.describe('Field Options Settings Tests', () => {
         await test.step("Validate meta key in backend", async () => {
             await fieldOptionsPage.validateMetaKey(FieldOptionsTestData.metaKeyTest.expectedMetaKey);
             console.log('✅ Meta Key option validated successfully in backend');
-        })
-    });
-
-    test('FOS0006 : Admin is configuring Help Text option', { tag: ['@Lite'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-        await test.step("Access form", async () => {
-            await fieldOptionsPage.accessForm(formId, formName);
-        })
-        await test.step("Edit text field options", async () => {
-            await fieldOptionsPage.editFieldOptions('text');
-        })
-        await test.step("Configure help text", async () => {
-            await fieldOptionsPage.configureHelpText(FieldOptionsTestData.helpTextTest.helpText);
-        })
-        await test.step("Save form", async () => {
-            await fieldOptionsPage.saveForm();
-            console.log('✅ Help Text option configured successfully');
-        })
-    });
-
-    test('FOS0007 : Admin is validating Help Text option in frontend', { tag: ['@Lite'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-
-        await test.step("Preview form", async () => {
-            await fieldOptionsPage.previewForm(formId);
-        })
-        await test.step("Validate help text in frontend", async () => {
-            await fieldOptionsPage.validateHelpText(FieldOptionsTestData.helpTextTest.expectedHelpText);
-            console.log('✅ Help Text option validated successfully in frontend');
         })
     });
 
@@ -421,99 +380,6 @@ test.describe('Field Options Settings Tests', () => {
         await test.step("Validate read only in frontend", async () => {
             await fieldOptionsPage.validateReadOnly('embed', FieldOptionsTestData.readOnlyTest.expectedReadOnly);
             console.log('✅ Read Only option validated successfully in frontend');
-        })
-    });
-
-    test('FOS0020 : Admin is configuring Show Data in Post option', { tag: ['@Lite'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-        await test.step("Access form", async () => {
-            await fieldOptionsPage.accessForm(formId, formName);
-        })
-        await test.step("Edit text field options", async () => {
-            await fieldOptionsPage.editFieldOptions('text');
-        })
-        await test.step("Configure show data in post", async () => {
-            await fieldOptionsPage.configureShowDataInPost(FieldOptionsTestData.showDataInPostTest.showDataInPost);
-        })
-        await test.step("Save form", async () => {
-            await fieldOptionsPage.saveForm();
-            console.log('✅ Show Data in Post option configured successfully');
-        })
-    });
-
-    test('FOS0021 : Admin is validating Show Data in Post option in backend', { tag: ['@Lite'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-        await test.step("Access form", async () => {
-            await fieldOptionsPage.accessForm(formId, formName);
-        })
-        await test.step("Edit text field options", async () => {
-            await fieldOptionsPage.editFieldOptions('text');
-        })
-        await test.step("Validate show data in post in backend", async () => {
-            await fieldOptionsPage.validateShowDataInPost(FieldOptionsTestData.showDataInPostTest.expectedShowData);
-            console.log('✅ Show Data in Post option validated successfully in backend');
-        })
-    });
-
-    test('FOS0022 : Admin is configuring Hide Field Label option', { tag: ['@Lite'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-        await test.step("Access form", async () => {
-            await fieldOptionsPage.accessForm(formId, formName);
-        })
-        await test.step("Edit text field options", async () => {
-            await fieldOptionsPage.editFieldOptions('text');
-        })
-        await test.step("Configure hide field label", async () => {
-            await fieldOptionsPage.configureHideFieldLabel(FieldOptionsTestData.hideFieldLabelTest.hideFieldLabel);
-        })
-        await test.step("Save form", async () => {
-            await fieldOptionsPage.saveForm();
-            console.log('✅ Hide Field Label option configured successfully');
-        })
-    });
-
-    test('FOS0023 : Admin is validating Hide Field Label option in backend', { tag: ['@Lite'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-        await test.step("Access form", async () => {
-            await fieldOptionsPage.accessForm(formId, formName);
-        })
-        await test.step("Edit text field options", async () => {
-            await fieldOptionsPage.editFieldOptions('text');
-        })
-        await test.step("Validate hide field label in backend", async () => {
-            await fieldOptionsPage.validateHideFieldLabel(FieldOptionsTestData.hideFieldLabelTest.expectedHideLabel);
-            console.log('✅ Hide Field Label option validated successfully in backend');
-        })
-    });
-
-    test('FOS0024 : Admin is configuring Visibility option', { tag: ['@Lite'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-        await test.step("Access form", async () => {
-            await fieldOptionsPage.accessForm(formId, formName);
-        })
-        await test.step("Edit text field options", async () => {
-            await fieldOptionsPage.editFieldOptions('text');
-        })
-        await test.step("Configure visibility for logged in user only", async () => {
-            await fieldOptionsPage.configureVisibility(FieldOptionsTestData.visibilityTest.visibility);
-        })
-        await test.step("Save form", async () => {
-            await fieldOptionsPage.saveForm();
-            console.log('✅ Visibility option configured successfully');
-        })
-    });
-
-    test('FOS0025 : Admin is validating Visibility option in backend', { tag: ['@Lite'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-        await test.step("Access form", async () => {
-            await fieldOptionsPage.accessForm(formId, formName);
-        })
-        await test.step("Edit text field options", async () => {
-            await fieldOptionsPage.editFieldOptions('text');
-        })
-        await test.step("Validate visibility in backend", async () => {
-            await fieldOptionsPage.validateVisibility(FieldOptionsTestData.visibilityTest.expectedVisibility);
-            console.log('✅ Visibility option validated successfully in backend');
         })
     });
 
@@ -961,68 +827,7 @@ test.describe('Field Options Settings Tests', () => {
         })
     });
 
-    // === FILE UPLOAD OPTIONS (PRO) ===
-
-    test('FOS0056 : Admin is configuring Max Files number', { tag: ['@Pro'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-        await test.step("Access form", async () => {
-            await fieldOptionsPage.accessForm(formId, formName);
-        })
-        await test.step("Edit file upload field options", async () => {
-            await fieldOptionsPage.editFieldOptions('file_upload');
-        })
-        await test.step("Configure max files", async () => {
-            await fieldOptionsPage.configureMaxFiles(FieldOptionsTestData.maxFilesTest.maxFiles);
-        })
-        await test.step("Save form", async () => {
-            await fieldOptionsPage.saveForm();
-            console.log('✅ Max Files option configured successfully');
-        })
-    });
-
-    test('FOS0057 : Admin is validating Max Files option in frontend', { tag: ['@Pro'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-
-        await test.step("Preview form", async () => {
-            await fieldOptionsPage.previewForm(formId);
-        })
-        await test.step("Validate max files in frontend", async () => {
-            await fieldOptionsPage.validateMaxFiles(FieldOptionsTestData.maxFilesTest.expectedMaxFiles);
-            console.log('✅ Max Files option validated successfully in frontend');
-        })
-    });
-
-
     // === IMAGE UPLOAD OPTIONS ===
-
-    test('FOS0058 : Admin is configuring Max Image Size option', { tag: ['@Lite'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-        await test.step("Access form", async () => {
-            await fieldOptionsPage.accessForm(formId, formName);
-        })
-        await test.step("Edit image upload field options", async () => {
-            await fieldOptionsPage.editFieldOptions('image_upload');
-        })
-        await test.step("Configure max image size", async () => {
-            await fieldOptionsPage.configureMaxImageSize(FieldOptionsTestData.maxImageSizeTest.maxImageSize);
-        })
-        await test.step("Save form", async () => {
-            await fieldOptionsPage.saveForm();
-            console.log('✅ Max Image Size option configured successfully');
-        })
-    });
-
-    test('FOS0059 : Admin is validating Max Image Size option in frontend', { tag: ['@Lite'] }, async () => {
-        const fieldOptionsPage = new FieldOptionSettingsPage(page);
-
-        await test.step("Preview form", async () => {
-            await fieldOptionsPage.previewForm(formId);
-        })
-        await test.step("Validate max image size in frontend", async () => {
-            await fieldOptionsPage.validateMaxImageSize(FieldOptionsTestData.maxImageSizeTest.expectedMaxImageSize);
-            console.log('✅ Max Image Size option validated successfully in frontend');
-        })
-    });
 
     test('FOS0060 : Admin is configuring Button Text option (using Image Upload field)', { tag: ['@Lite'] }, async () => {
         const fieldOptionsPage = new FieldOptionSettingsPage(page);

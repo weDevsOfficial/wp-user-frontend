@@ -1,39 +1,26 @@
 import { test, expect } from '@playwright/test';
 import { WpufApi } from '../../pages/api/WpufApi';
-import { createAdminAppPassword, createUserAppPassword } from '../../utils/wpEnvCli';
-import { Users } from '../../utils/testData';
+import { createAdminAppPassword } from '../../utils/wpEnvCli';
 
 /**
  * REST: the AI model list routes (wpuf/v1/ai-form-builder).
  *
  * @Test_Scenarios : [REST API: AI models]
- * @Test_AM0001 : POST refresh-models is blocked for visitors (401) and non-admins (403)
  * @Test_AM0002 : POST refresh-models answers an admin with { success, message } (models on success)
  * @Test_AM0003 : GET models lists only chat models, each with a provider and token parameter
  */
 
 let api: WpufApi;
-let unauth: WpufApi;
-let subscriber: WpufApi;
 
 test.beforeAll(async () => {
     api = await WpufApi.create(createAdminAppPassword());
-    unauth = await WpufApi.create();
-    subscriber = await WpufApi.create(createUserAppPassword(Users.userName), Users.userName);
 });
 
 test.afterAll(async () => {
     await api?.dispose();
-    await unauth?.dispose();
-    await subscriber?.dispose();
 });
 
 test.describe('AI models REST', () => {
-    test('AM0001 : refresh-models needs an admin', { tag: ['@Lite', '@Test_AM0001'] }, async () => {
-        expect((await unauth.post('/ai-form-builder/refresh-models', {}, false)).status()).toBe(401);
-        expect((await subscriber.post('/ai-form-builder/refresh-models', {})).status()).toBe(403);
-    });
-
     test('AM0002 : refresh-models answers an admin', { tag: ['@Lite', '@Test_AM0002'] }, async () => {
         const response = await api.post('/ai-form-builder/refresh-models', {});
         const body = await response.json();

@@ -34,9 +34,7 @@ test.describe('React Settings Screen Tests', () => {
     /**----------------------------------REACT SETTINGS SCREEN----------------------------------**
      *
      * @TestScenario : [WPUF > Settings — React screen]
-     * @Test_SR0001 : App mounts and the loading skeleton is replaced by the UI
      * @Test_SR0002 : All top-level tabs are present in the left nav
-     * @Test_SR0003 : Header title reflects Pro/Free (WP User Frontend [Pro])
      * @Test_SR0004 : Switching a top-level tab updates the panel title
      * @Test_SR0005 : Sub-tab pills switch the visible section
      * @Test_SR0006 : Active tab + sub-tab persist in the URL across a refresh
@@ -58,21 +56,11 @@ test.describe('React Settings Screen Tests', () => {
      * @Test_SR0032 : Section links (#wpuf_ai, #/ai, ?tab=wpuf_payment, ...) open the tab and sub-tab of that section
      **/
 
-    test('@Test_SR0001 : App mounts; skeleton replaced by UI', async () => {
-        await settings.goto();
-        await expect(settings.root).toBeVisible();
-    });
-
     test('@Test_SR0002 : All top-level tabs present', async () => {
         await settings.goto();
         for (const tab of ['General', 'Frontend Posting', 'Login & Registration', 'Email', 'Advanced']) {
             await expect(page.locator(Selectors.settingsScreen.nav).first().locator('button', { hasText: tab }).first()).toBeVisible();
         }
-    });
-
-    test('@Test_SR0003 : Header title reflects Pro/Free', async () => {
-        await settings.goto();
-        await expect(page.locator('#wpuf-settings-root p', { hasText: /^WP User Frontend/ }).first()).toBeVisible();
     });
 
     test('@Test_SR0004 : Tab switch updates the panel title', async () => {

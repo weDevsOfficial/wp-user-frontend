@@ -49,9 +49,7 @@ test.describe('Welcome Tests', () => {
     /**----------------------------------WELCOME----------------------------------**
      *
      * @TestScenario : [Welcome page and the one-time welcome, free and Pro]
-     * @Test_WEL0001 : Admin is opening the welcome page from its old URL
-     * @Test_WEL0002 : Admin is validating the upgrade card follows Pro
-     * @Test_WEL0003 : Admin is watching the getting started video
+     * @Test_WEL0001 : Admin is opening the welcome page from its old URL; the upgrade card follows Pro; the getting started video opens and closes
      * @Test_WEL0004 : Admin is seeing the one-time welcome once
      *
      ***--------------------------------------------------------------------------**/
@@ -76,19 +74,13 @@ test.describe('Welcome Tests', () => {
             await expect(link).toHaveAttribute('href', /^https:\/\/wedevs\.com\/docs\//);
             await expect(link).toHaveAttribute('target', '_blank');
         }
-    });
 
-    test('WEL0002 : Admin is validating the upgrade card follows Pro', { tag: ['@Basic'] }, async () => {
-        await page.goto(welcomeUrl);
-        await expect(page.locator(Selectors.welcome.heading)).toBeVisible();
-
+        // The upgrade card follows Pro.
         const isPro = await page.evaluate(() => !!(window as any).wpufWelcome?.isPro);
 
         await expect(page.locator(Selectors.welcome.proCard)).toHaveCount(isPro ? 0 : 1);
-    });
 
-    test('WEL0003 : Admin is watching the getting started video', { tag: ['@Basic'] }, async () => {
-        await page.goto(welcomeUrl);
+        // The getting started video opens and Esc closes it.
         await page.locator(Selectors.welcome.videoButton).click();
 
         await expect(page.locator(Selectors.welcome.videoFrame)).toBeVisible();

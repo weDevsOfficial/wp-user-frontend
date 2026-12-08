@@ -18,7 +18,7 @@ import { Users } from '../utils/testData';
  * @Test_MQS0002 : Link modules: Social Login, Stripe, SEO, Email Templates, Reports, User Directory link to their screen; modules without settings show none
  * @Test_MQS0003 : Saving from a dialog stores the value and shows "Settings saved."
  * @Test_MQS0004 : A module turned off loses its Settings control and its settings section; turned on, both come back
- * @Test_MQS0005 : Mailchimp's old page and #/integrations route open Email marketing settings with the stored lists; while off they open Modules
+ * @Test_MQS0005 : Mailchimp's old page and #/integrations route open Email marketing settings with the stored lists (none once disconnected); while off they open Modules
  */
 
 const HAS_WP_CLI = !!(process.env.WPUF_E2E_WP_PATH || process.env.WPUF_E2E_WP_ENV_DIR || existsSync(join(process.cwd(), '.wp-env.json')));
@@ -168,6 +168,13 @@ test.describe('Modules quick setup', () => {
         await screens.validateRoute(/^\/settings\?tab=integrations&sub=wpuf_mail_integrations/);
         await screens.doOpenMailCard('mailchimp');
         await screens.validateMailListRows(2, 'Newsletter');
+
+        // Disconnected (as Settings > Disconnect does): no lists table.
+        aiWp(['option', 'delete', 'wpuf_mailchimp_api_key']);
+        aiWp(['option', 'delete', 'wpuf_mc_lists']);
+        await screens.openRoute('/settings?tab=integrations&sub=wpuf_mail_integrations');
+        await screens.doOpenMailCard('mailchimp');
+        await screens.validateNoMailLists();
 
         await screens.openRoute('/integrations/mailchimp');
         await screens.validateRoute(/^\/settings\?tab=integrations&sub=wpuf_mail_integrations/);

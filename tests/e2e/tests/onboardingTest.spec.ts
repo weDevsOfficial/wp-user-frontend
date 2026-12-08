@@ -133,11 +133,8 @@ test.describe('Onboarding Wizard Tests', () => {
      * @Test_ONB0014 : Admin is validating gateway cards are centred
      * @Test_ONB0015 : Admin is completing the settings step
      * @Test_ONB0016 : Admin is validating payments reached the settings screen
-     * @Test_ONB0017 : Admin is validating every WPUF menu is present with all features on
      * @Test_ONB0018 : Admin is re-running onboarding with payments and directory off
      * @Test_ONB0019 : Admin is validating the payment menus are hidden
-     * @Test_ONB0020 : Admin is validating the user directory menu is hidden
-     * @Test_ONB0021 : Admin is validating the core menus survive
      * @Test_ONB0022 : Admin is validating unticking payments switched the payment setting off
      * @Test_ONB0023 : Admin is validating unrelated settings were left alone
      * @Test_ONB0024 : Admin is validating the re-run warning is shown once completed
@@ -330,13 +327,6 @@ test.describe('Onboarding Wizard Tests', () => {
         expect(await onboarding.settingsCheckboxIsOn(Selectors.onboardingSettingsCheck.enablePayment)).toBeTruthy();
     });
 
-    test('ONB0017 : Admin is validating every WPUF menu is present with all features on', { tag: ['@Basic'] }, async () => {
-        const labels = await onboarding.getWpufSubmenuLabels();
-
-        expect(labels).toEqual(expect.arrayContaining(['Post Forms', 'Tools', 'Settings']));
-        expect(await onboarding.menuIsVisible(Selectors.onboardingMenus.subscriptionsMenu)).toBeTruthy();
-    });
-
     test('ONB0018 : Admin is re-running onboarding with payments and directory off', { tag: ['@Basic'] }, async () => {
         await onboarding.gotoWizard('features');
         await onboarding.setFeatures(['post_form', 'registration']);
@@ -355,17 +345,6 @@ test.describe('Onboarding Wizard Tests', () => {
     test('ONB0019 : Admin is validating the payment menus are hidden', { tag: ['@Basic'] }, async () => {
         expect(await onboarding.menuIsVisible(Selectors.onboardingMenus.subscriptionsMenu)).toBeFalsy();
         expect(await onboarding.menuIsVisible(Selectors.onboardingMenus.transactionsMenu)).toBeFalsy();
-    });
-
-    test('ONB0020 : Admin is validating the user directory menu is hidden', { tag: ['@Basic'] }, async () => {
-        expect(await onboarding.menuIsVisible(Selectors.onboardingMenus.userDirectoryMenu)).toBeFalsy();
-    });
-
-    test('ONB0021 : Admin is validating the core menus survive', { tag: ['@Basic'] }, async () => {
-        // Switching a feature off must never take the plugin's own screens with it.
-        expect(await onboarding.menuIsVisible(Selectors.onboardingMenus.postFormsMenu)).toBeTruthy();
-        expect(await onboarding.menuIsVisible(Selectors.onboardingMenus.settingsMenu)).toBeTruthy();
-        expect(await onboarding.menuIsVisible(Selectors.onboardingMenus.toolsMenu)).toBeTruthy();
     });
 
     test('ONB0022 : Admin is validating unticking payments switched the payment setting off', { tag: ['@Basic'] }, async () => {

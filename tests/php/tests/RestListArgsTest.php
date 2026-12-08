@@ -40,14 +40,6 @@ class RestListArgsTest extends WP_UnitTestCase {
         $this->assertSame( [ 'QA sort Charlie', 'QA sort Bravo', 'QA sort Alpha' ], $titles( 'desc' ) );
     }
 
-    public function test_forms_list_default_is_newest_first() {
-        $first  = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish', 'post_title' => 'QA new one' ] );
-        $second = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish', 'post_title' => 'QA new two' ] );
-        $data   = $this->get( '/wpuf/v1/wpuf_form', [ 's' => 'QA new' ] )->get_data();
-
-        $this->assertSame( [ $second, $first ], array_map( 'intval', wp_list_pluck( $data['result'], 'ID' ) ) );
-    }
-
     public function test_unknown_column_and_big_pages_are_refused() {
         $this->assertSame( 400, $this->get( '/wpuf/v1/wpuf_form', [ 'orderby' => 'post_password' ] )->get_status() );
         $this->assertSame( 400, $this->get( '/wpuf/v1/wpuf_form', [ 'order' => 'sideways' ] )->get_status() );

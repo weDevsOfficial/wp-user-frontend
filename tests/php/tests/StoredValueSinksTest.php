@@ -132,6 +132,18 @@ class StoredValueSinksTest extends WP_UnitTestCase {
         update_post_meta( $post_id, '_regular_price', 'abc' );
         $template->update_price( $post_id );
         $this->assertSame( '', get_post_meta( $post_id, '_price', true ) );
+
+        // Valid prices are kept.
+        update_post_meta( $post_id, '_regular_price', '19.99' );
+        update_post_meta( $post_id, '_sale_price', '14.50' );
+        $template->update_price( $post_id );
+        $this->assertSame( '19.99', get_post_meta( $post_id, '_regular_price', true ) );
+        $this->assertSame( '14.5', get_post_meta( $post_id, '_price', true ) );
+
+        update_post_meta( $post_id, '_regular_price', '0' );
+        update_post_meta( $post_id, '_sale_price', '' );
+        $template->update_price( $post_id );
+        $this->assertSame( '0', get_post_meta( $post_id, '_price', true ) );
     }
 
     public function test_pro_product_template_drops_a_negative_price() {
@@ -150,22 +162,6 @@ class StoredValueSinksTest extends WP_UnitTestCase {
         update_post_meta( $post_id, '_sale_price', '40' );
         $template->update_price( $post_id );
         $this->assertSame( '40', get_post_meta( $post_id, '_price', true ) );
-    }
-
-    public function test_product_price_keeps_valid_prices() {
-        $template = new Post_Form_Template_WooCommerce();
-        $post_id  = self::factory()->post->create();
-
-        update_post_meta( $post_id, '_regular_price', '19.99' );
-        update_post_meta( $post_id, '_sale_price', '14.50' );
-        $template->update_price( $post_id );
-        $this->assertSame( '19.99', get_post_meta( $post_id, '_regular_price', true ) );
-        $this->assertSame( '14.5', get_post_meta( $post_id, '_price', true ) );
-
-        update_post_meta( $post_id, '_regular_price', '0' );
-        update_post_meta( $post_id, '_sale_price', '' );
-        $template->update_price( $post_id );
-        $this->assertSame( '0', get_post_meta( $post_id, '_price', true ) );
     }
 
     public function test_text_field_with_a_minimum_is_checked_as_a_number() {

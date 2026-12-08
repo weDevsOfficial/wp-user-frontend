@@ -44,17 +44,6 @@ class ToolsServiceStoresTest extends WP_UnitTestCase {
     }
 
     /**
-     * The shared service is built with the shared stores.
-     */
-    public function test_service_is_shared_with_the_stores() {
-        $platform = wpuf()->platform();
-        $tools    = $platform->get( ToolsService::class );
-
-        $this->assertSame( $tools, $platform->get( ToolsService::class ) );
-        $this->assertInstanceOf( TransactionStore::class, \WeDevs\Wpuf\Platform\Stores\Stores::transactions() );
-    }
-
-    /**
      * import_forms() creates each form through the store with its fields, settings and notifications; type and status allowlisted.
      */
     public function test_import_forms_creates_through_the_form_store() {

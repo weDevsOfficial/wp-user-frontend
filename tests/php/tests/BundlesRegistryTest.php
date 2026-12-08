@@ -21,11 +21,6 @@ class BundlesRegistryTest extends WP_UnitTestCase {
         wpuf()->assets->register_all_scripts();
     }
 
-    public function test_both_registries_come_from_the_container() {
-        $this->assertInstanceOf( Admin_Bundles::class, wpuf()->platform()->get( Admin_Bundles::class ) );
-        $this->assertInstanceOf( Frontend_Bundles::class, wpuf()->platform()->get( Frontend_Bundles::class ) );
-    }
-
     public function test_every_app_handle_is_registered_with_its_dependencies() {
         $registries = [ wpuf()->platform()->get( Admin_Bundles::class ), wpuf()->platform()->get( Frontend_Bundles::class ) ];
 

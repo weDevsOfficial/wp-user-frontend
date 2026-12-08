@@ -8,14 +8,8 @@
  */
 
 use WeDevs\Wpuf\Platform\Stores\Stores;
-use WeDevs\Wpuf\Platform\Stores\UserStore;
 
 class FrontendDataStoresTest extends WP_UnitTestCase {
-
-    public function test_user_store_comes_from_the_container() {
-        $this->assertInstanceOf( UserStore::class, Stores::users() );
-        $this->assertSame( Stores::users(), wpuf()->platform()->get( UserStore::class ) );
-    }
 
     public function test_settings_get_matches_wpuf_get_option() {
         update_option( 'wpuf_dashboard', [ 'per_page' => '7', 'enable_post_del' => 'no' ] );
@@ -68,13 +62,5 @@ class FrontendDataStoresTest extends WP_UnitTestCase {
         $this->assertSame( 42, Stores::users()->photo_id( $user, 'avatar', 'my_avatar' ) );
         $this->assertSame( 43, Stores::users()->cover_id( $user ) );
         $this->assertSame( 0, Stores::users()->cover_id( self::factory()->user->create() ) );
-    }
-
-    public function test_submission_form_id_reads_the_classic_meta() {
-        $post_id = self::factory()->post->create();
-
-        update_post_meta( $post_id, '_wpuf_form_id', '77' );
-
-        $this->assertSame( 77, Stores::submissions()->form_id( $post_id ) );
     }
 }

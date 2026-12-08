@@ -175,23 +175,12 @@ class UserDirectorySettingsTest extends WP_UnitTestCase {
         $this->assertArrayNotHasKey( 'name_format', $service->sanitize( [ 'name_format' => 'user_pass' ], [] ) );
     }
 
-    public function test_table_has_no_email_column_while_show_email_is_off() {
-        $members  = wpuf()->platform()->get( MemberService::class );
-        $settings = [
-            'directory_layout' => 'layout-1',
-            'columns'          => [ 'display_name', 'user_email' ],
-            'show_avatar_in_table' => false,
-        ];
-
-        $this->assertSame( [ 'display_name', 'user_email' ], wp_list_pluck( $members->columns( $settings ), 'key' ) );
-        $this->assertSame( [ 'display_name' ], wp_list_pluck( $members->columns( [ 'show_email' => false ] + $settings ), 'key' ) );
-    }
-
-    public function test_table_has_no_email_column_for_a_logged_out_visitor() {
+    public function test_table_has_no_email_column_while_show_email_is_off_or_for_a_logged_out_visitor() {
         $members  = wpuf()->platform()->get( MemberService::class );
         $settings = [ 'directory_layout' => 'layout-1', 'columns' => [ 'display_name', 'user_email' ], 'show_avatar_in_table' => false ];
 
         $this->assertSame( [ 'display_name', 'user_email' ], wp_list_pluck( $members->columns( $settings ), 'key' ) );
+        $this->assertSame( [ 'display_name' ], wp_list_pluck( $members->columns( [ 'show_email' => false ] + $settings ), 'key' ) );
 
         wp_set_current_user( 0 );
         $this->assertSame( [ 'display_name' ], wp_list_pluck( $members->columns( $settings ), 'key' ) );

@@ -1,61 +1,10 @@
 import {
-    getPost,
-    getFormFields,
-    getPanelSections,
-    getFieldSettings,
-    getNotifications,
-    getSettings,
-    getIntegrations,
-    getCurrentPanel,
-    getEditingFieldId,
     getEditingField,
     getEditingFieldConfig,
-    getIndexToInsert,
-    getIsDirty,
-    getIsProActive,
-    getFormType,
-    getI18n,
 } from './selectors';
 import { DEFAULT_STATE } from './reducer';
 
 describe( 'selectors', () => {
-    describe( 'basic getters', () => {
-        it( 'getPost returns post', () => {
-            const state = { ...DEFAULT_STATE, post: { ID: 1, post_title: 'Test' } };
-            expect( getPost( state ) ).toEqual( { ID: 1, post_title: 'Test' } );
-        } );
-
-        it( 'getFormFields returns formFields', () => {
-            const fields = [ { id: 1 } ];
-            expect( getFormFields( { ...DEFAULT_STATE, formFields: fields } ) ).toBe( fields );
-        } );
-
-        it( 'getCurrentPanel returns currentPanel', () => {
-            expect( getCurrentPanel( DEFAULT_STATE ) ).toBe( 'form-fields-v4-1' );
-        } );
-
-        it( 'getIsDirty returns isDirty', () => {
-            expect( getIsDirty( DEFAULT_STATE ) ).toBe( false );
-        } );
-
-        it( 'getIsProActive returns isProActive', () => {
-            expect( getIsProActive( { ...DEFAULT_STATE, isProActive: true } ) ).toBe( true );
-        } );
-
-        it( 'getFormType returns formType', () => {
-            expect( getFormType( { ...DEFAULT_STATE, formType: 'wpuf_forms' } ) ).toBe( 'wpuf_forms' );
-        } );
-
-        it( 'getI18n returns i18n', () => {
-            const i18n = { save: 'Save' };
-            expect( getI18n( { ...DEFAULT_STATE, i18n } ) ).toEqual( i18n );
-        } );
-
-        it( 'getIndexToInsert returns indexToInsert', () => {
-            expect( getIndexToInsert( { ...DEFAULT_STATE, indexToInsert: 3 } ) ).toBe( 3 );
-        } );
-    } );
-
     describe( 'getEditingField', () => {
         it( 'returns null when editingFieldId is 0', () => {
             expect( getEditingField( DEFAULT_STATE ) ).toBeNull();

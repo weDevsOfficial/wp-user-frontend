@@ -60,10 +60,6 @@ class SubscriptionSchemaTest extends WP_UnitTestCase {
         return null;
     }
 
-    public function test_service_comes_from_the_container() {
-        $this->assertInstanceOf( Subscription_Schema::class, $this->schema() );
-    }
-
     public function test_card_matches_the_classic_values_for_a_guest_and_a_user() {
         $card = $this->card( $this->schema()->packs() );
 

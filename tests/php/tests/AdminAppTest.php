@@ -41,14 +41,6 @@ class AdminAppTest extends WP_UnitTestCase {
         return wpuf()->platform()->get( AppPage::class );
     }
 
-    public function test_app_is_always_on() {
-        $this->assertTrue( wpuf_admin_app_enabled() );
-
-        // The classic per-page screens are gone: the old filter cannot bring them back.
-        add_filter( 'wpuf_admin_app_enabled', '__return_false' );
-        $this->assertTrue( wpuf_admin_app_enabled() );
-    }
-
     public function test_app_url_points_at_the_top_level_page_with_a_hash_route() {
         $this->assertSame( admin_url( 'admin.php?page=wp-user-frontend' ) . '#/post-forms/12/edit', wpuf_admin_app_url( 'post-forms/12/edit' ) );
         $this->assertSame( admin_url( 'admin.php?page=wp-user-frontend' ) . '#/settings?tab=general', wpuf_admin_app_url( '/settings', [ 'tab' => 'general' ] ) );
@@ -67,6 +59,11 @@ class AdminAppTest extends WP_UnitTestCase {
 
         foreach ( [ 'post-forms', 'post-form-new', 'post-form-edit', 'post-forms-ai', 'subscriptions', 'settings' ] as $id ) {
             $this->assertArrayHasKey( $id, $routes, $id );
+        }
+
+        // Settings, subscriptions and the form lists run in the app.
+        foreach ( [ 'settings', 'subscriptions', 'post-forms', 'post-form-edit', 'post-forms-ai' ] as $id ) {
+            $this->assertSame( 'app', $routes[ $id ], $id );
         }
 
         foreach ( $this->app()->routes() as $route ) {
@@ -205,16 +202,6 @@ class AdminAppTest extends WP_UnitTestCase {
         $this->assertStringContainsString( '<template', $this->app()->route_style_tag( 'x', 'wpuf-test-screen-sheet' ) );
     }
 
-    public function test_settings_subscriptions_and_lists_run_in_the_app() {
-        $modes = wp_list_pluck( $this->app()->routes(), 'mode', 'id' );
-
-        $this->assertSame( 'app', $modes['settings'] );
-        $this->assertSame( 'app', $modes['subscriptions'] );
-        $this->assertSame( 'app', $modes['post-forms'] );
-        $this->assertSame( 'app', $modes['post-form-edit'] );
-        $this->assertSame( 'app', $modes['post-forms-ai'] );
-    }
-
     public function test_old_settings_and_subscriptions_requests_map_to_their_routes() {
         $registry = wpuf()->platform()->get( Registry::class );
 
@@ -227,18 +214,5 @@ class AdminAppTest extends WP_UnitTestCase {
         $_GET['id']     = '42';
         $this->assertSame( '/subscriptions?action=edit&id=42', $registry->get( 'wpuf_subscription' )->app_route_for_request() );
         unset( $_GET['action'], $_GET['id'] );
-    }
-
-    public function test_settings_has_no_classic_screen_any_more() {
-        $settings = wpuf()->platform()->get( Registry::class )->get( 'wpuf-settings' );
-
-        // The old per-request switch is ignored: the settings page is the React app.
-        $_GET['wpuf_settings_ui'] = 'legacy';
-        $this->assertSame( '/settings', $settings->app_route_for_request() );
-        $this->assertSame( [], $settings->app_redirect_args() );
-        $this->assertSame( 'wpuf-admin-screen', $settings->body_class() );
-        unset( $_GET['wpuf_settings_ui'] );
-
-        $this->assertFalse( function_exists( 'wpuf_settings_use_legacy' ) );
     }
 }

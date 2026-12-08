@@ -727,67 +727,6 @@ test.describe('Subscription-Module', () => {
             await SubscriptionPg.validateRecurringPackPaidFE(SubscriptionPacks.recurringPaidPack);
         })
     });
-
-    // test('SB0029 : Admin completes card payment', { tag: ['@Pro', '@Subscription'] }, async () => {
-    //     const SubscriptionPg = new SubscriptionPage(page);
-    //     await test.step("Navigate to Subscription Page", async () => {
-    //         await SubscriptionPg.navigateToSubscriptionPageFE();
-    //     })
-    //     await test.step("Click on buy now button", async () => {
-    //         await SubscriptionPg.clickSubscriptionPackBuyNowFE(SubscriptionPacks.paidPack);
-    //     })
-    //     await test.step("Complete bank payment", async () => {
-    //         await SubscriptionPg.completeBankPayment(SubscriptionPacks.paidPack.billingAmount.toString(), 'Order Received');
-    //     })
-    // });
-
-    // test('SB0030 : Admin validates not subscribed without payment accepted', { tag: ['@Pro', '@Subscription'] }, async () => {
-    //     const SubscriptionPg = new SubscriptionPage(page);
-    //     await test.step("Navigate to Subscription Page", async () => {
-    //         await SubscriptionPg.navigateToAccountSubscriptionPageFE();
-    //     })
-    //     await test.step("Validate no subscription", async() => {
-    //         await SubscriptionPg.validatePackNotExistsFromFE();
-    //     })
-    // });
-
-    // test('SB0031 : Admin excepts transaction', { tag: ['@Pro', '@Subscription'] }, async () => {
-    //     const SubscriptionPg = new PostFormSettingsPage(page);
-    //     await test.step("Validate bank payment in FE", async() => {
-    //         await SubscriptionPg.acceptPayment();
-    //     })
-    // });
-
-    // test('SB0032 : Admin validates subscription after bank payment', { tag: ['@Pro', '@Subscription'] }, async () => {
-    //     const SubscriptionPg = new SubscriptionPage(page);
-    //     await test.step("Navigate to Subscription Page", async () => {
-    //         await SubscriptionPg.navigateToAccountSubscriptionPageFE();
-    //     })
-    //     await test.step("Validate Subscription pack activation in Account", async () => {
-    //         await SubscriptionPg.validatePaidSubscriptionPackActivationInAccountFE(SubscriptionPacks.paidPack);
-    //     })
-    // });
-    // test('SB0033 : Admin validates subscription expiration date (day) for paid pack', { tag: ['@Pro', '@Subscription'] }, async () => {
-    //     const SubscriptionPg = new SubscriptionPage(page);
-    //     let expectedExpirationDate: string;
-        
-    //     await test.step("Navigate to Account Subscription Page", async () => {
-    //         await SubscriptionPg.navigateToAccountSubscriptionPageFE();
-    //     })
-    //     await test.step("Calculate Expiration Date", async () => {
-    //         expectedExpirationDate = SubscriptionPg.calculateExpirationDate(SubscriptionPacks.paidPack);
-    //         console.log('\x1b[36m%s\x1b[0m', `📅 Expected Expiration Date: ${expectedExpirationDate}`);
-    //     })
-    //     await test.step("Validate Paid Pack Expiration Date (1 day)", async () => {
-    //         await SubscriptionPg.validateSubscriptionExpirationDateFE(SubscriptionPacks.paidPack, expectedExpirationDate);
-    //     })
-    // });
-
-
-
-
-
-
 });
 
 test.afterAll(async () => {

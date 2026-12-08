@@ -1,7 +1,7 @@
 /**
  * The builder's save checks (develop's refusals): QA stories 08, 10, 14.
  */
-import { validatePaymentSettings, validateRequiredFields, validateShortcodeFields } from './saveValidation';
+import { optionProblems, validatePaymentSettings, validateRequiredFields, validateShortcodeFields } from './saveValidation';
 
 const field = ( template, extra = {} ) => ( { template, id: template, ...extra } );
 
@@ -114,5 +114,13 @@ describe( 'validateShortcodeFields', () => {
 
     test( 'a real shortcode passes', () => {
         expect( validateShortcodeFields( [ { id: 1, template: 'shortcode', shortcode: '[gallery]' }, { id: 2, template: 'text_field' } ] ) ).toBeNull();
+    } );
+} );
+
+describe( 'optionProblems', () => {
+    test( 'empty and repeated option values are reported', () => {
+        expect( optionProblems( [ { value: 'a' }, { value: 'b' } ] ) ).toEqual( [] );
+        expect( optionProblems( [ { value: 'a' }, { value: '' } ] ) ).toHaveLength( 1 );
+        expect( optionProblems( [ { value: 'a' }, { value: 'a ' } ] )[ 0 ] ).toContain( '"a"' );
     } );
 } );

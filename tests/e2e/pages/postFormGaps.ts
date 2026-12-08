@@ -322,35 +322,6 @@ export class PostFormGapsPage extends FormEditorPage {
             .evaluateAll( ( nodes ) => nodes.map( ( node ) => ( node.textContent || '' ).trim() ) );
     }
 
-    async doRowMenuAction( formName: string, action: 'Edit' | 'Duplicate' | 'Trash' ) {
-        await this.validateAndClick( this.gaps.formList.rowMenuToggle( formName ) );
-        await this.validateAndClick( this.gaps.formList.rowMenuItem( action ) );
-
-        if ( 'Edit' === action ) {
-            return;
-        }
-
-        // Trash and Duplicate ask first (shared ConfirmDialog); confirm, then wait for
-        // the REST action before the caller reloads the list.
-        const done = this.page.waitForResponse( ( response ) =>
-            'GET' !== response.request().method()
-            && /wpuf\/v1\/admin\/forms\/\d+/.test( decodeURIComponent( response.url() ) ) );
-        const confirm = this.page.locator( '[data-wpuf-dialog] [data-slot="alert-dialog-action"]' );
-        await confirm.waitFor( { state: 'visible', timeout: 5000 } ).then( () => confirm.click() ).catch( () => {} );
-        await done;
-    }
-
-    async validateFormListed( formName: string, listed: boolean ) {
-        await expect( this.page.locator( this.gaps.formList.row( formName ) ) )
-            .toHaveCount( listed ? 1 : 0 );
-    }
-
-    async getFormIdFromRow( formName: string ): Promise<string> {
-        // The name links to #/post-forms/<id>/edit.
-        const href = ( await this.page.locator( this.gaps.formList.rowLink( formName ) ).first().getAttribute( 'href' ) ) || '';
-        return ( href.match( /\/(\d+)\/edit/ ) || [ '', '' ] )[ 1 ];
-    }
-
     /*********************************/
     /********* Field output **********/
     /*********************************/

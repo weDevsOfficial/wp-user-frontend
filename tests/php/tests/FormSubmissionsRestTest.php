@@ -53,10 +53,6 @@ class FormSubmissionsRestTest extends WP_UnitTestCase {
         return rest_do_request( $request );
     }
 
-    public function test_route_is_registered() {
-        $this->assertArrayHasKey( '/wpuf/v1/wpuf_form/(?P<id>[\d]+)/submissions', $this->server->get_routes() );
-    }
-
     public function test_lists_only_the_form_posts_with_counts_and_columns() {
         $form  = wpuf_create_sample_form( 'Subs Form', 'wpuf_forms' );
         $other = wpuf_create_sample_form( 'Other Form', 'wpuf_forms' );

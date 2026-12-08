@@ -25,6 +25,10 @@ class UiSwitchTest extends WP_UnitTestCase {
         $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui() );
         $this->assertFalse( Ui_Switch::is_classic_site() );
 
+        // An old empty setting means new too.
+        update_option( 'wpuf_general', [ 'admin_ui' => '' ] );
+        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui() );
+
         // An admin who switched back keeps the classic UI.
         update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
         $this->assertTrue( Ui_Switch::is_classic_site() );
@@ -54,20 +58,25 @@ class UiSwitchTest extends WP_UnitTestCase {
         $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui(), 'a saved choice stays' );
     }
 
-    public function test_new_ui_screens_without_classic_stay_new() {
-        $switch = $this->switcher();
-
-        $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf-settings' ) );
-        $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf-support' ), 'no classic version' );
-        $this->assertSame( '', $switch->switch_url( 'wpuf-support', Ui_Switch::CLASSIC_UI ) );
-    }
-
     public function test_one_site_choice_for_every_screen_and_every_user() {
+        $switch = $this->switcher();
+        $slugs  = [ 'wpuf-settings', 'wpuf_tools', 'wpuf_transaction', 'wpuf_subscribers', 'wpuf_subscription', 'wpuf-post-forms' ];
+
+        // On the new UI every screen stays new; the screens with a classic version have one.
+        $this->assertSame( Ui_Switch::NEW_UI, $switch->engine( 'wpuf-settings' ) );
+        $this->assertSame( '', $switch->switch_url( 'wpuf-support', Ui_Switch::CLASSIC_UI ), 'no classic version' );
+
+        foreach ( $slugs as $slug ) {
+            $this->assertNotNull( $switch->screen( $slug ), $slug );
+        }
+
+        $this->assertInstanceOf( \WeDevs\Wpuf\Legacy\Screens\Tools::class, $switch->classic_screen( 'wpuf_tools' ) );
+
         update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
 
         $switch = $this->switcher();
 
-        foreach ( [ 'wpuf-settings', 'wpuf_tools', 'wpuf_transaction', 'wpuf_subscription', 'wpuf-post-forms' ] as $slug ) {
+        foreach ( $slugs as $slug ) {
             $this->assertSame( Ui_Switch::CLASSIC_UI, $switch->engine( $slug ), $slug );
         }
 
@@ -76,22 +85,6 @@ class UiSwitchTest extends WP_UnitTestCase {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
         $this->assertTrue( Ui_Switch::is_classic_site(), 'the frontend follows the same choice for every visitor' );
         $this->assertNotSame( '', $switch->switch_url( 'wpuf-settings', Ui_Switch::NEW_UI ) );
-    }
-
-    public function test_old_empty_setting_means_new() {
-        update_option( 'wpuf_general', [ 'admin_ui' => '' ] );
-
-        $this->assertSame( Ui_Switch::NEW_UI, Ui_Switch::site_ui() );
-    }
-
-    public function test_tools_transactions_and_subscribers_have_classic_screens() {
-        $switch = $this->switcher();
-
-        foreach ( [ 'wpuf_tools', 'wpuf_transaction', 'wpuf_subscribers', 'wpuf_subscription', 'wpuf-post-forms' ] as $slug ) {
-            $this->assertNotNull( $switch->screen( $slug ), $slug );
-        }
-
-        $this->assertInstanceOf( \WeDevs\Wpuf\Legacy\Screens\Tools::class, $switch->classic_screen( 'wpuf_tools' ) );
     }
 
     public function test_classic_post_forms_covers_the_list_and_the_builder() {

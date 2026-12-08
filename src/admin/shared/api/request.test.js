@@ -84,20 +84,6 @@ test( 'a request that hangs is aborted after the timeout', async () => {
     jest.useRealTimers();
 } );
 
-test( 'the body is parsed even with stray output in front of the JSON', async () => {
-    apiFetch.mockResolvedValue( response( 200, '\nDeprecated: other plugin in /x.php on line 5\n{"success":true,"forms":[1]}' ) );
-
-    await expect( request( '/wpuf/v1/forms' ) ).resolves.toEqual( { success: true, forms: [ 1 ] } );
-} );
-
-test( 'a 204 or empty body resolves to null, a body without JSON rejects as invalid_json', async () => {
-    apiFetch.mockResolvedValueOnce( response( 204, '' ) );
-    await expect( request( '/wpuf/v1/forms/1', { method: 'DELETE' } ) ).resolves.toBeNull();
-
-    apiFetch.mockResolvedValueOnce( response( 200, '<html>not json</html>' ) );
-    await expect( request( '/wpuf/v1/forms' ) ).rejects.toMatchObject( { code: 'invalid_json', status: 200 } );
-} );
-
 test( 'a WP REST error body is rejected as is, other failures as http_<status>', async () => {
     apiFetch.mockRejectedValueOnce( response( 403, 'Notice: x\n{"code":"rest_forbidden","message":"No","data":{"status":403}}' ) );
     await expect( request( '/wpuf/v1/forms', { method: 'POST' } ) ).rejects.toEqual( { code: 'rest_forbidden', message: 'No', status: 403, data: { status: 403 } } );

@@ -162,7 +162,7 @@ Generated assets are gitignored, so a release only works if CI builds every Reac
 2. Pro: `pnpm release` (build, user-directory build, POT, `zip:all`, `verify:zips`), or one plan with `pnpm run zip:plan -- professional`. `tools/verify-zips.mjs` checks the unpacked zips: versions agree, one folder, plan header / `$plan` / Appsero key, exactly the plan's modules, built assets, POT, autoloaders, no sources / lockfiles / maps / dev files / dev Composer packages, PHP lint (4 known user-directory layout files are reported as warnings).
 3. Install the free zip, then the Pro plan zip, on a test site (a fresh one, and one updated from the last release). Uploading the free zip can pause an older Pro (version guard): re-activate Pro after its zip is in. Then put the AI mock (`tests/e2e/wp/wpuf-ai-mock.php`) in mu-plugins and run, with Pro on and off:
    `QA_BASE_URL=http://site.test WPUF_E2E_WP_PATH=/path/to/site npx playwright test tests/releaseSmokeTest.spec.ts tests/aiFormBuilderTest.spec.ts --project=e2e`
-   `releaseSmokeTest` (RS0001-RS0008) fails when a React screen does not mount, logs a JS error or a plugin asset returns 4xx/5xx.
+   `releaseSmokeTest` (RS0002, RS0005, RS0007, RS0008) fails when a React screen does not mount, logs a JS error or a plugin asset returns 4xx/5xx.
 
 ## Before Committing
 1. `composer phpcs` on changed PHP files (CI lints whole changed files on PHP 8.0).

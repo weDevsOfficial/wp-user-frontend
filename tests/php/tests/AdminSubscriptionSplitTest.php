@@ -33,19 +33,6 @@ class AdminSubscriptionSplitTest extends WP_UnitTestCase {
     ];
 
     /**
-     * Hooks of the removed classic pack editor, no longer added.
-     *
-     * @var array
-     */
-    const REMOVED_HOOKS = [
-        [ 'manage_wpuf_subscription_posts_columns', 'subscription_columns_head' ],
-        [ 'post_updated_messages', 'form_updated_message' ],
-        [ 'add_meta_boxes', 'add_meta_boxes' ],
-        [ 'admin_notices', 'add_help_link' ],
-        [ 'wpuf_load_subscription_page', 'modify_admin_footer_text' ],
-    ];
-
-    /**
      * Every hook stays on the facade with a facade callable, and every public method is delegated to a group.
      */
     public function test_facade_keeps_the_hooks_and_every_public_method() {
@@ -54,10 +41,6 @@ class AdminSubscriptionSplitTest extends WP_UnitTestCase {
         foreach ( self::HOOKS as $hook ) {
             $this->assertNotFalse( has_action( $hook[0], [ $admin, $hook[1] ] ), $hook[0] . ' -> ' . $hook[1] );
             remove_action( $hook[0], [ $admin, $hook[1] ] );
-        }
-
-        foreach ( self::REMOVED_HOOKS as $hook ) {
-            $this->assertFalse( method_exists( $admin, $hook[1] ), $hook[1] . ' is gone with the classic editor' );
         }
 
         $groups = [];

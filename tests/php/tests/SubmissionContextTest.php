@@ -22,6 +22,7 @@ class SubmissionContextTest extends WP_UnitTestCase {
         $wp->request      = 'wp-json/wpuf/v1/forms/1/submissions';
         $wp->query_string = 'rest_route=/wpuf/v1/forms/1/submissions';
         $_POST            = [ 'before' => 'x' ];
+        $_REQUEST['keep'] = 'yes';
 
         $this->assertFalse( is_admin() );
         $this->assertFalse( wp_doing_ajax() );
@@ -42,6 +43,10 @@ class SubmissionContextTest extends WP_UnitTestCase {
         $this->assertSame( 'wp-json/wpuf/v1/forms/1/submissions', $wp->request );
         $this->assertSame( 'rest_route=/wpuf/v1/forms/1/submissions', $wp->query_string );
         $this->assertSame( [ 'before' => 'x' ], $_POST, 'superglobal restored' );
+        $this->assertSame( 'yes', $_REQUEST['keep'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- reads back the test's own value.
+        $this->assertArrayNotHasKey( 'post_title', $_REQUEST );
+
+        unset( $_REQUEST['keep'] );
     }
 
     public function test_checks_the_form_nonce_from_wpuf_nonce() {

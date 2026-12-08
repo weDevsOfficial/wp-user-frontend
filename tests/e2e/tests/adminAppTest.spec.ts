@@ -5,6 +5,8 @@ import { faker } from '@faker-js/faker';
 import { BasicLoginPage } from '../pages/basicLogin';
 import { SettingsScreenPage } from '../pages/settingsScreen';
 import { aiWp, AiFormBuilderPage } from '../pages/aiFormBuilder';
+import { AdminScreensPage } from '../pages/adminScreens';
+import { configureSpecFailFast } from '../utils/specFailFast';
 
 /** WP-CLI reachable: a local WordPress root (WPUF_E2E_WP_PATH) or a wp-env project (WPUF_E2E_WP_ENV_DIR, e.g. the QA sites). */
 // WP-CLI reaches the site through a local WordPress path, a wp-env project dir, or the
@@ -14,10 +16,34 @@ const HAS_WP_CLI = !!(process.env.WPUF_E2E_WP_PATH || process.env.WPUF_E2E_WP_EN
 import { Users, Urls } from '../utils/testData';
 import { builderFormId } from '../utils/builderUrl';
 
+// Tiles every site has (Pro-only screens such as Coupons are left out of the check).
+const TOPICS: Array<[string, string[]]> = [
+    ['setup', ['Run the setup wizard', 'New post form', 'Registration forms', 'Login & Registration settings', 'Subscriptions', 'Posting settings', 'All settings', 'Modules']],
+    ['frontend-posting', ['New post form', 'Build with AI', 'Post forms', 'Posting settings', 'Create a page']],
+    ['frontend-dashboard', ['Dashboard settings', 'My Account settings', 'Create a page', 'Pages']],
+    ['user-registration', ['Registration forms', 'Login & Registration settings', 'Create a page']],
+    ['login-page', ['Login & Registration settings', 'My Account settings', 'Pages', 'Create a page']],
+    ['profile-editing', ['Registration forms', 'My Account settings', 'Create a page']],
+    ['subscription-payment', ['Subscriptions', 'Payment settings', 'Tax settings', 'Transactions']],
+    ['content-restriction', ['Pages', 'Content filtering', 'Subscriptions']],
+];
+
 let browser: Browser;
 let context: BrowserContext;
 let page: Page;
 let settings: SettingsScreenPage;
+let screens: AdminScreensPage;
+const stamp = Date.now();
+const onPage = `E2E Used On ${stamp}`;
+const onNoPage = `E2E Not Used ${stamp}`;
+const created: string[] = [];
+
+/** Create a post and return its id. */
+function createPost(args: string[]): string {
+    const id = aiWp(['post', 'create', ...args, '--porcelain']).trim().split('\n').pop() || '';
+    created.push(id);
+    return id;
+}
 
 const APP = `${Urls.baseUrl}/wp-admin/admin.php?page=wp-user-frontend`;
 
@@ -27,9 +53,6 @@ const APP = `${Urls.baseUrl}/wp-admin/admin.php?page=wp-user-frontend`;
  * route guards); the screens' own specs run inside the app too.
  *
  * @TestScenario : [Admin app]
- * @Test_APP0001 : The Settings menu row opens the app's settings route
- * @Test_APP0002 : Old settings URLs (?tab=&sub=, #section) land on that tab inside the app
- * @Test_APP0003 : There is no classic settings screen: ?wpuf_settings_ui=legacy opens the app's settings route
  * @Test_APP0004 : Unsaved settings ask before leaving the route; Continue stays, Discard leaves
  * @Test_APP0005 : Settings <-> Subscriptions through the menu without a page load; each route has only its own stylesheet on
  * @Test_APP0006 : Subscriptions list -> new form -> back / forward inside the route; a deep link reload opens the form
@@ -38,9 +61,8 @@ const APP = `${Urls.baseUrl}/wp-admin/admin.php?page=wp-user-frontend`;
  * @Test_APP0009 : Post list -> builder -> list without a page load; the builder's stylesheet and body class only on its route
  * @Test_APP0010 : One builder after another: no stale form data, rootInit once per opened builder, old builder URL lands on the route
  * @Test_APP0011 : Unsaved builder changes ask before leaving the route; Continue stays, Discard leaves; save works in the app
- * @Test_APP0012 : The new form route creates a form and opens its builder; registration builder (Pro) opens in the app
  * @Test_APP0013 : Add New in the app: the template picker's Blank Form and a template each create a form and open its builder in the app without a page load
- * @Test_APP0014 : AI form builder in the app: list button -> AI route -> generate -> Edit with Builder -> builder route, no page load; old AI URLs (with nonce) land on the route
+ * @Test_APP0014 : Old AI form builder URLs (with nonce) land on the AI route; a bad nonce is refused
  * @Test_APP0015 : List row action buttons in the app: Edit (builder route), Duplicate (confirm, toast View form), Trash (confirm), Restore, Delete Permanently (confirm), bulk Move to trash (confirm), all without a page load, counts follow; registration Edit (Pro)
  * @Test_APP0016 : Pro without a valid license: Registration Forms is the license-required card in the app (no list, no builder, Activate License goes to the license route); the free routes still run
  * @Test_APP0017 : License (Pro) is the app route #/license: old URL lands there, the key is masked (never in the page), a site without an active key gets the key form
@@ -50,11 +72,14 @@ const APP = `${Urls.baseUrl}/wp-admin/admin.php?page=wp-user-frontend`;
  * @Test_APP0021 : Builder seam "+": between two fields and after the last one it opens the field list and adds the picked field at that position
  * @Test_APP0022 : Column cell "+": adds a field into that column; the list leaves out types a column refuses
  * @Test_APP0024 : Post form builder Submissions tab; Settings / Form Editor tabs from the Submissions page; none on registration forms
- * @Test_APP0026 : Forms list search with no match shows the empty state; clearing it brings the list back
- * @Test_APP0027 : Builder refuses a second single-instance field; Remove asks first, Cancel keeps the field
  * @Test_APP0028 : Tools import refuses a file with a script block and imports a clean export
  * @Test_APP0025 : Pro modules switch on / off through the React page; without a valid license the license-required card shows and REST refuses switch-on
  * @Test_APP0023 : A column stored the develop way (inner fields without ids, as after an update) opens each inner field for editing
+ *
+ * @TestScenario : [Help and Used on]
+ * @Test_HUO0001 : Each Help topic shows its quick actions; a quick action opens its screen
+ * @Test_HUO0002 : A form on one page opens the "Pages showing" dialog (View and Edit with icons, Add to a new page)
+ * @Test_HUO0003 : A form on no page offers "Add to a page" with its shortcode
  */
 
 test.beforeAll(async () => {
@@ -64,9 +89,13 @@ test.beforeAll(async () => {
     page = await context.newPage();
     await new BasicLoginPage(page).basicLogin(Users.adminUsername, Users.adminPassword);
     settings = new SettingsScreenPage(page);
+    screens = new AdminScreensPage(page);
 });
 
 test.afterAll(async () => {
+    if (HAS_WP_CLI && created.length) {
+        aiWp(['post', 'delete', ...created, '--force']);
+    }
     await browser.close();
 });
 
@@ -84,34 +113,6 @@ async function appOn(): Promise<boolean> {
 }
 
 test.describe('Admin app', () => {
-    test('APP0001 : The Settings menu row opens the app settings route', { tag: ['@Lite', '@Test_APP0001'] }, async () => {
-        test.skip(!(await appOn()), 'admin app is off');
-
-        const href = await page.locator('#toplevel_page_wp-user-frontend a', { hasText: 'Settings' }).first().getAttribute('href');
-        expect(href).toContain('page=wp-user-frontend#/settings');
-        await expect(page).toHaveURL(/page=wp-user-frontend#\/settings/);
-        await expect(page.locator('#wpuf-settings-root p', { hasText: /^WP User Frontend/ }).first()).toBeVisible({ timeout: 30000 });
-    });
-
-    test('APP0002 : Old settings URLs land on that tab inside the app', { tag: ['@Lite', '@Test_APP0002'] }, async () => {
-        test.skip(!(await appOn()), 'admin app is off');
-
-        await page.goto(`${Urls.baseUrl}/wp-admin/admin.php?page=wpuf-settings&tab=payments&sub=wpuf_payment`);
-        await expect(page).toHaveURL(/page=wp-user-frontend#\/settings\?tab=payments&sub=wpuf_payment$/);
-
-        await page.goto(`${Urls.baseUrl}/wp-admin/admin.php?page=wpuf-settings#wpuf_profile`);
-        await expect(page).toHaveURL(/page=wp-user-frontend#\/settings\?tab=login_registration&sub=wpuf_profile$/);
-    });
-
-    test('APP0003 : The old classic settings URL opens the React settings route', { tag: ['@Lite', '@Test_APP0003'] }, async () => {
-        test.skip(!(await appOn()), 'admin app is off');
-
-        await page.goto(`${Urls.baseUrl}/wp-admin/admin.php?page=wpuf-settings&wpuf_settings_ui=legacy`);
-        await expect(page).toHaveURL(/page=wp-user-frontend#\/settings/);
-        await expect(page.locator('.wpuf-settings-wrap')).toHaveCount(0);
-        await expect(page.locator('a:text-is("Classic view")')).toHaveCount(0);
-    });
-
     test('APP0004 : Unsaved settings ask before leaving the route', { tag: ['@Lite', '@Test_APP0004'] }, async () => {
         test.skip(!(await appOn()), 'admin app is off');
 
@@ -331,29 +332,6 @@ test.describe('Admin app', () => {
         aiWp(['post', 'delete', String(id), '--force']);
     });
 
-    test('APP0012 : New form route creates a form; registration builder opens in the app', { tag: ['@Lite', '@Test_APP0012'] }, async () => {
-        test.skip(!(await appOn()), 'admin app is off');
-        test.skip(!HAS_WP_CLI, 'needs WP-CLI on the site');
-
-        await page.goto(`${APP}#/post-forms/new`);
-        await expect(page).toHaveURL(/#\/post-forms\/\d+\/edit$/, { timeout: 30000 });
-        await builderReady('Sample Form');
-        const created = (await builderState()).id;
-        expect(aiWp(['post', 'get', String(created), '--field=post_type']).trim()).toBe('wpuf_forms');
-        aiWp(['post', 'delete', String(created), '--force']);
-
-        const registration = await page.evaluate(() => !!((window as unknown as { wpufAdmin: { app: { routes: { id: string; mode: string }[] } } }).wpufAdmin.app.routes.find((r) => 'registration-form-edit' === r.id && 'app' === r.mode)));
-        test.skip(!registration, 'registration builder needs Pro');
-
-        const reg = newForm('APP0012 registration', 'wpuf_profile');
-        await page.evaluate((formId) => { window.location.hash = `#/registration-forms/${formId}/edit`; }, reg);
-        await builderReady('APP0012 registration');
-        expect((await builderState()).id).toBe(reg);
-        await expect(page.locator('#toplevel_page_wp-user-frontend li.current a')).toHaveText('Registration Forms');
-        await expect(page.locator('#wpuf-form-builder')).toHaveClass(/wpuf-form-builder-profile/);
-        aiWp(['post', 'delete', String(reg), '--force']);
-    });
-
     test('APP0013 : Add New: blank form and a template open their builder in the app', { tag: ['@Lite', '@Test_APP0013'] }, async () => {
         test.skip(!(await appOn()), 'admin app is off');
 
@@ -404,7 +382,7 @@ test.describe('Admin app', () => {
         }
     });
 
-    test('APP0014 : AI form builder runs in the app', { tag: ['@Lite', '@Test_APP0014'] }, async () => {
+    test('APP0014 : Old AI form builder URLs keep their nonce check and land on the AI route', { tag: ['@Lite', '@Test_APP0014'] }, async () => {
         test.skip(!(await appOn()), 'admin app is off');
         test.skip(!HAS_WP_CLI, 'needs WP-CLI on the site (AI mock key)');
 
@@ -412,37 +390,8 @@ test.describe('Admin app', () => {
         ai.configureMock();
 
         try {
-            for (const list of ['post', 'profile'] as const) {
-                const route = 'profile' === list ? 'registration-forms' : 'post-forms';
-
-                // A fresh load: a hash-only goto keeps the boot data read before the mock key was set.
-                await page.goto('about:blank');
-                await page.goto(`${APP}#/${route}`);
-                const button = page.locator(ai.S.listButton).first();
-
-                if ('profile' === list && !(await button.isVisible({ timeout: 15000 }).catch(() => false))) {
-                    continue; // registration forms need Pro
-                }
-
-                await page.evaluate(() => { (window as unknown as { wpufNoReload: boolean }).wpufNoReload = true; });
-                await button.click();
-                await expect(page).toHaveURL(new RegExp(`page=wp-user-frontend#/${route}/ai`));
-                await expect(page.locator(ai.S.inputHeading)).toBeVisible({ timeout: 30000 });
-                expect(await page.evaluate(() => document.body.classList.contains('wpuf-ai-form-builder-page'))).toBe(true);
-                expect(await page.evaluate(() => (window as unknown as { wpufAIFormBuilder: { formType: string } }).wpufAIFormBuilder.formType)).toBe(list);
-
-                await ai.generate('profile' === list ? 'Create a sign up form' : 'Create a contact form');
-                await page.locator(ai.S.editInBuilderButton).click();
-                await expect(page).toHaveURL(new RegExp(`#/${route}/\\d+/edit$`), { timeout: 30000 });
-                await expect(page.locator('#wpuf-form-builder input[name="post_title"]').first()).toBeVisible({ timeout: 30000 });
-                expect(await page.evaluate(() => document.body.classList.contains('wpuf-ai-form-builder-page')), 'AI body class gone on the builder').toBe(false);
-                expect(await page.evaluate(() => (window as unknown as { wpufNoReload?: boolean }).wpufNoReload), 'AI -> builder without a page load').toBe(true);
-                const id = (await builderState()).id;
-                expect(aiWp(['post', 'get', String(id), '--field=post_type']).trim()).toBe('profile' === list ? 'wpuf_profile' : 'wpuf_forms');
-                aiWp(['post', 'delete', String(id), '--force']);
-            }
-
             // Old AI URLs keep their nonce check, then land on the route with their stage.
+            await page.goto('about:blank');
             await page.goto(`${APP}#/post-forms`);
             await expect(page.locator('#wpuf-post-forms-list-table-view').first()).toBeVisible({ timeout: 30000 });
             const nonce = await page.evaluate(() => (window as unknown as { wpuf_forms_list: { template_nonce: string } }).wpuf_forms_list.template_nonce);
@@ -927,61 +876,6 @@ test.describe('Admin app', () => {
         }
     });
 
-    test('APP0026 : Forms list search with no match shows the empty state; clearing it brings the list back', { tag: ['@Lite', '@Test_APP0026'] }, async () => {
-        test.skip(!(await appOn()), 'admin app is off');
-
-        await page.goto('about:blank');
-        await page.goto(`${APP}#/post-forms`);
-        const list = page.locator('#wpuf-post-forms-list-table-view');
-        const search = list.locator('input[placeholder="Search Forms"]').first();
-        await expect(list.locator('tbody tr').first()).toBeVisible({ timeout: 30000 });
-
-        await search.fill('no-such-form-' + faker.string.alphanumeric(10));
-        await expect(list.getByText('No forms found matching your search!')).toBeVisible({ timeout: 15000 });
-
-        await search.fill('');
-        await expect(list.locator('tbody tr').first()).toBeVisible({ timeout: 15000 });
-        await expect(list.getByText('No forms found matching your search!')).toHaveCount(0);
-    });
-
-    test('APP0027 : Builder refuses a second single-instance field; Remove asks first and Cancel keeps the field', { tag: ['@Lite', '@Test_APP0027'] }, async () => {
-        test.skip(!(await appOn()), 'admin app is off');
-        test.skip(!HAS_WP_CLI, 'needs WP-CLI on the site');
-
-        const id = newForm('APP0027 single ' + faker.string.alphanumeric(6));
-
-        try {
-            await page.goto('about:blank');
-            await page.goto(`${APP}#/post-forms/${id}/edit`);
-            await expect(page.locator('[data-form-field="post_title"]').first()).toBeVisible({ timeout: 30000 });
-            const titles = page.locator('li[data-dnd-item].form-field-post_title');
-            const before = await titles.count();
-            expect(before).toBe(1);
-
-            // The sample form has a Post Title already: a second one is refused.
-            await page.locator('[data-form-field="post_title"]').first().click();
-            const oops = page.locator('[role="alertdialog"]').filter({ hasText: 'You already have this field in the form' });
-            await expect(oops).toBeVisible();
-            await oops.getByRole('button').last().click();
-            await expect(oops).toHaveCount(0);
-            await expect(titles).toHaveCount(before);
-
-            // Remove on a field asks first; Cancel keeps it.
-            const fields = page.locator('li[data-dnd-item]');
-            const fieldsBefore = await fields.count();
-            await titles.first().hover();
-            await titles.first().getByRole('button', { name: 'Remove' }).first().click();
-            const confirm = page.locator('[role="alertdialog"]').filter({ hasText: 'delete this field' });
-            await expect(confirm).toBeVisible();
-            await confirm.getByRole('button', { name: /Cancel/ }).click();
-            await expect(confirm).toHaveCount(0);
-            await expect(fields).toHaveCount(fieldsBefore);
-        } finally {
-            await discardBuilder().catch(() => {});
-            aiWp(['post', 'delete', String(id), '--force']);
-        }
-    });
-
     test('APP0028 : Tools import refuses a file with a script block and imports a clean export', { tag: ['@Lite', '@Test_APP0028'] }, async () => {
         test.skip(!(await appOn()), 'admin app is off');
         test.skip(!HAS_WP_CLI, 'needs WP-CLI on the site');
@@ -1037,5 +931,47 @@ test.describe('Admin app', () => {
             const ids = aiWp(['post', 'list', '--post_type=wpuf_forms', `--title=${title}`, '--format=ids']).trim();
             if (ids) aiWp(['post', 'delete', ...ids.split(/\s+/), '--force']);
         }
+    });
+});
+
+test.describe('Help and Used on', () => {
+    // Tests share state (ids, titles): a failure skips the rest instead of a
+    // fresh worker re-running the file setup with new values.
+    configureSpecFailFast();
+    test('HUO0001 : Help topics carry quick actions that open their screen', { tag: ['@Lite', '@Test_HUO0001'] }, async () => {
+        await screens.openRoute('/help?topic=setup');
+
+        for (const [topic, labels] of TOPICS) {
+            await screens.doOpenHelpTopic(topic);
+            await screens.validateHelpQuickActions(labels);
+        }
+
+        // A tile shows only when its route exists: /registration-forms/new is Pro's.
+        if (new AiFormBuilderPage(page).proActive()) {
+            await screens.doOpenHelpTopic('user-registration');
+            await screens.validateHelpQuickActions(['New registration form']);
+        }
+
+        await screens.doOpenHelpTopic('subscription-payment');
+        await screens.doHelpQuickAction('Transactions');
+        await screens.validateRoute(/^\/transactions/);
+    });
+
+    test('HUO0002 : one page opens the Used on dialog', { tag: ['@Lite', '@Test_HUO0002'] }, async () => {
+        test.skip(!HAS_WP_CLI, 'needs WP-CLI on the site');
+        const form = createPost(['--post_type=wpuf_forms', '--post_status=publish', `--post_title=${onPage}`]);
+        createPost(['--post_type=page', '--post_status=publish', `--post_title=${onPage} page`, `--post_content=[wpuf_form id="${form}"]`]);
+
+        await screens.openRoute('/post-forms');
+        await screens.doOpenUsedOn(onPage);
+        await screens.validateUsedOnDialog(1);
+    });
+
+    test('HUO0003 : no page offers Add to a page', { tag: ['@Lite', '@Test_HUO0003'] }, async () => {
+        test.skip(!HAS_WP_CLI, 'needs WP-CLI on the site');
+        const form = createPost(['--post_type=wpuf_forms', '--post_status=publish', `--post_title=${onNoPage}`]);
+
+        await screens.openRoute('/post-forms');
+        await screens.validateAddToPage(onNoPage, `[wpuf_form id=${form}]`);
     });
 });

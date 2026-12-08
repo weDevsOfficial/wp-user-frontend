@@ -52,27 +52,6 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
         return $user;
     }
 
-    public function test_the_routes_are_registered() {
-        $routes = rest_get_server()->get_routes();
-
-        foreach ( [
-            '/wpuf/v1/auth/login',
-            '/wpuf/v1/auth/lost-password',
-            '/wpuf/v1/auth/logout',
-            '/wpuf/v1/account/billing-address',
-            '/wpuf/v1/account/billing-address/states',
-            '/wpuf/v1/terms/suggest',
-            '/wpuf/v1/admin/posts/(?P<id>\d+)/lock',
-            '/wpuf/v1/admin/notices/(?P<notice>review|promotion|paypal|acf)/dismiss',
-            '/wpuf/v1/admin/integrations/acf/(?P<task>compatible|migrate)',
-            '/wpuf/v1/admin/free-modules/(?P<module>[a-z0-9_-]+)',
-            '/wpuf/v1/admin/users/(?P<user_id>\d+)/pack',
-            '/wpuf/v1/forms/(?P<id>\d+)/child-terms',
-        ] as $route ) {
-            $this->assertArrayHasKey( $route, $routes, $route );
-        }
-    }
-
     public function test_the_ported_admin_ajax_actions_are_gone_and_the_template_ones_stay() {
         new \WeDevs\Wpuf\Ajax();
 

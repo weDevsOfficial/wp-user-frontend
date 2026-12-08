@@ -61,9 +61,8 @@ class FieldVisibilitySubmitTest extends WP_UnitTestCase {
         foreach ( $this->splitters() as $splitter ) {
             $this->assertSame( [ 'zz_city' ], $this->meta_names( $splitter ) );
         }
-    }
 
-    public function test_an_administrator_still_sets_it() {
+        // An administrator still sets it.
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
 
         foreach ( $this->splitters() as $splitter ) {

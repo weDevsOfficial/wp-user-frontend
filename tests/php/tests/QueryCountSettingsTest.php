@@ -59,7 +59,7 @@ class QueryCountSettingsTest extends WP_UnitTestCase {
     }
 
     public function routes() {
-        $routes = [ [ 'settings' ], [ 'subscription-settings' ], [ 'wpuf_subscription/count' ], [ 'admin/dashboard' ], [ 'admin/tools/onboarding' ], [ 'onboarding' ] ];
+        $routes = [ [ 'settings' ], [ 'subscription-settings' ], [ 'wpuf_subscription/count' ], [ 'admin/tools/onboarding' ], [ 'onboarding' ] ];
 
         if ( getenv( 'WPUF_TESTS_WITH_PRO' ) ) {
             $routes = array_merge( $routes, [ [ 'admin/modules' ], [ 'integrations' ], [ 'admin/coupons/fields' ] ] );

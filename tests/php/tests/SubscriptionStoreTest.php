@@ -9,7 +9,6 @@
 
 use WeDevs\Wpuf\Platform\REST\Controllers\SubscriptionController as Subscription_Api;
 use WeDevs\Wpuf\Platform\Stores\Stores;
-use WeDevs\Wpuf\Platform\Stores\SubscriptionStore;
 
 /**
  * Subscription store tests.
@@ -132,11 +131,6 @@ class SubscriptionStoreTest extends WP_UnitTestCase {
         $ids = get_posts( [ 'post_type' => 'wpuf_subscription', 'post_status' => 'any', 'numberposts' => 1, 'orderby' => 'ID', 'order' => 'DESC', 'fields' => 'ids' ] );
 
         return (int) $ids[0];
-    }
-
-    public function test_store_is_shared_from_the_container() {
-        $this->assertInstanceOf( SubscriptionStore::class, Stores::subscriptions() );
-        $this->assertSame( Stores::subscriptions(), wpuf()->platform()->get( SubscriptionStore::class ) );
     }
 
     public function test_rest_create_stores_the_same_bytes_hooks_and_response() {

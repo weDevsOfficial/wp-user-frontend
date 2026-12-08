@@ -15,11 +15,11 @@ import { __ } from '@wordpress/i18n';
 import { useEffect } from '@wordpress/element';
 import { addQueryArgs } from '@wordpress/url';
 import { cn } from '@wedevs/plugin-ui';
-import { Headset, Lightbulb, Megaphone } from 'lucide-react';
+import { Crown, Headset, Lightbulb, Megaphone } from 'lucide-react';
 
 import { useBoot } from '../hooks';
 import { UPGRADE_URL } from './ProBadge';
-import { MenuPills, MenuRail, MenuSwitch, useMenu } from './MenuBar';
+import { MENU_CSS, MenuPills, MenuRail, MenuSwitch, useMenu } from './MenuBar';
 
 export const SUPPORT_URL = 'https://wedevs.com/contact/?utm_source=wpuf-subscription';
 export const IDEAS_URL = 'https://feedback.wedevs.com/b/user-frontend';
@@ -87,6 +87,8 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
 
     return (
         <>
+        { /* The menu's and the header tooltips' CSS (shipped here: every screen builds its own sheet). */ }
+        <style>{ MENU_CSS }</style>
         <div
             data-wpuf-ui=""
             data-wpuf-bleed={ 'card' === variant ? undefined : '' }
@@ -114,9 +116,11 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                         href={ addQueryArgs( UPGRADE_URL, { utm_source: utm, utm_medium: 'wpuf-header' } ) }
                         target="_blank"
                         rel="noreferrer"
-                        className="flex ml-4 rounded-md bg-primary px-3 py-2 text-[13px] font-semibold text-white no-underline hover:bg-[#10b981] hover:text-white focus:text-white focus:shadow-none"
+                        data-wpuf-tip={ __( 'Upgrade to PRO', 'wp-user-frontend' ) }
+                        aria-label={ __( 'Upgrade to PRO', 'wp-user-frontend' ) }
+                        className={ cn( ICON_BUTTON, SHADOW, 'ml-3 border-primary bg-primary text-white hover:bg-[#10b981] hover:text-white focus:bg-[#10b981] focus:text-white' ) }
                     >
-                        { __( 'Upgrade to PRO', 'wp-user-frontend' ) }
+                        <Crown className="pointer-events-none size-4" aria-hidden="true" />
                     </a>
                 ) }
             </div>
@@ -130,7 +134,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                         href={ helpUrl }
                         target="_blank"
                         rel="noreferrer"
-                        title={ helpLabel || __( 'Documentation', 'wp-user-frontend' ) }
+                        data-wpuf-tip={ helpLabel || __( 'Documentation', 'wp-user-frontend' ) }
                         aria-label={ helpLabel || __( 'Documentation', 'wp-user-frontend' ) }
                         className={ cn( 'mr-4 inline-flex size-8 items-center justify-center rounded-full border border-solid border-gray-100 bg-white text-gray-500 no-underline hover:bg-slate-100 hover:text-gray-700 focus:text-gray-700 focus:shadow-none', SHADOW ) }
                     >
@@ -145,7 +149,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                     id="wpuf-headway-icon"
                     role="button"
                     tabIndex={ 0 }
-                    title={ __( "What's New", 'wp-user-frontend' ) }
+                    data-wpuf-tip={ __( "What's New", 'wp-user-frontend' ) }
                     aria-label={ __( "What's New", 'wp-user-frontend' ) }
                     onClick={ toggleHeadway }
                     onKeyDown={ ( event ) => ( 'Enter' === event.key || ' ' === event.key ) && ( event.preventDefault(), toggleHeadway( event ) ) }
@@ -159,7 +163,7 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                     target="_blank"
                     rel="noreferrer"
                     href={ IDEAS_URL }
-                    title={ __( 'Submit Ideas', 'wp-user-frontend' ) }
+                    data-wpuf-tip={ __( 'Submit Ideas', 'wp-user-frontend' ) }
                     aria-label={ __( 'Submit Ideas', 'wp-user-frontend' ) }
                 >
                     <Lightbulb className="pointer-events-none size-4" aria-hidden="true" />
@@ -169,7 +173,8 @@ export default function PageHeader( { variant = 'bleed', utm = 'wpuf-header', su
                         href={ supportUrl }
                         target="_blank"
                         rel="noreferrer"
-                        title={ __( 'Support', 'wp-user-frontend' ) }
+                        data-wpuf-tip={ __( 'Support', 'wp-user-frontend' ) }
+                        data-wpuf-tip-end=""
                         aria-label={ __( 'Support', 'wp-user-frontend' ) }
                         className={ cn( ICON_BUTTON, SHADOW, 'border-primary bg-primary text-white hover:bg-[#10b981] hover:text-white focus:bg-[#10b981] focus:text-white' ) }
                     >

@@ -50,7 +50,7 @@ const ICONS = {
     license: KeyRound,
 };
 
-const CSS = `
+export const MENU_CSS = `
 /* Plugin menu: no WordPress menu, the content clears the rail, the header and footer still span the screen. */
 body.wpuf-menu-plugin #adminmenumain{display:none}
 body.wpuf-menu-plugin #wpcontent,body.wpuf-menu-plugin #wpfooter{margin-left:0}
@@ -85,7 +85,12 @@ nav .wpuf-menu-pills button.wpuf-menu-pill,.wpuf-menu-rail button,.wpuf-menu-swi
 .wpuf-menu-more-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
 .wpuf-menu-more{animation:wpuf-menu-in .14s ease-out}
 @keyframes wpuf-menu-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.wpuf-menu-pill,.wpuf-menu-rail a,.wpuf-menu-rail button,.wpuf-menu-more a,.wpuf-menu-more-toggle svg{transition:none}.wpuf-menu-pill:active,.wpuf-menu-rail a:active,.wpuf-menu-rail button:active{transform:none}.wpuf-menu-more{animation:none}}
+[data-wpuf-tip]{position:relative}
+[data-wpuf-tip]::after{content:attr(data-wpuf-tip);position:absolute;z-index:100;top:calc(100% + 8px);left:50%;transform:translate(-50%,-2px);padding:5px 8px;border-radius:6px;background:#111827;color:#fff;font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s ease,transform .12s ease,visibility .12s}
+[data-wpuf-tip]:hover::after,[data-wpuf-tip]:focus-visible::after{opacity:1;visibility:visible;transform:translate(-50%,0)}
+[data-wpuf-tip-end]::after{left:auto;right:0;transform:translateY(-2px)}
+[data-wpuf-tip-end]:hover::after,[data-wpuf-tip-end]:focus-visible::after{transform:none}
+@media (prefers-reduced-motion:reduce){[data-wpuf-tip]::after{transition:none}.wpuf-menu-pill,.wpuf-menu-rail a,.wpuf-menu-rail button,.wpuf-menu-more a,.wpuf-menu-more-toggle svg{transition:none}.wpuf-menu-pill:active,.wpuf-menu-rail a:active,.wpuf-menu-rail button:active{transform:none}.wpuf-menu-more{animation:none}}
 `;
 
 const routeOf = ( href ) => {
@@ -369,15 +374,12 @@ export function MenuSwitch( { mode, setMode } ) {
     const plugin = 'plugin' === mode;
 
     return (
-        <>
-        { /* The menu's CSS: this switch shows on every header, the pills and rail only with it. */ }
-        <style>{ CSS }</style>
         <div className="wpuf-menu-switch mr-3 hidden h-8 items-center gap-0.5 border border-solid border-gray-100 bg-white p-0.5 md:flex" style={ { borderRadius: 999, boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)' } } role="group" aria-label={ __( 'Menu', 'wp-user-frontend' ) }>
             <button
                 type="button"
                 className={ cn( BUTTON, plugin ? 'bg-emerald-50 text-primary' : 'bg-transparent text-gray-500 hover:bg-slate-100 hover:text-gray-700' ) }
                 aria-pressed={ plugin }
-                title={ __( 'Plugin menu', 'wp-user-frontend' ) }
+                data-wpuf-tip={ __( 'Plugin menu', 'wp-user-frontend' ) }
                 aria-label={ __( 'Plugin menu', 'wp-user-frontend' ) }
                 onClick={ () => setMode( 'plugin' ) }
             >
@@ -387,13 +389,12 @@ export function MenuSwitch( { mode, setMode } ) {
                 type="button"
                 className={ cn( BUTTON, ! plugin ? 'bg-emerald-50 text-primary' : 'bg-transparent text-gray-500 hover:bg-slate-100 hover:text-gray-700' ) }
                 aria-pressed={ ! plugin }
-                title={ __( 'WordPress menu', 'wp-user-frontend' ) }
+                data-wpuf-tip={ __( 'WordPress menu', 'wp-user-frontend' ) }
                 aria-label={ __( 'WordPress menu', 'wp-user-frontend' ) }
                 onClick={ () => setMode( 'wordpress' ) }
             >
                 <PanelLeft className="size-4" aria-hidden="true" />
             </button>
         </div>
-        </>
     );
 }

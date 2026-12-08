@@ -147,7 +147,7 @@ export const Selectors = {
             // React account: rail links (the Dashboard stat cards repeat some labels).
             dashboardTab: '//nav[contains(@class,"wpuf-account-nav")]//a[normalize-space()="Dashboard"]',
             // The new UI's Overview (the classic "Quick links:" paragraph is not shown there).
-            viewDashboardPara: '//*[contains(@class,"wpuf-overview")]',
+            viewDashboardPara: '//*[contains(concat(" ",normalize-space(@class)," ")," wpuf-overview ")]',
             postsTab: '//nav[contains(@class,"wpuf-account-nav")]//a[normalize-space()="Posts"]',
             postsTableHeader: '//thead//tr[1]//th[text()="Title"]',
             editProfileTab: '//nav[contains(@class,"wpuf-account-nav")]//a[normalize-space()="Edit Profile"]',

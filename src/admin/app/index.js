@@ -394,7 +394,13 @@ const motionStyles = () => {
     style.id = 'wpuf-motion';
     style.textContent = '@keyframes wpuf-page-in{from{opacity:0;transform:translateY(4px)}}'
         + '.wpuf-page-enter{animation:wpuf-page-in 180ms cubic-bezier(.16,1,.3,1) backwards}'
-        + '@media (prefers-reduced-motion:reduce){.wpuf-page-enter{animation:none}}';
+        // Route switches with the View Transitions API: the old screen fades out while the
+        // new one fades in and settles; the page header stays put (view-transition-name).
+        + '@keyframes wpuf-vt-out{to{opacity:0}}@keyframes wpuf-vt-in{from{opacity:0;transform:translateY(6px)}}'
+        + '::view-transition-old(root){animation:120ms ease-out both wpuf-vt-out}'
+        + '::view-transition-new(root){animation:220ms cubic-bezier(.16,1,.3,1) 60ms both wpuf-vt-in}'
+        + '::view-transition-group(wpuf-page-header){animation-duration:0s}'
+        + '@media (prefers-reduced-motion:reduce){.wpuf-page-enter{animation:none}::view-transition-old(root),::view-transition-new(root){animation:none}}';
     document.head.append( style );
 };
 
@@ -489,6 +495,29 @@ const render = async () => {
         return;
     }
 
+    // A screen to switch away from, a browser with view transitions and no
+    // reduced motion: cross-fade the old screen into the new one.
+    const animate = !! current && 'function' === typeof document.startViewTransition && ! window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches;
+
+    if ( animate ) {
+        const transition = document.startViewTransition( () => swap( { route, params, query, key, screen, token, animate } ) );
+
+        transition.ready.catch( () => {} );
+        await transition.updateCallbackDone.catch( () => {} );
+
+        return;
+    }
+
+    await swap( { route, params, query, key, screen, token, animate } );
+};
+
+/**
+ * Unmount the current screen and mount the route's (inside a view transition
+ * when animated: the new screen is painted before the callback resolves).
+ *
+ * @param {Object} next Route, params, query, key, screen, render token, animate.
+ */
+const swap = async ( { route, params, query, key, screen, token, animate } ) => {
     unmountCurrent();
     // Nothing is mounted until this render finishes: a quick way back to the
     // old route must render it again, not be taken for a query change.
@@ -535,7 +564,8 @@ const render = async () => {
     const element = document.createElement( 'div' );
 
     element.id = route.container || `wpuf-route-${ route.id }`;
-    element.className = `${ route.containerClass || '' } wpuf-page-enter`.trim();
+    // The view transition animates it; otherwise the screen fades in.
+    element.className = `${ route.containerClass || '' }${ animate ? '' : ' wpuf-page-enter' }`.trim();
     // Screen of the mounted route: pui.css caps every screen but the builders
     // at FlyHR's content width.
     container().dataset.wpufApp = route.app;
@@ -563,6 +593,12 @@ const render = async () => {
     current.cleanup = 'function' === typeof cleanup ? cleanup : screen.unmount || null;
 
     doAction( 'wpuf.admin.routeChanged', { route, params, query } );
+
+    // In a view transition the new state is captured when this resolves: let
+    // React paint the screen first (two frames).
+    if ( animate ) {
+        await new Promise( ( resolve ) => window.requestAnimationFrame( () => window.requestAnimationFrame( resolve ) ) );
+    }
 };
 
 /**

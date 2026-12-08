@@ -55,3 +55,11 @@
     --shadow-fe: var(--wpuf-fe-shadow);
     --shadow-fe-focus: var(--wpuf-fe-focus);
 }
+
+/* Thin scrollbars in every User Frontend app on the site (owner 2026-12-08):
+   account, forms, directories, dialogs. The theme's own page scrollbar is left alone. */
+.wpuf-frontend,
+.wpuf-frontend * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}

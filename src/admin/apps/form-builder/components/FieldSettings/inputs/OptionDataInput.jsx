@@ -352,12 +352,13 @@ export default function OptionDataInput( { optionField, field } ) {
 
             { /* Options table */ }
             <div className="mt-4">
-                { /* The label, then the actions (they move under it when the panel is narrow). */ }
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 mb-2">
+                { /* The label, then its actions on their own row, left-aligned (the panel is
+                     too narrow for both on one line; a right-aligned wrap looked loose). */ }
+                <div className="mb-2 flex flex-col items-start gap-2">
                     <span className="text-sm text-gray-700 font-medium whitespace-nowrap">
                         { __( 'Label & Values', 'wp-user-frontend' ) }
                     </span>
-                    <div className="ml-auto flex items-center gap-1.5 whitespace-nowrap">
+                    <div className="flex flex-wrap items-center gap-2">
                         <AiButton size="sm" onClick={ openAiModal } title={ __( 'AI Generate Options', 'wp-user-frontend' ) }>
                             { __( 'Generate', 'wp-user-frontend' ) }
                         </AiButton>

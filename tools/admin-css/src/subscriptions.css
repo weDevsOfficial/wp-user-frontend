@@ -10,6 +10,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "./v3-theme.css";
+@import "./scrollbar.css";
 
 @source "../../../src/admin/apps/subscriptions";
 @source "../../../includes/Admin/views/subscriptions.php";

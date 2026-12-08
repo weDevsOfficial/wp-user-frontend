@@ -452,6 +452,7 @@ export default function OptionDataInput( { optionField, field } ) {
                                                         size="md"
                                                         onClick={ () => deleteOption( index ) }
                                                         disabled={ options.length < 2 }
+                                                        data-testid="option-remove"
                                                         className="action-buttons w-9 px-0 text-gray-500 enabled:hover:border-red-300 enabled:hover:bg-red-50 enabled:hover:text-red-600"
                                                         // translators: %s: option label
                                                         aria-label={ sprintf( __( 'Remove option %s', 'wp-user-frontend' ), option.label ) }
@@ -463,6 +464,7 @@ export default function OptionDataInput( { optionField, field } ) {
                                                             variant="secondary"
                                                             size="md"
                                                             onClick={ addOption }
+                                                            data-testid="option-add"
                                                             className="plus-buttons w-9 px-0 text-gray-500 enabled:hover:border-primary enabled:hover:text-primary"
                                                             aria-label={ __( 'Add option', 'wp-user-frontend' ) }
                                                         >

@@ -164,6 +164,7 @@ export default function FieldActions( { field, index, container = { type: 'top' 
                                 className="inline-flex h-7 items-center pl-2 pr-1.5 mr-1 border-0 border-r border-solid border-white/30 hover:text-white hover:cursor-move"
                                 { ...dragListeners }
                                 { ...dragAttributes }
+                                data-testid="field-move"
                                 // translators: %s: field label
                                 aria-label={ sprintf( __( 'Move %s', 'wp-user-frontend' ), name ) }
                             >
@@ -181,6 +182,7 @@ export default function FieldActions( { field, index, container = { type: 'top' 
                                     onClick={ ( e ) => handleStep( e, delta ) }
                                     disabled={ disabled }
                                     aria-label={ label }
+                                    data-testid={ delta < 0 ? 'field-move-up' : 'field-move-down' }
                                     aria-keyshortcuts={ delta < 0 ? 'Alt+ArrowUp' : 'Alt+ArrowDown' }
                                     title={ `${ label } (Alt+${ delta < 0 ? '↑' : '↓' })` }
                                 >
@@ -195,6 +197,7 @@ export default function FieldActions( { field, index, container = { type: 'top' 
                             type="button"
                             className={ `${ actionClasses } border-0 bg-transparent` }
                             onClick={ handleEdit }
+                            data-testid="field-edit"
                             // translators: %s: field label
                             aria-label={ isInner ? sprintf( __( 'Edit %s', 'wp-user-frontend' ), name ) : undefined }
                         >
@@ -205,6 +208,7 @@ export default function FieldActions( { field, index, container = { type: 'top' 
                             type="button"
                             className={ `${ actionClasses } border-0 bg-transparent` }
                             onClick={ handleClone }
+                            data-testid="field-copy"
                             // translators: %s: field label
                             aria-label={ isInner ? sprintf( __( 'Copy %s', 'wp-user-frontend' ), name ) : undefined }
                         >
@@ -233,6 +237,7 @@ export default function FieldActions( { field, index, container = { type: 'top' 
                     type="button"
                     className={ `${ actionClasses } rounded border-0 bg-transparent hover:bg-red-600!` }
                     onClick={ handleDelete }
+                    data-testid="field-remove"
                     // translators: %s: field label
                     aria-label={ sprintf( __( 'Remove %s', 'wp-user-frontend' ), name ) }
                 >

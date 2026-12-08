@@ -198,6 +198,7 @@ export default function Header( { activeTab, onTabChange } ) {
                                 className="wpuf-nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium leading-5 rounded-md text-gray-500 hover:text-gray-900 focus:shadow-none hover:cursor-pointer wpuf-transition-all"
                                 href={ overviewUrl }
                                 title={ __( 'Overview', 'wp-user-frontend' ) }
+                                data-testid="builder-tab-overview"
                                 role="tab"
                                 aria-selected={ false }
                             >
@@ -215,6 +216,7 @@ export default function Header( { activeTab, onTabChange } ) {
                                 className={ `wpuf-nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium leading-5 rounded-md hover:text-gray-900 focus:shadow-none hover:cursor-pointer wpuf-transition-all ${ activeTab === tab.id ? 'wpuf-nav-tab-active bg-white text-gray-900 shadow-xs' : 'text-gray-500' }` }
                                 href={ `#${ tab.id }` }
                                 title={ tab.label }
+                                data-testid={ `builder-tab-${ tab.id }` }
                                 role="tab"
                                 aria-selected={ activeTab === tab.id }
                             >
@@ -232,6 +234,7 @@ export default function Header( { activeTab, onTabChange } ) {
                                 className="wpuf-nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium leading-5 rounded-md text-gray-500 hover:text-gray-900 focus:shadow-none hover:cursor-pointer wpuf-transition-all"
                                 href={ submissionsUrl }
                                 title={ __( 'Submissions', 'wp-user-frontend' ) }
+                                data-testid="builder-tab-submissions"
                                 role="tab"
                                 aria-selected={ false }
                             >

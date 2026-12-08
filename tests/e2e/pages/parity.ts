@@ -589,7 +589,7 @@ export class ParitySitePage {
             // Option list editor (dropdown, radio, checkbox, pricing, ...): add a row,
             // rename every row (and price it), then pick the last one as default.
             if (await row.locator('.option-field-option-chooser').count()) {
-                await row.locator('.plus-buttons').last().click();
+                await row.locator('[data-testid="option-add"]').last().click();
                 const optionRows = row.locator('.option-field-option');
                 const optionCount = await optionRows.count();
                 for (let o = 0; o < optionCount; o++) {

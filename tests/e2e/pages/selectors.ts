@@ -599,10 +599,10 @@ export const Selectors = {
         formSettings: {
             // Post Settings
             // Click Form Edit Settings
-            clickFormEditorSettings: '(//a[contains(@class,"wpuf-nav-tab")][normalize-space()="Settings"] | (//a[contains(@class,"wpuf-nav-tab wpuf-nav-tab-active")])[2])[1]',
+            clickFormEditorSettings: '//*[@data-testid="builder-tab-form-settings"]',
 
             // Click Form Editor
-            clickFormEditor: '//a[@role="tab"][@title="Form Editor"]',
+            clickFormEditor: '//*[@data-testid="builder-tab-form-editor"]',
             // Add Multi-Step-Check
             checkMultiStepOption: '//input[@name="wpuf_settings[enable_multistep]"]',
 
@@ -995,8 +995,8 @@ export const Selectors = {
 
         addFields: {
             clickForm: (formName: string) => `(//td//a[normalize-space()="${formName}"] | //span[normalize-space()="${formName}"])[1]`,
-            clickFormEditor: '//a[@role="tab"][@title="Form Editor"]',
-            clickFormEditorSettings: '(//a[contains(@class,"wpuf-nav-tab")][normalize-space()="Settings"] | (//a[contains(@class,"wpuf-nav-tab wpuf-nav-tab-active")])[2])[1]',
+            clickFormEditor: '//*[@data-testid="builder-tab-form-editor"]',
+            clickFormEditorSettings: '//*[@data-testid="builder-tab-form-settings"]',
             clickBlankForm: '//a[contains(normalize-space(.), "Create Form") and (@title="Blank Form" or ancestor::div[contains(@class,"wpuf-template-card")]//span[normalize-space()="Blank Form"])]',
             useField: (field: string) => `//p[normalize-space()="${field}"]`,
             // OK of the "Oops... You already have this field in the form" alert (SweetAlert on develop).
@@ -1160,8 +1160,8 @@ export const Selectors = {
         postTypeLabel: (formName: string, postType: string) => `(//tr[.//*[normalize-space()="${formName}"]]//td//span[@title="${postType}"])[1]`,
         postTypeColumn: (formName: string, postType: string) => `(//tr[.//td//a[normalize-space()="${formName}"]]//td[normalize-space()="${postType}"] | //span[normalize-space()="${formName}"]//..//..//td[normalize-space()="${postType}"])[1]`,
         postSubmissionStatusColumn: (formName: string, status: string) => `(//tr[.//td//a[normalize-space()="${formName}"]]//td[normalize-space()="${status}"] | //span[normalize-space()="${formName}"]//..//..//td[normalize-space()="${status}"])[1]`,
-        clickFormEditor: '//a[@role="tab"][@title="Form Editor"]',
-        clickFormEditorSettings: '(//a[contains(@class,"wpuf-nav-tab")][normalize-space()="Settings"] | (//a[contains(@class,"wpuf-nav-tab wpuf-nav-tab-active")])[2])[1]',
+        clickFormEditor: '//*[@data-testid="builder-tab-form-editor"]',
+        clickFormEditorSettings: '//*[@data-testid="builder-tab-form-settings"]',
         clickBlankForm: '//a[contains(normalize-space(.), "Create Form") and (@title="Blank Form" or ancestor::div[contains(@class,"wpuf-template-card")]//span[normalize-space()="Blank Form"])]',
         confirmNewNameTickButton: '//input[@name="post_title"]/following-sibling::*[self::i or self::button][1]',
         clickForm: (formName: string) => `(//td//a[normalize-space()="${formName}"] | //span[normalize-space()="${formName}"])[1]`,
@@ -1185,7 +1185,7 @@ export const Selectors = {
         // Step-by-step type — renders a .wpuf-step-wizard of .wpuf-step-item circles, each with
         // a .wpuf-step-label carrying the step legend: an unnamed "Step Start" shows as "Step 1" (#1949).
         multiStepByStep: '//div[contains(@class,"wpuf-step-wizard")]//div[contains(@class,"wpuf-step-label") and normalize-space(text())="Step 1"]',
-        removeStepStart: '(//li[contains(@class,"form-field-step_start")]//button[starts-with(@aria-label,"Remove")])[1]',
+        removeStepStart: '(//li[contains(@class,"form-field-step_start")]//*[@data-testid="field-remove"])[1]',
         confirmDelete: '//button[normalize-space()="Yes, delete it"]',
         threeDotButton: '(//div[contains(@class,"wpuf-relative wpuf-inline-block")]//button)[1]',
         // React account Posts list: the row's Edit link (no options menu any more).
@@ -1411,8 +1411,8 @@ export const Selectors = {
         clickForm: (formName: string) => `(//td//a[normalize-space()="${formName}"] | //span[normalize-space()="${formName}"])[1]`,
         saveButton: '//button[normalize-space(text())="Save"]',
         formSaved: '//li[@data-sonner-toast]//div[@data-title][normalize-space()="Saved form data" or normalize-space()="Form data saved."]',
-        clickFormEditor: '//a[@role="tab"][@title="Form Editor"]',
-        clickFormEditorSettings: '(//a[contains(@class,"wpuf-nav-tab")][normalize-space()="Settings"] | (//a[contains(@class,"wpuf-nav-tab wpuf-nav-tab-active")])[2])[1]',
+        clickFormEditor: '//*[@data-testid="builder-tab-form-editor"]',
+        clickFormEditorSettings: '//*[@data-testid="builder-tab-form-settings"]',
         inputEmail: '//input[@name="user_email"]',
         inputPassword: '//input[@name="pass1"]',
         inputConfirmPassword: '//input[@name="pass2"]',
@@ -1664,7 +1664,7 @@ export const Selectors = {
             // Form Creation
             createWcVendorForm: '//a[contains(normalize-space(.), "Create Form") and (@title="WC Vendors Registration Form" or ancestor::div[contains(@class,"wpuf-template-card")]//span[normalize-space()="WC Vendors Registration Form"])]',
             wcVendorFormName: '//input[@name="post_title"]',
-            wcVendorFormEditor: '//a[@role="tab"][@title="Form Editor"]',
+            wcVendorFormEditor: '//*[@data-testid="builder-tab-form-editor"]',
             
             // Profile Fields
             validateField: (field: string) => `(//label[@for="${field}" or @for="wpuf-${field}"]/../..//div[@class="wpuf-fields"])[1]`,
@@ -1903,7 +1903,7 @@ export const Selectors = {
             // Field-specific options for different field types
             dropdownOptions: {
                 showValues: '(//*[self::label or self::div or self::span][normalize-space(text())="Options"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-                addOption: '(//button[contains(@class,"plus-buttons")])[1]',
+                addOption: '(//*[@data-testid="option-add"])[1]',
                 optionLabel1:'(//*[self::span or self::div][normalize-space(text())="Label & Values"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[2]',
                 optionValue1:'(//*[self::span or self::div][normalize-space(text())="Label & Values"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[3]',
                 optionLabel2:'(//*[self::span or self::div][normalize-space(text())="Label & Values"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[5]',
@@ -2591,8 +2591,8 @@ export const Selectors = {
 
         // Top level tabs
         tabs: {
-            navTab: (name: string) => `//a[contains(@class,"wpuf-nav-tab")][normalize-space()="${name}"]`,
-            activeNavTab: (name: string) => `//a[contains(@class,"wpuf-nav-tab")][@aria-selected="true"][normalize-space()="${name}"]`,
+            navTab: (name: string) => `//*[starts-with(@data-testid,"builder-tab-")][normalize-space()="${name}"]`,
+            activeNavTab: (name: string) => `//*[starts-with(@data-testid,"builder-tab-")][@aria-selected="true"][normalize-space()="${name}"]`,
             // The canvas (an empty form has no field list yet, only the stage).
             editorStage: '//*[@id="form-preview-stage"]',
             settingsPanel: '//div[contains(@class,"wpuf-settings-container")]',
@@ -2629,10 +2629,11 @@ export const Selectors = {
             fieldByType: (type: string) => `//li[contains(@class,"form-field-${type}")]`,
             fieldLabel: (type: string) => `//li[contains(@class,"form-field-${type}")]//label`,
             requiredMark: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[contains(@class,"required") or normalize-space()="*"]`,
-            actionEdit: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[normalize-space()="Edit"]`,
-            actionCopy: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[normalize-space()="Copy"]`,
-            actionRemove: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[normalize-space()="Remove"]`,
-            dragHandle: (type: string) => `//li[contains(@class,"form-field-${type}")]//span[@aria-roledescription="draggable"]`,
+            actionEdit: (type: string) => `//li[contains(@class,"form-field-${type}")]//*[@data-testid="field-edit"]`,
+            actionCopy: (type: string) => `//li[contains(@class,"form-field-${type}")]//*[@data-testid="field-copy"]`,
+            actionRemove: (type: string) => `//li[contains(@class,"form-field-${type}")]//*[@data-testid="field-remove"]`,
+            // Stable test hooks on the builder (data-testid): markup and labels may change, these do not.
+            dragHandle: (type: string) => `//li[contains(@class,"form-field-${type}")]//*[@data-testid="field-move"]`,
             stepStart: '//*[@id="form-preview-stage"]//li[@data-dnd-item][contains(.,"Step Start")]',
             helpText: (type: string) => `//li[contains(@class,"form-field-${type}")]//p[contains(@class,"wpuf-help") or contains(@class,"wpuf-text-gray")]`,
             selectOptions: (type: string) => `//li[contains(@class,"form-field-${type}")]//select/option`,

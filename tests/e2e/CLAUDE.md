@@ -151,6 +151,7 @@ plugin-ui (base-ui). Native inputs became ARIA widgets; locate them this way
 | Tabs with counts | subscriptions list card: `role=tab[name=/^All Subscriptions\s*\(1\)$/]` (count as "(n)", also 0); the form views keep the sidebar buttons |
 | Confirm dialogs | scope to `//*[@role="alertdialog" or @role="dialog"]//button[...]` (the "Trash" tab is also a button) |
 | Builder canvas labels | `//label[@for="x" or @for="wpuf-x"]` |
+| Builder field bar, option rows, builder tabs | stable `data-testid` hooks, scoped to the field row: `field-move` (drag handle, a span), `field-move-up` / `field-move-down`, `field-edit`, `field-copy`, `field-remove`; `option-add` / `option-remove`; `builder-tab-overview` / `-form-editor` / `-form-settings` / `-submissions`. Prefer these over class, icon or label matches: markup and labels change, the hooks do not (an `aria-label` prefix match once hit "Move up" instead of the drag handle). Add a hook when a test needs a control that has no role + name to target. |
 | Forms list rows | `//tr[.//td//a[normalize-space()="Name"]]` |
 
 Traps:

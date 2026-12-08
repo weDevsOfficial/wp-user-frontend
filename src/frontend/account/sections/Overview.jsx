@@ -8,11 +8,40 @@
  */
 import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Card, DetailList, Notice, StatCard, icons } from '@wpuf/frontend-kit';
+import { Button, Card, DetailList, Notice, StatCard, icons } from '@wpuf/frontend-kit';
 
-const { Activity, AtSign, BadgeCheck, BadgeDollarSign, CalendarClock, CalendarDays, Files, Globe, Mail, MapPin, NotebookText, UserRound } = icons;
+const { Activity, AtSign, BadgeCheck, BadgeDollarSign, CalendarClock, CalendarDays, ClipboardList, Files, Globe, Mail, MapPin, NotebookText, Receipt, UserRound } = icons;
 
 const TONES = [ 'gray', 'green', 'violet', 'amber', 'blue' ];
+
+/**
+ * The Subscription card's rows: the Subscription section's facts (status,
+ * price, next payment or expiry, what is left).
+ *
+ * @param {string} pack   Pack title
+ * @param {Object} detail Account_Service::subscription_stat() detail
+ *
+ * @return {Object[]} DetailList items
+ */
+const subscriptionItems = ( pack, detail ) => {
+    const states = {
+        active: __( 'Active', 'wp-user-frontend' ),
+        expired: __( 'Expired', 'wp-user-frontend' ),
+        pending: __( 'Payment pending', 'wp-user-frontend' ),
+    };
+    const dates = Array.isArray( detail.dates ) && detail.dates.length
+        ? detail.dates
+        : [ { label: __( 'Expires', 'wp-user-frontend' ), value: detail.expire_label || detail.expire } ];
+    const left = ( detail.limits || [] ).map( ( limit ) => `${ limit.value } ${ limit.label }` ).join( ', ' );
+
+    return [
+        { label: __( 'Pack', 'wp-user-frontend' ), value: pack, icon: <BadgeDollarSign size={ 14 } /> },
+        { label: __( 'Status', 'wp-user-frontend' ), value: states[ detail.state ] || detail.status, icon: <Activity size={ 14 } /> },
+        { label: __( 'Price', 'wp-user-frontend' ), value: [ detail.price, detail.cycle ].filter( Boolean ).join( ' ' ), icon: <Receipt size={ 14 } /> },
+        ...dates.map( ( date ) => ( { label: date.label, value: date.value, icon: <CalendarClock size={ 14 } /> } ) ),
+        { label: __( 'What is left', 'wp-user-frontend' ), value: left, icon: <ClipboardList size={ 14 } /> },
+    ];
+};
 
 export default function Overview( { profile, stats, sections, quickLinks, go, pageUrl } ) {
     const subscription = stats.find( ( stat ) => 'subscription' === stat.kind );
@@ -52,6 +81,11 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
             }
 
             return parts.join( ', ' );
+        }
+
+        if ( 'subscription' === stat.kind && stat.detail?.dates?.length ) {
+            /* translators: 1: date label (Next payment, Expires), 2: date */
+            return sprintf( __( '%1$s: %2$s', 'wp-user-frontend' ), stat.detail.dates[ 0 ].label, stat.detail.dates[ 0 ].value );
         }
 
         if ( 'subscription' === stat.kind && stat.detail?.expire ) {
@@ -118,15 +152,13 @@ export default function Overview( { profile, stats, sections, quickLinks, go, pa
             </Card>
 
             { subscription && (
-                <Card title={ __( 'Subscription', 'wp-user-frontend' ) }>
-                    <DetailList
-                        columns={ 3 }
-                        items={ [
-                            { label: __( 'Pack', 'wp-user-frontend' ), value: subscription.value, icon: <BadgeDollarSign size={ 14 } /> },
-                            { label: __( 'Status', 'wp-user-frontend' ), value: subscription.detail?.status, icon: <Activity size={ 14 } /> },
-                            { label: __( 'Expires', 'wp-user-frontend' ), value: subscription.detail?.expire_label || subscription.detail?.expire, icon: <CalendarClock size={ 14 } /> },
-                        ] }
-                    />
+                <Card
+                    title={ __( 'Subscription', 'wp-user-frontend' ) }
+                    actions={ sections.some( ( section ) => 'subscription' === section.slug ) && (
+                        <Button variant="secondary" size="sm" onClick={ () => go( 'subscription' ) }>{ __( 'Manage', 'wp-user-frontend' ) }</Button>
+                    ) }
+                >
+                    <DetailList columns={ 3 } items={ subscriptionItems( subscription.value, subscription.detail || {} ) } />
                 </Card>
             ) }
 

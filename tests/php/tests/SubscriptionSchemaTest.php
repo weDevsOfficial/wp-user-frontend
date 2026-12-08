@@ -218,4 +218,22 @@ class SubscriptionSchemaTest extends WP_UnitTestCase {
         update_post_meta( $this->pack, '_wpuf_highlight', 'off' );
         $this->assertFalse( $this->card( $this->schema()->packs() )['featured'] );
     }
+
+    public function test_recurring_plan_shows_the_next_payment_without_the_classic_template() {
+        global $wpdb;
+
+        $user = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $user );
+        update_post_meta( $this->pack, '_recurring_pay', 'yes' );
+        update_post_meta( $this->pack, '_billing_cycle_number', '1' );
+        update_post_meta( $this->pack, '_cycle_period', 'month' );
+        ( new \WeDevs\Wpuf\User_Subscription( new \WeDevs\Wpuf\WPUF_User( $user ) ) )->add_pack( $this->pack, 'sub_1', true, 'completed' );
+        $wpdb->insert( $wpdb->prefix . 'wpuf_transaction', [ 'user_id' => $user, 'status' => 'completed', 'cost' => 12, 'pack_id' => $this->pack, 'payment_type' => 'Stripe', 'transaction_id' => 'tx_1', 'created' => '2026-12-08 10:00:00' ] );
+
+        $info = $this->schema()->info( false );
+
+        $this->assertSame( 'active', $info['state'] );
+        $this->assertSame( [ [ 'label' => 'Next payment', 'value' => 'Jan 08, 2027' ] ], $info['dates'] );
+        $this->assertNotEmpty( $info['cancel'] );
+    }
 }

@@ -480,6 +480,15 @@ class Account_Service {
             'pack_id' => (int) $pack_id,
         ];
 
+        // The Subscription section's facts, so the Overview card says the same.
+        $info = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Subscriptions\Subscription_Schema::class )->info( false );
+
+        $stat['detail']['state']  = isset( $info['state'] ) ? (string) $info['state'] : '';
+        $stat['detail']['price']  = isset( $info['price'] ) ? (string) $info['price'] : '';
+        $stat['detail']['cycle']  = isset( $info['cycle'] ) ? (string) $info['cycle'] : '';
+        $stat['detail']['dates']  = isset( $info['dates'] ) ? (array) $info['dates'] : [];
+        $stat['detail']['limits'] = isset( $info['limits'] ) ? (array) $info['limits'] : [];
+
         return $stat;
     }
 

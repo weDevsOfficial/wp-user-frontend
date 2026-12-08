@@ -401,7 +401,7 @@ class Subscription_Schema {
             return $facts;
         }
 
-        $facts['dates']  = $this->dates( $user_sub, $recurring );
+        $facts['dates']  = $this->dates( $user_sub, $recurring, $meta );
         $facts['limits'] = $this->limits( $user_sub );
 
         // As the classic section: a recurring pack can be cancelled (a one-time pack runs out).
@@ -452,10 +452,11 @@ class Subscription_Schema {
      *
      * @param array $user_sub  User_Subscription::current_pack()
      * @param bool  $recurring Recurring pack
+     * @param array $meta      Pack meta
      *
      * @return array[] label, value
      */
-    private function dates( array $user_sub, $recurring ) {
+    private function dates( array $user_sub, $recurring, array $meta = [] ) {
         $dates = [];
 
         if ( ! $recurring || ( isset( $user_sub['recurring'] ) && 'yes' !== $user_sub['recurring'] ) ) {
@@ -469,25 +470,27 @@ class Subscription_Schema {
             return $dates;
         }
 
-        if ( ! function_exists( 'wpuf_dashboard_get_subscription_data' ) ) {
+        // The classic template's wpuf_dashboard_get_subscription_data() rules; that
+        // function exists only once the template loaded, so the React card reads the data itself.
+        $last_payment = Stores::transactions()->last_completed_date( get_current_user_id() );
+
+        if ( ! $last_payment ) {
             return $dates;
         }
 
-        $data = wpuf_dashboard_get_subscription_data( $user_sub );
+        $trial  = isset( $meta['_trial_status'] ) && wpuf_is_checkbox_or_toggle_on( $meta['_trial_status'] );
+        $number = isset( $meta['billing_cycle_number'] ) ? intval( $meta['billing_cycle_number'] ) : 0;
+        $period = isset( $meta['cycle_period'] ) ? (string) $meta['cycle_period'] : '';
 
-        if ( empty( $data ) || empty( $data['last_payment_date'] ) ) {
-            return $dates;
-        }
-
-        if ( ! empty( $data['trial_status'] ) && wpuf_is_checkbox_or_toggle_on( $data['trial_status'] ) ) {
+        if ( $trial && ! empty( $meta['_trial_duration'] ) && ! empty( $meta['_trial_duration_type'] ) ) {
             $dates[] = [
                 'label' => __( 'Next payment', 'wp-user-frontend' ),
-                'value' => gmdate( 'M d, Y', strtotime( '+' . $data['trial_duration'] . ' ' . $data['trial_duration_type'], strtotime( $data['last_payment_date'] ) ) ),
+                'value' => gmdate( 'M d, Y', strtotime( '+' . intval( $meta['_trial_duration'] ) . ' ' . $meta['_trial_duration_type'], strtotime( $last_payment ) ) ),
             ];
-        } elseif ( $data['cycle_period'] && ! empty( $data['cycle_number'] ) && -1 !== intval( $data['cycle_number'] ) ) {
+        } elseif ( ! $trial && $period && $number > 0 ) {
             $dates[] = [
                 'label' => __( 'Next payment', 'wp-user-frontend' ),
-                'value' => gmdate( 'M d, Y', strtotime( '+' . $data['cycle_number'] . ' ' . $data['cycle_period'], strtotime( $data['last_payment_date'] ) ) ),
+                'value' => gmdate( 'M d, Y', strtotime( '+' . $number . ' ' . $period, strtotime( $last_payment ) ) ),
             ];
         }
 

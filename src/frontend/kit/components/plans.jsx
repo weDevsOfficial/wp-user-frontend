@@ -13,7 +13,7 @@
  */
 import { useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Check, CalendarClock, BadgeDollarSign, ClipboardList } from '../icons';
+import { Check, CalendarClock, BadgeDollarSign, ClipboardList, RotateCcw } from '../icons';
 import { EmptyState } from './layout';
 import confirmDialog from '../ui/dialog';
 import { Button, Pill, cx } from './primitives';
@@ -170,7 +170,7 @@ function PlanFeatures( { features } ) {
     return (
         <div className="wpuf-plan-status__features">
             <h4 className={ SUBHEAD }>{ __( 'Plan includes', 'wp-user-frontend' ) }</h4>
-            <ul className={ cx( LIST, 'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-4 gap-y-2' ) }>
+            <ul className={ cx( LIST, 'flex flex-col gap-2' ) }>
                 { shown.map( ( feature ) => (
                     <li key={ feature } className={ LIST_ITEM }>
                         <Check size={ 16 } aria-hidden="true" className={ cx( CHECK, 'text-[#059669]' ) } />
@@ -235,21 +235,34 @@ export function SubscriptionCard( { info } ) {
                             <dd className={ FACT_VALUE }>{ date.value }</dd>
                         </div>
                     ) ) }
+                    { ! expired && (
+                        <div className={ cx( 'wpuf-plan-fact wpuf-plan-fact--billing', FACT ) }>
+                            <dt className={ FACT_LABEL }>
+                                <RotateCcw size={ 14 } aria-hidden="true" />
+                                { __( 'Billing', 'wp-user-frontend' ) }
+                            </dt>
+                            <dd className={ FACT_VALUE }>{ info.cancel ? __( 'Renews automatically', 'wp-user-frontend' ) : __( 'One-time payment', 'wp-user-frontend' ) }</dd>
+                        </div>
+                    ) }
                 </dl>
 
-                { ( info.features || [] ).length > 0 && <PlanFeatures features={ info.features } /> }
-
-                { ( info.limits || [] ).length > 0 && (
-                    <div className="wpuf-plan-status__limits">
-                        <h4 className={ SUBHEAD }>{ __( 'What is left', 'wp-user-frontend' ) }</h4>
-                        <ul className={ cx( LIST, 'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2' ) }>
-                            { info.limits.map( ( limit ) => (
-                                <li key={ limit.label } className="flex flex-col gap-0.5 m-0 py-3 px-3.5 border border-fe-border rounded-fe bg-white text-[13px]">
-                                    <strong className="text-[20px] font-bold leading-[1.3] text-fe-text tabular-nums">{ limit.value }</strong>
-                                    <span className="wpuf-muted">{ limit.label }</span>
-                                </li>
-                            ) ) }
-                        </ul>
+                { /* Usage first (what the user acts on), then what the plan includes: side by side when the card has room. */ }
+                { ( ( info.limits || [] ).length > 0 || ( info.features || [] ).length > 0 ) && (
+                    <div className="wpuf-plan-status__body grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-x-8 gap-y-5">
+                        { ( info.limits || [] ).length > 0 && (
+                            <div className="wpuf-plan-status__limits">
+                                <h4 className={ SUBHEAD }>{ __( 'What is left', 'wp-user-frontend' ) }</h4>
+                                <ul className={ cx( LIST, 'grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2' ) }>
+                                    { info.limits.map( ( limit ) => (
+                                        <li key={ limit.label } className="flex flex-col gap-0.5 m-0 py-3 px-3.5 rounded-fe bg-fe-soft text-[13px]">
+                                            <strong className="text-[20px] font-bold leading-[1.3] text-fe-text tabular-nums">{ limit.value }</strong>
+                                            <span className="wpuf-muted">{ limit.label }</span>
+                                        </li>
+                                    ) ) }
+                                </ul>
+                            </div>
+                        ) }
+                        { ( info.features || [] ).length > 0 && <PlanFeatures features={ info.features } /> }
                     </div>
                 ) }
 

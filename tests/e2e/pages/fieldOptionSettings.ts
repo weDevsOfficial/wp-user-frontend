@@ -142,6 +142,14 @@ export class FieldOptionSettingsPage extends Base {
     }
 
     async configureMetaKey(metaKey: string) {
+        const input = this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.metaKey);
+        // A saved field keeps its meta key (the builder store drops a rename, as develop): the input is read-only with a hint.
+        if (!(await input.isEditable())) {
+            await expect(input).toHaveAttribute('readonly', '');
+            await expect(this.page.locator('#name-meta-hint')).toBeVisible();
+            console.log('\x1b[33m%s\x1b[0m', '✅ Saved field: meta key is locked as expected');
+            return;
+        }
         await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.metaKey, metaKey);
         console.log('\x1b[33m%s\x1b[0m', `✅ Configured meta key: ${metaKey}`);
     }

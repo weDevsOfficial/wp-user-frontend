@@ -10,7 +10,7 @@ export default function TextareaField( { field, name, value, onChange } ) {
             <SettingLabel field={ field } htmlFor={ name } />
             <Textarea
                 id={ name }
-                className="w-full"
+                className="w-full resize-y"
                 value={ value ?? '' }
                 onChange={ ( next ) => onChange( name, next ) }
                 rows={ field.rows || 6 }

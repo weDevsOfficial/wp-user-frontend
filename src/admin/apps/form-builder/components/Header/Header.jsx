@@ -187,7 +187,7 @@ export default function Header( { activeTab, onTabChange } ) {
                     ) : null }
                 </div>
                 <div className="flex shrink-0 items-center">
-                    <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
+                    <div role="tablist" aria-label={ __( 'Form builder', 'wp-user-frontend' ) } className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
                         { /* Post forms: the form's numbers, on the list's Overview page. */ }
                         { isPostForm && post.ID ? (
                             <a
@@ -198,13 +198,13 @@ export default function Header( { activeTab, onTabChange } ) {
                                 className="wpuf-nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium leading-5 rounded-md text-gray-500 hover:text-gray-900 focus:shadow-none hover:cursor-pointer wpuf-transition-all"
                                 href={ overviewUrl }
                                 title={ __( 'Overview', 'wp-user-frontend' ) }
+                                role="tab"
+                                aria-selected={ false }
                             >
                                 <ChartColumn className="size-4" aria-hidden="true" />
                                 <span className="max-xl:sr-only">{ __( 'Overview', 'wp-user-frontend' ) }</span>
                             </a>
                         ) : null }
-                        { /* Editor and Settings are tabs of this page; Overview and Submissions are links to other pages. */ }
-                        <div role="tablist" aria-label={ __( 'Form builder', 'wp-user-frontend' ) } className="contents">
                         { tabs.map( ( tab ) => (
                             <a
                                 key={ tab.id }
@@ -222,7 +222,6 @@ export default function Header( { activeTab, onTabChange } ) {
                                 <span className="max-xl:sr-only">{ tab.label }</span>
                             </a>
                         ) ) }
-                        </div>
                         { /* Post forms: the posts the form created, on the list's Submissions page. */ }
                         { isPostForm && post.ID ? (
                             <a
@@ -233,6 +232,8 @@ export default function Header( { activeTab, onTabChange } ) {
                                 className="wpuf-nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium leading-5 rounded-md text-gray-500 hover:text-gray-900 focus:shadow-none hover:cursor-pointer wpuf-transition-all"
                                 href={ submissionsUrl }
                                 title={ __( 'Submissions', 'wp-user-frontend' ) }
+                                role="tab"
+                                aria-selected={ false }
                             >
                                 <Inbox className="size-4" aria-hidden="true" />
                                 <span className="max-xl:sr-only">{ __( 'Submissions', 'wp-user-frontend' ) }</span>

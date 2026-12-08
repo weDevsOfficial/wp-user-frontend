@@ -975,6 +975,7 @@ function wpuf_get_post_form_builder_setting_menu_contents() {
                         'form_description' => [
                             'label'     => __( 'Form Description', 'wp-user-frontend' ),
                             'type'      => 'textarea',
+                            'rows'      => 3,
                             'help_text' => __( 'Add a brief message or instruction that will be displayed before the form — helpful for guiding users before they start filling it out', 'wp-user-frontend' ),
                         ],
                         'post_type'        => [

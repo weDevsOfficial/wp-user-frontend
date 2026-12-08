@@ -383,9 +383,9 @@ export class FieldOptionSettingsPage extends Base {
 
     async validateHideDataInPost(expectedShowData: boolean) {
         if (expectedShowData === true) {
-            expect(await this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.showDataInPost.showData)).toBeVisible();
+            await expect(this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.showDataInPost.showData)).toBeVisible();
         } else if (expectedShowData === false) {
-            expect(await this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.showDataInPost.showData)).not.toBeVisible();
+            await expect(this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.showDataInPost.showData)).not.toBeVisible();
         }
         console.log('\x1b[32m%s\x1b[0m', `✅ Validated hide data in post: ${expectedShowData}`);
     }
@@ -402,9 +402,9 @@ export class FieldOptionSettingsPage extends Base {
         await this.page.waitForTimeout(2000);
 
         if (expectedHideLabel === true) {
-            expect(await this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.hideFieldLabel.fieldlabel)).not.toBeVisible();
+            await expect(this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.hideFieldLabel.fieldlabel)).not.toBeVisible();
         } else if (expectedHideLabel === false) {
-            expect(await this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.hideFieldLabel.fieldlabel)).toBeVisible();
+            await expect(this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.hideFieldLabel.fieldlabel)).toBeVisible();
         }
         console.log('\x1b[32m%s\x1b[0m', `✅ Validated hide field label: ${expectedHideLabel}`);
     }

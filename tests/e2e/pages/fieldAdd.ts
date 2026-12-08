@@ -439,7 +439,7 @@ export class FieldAddPage extends Base {
         }
         else {
             await this.validateAndClick(Selectors.postForms.formSettings.checkMultiStepOption);
-            await expect(this.page.isChecked(Selectors.postForms.formSettings.checkMultiStepOption)).toBeTruthy();
+            expect(await this.page.isChecked(Selectors.postForms.formSettings.checkMultiStepOption)).toBeTruthy();
         }
 
         await this.validateAndClick(Selectors.postForms.formSettings.clickFormEditor);

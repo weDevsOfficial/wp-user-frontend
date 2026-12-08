@@ -217,7 +217,7 @@ export class SettingsSetupPage extends Base {
         const availableText = await this.page.isVisible(Selectors.settingsSetup.pluginVisit.clickPostFormMenuOption);
         if (availableText == true) {
             await this.checkElementText(Selectors.settingsSetup.pluginVisit.wpufPostFormCheckAddButton, 'Add New');
-            expect(this.page.locator(Selectors.settingsSetup.pluginVisit.noFormMsg)).not.toBeVisible();
+            await expect(this.page.locator(Selectors.settingsSetup.pluginVisit.noFormMsg)).not.toBeVisible();
             await this.assertionValidate(Selectors.settingsSetup.pluginVisit.formTitleCheck('Sample Form'));
         }
     }
@@ -235,7 +235,7 @@ export class SettingsSetupPage extends Base {
         const availableText = await this.isVisibleSoon(Selectors.settingsSetup.pluginVisit.clickRegFormMenuOption);
         if (availableText) {
             await this.checkElementText(Selectors.settingsSetup.pluginVisit.wpufRegFormCheckAddButton, 'Add New');
-            expect(this.page.locator(Selectors.settingsSetup.pluginVisit.noFormMsg)).not.toBeVisible();
+            await expect(this.page.locator(Selectors.settingsSetup.pluginVisit.noFormMsg)).not.toBeVisible();
             // Pro's installer creates "Registration Form" and "Profile Form" (as on develop).
             await this.assertionValidate(Selectors.settingsSetup.pluginVisit.formTitleCheck('Registration Form'));
         }

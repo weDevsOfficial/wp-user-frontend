@@ -190,9 +190,10 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
+            await expect(element).toBeVisible();
             console.log('\x1b[34m%s\x1b[0m', `✅ Asserted ${locator}`);
             await this.waitForLoading();
-            return expect(this.page.locator(locator).isVisible).toBeTruthy();
+            return true;
         } catch (error) {
             console.log('\x1b[31m%s\x1b[0m', `❌ Failed to assert ${locator}: ${error}`);
             throw error;
@@ -235,7 +236,7 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
+            await expect(element).toBeVisible();
             // The builder keeps Save disabled while nothing changed (title "No changes to
             // save", owner decision): a step that changed nothing has nothing to save.
             if (await this.isUnchangedSave(element)) {
@@ -363,7 +364,7 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
+            await expect(element).toBeVisible();
             await element.fill(value);
             await this.waitForLoading();
             console.log('\x1b[35m%s\x1b[0m', `✅ Filled ${locator} with ${value}`);
@@ -422,7 +423,7 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
+            await expect(element).toBeVisible();
             await element.fill(value.toString());
             await this.waitForLoading();
             console.log('\x1b[35m%s\x1b[0m', `✅ Filled ${locator} with ${value}`);
@@ -438,7 +439,7 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
+            await expect(element).toBeVisible();
             await element.check();
             await this.waitForLoading();
             console.log('\x1b[35m%s\x1b[0m', `✅ Checked ${locator}`);
@@ -473,7 +474,7 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
+            await expect(element).toBeVisible();
             // React screens use a plugin-ui combobox, not a native <select>; the React
             // frontend forms keep the classic <select> hidden beside their list button.
             const proxy = await this.selectProxyButton(element);
@@ -500,7 +501,7 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
+            await expect(element).toBeVisible();
             // React screens use a plugin-ui combobox, not a native <select>; the React
             // frontend forms keep the classic <select> hidden beside their list button.
             const proxy = await this.selectProxyButton(element);

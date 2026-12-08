@@ -37,7 +37,7 @@ export class RegFormPage extends Base {
 
             //Check Setup
             const checkUpgradeToProOption = this.page.locator(Selectors.registrationForms.validateRegistrationFormsProFeatureLite.checkUpgradeToProOption);
-            expect(checkUpgradeToProOption).toBeTruthy();
+            await expect(checkUpgradeToProOption).toBeVisible();
         }
     }
 

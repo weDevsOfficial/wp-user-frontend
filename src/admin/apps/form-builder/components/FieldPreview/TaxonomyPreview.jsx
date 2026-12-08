@@ -177,10 +177,11 @@ export default function TaxonomyPreview( { field } ) {
                 </div>
             ) }
 
+            { /* A closed dropdown box, as the form shows it (it opens a checked list). */ }
             { 'multiselect' === type && (
                 <div className="category-wrap">
-                    <select className={ selectClass } multiple>
-                        { termOptions( terms ) }
+                    <select className={ selectClass } value="" readOnly aria-label={ field.label }>
+                        <option value="">{ field.first || __( '- Select -', 'wp-user-frontend' ) }</option>
                     </select>
                 </div>
             ) }

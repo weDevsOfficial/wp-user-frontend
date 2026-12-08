@@ -3,12 +3,12 @@
  * out of the way (ideas from WP Project Manager's plugin sidebar mode):
  *
  * - "Plugin menu" mode (the header switch, kept in localStorage): WordPress's
- *   left menu is hidden on User Frontend screens; the main sections are pills
- *   in the header row and the other items sit in a floating icon rail on the
- *   left, which also leads back to the WordPress menu.
+ *   left menu is hidden on User Frontend screens; every menu item is a pill in
+ *   the header row (what does not fit under "More") and an icon in a floating
+ *   rail on the left (the same items, same order), which also leads back to
+ *   the WordPress menu.
  * - WordPress's menu collapsed by hand (folded, auto-folded on a narrow
- *   screen, hidden on a phone): the same pills in the header, the rest under
- *   "More".
+ *   screen, hidden on a phone): the same pills in the header, no rail.
  *
  * Items come from WordPress's own User Frontend submenu (same labels, order
  * and links, Pro's items and menu filters included). App routes switch in
@@ -26,8 +26,6 @@ const MENU = '#toplevel_page_wp-user-frontend .wp-submenu li:not(.wp-submenu-hea
 const STORE = 'wpuf-admin-menu';
 const EVENT = 'wpuf-admin-menu-change';
 
-// The sections shown as pills; every other item goes to the rail (or "More").
-const PRIMARY = [ 'dashboard', 'post-forms', 'registration-forms', 'user-directories', 'subscriptions', 'transactions' ];
 
 // Icons by route (or page) of the menu items.
 const ICONS = {
@@ -206,16 +204,15 @@ function ItemLink( { item, className } ) {
 }
 
 /**
- * The header's pills: the main sections, then "More" with whatever does
- * not fit (or, with the rail, nothing more: the rail has the rest).
+ * The header's pills: every menu item that fits, then "More" with the rest.
  *
  * @param {Object}   props
  * @param {Object[]} props.items Items.
  * @param {boolean}  props.rail  The rail shows the other items.
  */
 export function MenuPills( { items, rail } ) {
-    const primary = items.filter( ( item ) => PRIMARY.includes( item.route ) );
-    const others = items.filter( ( item ) => ! PRIMARY.includes( item.route ) );
+    // Every item, in the menu's order (the rail lists the same); what does not fit goes under "More".
+    const primary = items;
     const [ fit, setFit ] = useState( primary.length );
     const [ open, setOpen ] = useState( false );
     const list = useRef( null );
@@ -231,10 +228,7 @@ export function MenuPills( { items, rail } ) {
         const measure = () => {
             const widths = [ ...ul.querySelectorAll( ':scope > li[data-measure]' ) ].map( ( li ) => li.offsetWidth + 4 );
             const total = widths.reduce( ( sum, width ) => sum + width, 0 );
-            // With the rail, "More" is only needed when the main pills do not all fit.
-            const needsMore = ! rail && others.length > 0;
-
-            if ( total + ( needsMore ? 90 : 0 ) <= ul.clientWidth ) {
+            if ( total <= ul.clientWidth ) {
                 setFit( widths.length );
 
                 return;
@@ -285,7 +279,7 @@ export function MenuPills( { items, rail } ) {
     useEffect( () => setOpen( false ), [ items ] );
 
     const shown = primary.slice( 0, fit );
-    const rest = [ ...primary.slice( fit ), ...( rail ? [] : others ) ];
+    const rest = primary.slice( fit );
 
     return (
         <nav aria-label={ __( 'User Frontend menu', 'wp-user-frontend' ) } className="relative flex min-w-0 flex-1 justify-center px-4">
@@ -325,20 +319,19 @@ export function MenuPills( { items, rail } ) {
 }
 
 /**
- * The floating icon rail of "Plugin menu" mode: the items that are not
- * pills, then the way back to WordPress's menu. Hidden on phones.
+ * The floating icon rail of "Plugin menu" mode: every menu item (as the
+ * pills), then the way back to WordPress's menu. Hidden on phones.
  *
  * @param {Object}   props
  * @param {Object[]} props.items   Items.
  * @param {Function} props.onLeave Back to WordPress's menu.
  */
 export function MenuRail( { items, onLeave } ) {
-    const others = items.filter( ( item ) => ! PRIMARY.includes( item.route ) );
-
     return createPortal(
         <nav aria-label={ __( 'More User Frontend pages', 'wp-user-frontend' ) }>
             <ul className="wpuf-menu-rail">
-                { others.map( ( item ) => {
+                { /* The same items as the header's pills, in the same order. */ }
+                { items.map( ( item ) => {
                     const Icon = ICONS[ item.route ] || FileText;
 
                     return (

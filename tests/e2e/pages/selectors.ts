@@ -146,7 +146,8 @@ export const Selectors = {
         accountPageTabs: {
             // React account: rail links (the Dashboard stat cards repeat some labels).
             dashboardTab: '//nav[contains(@class,"wpuf-account-nav")]//a[normalize-space()="Dashboard"]',
-            viewDashboardPara: '//p[contains(text(),"Quick links:")]',
+            // The new UI's Overview (the classic "Quick links:" paragraph is not shown there).
+            viewDashboardPara: '//*[contains(@class,"wpuf-overview")]',
             postsTab: '//nav[contains(@class,"wpuf-account-nav")]//a[normalize-space()="Posts"]',
             postsTableHeader: '//thead//tr[1]//th[text()="Title"]',
             editProfileTab: '//nav[contains(@class,"wpuf-account-nav")]//a[normalize-space()="Edit Profile"]',
@@ -2808,7 +2809,8 @@ export const Selectors = {
 
         usedOn: {
             countButton: (count: number) => `button:text-is("${count} ${1 === count ? 'page' : 'pages'}")`,
-            addToPage: (formTitle: string) => `tr:has-text("${formTitle}") a:text-is("Add to a page")`,
+            // An icon link (the words show on hover): found by its accessible name.
+            addToPage: (formTitle: string) => `tr:has-text("${formTitle}") a[aria-label="Add to a page"]`,
             // "1 page" / "N pages": the row's only button with that word (a regex in a quoted
             // selector loses its backslashes to CSS unescaping, so no \d here).
             countIn: (formTitle: string) => `tr:has-text("${formTitle}") button:has-text(" page")`,

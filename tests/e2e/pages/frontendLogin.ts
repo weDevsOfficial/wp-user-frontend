@@ -145,7 +145,8 @@ export class FrontendLoginPage extends Base {
         expect((await answered).status()).toBe(200);
         await this.navigateToURL(loginUrl);
         await expect(this.page.locator(S.loggedInView)).toBeVisible();
-        await expect(this.page.locator(S.loggedInView)).toContainText(/currently logged in/i);
+        // New UI: "You are logged in as @user" (login app); classic: "You are currently logged in!".
+        await expect(this.page.locator(S.loggedInView)).toContainText(/logged in/i);
         await expect(this.page.locator(S.loginForm)).toHaveCount(0);
     }
 }

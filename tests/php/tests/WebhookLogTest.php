@@ -70,4 +70,31 @@ class WebhookLogTest extends WP_UnitTestCase {
         $this->assertSame( 200, $ok->get_status() );
         $this->assertSame( 'PAYMENT.CAPTURE.COMPLETED', $ok->get_data()['items'][0]['event'] );
     }
+
+    public function test_outgoing_calls_are_kept_apart_and_listed_on_tools() {
+        wpuf_log_webhook( 'paypal', 'PAYMENT.CAPTURE.COMPLETED', 'processed', '', 'CAP1' );
+        wpuf_log_outgoing_webhook( 'zapier', 'form submitted', [ 'response' => [ 'code' => 200 ] ], 'hooks.zapier.com' );
+        wpuf_log_outgoing_webhook( 'n8n', 'post submitted', [ 'response' => [ 'code' => 500 ] ], 'Post #5 (form #2)' );
+        wpuf_log_outgoing_webhook( 'n8n', 'user registered', new WP_Error( 'x', 'cURL error 28' ), 'User #7 (form #3)' );
+
+        $in  = Stores::transactions()->webhook_events( [] );
+        $out = Stores::transactions()->webhook_events( [ 'direction' => 'out' ] );
+
+        $this->assertSame( 1, $in['counts']['all'], 'payments see only incoming events' );
+        $this->assertSame( [ 'all' => 3, 'processed' => 1, 'ignored' => 0, 'failed' => 2 ], $out['counts'] );
+        $this->assertSame( [ 'n8n', 'zapier' ], $out['gateways'] );
+        $this->assertSame( 'cURL error 28', $out['rows'][0]->message );
+        $this->assertSame( 'The service answered HTTP 500', $out['rows'][1]->message );
+
+        do_action( 'rest_api_init' );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+        $this->assertSame( 403, rest_do_request( new WP_REST_Request( 'GET', '/wpuf/v1/admin/tools/logs' ) )->get_status() );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $request = new WP_REST_Request( 'GET', '/wpuf/v1/admin/tools/logs' );
+        $request->set_param( 'reference', 'Post #5' );
+        $data = rest_do_request( $request )->get_data();
+        $this->assertSame( 1, $data['total'] );
+        $this->assertSame( 'n8n', $data['items'][0]['gateway'] );
+    }
 }

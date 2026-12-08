@@ -11,6 +11,7 @@ namespace WeDevs\Wpuf\Platform\REST\Controllers;
 use WeDevs\Wpuf\Platform\Caps;
 use WeDevs\Wpuf\Platform\REST\RestController;
 use WeDevs\Wpuf\Platform\Tools\ToolsService;
+use WeDevs\Wpuf\Platform\Transactions\TransactionService;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Server;
@@ -75,6 +76,42 @@ class ToolsController extends RestController {
         ];
 
         $this->route( $base . '/install-pages', WP_REST_Server::CREATABLE, 'install_pages', $site );
+        // What the site sent to Zapier, n8n and SMS gateways (Tools > Logs).
+        $this->route(
+            $base . '/logs',
+            WP_REST_Server::READABLE,
+            'get_logs',
+            $site,
+            [
+                'status'    => [
+                    'type'    => 'string',
+                    'enum'    => array_merge( [ 'all' ], TransactionService::WEBHOOK_STATUSES ),
+                    'default' => 'all',
+                ],
+                'gateway'   => [
+                    'type'              => 'string',
+                    'default'           => '',
+                    'sanitize_callback' => 'sanitize_key',
+                ],
+                'reference' => [
+                    'type'              => 'string',
+                    'default'           => '',
+                    'maxLength'         => 191,
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'page'      => [
+                    'type'    => 'integer',
+                    'default' => 1,
+                    'minimum' => 1,
+                ],
+                'per_page'  => [
+                    'type'    => 'integer',
+                    'default' => 20,
+                    'minimum' => 1,
+                    'maximum' => 100,
+                ],
+            ]
+        );
         $this->route( $base . '/reset-settings', WP_REST_Server::CREATABLE, 'reset_settings', $site );
         $this->route( $base . '/clear-transactions', WP_REST_Server::CREATABLE, 'clear_transactions', $site );
         $this->route(
@@ -354,5 +391,29 @@ class ToolsController extends RestController {
      */
     public function get_shortcodes() {
         return rest_ensure_response( $this->tools->shortcodes() );
+    }
+
+    /**
+     * A page of outgoing webhook and SMS deliveries.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response
+     */
+    public function get_logs( $request ) {
+        return rest_ensure_response(
+            wpuf()->platform()->get( TransactionService::class )->webhook_events(
+                [
+                    'direction' => 'out',
+                    'status'    => $request['status'],
+                    'gateway'   => $request['gateway'],
+                    'reference' => $request['reference'],
+                    'page'      => (int) $request['page'],
+                    'per_page'  => (int) $request['per_page'],
+                ]
+            )
+        );
     }
 }

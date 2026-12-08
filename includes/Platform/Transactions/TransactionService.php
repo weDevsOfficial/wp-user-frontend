@@ -671,7 +671,7 @@ class TransactionService {
      *
      * @since WPUF_SINCE
      *
-     * @param array $args `status`, `gateway`, `reference`, `page`, `per_page`
+     * @param array $args `direction`, `status`, `gateway`, `reference`, `page`, `per_page`
      *
      * @return array items, total, counts, gateways
      */

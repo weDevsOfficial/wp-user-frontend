@@ -667,7 +667,7 @@ class TransactionStore implements DataStore {
      *
      * @since WPUF_SINCE
      *
-     * @param array $row `gateway`, `event`, `status`, `reference`, `message`
+     * @param array $row `gateway`, `event`, `status`, `reference`, `message`, `direction` (in|out)
      *
      * @return void
      */
@@ -682,6 +682,7 @@ class TransactionStore implements DataStore {
         $wpdb->insert(
             $table,
             [
+                'direction' => 'out' === ( $row['direction'] ?? '' ) ? 'out' : 'in',
                 'gateway'   => substr( sanitize_key( (string) ( $row['gateway'] ?? '' ) ), 0, 30 ),
                 'event'     => substr( sanitize_text_field( (string) ( $row['event'] ?? '' ) ), 0, 100 ),
                 'status'    => $status,
@@ -689,7 +690,7 @@ class TransactionStore implements DataStore {
                 'message'   => substr( sanitize_text_field( (string) ( $row['message'] ?? '' ) ), 0, 1000 ),
                 'created'   => current_time( 'mysql' ),
             ],
-            [ '%s', '%s', '%s', '%s', '%s', '%s' ]
+            [ '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
         );
 
         // `created` is site time (current_time( 'mysql' )), so the cut-off is too.
@@ -707,8 +708,9 @@ class TransactionStore implements DataStore {
      *
      * @since WPUF_SINCE
      *
-     * @param array $args `status` (all|processed|ignored|failed), `gateway`, `reference` (a payment,
-     *                    subscription or event id, or part of one), `page`, `per_page`
+     * @param array $args `direction` (in, the default | out), `status` (all|processed|ignored|failed),
+     *                    `gateway`, `reference` (a payment, subscription or event id, or part of one),
+     *                    `page`, `per_page`
      *
      * @return array { rows: object[], total: int, counts: array, gateways: string[] }
      */
@@ -723,7 +725,7 @@ class TransactionStore implements DataStore {
         $search   = substr( sanitize_text_field( (string) ( $args['reference'] ?? '' ) ), 0, 191 );
         $counts   = [ 'all' => 0 ] + array_fill_keys( self::WEBHOOK_STATUSES, 0 );
         $errors   = $wpdb->suppress_errors( true );
-        $scope    = [];
+        $scope    = [ $wpdb->prepare( 'direction = %s', 'out' === ( $args['direction'] ?? '' ) ? 'out' : 'in' ) ];
 
         if ( $gateway ) {
             $scope[] = $wpdb->prepare( 'gateway = %s', $gateway );
@@ -733,7 +735,7 @@ class TransactionStore implements DataStore {
             $scope[] = $wpdb->prepare( 'reference LIKE %s', '%' . $wpdb->esc_like( $search ) . '%' );
         }
 
-        $by = $scope ? 'WHERE ' . implode( ' AND ', $scope ) : '';
+        $by = 'WHERE ' . implode( ' AND ', $scope );
 
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name from the prefix, where clause prepared above
         foreach ( (array) $wpdb->get_results( "SELECT status, COUNT(*) AS total FROM {$table} {$by} GROUP BY status" ) as $count ) {
@@ -749,12 +751,12 @@ class TransactionStore implements DataStore {
             $where[] = $wpdb->prepare( 'status = %s', $status );
         }
 
-        $where = $where ? 'WHERE ' . implode( ' AND ', $where ) : '';
+        $where = 'WHERE ' . implode( ' AND ', $where );
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name from the prefix, where clause prepared above
         $rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} {$where} ORDER BY id DESC LIMIT %d, %d", $offset, $per_page ) );
 
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name from the prefix
-        $gateways = (array) $wpdb->get_col( "SELECT DISTINCT gateway FROM {$table} WHERE gateway <> '' ORDER BY gateway" );
+        $gateways = (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT gateway FROM {$table} WHERE direction = %s AND gateway <> '' ORDER BY gateway", 'out' === ( $args['direction'] ?? '' ) ? 'out' : 'in' ) );
 
         $wpdb->suppress_errors( $errors );
 

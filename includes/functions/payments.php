@@ -1440,20 +1440,23 @@ function wpuf_clean_product_price( $post_id, $meta_key ) {
 }
 
 /**
- * Record a payment webhook delivery for Transactions > Webhook events (kept
- * 30 days). Never put secrets or full payloads in the message.
+ * Record a webhook delivery, kept 30 days: one a payment gateway sent to the
+ * site (`in`, Transactions > Webhook events) or one the site sent to an
+ * automation or SMS service (`out`, Tools > Logs). Never put secrets, webhook
+ * URLs or full payloads in the message.
  *
  * @since WPUF_SINCE
  *
- * @param string $gateway   Gateway (paypal, stripe, ...)
- * @param string $event     The gateway's event type
- * @param string $status    processed|ignored|failed
+ * @param string $gateway   Gateway or service (paypal, stripe, razorpay, zapier, n8n, sms)
+ * @param string $event     The event type
+ * @param string $status    processed (sent) | ignored | failed
  * @param string $message   What happened, one line
- * @param string $reference Event or payment id at the gateway
+ * @param string $reference Payment, event, form or post id
+ * @param string $direction in|out
  *
  * @return void
  */
-function wpuf_log_webhook( $gateway, $event, $status, $message = '', $reference = '' ) {
+function wpuf_log_webhook( $gateway, $event, $status, $message = '', $reference = '', $direction = 'in' ) {
     // Failed deliveries include unsigned requests anyone can send: at most 60 rows an hour.
     if ( 'failed' === $status ) {
         $window = get_transient( 'wpuf_webhook_failed_count' );
@@ -1470,5 +1473,36 @@ function wpuf_log_webhook( $gateway, $event, $status, $message = '', $reference 
         set_transient( 'wpuf_webhook_failed_count', $window, max( 1, $window['until'] - time() ) );
     }
 
-    Stores::transactions()->add_webhook_event( compact( 'gateway', 'event', 'status', 'message', 'reference' ) );
+    Stores::transactions()->add_webhook_event( compact( 'gateway', 'event', 'status', 'message', 'reference', 'direction' ) );
+}
+
+/**
+ * Record what an outgoing webhook or SMS call returned (Tools > Logs): sent
+ * on a 2xx answer, failed with the error or HTTP status otherwise.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string          $service   zapier, n8n, sms, ...
+ * @param string          $event     What was sent (form submitted, user registered, ...)
+ * @param array|\WP_Error $response  wp_remote_*() result, or a WP_Error
+ * @param string          $reference Post, user, form or host the call was about
+ *
+ * @return void
+ */
+function wpuf_log_outgoing_webhook( $service, $event, $response, $reference = '' ) {
+    if ( is_wp_error( $response ) ) {
+        wpuf_log_webhook( $service, $event, 'failed', $response->get_error_message(), $reference, 'out' );
+
+        return;
+    }
+
+    $code = (int) wp_remote_retrieve_response_code( $response );
+
+    if ( $code >= 200 && $code < 300 ) {
+        wpuf_log_webhook( $service, $event, 'processed', 'HTTP ' . $code, $reference, 'out' );
+
+        return;
+    }
+
+    wpuf_log_webhook( $service, $event, 'failed', sprintf( 'The service answered HTTP %d', $code ), $reference, 'out' );
 }

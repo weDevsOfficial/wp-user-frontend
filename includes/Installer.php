@@ -104,9 +104,11 @@ class Installer {
                 key `user_id` (`user_id`)
             ) $collate;",
 
-            // Payment webhook deliveries (Transactions > Webhook events), kept 30 days.
+            // Webhook deliveries kept 30 days: payment gateways to the site (`in`,
+            // Transactions > Webhook events) and the site to Zapier, n8n, SMS (`out`, Tools > Logs).
             "CREATE TABLE `{$wpdb->prefix}wpuf_webhook_log` (
                 `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                `direction` varchar(3) NOT NULL DEFAULT 'in',
                 `gateway` varchar(30) NOT NULL DEFAULT '',
                 `event` varchar(100) NOT NULL DEFAULT '',
                 `status` varchar(20) NOT NULL DEFAULT '',
@@ -116,7 +118,8 @@ class Installer {
                 PRIMARY KEY (`id`),
                 key `created` (`created`),
                 key `status` (`status`),
-                key `gateway` (`gateway`)
+                key `gateway` (`gateway`),
+                key `direction` (`direction`)
             ) $collate;",
         ];
 

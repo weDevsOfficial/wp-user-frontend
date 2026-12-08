@@ -47,3 +47,13 @@ export const copyText = ( text ) => {
 
     return Promise.resolve();
 };
+
+/**
+ * A page of outgoing webhook and SMS deliveries (Zapier, n8n, SMS).
+ *
+ * @param {Object}      query  { status, gateway, reference, page, per_page }
+ * @param {AbortSignal} signal Abort signal.
+ *
+ * @return {Promise<Object>} { items, total, counts, gateways }
+ */
+export const getLogs = ( query, signal ) => request( path( 'logs', query ), { signal } );

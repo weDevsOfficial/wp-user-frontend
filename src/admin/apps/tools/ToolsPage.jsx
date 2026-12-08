@@ -7,13 +7,25 @@
  */
 import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Code, Download, Upload, Wrench } from 'lucide-react';
+import { Code, Download, ScrollText, Upload, Wrench } from 'lucide-react';
 import { PageFooter, PageHeader, PageShell, Tabs, notify } from '@wpuf/components';
 
 import ExportTab from './ExportTab';
 import ImportTab from './ImportTab';
 import ShortcodesTab from './ShortcodesTab';
 import ToolsTab from './ToolsTab';
+import WebhookEvents, { OUT_LABEL } from '../transactions/WebhookEvents';
+import { getLogs } from './api';
+
+// Tools > Logs: what the site sent to Zapier, n8n and SMS gateways.
+const OUTGOING = {
+    load: getLogs,
+    empty: __( 'Each call to Zapier, n8n or an SMS gateway shows here with its result. Entries are kept for 30 days.', 'wp-user-frontend' ),
+    search: __( 'Post, user, form or host', 'wp-user-frontend' ),
+    gatewayLabel: __( 'All services', 'wp-user-frontend' ),
+    column: __( 'Service', 'wp-user-frontend' ),
+    labels: OUT_LABEL,
+};
 
 const data = () => window.wpufTools || {};
 
@@ -32,6 +44,7 @@ const TABS = [
     { id: 'import', label: __( 'Import', 'wp-user-frontend' ), icon: <Upload size={ 16 } strokeWidth={ 2 } aria-hidden="true" /> },
     { id: 'export', label: __( 'Export', 'wp-user-frontend' ), icon: <Download size={ 16 } strokeWidth={ 2 } aria-hidden="true" /> },
     { id: 'shortcodes', label: __( 'Shortcodes', 'wp-user-frontend' ), icon: <Code size={ 16 } strokeWidth={ 2 } aria-hidden="true" /> },
+    { id: 'logs', label: __( 'Logs', 'wp-user-frontend' ), icon: <ScrollText size={ 16 } strokeWidth={ 2 } aria-hidden="true" /> },
 ];
 
 /**
@@ -71,12 +84,15 @@ export default function ToolsPage( { context } ) {
                     <Tabs variant="pill" tabs={ TABS } value={ tab } onChange={ open } label={ __( 'Tools sections', 'wp-user-frontend' ) } />
                 </div>
                 <div className="mt-6 rounded-[10px] border border-solid border-gray-200 bg-white shadow-sm">
-                    <div className="p-6">
-                        { 'tools' === tab && <ToolsTab tools={ tools } /> }
-                        { 'import' === tab && <ImportTab /> }
-                        { 'export' === tab && <ExportTab /> }
-                        { 'shortcodes' === tab && <ShortcodesTab isPro={ !! tools.isPro } upgradeUrl={ tools.upgradeUrl } /> }
-                    </div>
+                    { 'logs' === tab && <WebhookEvents source={ OUTGOING } collapsible={ false } /> }
+                    { 'logs' !== tab && (
+                        <div className="p-6">
+                            { 'tools' === tab && <ToolsTab tools={ tools } /> }
+                            { 'import' === tab && <ImportTab /> }
+                            { 'export' === tab && <ExportTab /> }
+                            { 'shortcodes' === tab && <ShortcodesTab isPro={ !! tools.isPro } upgradeUrl={ tools.upgradeUrl } /> }
+                        </div>
+                    ) }
                 </div>
             </div>
             <PageFooter classic="wpuf_tools" />

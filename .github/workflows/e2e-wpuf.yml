@@ -48,7 +48,10 @@ jobs:
     name: build plugins
     if: github.repository != 'weDevsOfficial/wp-user-frontend' && github.repository != 'weDevsOfficial/wpuf-pro'
     timeout-minutes: 30
-    runs-on: ubuntu-24.04
+    # ubuntu-22.04 on purpose: on ubuntu-24.04 `playwright install chromium
+    # --with-deps` (1.57) hangs right after the download (run 48249865912, all
+    # ten groups); 22.04 installs it in under a minute.
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout testing repo
         uses: actions/checkout@v4
@@ -189,7 +192,7 @@ jobs:
     needs: [build]
     if: github.repository != 'weDevsOfficial/wp-user-frontend' && github.repository != 'weDevsOfficial/wpuf-pro'
     timeout-minutes: 120
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
@@ -408,6 +411,7 @@ jobs:
 
       # Install browser binaries & OS dependencies if cache missed
       - name: Install Playwright browser binaries & OS dependencies
+        timeout-minutes: 10
         id: pw-install
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: tests/e2e
@@ -416,6 +420,7 @@ jobs:
 
       # OS libraries are not in the cache: install them when the binaries came from it.
       - name: Install Playwright OS dependencies
+        timeout-minutes: 10
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         working-directory: tests/e2e
         run: |
@@ -466,7 +471,7 @@ jobs:
   merge-reports:
     if: always() && github.repository != 'weDevsOfficial/wp-user-frontend' && github.repository != 'weDevsOfficial/wpuf-pro'
     needs: [e2e]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout testing repo
         uses: actions/checkout@v4

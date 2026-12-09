@@ -45,9 +45,15 @@ export function withProgress( schema, progress ) {
         }
 
         if ( field.name && Object.prototype.hasOwnProperty.call( values, field.name ) && ! SKIP.includes( field.template ) ) {
-            next = UPLOADS.includes( field.template )
-                ? { ...next, restored_attachments: files[ field.name ] || [] }
-                : { ...next, value: values[ field.name ] };
+            if ( UPLOADS.includes( field.template ) ) {
+                // The field shows the files and its value holds their ids (only the visitor's own files come back).
+                const restored = files[ field.name ] || [];
+                const ids = restored.map( ( item ) => String( item.id ) );
+
+                next = { ...next, restored_attachments: restored, value: 'featured_image' === field.template ? ids[ 0 ] || '' : ids };
+            } else {
+                next = { ...next, value: values[ field.name ] };
+            }
         }
 
         return next;
@@ -78,40 +84,52 @@ export function progressValues( all, values ) {
 /**
  * Save while the visitor fills the form in.
  *
- * @param {Object}  schema Form schema (`save_progress.enabled`, `.nonce`)
- * @param {Object}  form   useForm() result
- * @param {boolean} active False once the form is being sent
+ * Only a real change is saved: what was restored (values and step) is the
+ * starting point, so opening a saved form does not save it again.
+ *
+ * @param {Object}  schema    Form schema (`save_progress.enabled`, `.nonce`)
+ * @param {Object}  form      useForm() result
+ * @param {boolean} active    False once the form is being sent
+ * @param {number}  startStep Step the form was restored on
  * @return {Function} stop(): no more saves, resolves once a save in flight is done
  */
-export default function useSaveProgress( schema, form, active ) {
+export default function useSaveProgress( schema, form, active, startStep = 0 ) {
     const enabled = !! schema.save_progress?.enabled;
     const timer = useRef( 0 );
     const inFlight = useRef( Promise.resolve() );
     const stopped = useRef( false );
+    const values = progressValues( form.all, form.values );
+    const key = JSON.stringify( [ values, form.step ] );
+    const last = useRef( null );
+    const lastStep = useRef( startStep );
     const first = useRef( true );
-    const lastStep = useRef( form.step );
+
+    if ( null === last.current ) {
+        last.current = JSON.stringify( [ values, startStep ] );
+    }
 
     const save = useCallback( () => {
         if ( stopped.current || ! enabled ) {
             return;
         }
 
-        inFlight.current = saveProgress( schema.id, schema.save_progress.nonce, progressValues( form.all, form.values ), form.step ).catch( () => {} );
-    }, [ enabled, schema.id, schema.save_progress, form.all, form.values, form.step ] );
+        last.current = key;
+        inFlight.current = saveProgress( schema.id, schema.save_progress.nonce, values, form.step ).catch( () => {} );
+    }, [ enabled, schema.id, schema.save_progress, key ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect( () => {
-        if ( ! enabled || ! active ) {
-            return undefined;
-        }
+        window.clearTimeout( timer.current );
 
-        // Not on the first render (nothing typed yet).
+        // The first render comes before the restored step is opened.
         if ( first.current ) {
             first.current = false;
 
             return undefined;
         }
 
-        window.clearTimeout( timer.current );
+        if ( ! enabled || ! active || key === last.current ) {
+            return undefined;
+        }
 
         // A step change saves now; typing saves a few seconds after it stops.
         if ( lastStep.current !== form.step ) {
@@ -124,7 +142,7 @@ export default function useSaveProgress( schema, form, active ) {
         timer.current = window.setTimeout( save, 3000 );
 
         return () => window.clearTimeout( timer.current );
-    }, [ enabled, active, form.values, form.step, save ] );
+    }, [ enabled, active, key, form.step, save ] );
 
     return useCallback( () => {
         stopped.current = true;

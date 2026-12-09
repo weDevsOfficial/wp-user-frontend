@@ -98,7 +98,7 @@ function PostFormBody( { schema: boot, root, startStep = 0, notice = null } ) {
     // Enter cannot post the entry again while the next page loads.
     const leaving = useRef( false );
     // Save progress while typing; never after the form is sent or saved as a draft (that replaces it).
-    const stopProgress = useSaveProgress( schema, form, ! busy && ! done && ! draftId );
+    const stopProgress = useSaveProgress( schema, form, ! busy && ! done && ! draftId, startStep );
     const initial = useRef( null );
 
     // Back to this page after a submit redirected (bfcache): the form works again.

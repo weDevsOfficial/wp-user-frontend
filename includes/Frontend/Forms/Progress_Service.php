@@ -124,6 +124,8 @@ class Progress_Service {
                 'label'     => __( 'Keep unfinished forms for (days)', 'wp-user-frontend' ),
                 'type'      => 'number',
                 'default'   => 7,
+                'min'       => 1,
+                'max'       => 90,
                 'help_text' => __( 'Unfinished forms are deleted after this many days (1 to 90).', 'wp-user-frontend' ),
             ],
         ];

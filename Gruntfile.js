@@ -139,10 +139,8 @@ module.exports = function( grunt) {
     // Load NPM tasks to be used here
     grunt.loadNpmTasks( 'grunt-wp-i18n' );
     grunt.loadNpmTasks( 'grunt-contrib-watch' );
-    // grunt.loadNpmTasks( 'grunt-notify' );
     grunt.loadNpmTasks( 'grunt-wp-readme-to-markdown' );
     grunt.loadNpmTasks( 'grunt-shell' );
-    grunt.loadNpmTasks( 'grunt-postcss' );
 
     grunt.registerTask( 'default', [ 'i18n', 'tailwind' ] );
 

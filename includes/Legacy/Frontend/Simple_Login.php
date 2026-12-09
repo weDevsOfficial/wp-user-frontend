@@ -1452,10 +1452,16 @@ class Simple_Login {
         $blogname   = wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES );
         $login_url  = wp_login_url();
 
-        if ( wpuf()->is_pro() && wpuf_pro_is_module_active( 'email-templates/email-templates.php' ) && wpuf_get_option( 'account_activated_user_email_notification', 'wpuf_mails', 'on' ) ) {
-            $subject = wpuf_get_option( 'account_activated_user_email_subject', 'wpuf_mails' );
-            $message = wpuf_get_option( 'account_activated_user_email_body', 'wpuf_mails' );
-            $message = $this->prepare_mail_body( $message, $user, $blogname );
+        // Changed in develop's copy: Pro's Account Activated Email settings apply without the HTML Email Templates module (wpuf-pro#2041).
+        // Pro's Settings > E-Mails > Account Activated Email applies whenever Pro is active and it is
+        // switched on (the HTML Email Templates module still wraps it through the filters below).
+        // The setting stores 'on' / 'off', and 'off' is a truthy string, so compare with 'on'.
+        $custom_subject = wpuf()->is_pro() && 'on' === wpuf_get_option( 'account_activated_user_email_notification', 'wpuf_mails', 'on' ) ? (string) wpuf_get_option( 'account_activated_user_email_subject', 'wpuf_mails', '' ) : '';
+        $custom_body    = '' !== trim( $custom_subject ) ? (string) wpuf_get_option( 'account_activated_user_email_body', 'wpuf_mails', '' ) : '';
+
+        if ( '' !== trim( $custom_subject ) && '' !== trim( $custom_body ) ) {
+            $subject = $custom_subject;
+            $message = $this->prepare_mail_body( $custom_body, $user, $blogname );
         } else {
             /* translators: %s: blogname */
             $subject = sprintf( __( '[%s] Account has been activated', 'wp-user-frontend' ), $blogname );

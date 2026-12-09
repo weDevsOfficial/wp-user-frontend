@@ -1,9 +1,9 @@
 ---
 id: wpuf-adr-0026
 title: "An account that has not been activated by e-mail cannot log in"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-09 for the activated mail text)"
 version: 5.0.0
-as_of: "free 6be7d1af"
+as_of: "free 82466c49"
 scope: free
 ui: both
 areas: [login, registration, verification]
@@ -12,7 +12,7 @@ supersedes: []
 superseded_by: []
 code_paths:
   - wp-user-frontend/includes/Free/Simple_Login.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # An account that has not been activated by e-mail cannot log in
@@ -31,13 +31,15 @@ A user whose WPUF account is not verified is refused at login with a message and
 
 - **[Free]** `Simple_Login::successfully_authenticate()` runs on `authenticate` (priority 30) and returns an error "Your account is not active" with a resend link when `WPUF_User::is_verified()` is false (`free:includes/Free/Simple_Login.php::successfully_authenticate()`).
 - **[Free]** `activation_user_registration()` checks the activation key, marks the user verified, removes the key and sends the activated mail or a password-setup mail. When `wpuf_user_status` is `pending` or `denied` it shows that the account still waits for approval, and it logs the user in only when `autologin_after_registration` is `on` and the status is empty or `approved` (`::activation_user_registration()`).
-- **[Free] classic UI.** The 4.x copy has the same checks (`free:includes/Legacy/Frontend/Simple_Login.php::successfully_authenticate()`, `::activation_user_registration()`).
+- **[Free]** The activated mail (`::send_activation_email()`) uses the Pro add-on's Settings > E-Mails > Account Activated Email subject and body when Pro is active, that setting is `on` and both texts are filled in, with or without the HTML Email Templates module (wpuf-pro#2041). Otherwise it sends the default "[site] Account has been activated" text. Both go through `wpuf_mail_after_confirmation_subject` / `_body`.
+- **[Free] classic UI.** The 4.x copy has the same checks and the same mail choice (marked "Changed in develop's copy") (`free:includes/Legacy/Frontend/Simple_Login.php::successfully_authenticate()`, `::activation_user_registration()`).
 
 ## Settings that change it
 
 | Setting | Where | Default | Effect |
 |---|---|---|---|
 | `wpuf_profile[autologin_after_registration]` | Settings > Login / Registration | `on` | Log the user in after activation (only when approved or no approval is used). |
+| `wpuf_mails[account_activated_user_email_notification]`, `_subject`, `_body` | Settings > E-Mails > Account Activated Email (added by Pro) | `on`, empty texts | `on` with both texts filled in sends that text as the activated mail; `off` or an empty text sends the default. Before 5.0.0 these were used only while the HTML Email Templates module was on, and `off` counted as on. |
 
 ## Worked example
 

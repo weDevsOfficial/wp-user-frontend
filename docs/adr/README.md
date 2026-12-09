@@ -75,7 +75,7 @@ These docs describe the 5.0.0 release candidate of the free plugin at commit `6f
 | 0014 | [Every 4.x hook keeps firing and is only retired through deprecation](0014-every-4-x-hook-keeps-firing-and-is-only-retired-through-deprecation.md) | Accepted | both |
 | 0015 | [The user directory runs on free services and add-ons extend it through wpuf_ud filters](0015-the-user-directory-runs-on-free-services-and-add-ons-extend-it-through-wpuf-ud-filters.md) | Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes) | both |
 | 0016 | [The plugin stops before loading on PHP below 8.0 or WordPress below 6.6](0016-the-plugin-stops-before-loading-on-php-below-8-0-or-wordpress-below-6-6.md) | Accepted | both |
-| 0017 | [Releases build with pnpm in CI and free ships to wordpress.org by tag](0017-releases-build-with-pnpm-in-ci-and-free-ships-to-wordpress-org-by-tag.md) | Accepted | both |
+| 0017 | [Releases build with pnpm in CI and free ships to wordpress.org by tag](0017-releases-build-with-pnpm-in-ci-and-free-ships-to-wordpress-org-by-tag.md) | Accepted (amended 2026-12-09 for the fork dry run and the e2e workflow) | both |
 
 ### Business rules
 
@@ -89,7 +89,7 @@ These docs describe the 5.0.0 release candidate of the free plugin at commit `6f
 | 0023 | [Guests may post only on guest forms and get an account when the form asks for their details](0023-guests-may-post-only-on-guest-forms-and-get-an-account-when-the-form-asks-for-their-details.md) | Accepted (retroactive: documents existing code) | both |
 | 0024 | [Guest e-mail verification keeps the post as a draft until the link is opened](0024-guest-e-mail-verification-keeps-the-post-as-a-draft-until-the-link-is-opened.md) | Accepted (retroactive: documents existing code; amended 2026-12-09 for the week's changes) | both |
 | 0025 | [The WPUF login page replaces wp-login links only when the override is on and redirects follow a fixed order](0025-the-wpuf-login-page-replaces-wp-login-links-only-when-the-override-is-on-and-redirects-follow-a-fixed-order.md) | Accepted (retroactive: documents existing code) | both |
-| 0026 | [An account that has not been activated by e-mail cannot log in](0026-an-account-that-has-not-been-activated-by-e-mail-cannot-log-in.md) | Accepted (retroactive: documents existing code) | both |
+| 0026 | [An account that has not been activated by e-mail cannot log in](0026-an-account-that-has-not-been-activated-by-e-mail-cannot-log-in.md) | Accepted (retroactive; amended 2026-12-09 for the activated mail text) | both |
 | 0027 | [Lost and reset password run on the WPUF login page and are rate limited on the new UI](0027-lost-and-reset-password-run-on-the-wpuf-login-page-and-are-rate-limited-on-the-new-ui.md) | Accepted (retroactive: documents existing code) | both |
 | 0028 | [Two-factor sign-in is off by default and applies only to users who enrolled](0028-two-factor-sign-in-is-off-by-default-and-applies-only-to-users-who-enrolled.md) | Accepted (retroactive: documents existing code) | both |
 | 0029 | [The account page shows the dashboard and post type sections first and hides the subscription section when payments are off](0029-the-account-page-shows-the-dashboard-and-post-type-sections-first-and-hides-the-subscription-section-when-payments-are-off.md) | Accepted (retroactive: documents existing code) | both |

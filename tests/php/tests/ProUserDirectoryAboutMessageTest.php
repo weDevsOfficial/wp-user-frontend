@@ -49,4 +49,29 @@ class ProUserDirectoryAboutMessageTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'class="wpuf-ud-login-link"', $html );
         $this->assertStringContainsString( '>Log in</a>', $html );
     }
+
+    /**
+     * An Image/File section tied to a field shows all of the field's files, not
+     * the first 8 (#2055), and an empty field shows nothing (#2056).
+     */
+    public function test_image_file_section_shows_every_file_of_its_field_and_nothing_when_empty() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+
+        for ( $i = 0; $i < 10; $i++ ) {
+            $id = self::factory()->attachment->create( [ 'post_author' => $member, 'post_mime_type' => 'image/jpeg', 'file' => "gallery-$i.jpg" ] );
+            add_user_meta( $member, 'artist_gallery', $id );
+        }
+
+        // An upload outside the field must not show up under it.
+        self::factory()->attachment->create( [ 'post_author' => $member, 'post_mime_type' => 'image/jpeg', 'file' => 'avatar.jpg' ] );
+
+        $about = new \WeDevs\Wpuf\Pro\Platform\UserDirectory\ProfileAbout( wpuf()->platform()->get( MemberContentStore::class ) );
+        $user  = get_userdata( $member );
+
+        $profile = $about->add( [], $user, [ 'about_tabs_content' => [ [ 'type' => 'image_file', 'meta_key' => 'artist_gallery', 'label' => 'Gallery' ] ] ] );
+        $this->assertCount( 10, $profile['about']['items'][0]['files'] );
+
+        $empty = $about->add( [], $user, [ 'about_tabs_content' => [ [ 'type' => 'image_file', 'meta_key' => 'empty_gallery', 'label' => 'Empty' ] ] ] );
+        $this->assertEmpty( $empty['about']['items'] ?? [] );
+    }
 }

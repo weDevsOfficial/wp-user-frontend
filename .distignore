@@ -89,6 +89,20 @@
 /docs
 /rf-*
 
+# Composer packages' own development files (anchored to vendor/<vendor>/<package>/,
+# so no runtime code is touched; LICENSE files stay for license compliance).
+/vendor/*/*/test/
+/vendor/*/*/tests/
+/vendor/*/*/.github/
+/vendor/*/*/README.md
+/vendor/*/*/CHANGELOG.md
+/vendor/*/*/CONTRIBUTING.md
+/vendor/*/*/composer.json
+/vendor/*/*/composer.lock
+/vendor/*/*/phpunit.xml.dist
+/vendor/*/*/.php-cs-fixer.dist.php
+/vendor/*/*/.gitignore
+
 # Match anywhere (safe: none of these is needed at runtime, vendor included)
 .DS_Store
 *.zip

@@ -30,6 +30,11 @@ body.wpuf-ai-form-builder-page #wpcontent {
     background-color: #f6f7f7 !important;
 }
 
+/* The app fills the window below the admin bar, not 100vh: no scroll past it. */
+.wpuf-ai-form-builder-page .wpuf-ai-form-wrapper {
+    min-height: calc(100vh - var(--wp-admin--admin-bar--height, 32px)) !important;
+}
+
 /* Thin scrollbars on the chat and preview (develop's scoped styles). */
 .wpuf-chat-scrollable,
 .wpuf-form-scrollable {

@@ -62,13 +62,14 @@ jobs:
           ref: ${{ github.event.inputs.pro_ref || 'develop' }}
 
       # Build inputs of both plugins: every tracked file except tests, docs, Markdown
-      # and workflows (PHP counts: Tailwind scans it). A commit that only changes the
-      # e2e specs reuses the built assets.
+      # and workflows (PHP counts: Tailwind scans it; no build step reads the excluded
+      # paths). The lockfiles and .nvmrc are inputs too. A commit that only changes
+      # the e2e specs reuses the built assets; bump v2 when the cached set changes.
       - name: Build cache key (build inputs)
         id: key
         run: |
           inputs() { git -C "$1" ls-files -s -- . ':!:tests' ':!:docs' ':!:*.md' ':!:.github' | sha1sum | cut -c1-20; }
-          echo "key=e2e-assets-$(inputs .)-$(inputs plugins/wpuf-pro)" >> "$GITHUB_OUTPUT"
+          echo "key=e2e-assets-v2-${{ runner.os }}-$(inputs .)-$(inputs plugins/wpuf-pro)" >> "$GITHUB_OUTPUT"
 
       # Only the generated (gitignored) build output is cached; the plugin code
       # always comes from this run's checkout.
@@ -142,12 +143,12 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
 
-      # The generated files of both plugins (gitignored, outside node_modules and
-      # vendor), cached under the build-input key.
+      # Every file the build wrote in both plugins: all untracked files, ignored or
+      # not (a new output path is never missed), outside node_modules and vendor.
       - name: Save built assets
         if: steps.built-cache.outputs.cache-hit != 'true'
         run: |
-          generated() { git -C "$1" ls-files -o -i --exclude-standard | grep -vE '(^|/)(node_modules|vendor)/|^plugins/|\.tar\.gz$' | sed "s#^#$2#"; }
+          generated() { git -C "$1" ls-files --others | grep -vE '(^|/)(node_modules|vendor)/|^plugins/|\.tar\.gz$' | sed "s#^#$2#"; }
           { generated . ''; generated plugins/wpuf-pro plugins/wpuf-pro/; } > "$RUNNER_TEMP/generated.txt"
           wc -l < "$RUNNER_TEMP/generated.txt"
           tar -czf assets.tar.gz -T "$RUNNER_TEMP/generated.txt"

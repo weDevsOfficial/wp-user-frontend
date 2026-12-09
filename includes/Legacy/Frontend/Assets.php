@@ -473,12 +473,12 @@ class Assets {
     }
 
     /**
-     * Develop's square SVG for a form template card in the classic template modal.
+     * The square SVG of a form template card in the classic template modal.
      *
      * Added to develop's copy: 5.0.0 gave the templates tall form screenshots
-     * (images/templates/<name>.webp, new vendor .png files) for the React picker; the
-     * classic modal keeps develop's images, restored under each plugin's
-     * assets/legacy/images/templates.
+     * (images/templates/<name>.webp, new vendor .png files) for the React picker. The
+     * classic modal shows 246x249 SVGs in develop's plain style (labels and inputs of
+     * the template's first fields), under each plugin's assets/legacy/images/templates.
      *
      * @since WPUF_SINCE
      *

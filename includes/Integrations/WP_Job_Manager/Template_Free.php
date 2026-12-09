@@ -25,7 +25,7 @@ class Template_Free extends Form_Template {
             'Form for submitting jobs. The WP Job Manager plugin is required.',
             'wp-user-frontend'
         );
-        $this->image         = WPUF_ASSET_URI . '/images/templates/post.svg';
+        $this->image         = WPUF_ASSET_URI . '/images/templates/job-listing.svg';
         $this->form_fields   = $this->get_form_fields();
         $this->form_settings = $this->get_form_settings();
     }

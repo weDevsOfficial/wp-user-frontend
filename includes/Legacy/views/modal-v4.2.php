@@ -283,7 +283,7 @@ if ( ! empty( $registry ) ) {
                                     <?php
                                         $class     = 'template-active';
                                         $title     = $template->title;
-                                        // Changed in develop's copy: develop's square template SVG, not the React picker's screenshot.
+                                        // Changed in develop's copy: the square template SVG, not the React picker's screenshot.
                                         $image     = $template->image ? \WeDevs\Wpuf\Legacy\Frontend\Assets::template_image( $template->image ) : '';
                                         $disabled  = '';
                                         $description = ! empty( $template->description ) ? $template->description : '';
@@ -341,7 +341,7 @@ if ( ! empty( $registry ) ) {
                             if (!empty($pro_templates)) {
                                 foreach ( $pro_templates as $template ) {
                                     $class = 'template-inactive is-pro-template';
-                                    // Changed in develop's copy: develop's square template SVG, not the React picker's screenshot.
+                                    // Changed in develop's copy: the square template SVG, not the React picker's screenshot.
                                     $image = \WeDevs\Wpuf\Legacy\Frontend\Assets::template_image( $template->get_image() );
                                     $title = $template->get_title();
                                     $pro_template_category = wpuf_get_template_category( $title, $categories, $form_type );

@@ -139,4 +139,18 @@ class CommerceQuickActionsTest extends WP_UnitTestCase {
         update_post_meta( $pack, '_post_type_name', [ 'post' => '-1' ] );
         $this->assertSame( [], ( new Prerequisites() )->forms_without_pack() );
     }
+
+    /**
+     * The page map lists every WPUF shortcode a page holds (the page pickers
+     * show them), the required ones first, and skips pages without one.
+     */
+    public function test_page_map_lists_every_wpuf_shortcode_of_a_page() {
+        $account = self::factory()->post->create( [ 'post_type' => 'page', 'post_content' => 'Hi [wpuf_dashboard] and [wpuf_account] [wpuf_form id="12"] [wpuf_account]' ] );
+        $plain   = self::factory()->post->create( [ 'post_type' => 'page', 'post_content' => 'No shortcode, just [gallery].' ] );
+
+        $map = (array) ( new Prerequisites() )->page_map()['pages'];
+
+        $this->assertSame( [ 'wpuf_account', 'wpuf_dashboard', 'wpuf_form' ], $map[ $account ] );
+        $this->assertArrayNotHasKey( $plain, $map );
+    }
 }

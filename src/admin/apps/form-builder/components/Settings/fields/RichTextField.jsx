@@ -12,9 +12,9 @@ const DEVELOP_TINYMCE = { autoresize_min_height: 100, wp_autoresize_on: true, pl
  * On the shared RichEditor (TipTap; WpEditor for content it cannot keep 1:1, 2026-10-14; WpEditor since 4.5a): Visual / Code tabs and Add Media as develop,
  * an edit stores the TinyMCE HTML as develop's builder save did (paragraphs
  * as <p>, PAR0034). Shows `field.default` while nothing is stored; only an
- * edit writes a value.
+ * edit writes a value. `apiRef` gets the editor's insert() (the dynamic values menu).
  */
-export default function RichTextField( { field, name, value, onChange } ) {
+export default function RichTextField( { field, name, value, onChange, apiRef } ) {
     const editorKey = String( name ).replace( /\W+/g, '_' );
 
     return (
@@ -28,6 +28,7 @@ export default function RichTextField( { field, name, value, onChange } ) {
                 tinymce={ DEVELOP_TINYMCE }
                 rows={ 10 }
                 label={ field.label }
+                apiRef={ apiRef }
             />
         </>
     );

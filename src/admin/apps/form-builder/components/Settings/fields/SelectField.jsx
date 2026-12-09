@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { Select } from '@wpuf/components';
+import { Select, pageOptionRenderer, usePages } from '@wpuf/components';
 import { hasEmptyOption, orderedOptions } from './settingOptions';
 import SettingLabel from './SettingLabel';
 
@@ -9,7 +9,13 @@ import SettingLabel from './SettingLabel';
  * shows "- Select -" and writes nothing until a pick (Q6: an untouched save
  * keeps the stored settings).
  */
+// The builder's page pickers (redirect after submit or update, pay-per-post success page).
+const PAGE_SETTING = /(?:^|\[)(page_id|edit_page_id|ppp_payment_success_page)\]?$/;
+
 export default function SelectField( { field, name, value, onChange } ) {
+    // A page picker shows the WPUF shortcodes each page holds.
+    const renderOption = pageOptionRenderer( usePages( PAGE_SETTING.test( String( name ) ) ) );
+
     return (
         <>
             <SettingLabel field={ field } htmlFor={ name } />
@@ -19,6 +25,8 @@ export default function SelectField( { field, name, value, onChange } ) {
                 value={ '' === value && ! hasEmptyOption( field.options ) ? undefined : value }
                 placeholder={ __( '- Select -', 'wp-user-frontend' ) }
                 onChange={ ( next ) => onChange( name, next ) }
+                renderOption={ renderOption }
+                searchable={ !! renderOption || undefined }
             />
         </>
     );

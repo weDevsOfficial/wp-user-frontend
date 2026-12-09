@@ -5,44 +5,11 @@
  * made with a page builder are never flagged (their content is elsewhere).
  * Data: `wpuf/v1/admin/setup/pages` (Platform\Setup\Prerequisites).
  */
-import { useEffect, useState } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { request, restPath } from '@wpuf/api';
-import { Button, notify } from '@wpuf/components';
+import { Button, notify, publishPages, usePages } from '@wpuf/components';
 import { TriangleAlert } from 'lucide-react';
-
-// One request for the whole screen; every page field shares the answer.
-let cache = null;
-let loading = null;
-const listeners = new Set();
-
-const publish = ( data ) => {
-    cache = data;
-    listeners.forEach( ( listener ) => listener( data ) );
-};
-
-const load = () => {
-    if ( ! loading ) {
-        loading = request( restPath( 'wpuf/v1', 'admin/setup/pages' ) )
-            .then( publish )
-            .catch( () => null );
-    }
-
-    return loading;
-};
-
-const usePages = () => {
-    const [ data, setData ] = useState( cache );
-
-    useEffect( () => {
-        listeners.add( setData );
-        load();
-
-        return () => listeners.delete( setData );
-    }, [] );
-
-    return data;
-};
 
 /**
  * @param {Object} props
@@ -70,7 +37,7 @@ export default function PagePrerequisite( { name, value } ) {
         setBusy( true );
         request( restPath( 'wpuf/v1', `admin/setup/pages/${ pageId }/shortcode` ), { method: 'POST', data: { setting: name } } )
             .then( ( response ) => {
-                publish( { ...data, map: response.map } );
+                publishPages( { ...data, map: response.map } );
                 /* translators: %s: shortcode */
                 notify( sprintf( __( 'Added %s to the page.', 'wp-user-frontend' ), need.shortcode ), 'success' );
             } )

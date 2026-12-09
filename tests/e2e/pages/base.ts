@@ -217,6 +217,23 @@ export class Base {
         }
     }
 
+    /**
+     * Pick each value from an "Insert dynamic value" menu; each one must land in the
+     * mail body (textarea or rich-text editor) of the menu's settings row.
+     */
+    async insertMergeTags(menu: string, item: (tag: string) => string, tags: string[]) {
+        const row = this.page.locator(menu).locator('xpath=ancestor::*[starts-with(@data-testid,"setting-")][1]');
+        const body = () => row.evaluate((el) => Array.from(el.querySelectorAll('textarea')).map((t) => (t as HTMLTextAreaElement).value).join(' ')
+            + Array.from(el.querySelectorAll('[contenteditable="true"]')).map((e) => (e as HTMLElement).innerText).join(' '));
+
+        for (const tag of tags) {
+            const before = (await body()).split(tag).length;
+            await this.validateAndClick(menu);
+            await this.validateAndClick(item(tag));
+            await expect.poll(async () => (await body()).split(tag).length, { message: `${tag} was not inserted` }).toBeGreaterThan(before);
+        }
+    }
+
     async validateAndClick(locator: string) {
         try {
             await this.waitForLoading();

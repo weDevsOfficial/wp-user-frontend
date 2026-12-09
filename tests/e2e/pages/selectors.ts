@@ -1170,12 +1170,13 @@ export const Selectors = {
             updatePostNotificationSubject: 'xpath=(//p[normalize-space()="Update Post Notification"]/following::*[normalize-space(text())="Subject"][1]/following::input[1] | //input[@name="wpuf_settings[notification_edit_subject]"])[1]',
             updatePostNotificationBody: 'xpath=(//p[normalize-space()="Update Post Notification"]/following::*[normalize-space(text())="Email Body"][1]/following::textarea[1] | //textarea[@name="wpuf_settings[notification_edit_body]"])[1]',
 
-            // point 1 = New Post Notification tags, 2 = Update Post Notification tags. React
-            // unmounts a switched-off section, so the update tags are found after their heading.
-            templateTagPointer: (tag: string, point: string) => '2' === point
-                ? `xpath=(//p[contains(normalize-space(),"Update Post Notification")]/following::span[@data-clipboard-text="${tag}"])[1]`
-                : `(//span[@data-clipboard-text="${tag}"])[${point}]`,
-            tagClickTooltip: '//span[@data-original-title="Copied!"]',
+            // The "Insert dynamic value" menu under a notification body: point 1 = New Post
+            // Notification, 2 = Update Post Notification (React unmounts a switched-off
+            // section, so each menu is found after its heading); an item by its tag.
+            templateTagMenu: (point: string) => '2' === point
+                ? 'xpath=(//p[contains(normalize-space(),"Update Post Notification")]/following::*[@data-testid="merge-tag-menu"])[1]'
+                : 'xpath=(//p[normalize-space()="New Post Notification"]/following::*[@data-testid="merge-tag-menu"])[1]',
+            templateTagItem: (tag: string) => `//*[@data-testid="merge-tag-item"][@data-tag="${tag}"]`,
             sentEmailAddress: (emails: string) => `(//div[normalize-space()='${emails}'])[1]`,
             sentEmailSubjectSubmitted: '//div[normalize-space()="New post submitted"]',
             viewEmailContentSubmitted: '//div[normalize-space()="New post submitted"]',
@@ -1346,19 +1347,18 @@ export const Selectors = {
             welcomeEmailSubjectInput: '//input[@id="welcome_email_subject" or contains(@id,"[welcome_email_subject]")]',
 
 
-            // point 1 = verification body, 2 = welcome body, 3 = admin message. React
-            // renders only the selected user mail, so the tags are found after their label.
-            templateTagPointer: (tag: string, point: string) => {
+            // The "Insert dynamic value" menu under a mail body: point 1 = verification body,
+            // 2 = welcome body, 3 = admin message. React renders only the selected user mail,
+            // so each menu is found after its label; an item by its tag.
+            templateTagMenu: (point: string) => {
                 const anchor: Record<string, string> = {
                     '1': '//*[normalize-space(text())="Confirmation Email Body"]',
                     '2': '//*[normalize-space(text())="Welcome Email Body"]',
                     '3': '//*[normalize-space(text())="Admin Notification"]',
                 };
-                return anchor[point]
-                    ? `xpath=(${anchor[point]}/following::span[@data-clipboard-text="${tag}"])[1]`
-                    : `(//span[@data-clipboard-text="${tag}"])[${point}]`;
+                return `xpath=(${anchor[point]}/following::*[@data-testid="merge-tag-menu"])[1]`;
             },
-            tagClickTooltip: '//span[@data-original-title="Copied!"]',
+            templateTagItem: (tag: string) => `//*[@data-testid="merge-tag-item"][@data-tag="${tag}"]`,
 
             // Admin Notification
             enableAdminNotificationToggle: 'xpath=//input[@id="admin_notification"]/preceding-sibling::*[@role="switch"][1] | //input[@id="admin_notification"]/following-sibling::span[1] >> visible=true >> nth=0',
@@ -1375,7 +1375,7 @@ export const Selectors = {
             sentEmailSubject: (subject: string) => `(//div[normalize-space()='${subject}'])[1]`,
             viewEmailContent: (subject: string) => `(//div[normalize-space()='${subject}'])[1]`,
             previewEmailContentBody: '(//div[@class="wml-body-wrapper"])[1]',
-            grabActivationLink: '//a[normalize-space()="Activation Link"]',
+            grabActivationLink: '(//a[normalize-space()="Activation Link"])[1]',
 
             modalCloseButton: '//button[@class="el-button el-button--danger"]',
 
@@ -1567,7 +1567,7 @@ export const Selectors = {
             pendingStatusEmail: (email: string) => `//tr[.//div[normalize-space()='${email}']][contains(normalize-space(.),'Status has been changed to pending')]`,
             viewActivationEmail: (email: string) => `(//tr[.//div[normalize-space()='${email}']][contains(normalize-space(.),'Account Activation')]//div[normalize-space()='${email}'])[1]`,
             previewEmailContentBody: '(//div[@class="wml-body-wrapper"])[1]',
-            grabActivationLink: '//a[normalize-space()="Activation Link"]',
+            grabActivationLink: '(//a[normalize-space()="Activation Link"])[1]',
 
             modalCloseButton: '//button[@class="el-button el-button--danger"]',
         }

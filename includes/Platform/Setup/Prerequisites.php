@@ -73,7 +73,8 @@ class Prerequisites {
     }
 
     /**
-     * The WPUF shortcodes of every page that holds one, and the pages built
+     * The WPUF shortcodes of every page that holds one (the required ones
+     * first, then the rest in page order), and the pages built
      * with a page builder (their content is not in post_content, so they are
      * never reported as missing a shortcode).
      *
@@ -88,12 +89,19 @@ class Prerequisites {
         $pages = [];
 
         foreach ( (array) $rows as $row ) {
-            $found = [];
+            $content = (string) $row->post_content;
+            $found   = [];
 
             foreach ( $tags as $tag ) {
-                if ( $this->pages->content_has_shortcode( (string) $row->post_content, $tag ) ) {
+                if ( $this->pages->content_has_shortcode( $content, $tag ) ) {
                     $found[] = $tag;
                 }
+            }
+
+            // Every other WPUF shortcode on the page too: the page pickers show them
+            // beside each page, so nobody has to remember which page holds what.
+            if ( preg_match_all( '/\[(wpuf[\w-]*)[\s\]\/]/', $content, $matches ) ) {
+                $found = array_values( array_unique( array_merge( $found, $matches[1] ) ) );
             }
 
             if ( $found ) {

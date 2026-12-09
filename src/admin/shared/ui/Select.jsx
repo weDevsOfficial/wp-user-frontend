@@ -18,8 +18,9 @@ import { normalizeOptions, selectShownValue } from './values';
  * @param {boolean}      [props.disabled]    Disabled.
  * @param {string}       [props.id]          Trigger id (for <label for>).
  * @param {boolean}      [props.searchable]  Search box above the options (long lists: pages, currencies).
+ * @param {Function}     [props.renderOption] ( option ) => node: an option's own content (e.g. a page and its shortcodes).
  */
-export default function Select( { value, options, onChange, placeholder, disabled, id, className, searchable = false, 'aria-label': ariaLabel, ...props } ) {
+export default function Select( { value, options, onChange, placeholder, disabled, id, className, searchable = false, renderOption, 'aria-label': ariaLabel, ...props } ) {
     const items = normalizeOptions( options );
     const shown = selectShownValue( value, items );
     const labelOf = ( val ) => items.find( ( item ) => item.value === val )?.label ?? '';
@@ -64,6 +65,7 @@ export default function Select( { value, options, onChange, placeholder, disable
                 } }
                 disabled={ disabled }
                 placeholder={ placeholder ?? __( '- Select -', 'wp-user-frontend' ) }
+                renderOption={ renderOption ? ( option ) => renderOption( option ) : undefined }
                 searchPlaceholder={ __( 'Search', 'wp-user-frontend' ) }
                 emptyMessage={ __( 'No matching options', 'wp-user-frontend' ) }
                 className={ cn( 'w-full h-9 ps-3 pe-3 text-sm font-normal text-gray-900 bg-white border border-gray-300 rounded-md shadow-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30', className ) }
@@ -91,7 +93,7 @@ export default function Select( { value, options, onChange, placeholder, disable
                 { items.map( ( item ) => (
                     // data-value: the stored value, for tests and scripts that pick by value.
                     <SelectItem key={ item.value } value={ item.value } disabled={ item.disabled } data-value={ item.value }>
-                        { item.label }
+                        { renderOption ? renderOption( item ) : item.label }
                     </SelectItem>
                 ) ) }
             </SelectContent>

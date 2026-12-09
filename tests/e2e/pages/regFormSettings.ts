@@ -820,23 +820,9 @@ export class RegFormSettingsPage extends Base {
             // Wait for notification settings to load
             await this.assertionValidate(Selectors.regFormSettings.notificationSettingsSection.notificationSettingsHeader);
 
-            // Click on each template tag
-            for (const tag of tags) {
-                await this.validateAndClick(Selectors.regFormSettings.notificationSettingsSection.templateTagPointer(tag, '1'));
-                try {
-                    await this.assertionValidate(Selectors.regFormSettings.notificationSettingsSection.tagClickTooltip);
-                    await this.page.waitForTimeout(2000);
-                } catch (error) {
-                    console.log(`Clipboard validation skipped for ${tag}: ${error.message}`);
-                }
-            }
+            // Each value goes into the mail body from the "Insert dynamic value" menu.
+            await this.insertMergeTags(Selectors.regFormSettings.notificationSettingsSection.templateTagMenu('1'), Selectors.regFormSettings.notificationSettingsSection.templateTagItem, tags);
 
-            // Copying a tag changes nothing, so Save stays disabled (the builder saves only
-            // with changes, owner decision): nothing to save then.
-            if (await this.page.locator(Selectors.regFormSettings.saveButton).first().isDisabled().catch(() => false)) {
-                flag = false;
-                break;
-            }
             await this.validateAndClick(Selectors.regFormSettings.saveButton);
             flag = await this.waitForFormSaved(Selectors.regFormSettings.formSaved, Selectors.regFormSettings.saveButton);
         }
@@ -946,22 +932,9 @@ export class RegFormSettingsPage extends Base {
             await this.validateAndClick(Selectors.regFormSettings.notificationSettingsSection.notificationSettingsTab);
             await this.assertionValidate(Selectors.regFormSettings.notificationSettingsSection.notificationSettingsHeader);
 
-            for (const tag of tags) {
-                await this.validateAndClick(Selectors.regFormSettings.notificationSettingsSection.templateTagPointer(tag, '2'));
-                try {
-                    await this.assertionValidate(Selectors.regFormSettings.notificationSettingsSection.tagClickTooltip);
-                    await this.page.waitForTimeout(2000);
-                } catch (error) {
-                    console.log(`Clipboard validation skipped for ${tag}: ${error.message}`);
-                }
-            }
+            // Each value goes into the mail body from the "Insert dynamic value" menu.
+            await this.insertMergeTags(Selectors.regFormSettings.notificationSettingsSection.templateTagMenu('2'), Selectors.regFormSettings.notificationSettingsSection.templateTagItem, tags);
 
-            // Copying a tag changes nothing, so Save stays disabled (the builder saves only
-            // with changes, owner decision): nothing to save then.
-            if (await this.page.locator(Selectors.regFormSettings.saveButton).first().isDisabled().catch(() => false)) {
-                flag = false;
-                break;
-            }
             await this.validateAndClick(Selectors.regFormSettings.saveButton);
             flag = await this.waitForFormSaved(Selectors.regFormSettings.formSaved, Selectors.regFormSettings.saveButton);
         }
@@ -1074,15 +1047,8 @@ export class RegFormSettingsPage extends Base {
             await this.validateAndClick(Selectors.regFormSettings.notificationSettingsSection.notificationSettingsTab);
             await this.assertionValidate(Selectors.regFormSettings.notificationSettingsSection.notificationSettingsHeader);
 
-            for (const tag of tags) {
-                await this.validateAndClick(Selectors.regFormSettings.notificationSettingsSection.templateTagPointer(tag, '3'));
-                try {
-                    await this.assertionValidate(Selectors.regFormSettings.notificationSettingsSection.tagClickTooltip);
-                    await this.page.waitForTimeout(2000);
-                } catch (error) {
-                    console.log(`Clipboard validation skipped for ${tag}: ${error.message}`);
-                }
-            }
+            // Each value goes into the mail body from the "Insert dynamic value" menu.
+            await this.insertMergeTags(Selectors.regFormSettings.notificationSettingsSection.templateTagMenu('3'), Selectors.regFormSettings.notificationSettingsSection.templateTagItem, tags);
 
             await this.validateAndClick(Selectors.regFormSettings.saveButton);
             flag = await this.waitForFormSaved(Selectors.regFormSettings.formSaved, Selectors.regFormSettings.saveButton);

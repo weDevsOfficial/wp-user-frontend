@@ -16,6 +16,8 @@ export { default as DateTime } from './DateTime';
 export { default as Tabs } from './Tabs';
 export { default as Accordion } from './Accordion';
 export { default as ActionMenu } from './ActionMenu';
+export { default as MergeTagMenu, parseMergeTags, insertIntoField } from './MergeTagMenu';
+export { usePages, publishPages, pageOptionRenderer } from './PageShortcodes';
 export { default as ConfirmDialog, useConfirm } from './ConfirmDialog';
 export { default as Tooltip, HelpTip } from './Tooltip';
 export { default as HelpTextIcon } from './HelpTextIcon';

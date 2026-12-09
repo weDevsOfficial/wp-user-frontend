@@ -1,4 +1,4 @@
-import { RawHTML } from '@wordpress/element';
+import { RawHTML, useRef } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import LegacySlot, { getLegacySlots } from '../../common/LegacySlot';
@@ -22,7 +22,7 @@ import copyMailTag from '../../utils/copyMailTag';
 import TaxonomyDefaults from './fields/TaxonomyDefaults';
 import SettingInfo from './fields/SettingInfo';
 import FieldHelp from './FieldHelp';
-import { Notice } from '@wpuf/components';
+import { MergeTagMenu, Notice, parseMergeTags } from '@wpuf/components';
 import { builderData } from '../../utils/boot';
 import { requiredSettings, settingProblem } from '../../utils/requiredSettings';
 
@@ -132,6 +132,9 @@ export default function SettingsField( { slotKey, hideControl = false, ...props 
  * The control for one settings row.
  */
 function SettingsFieldControl( { fieldKey, field, name, value, onChange, settings, resolveValue } ) {
+    // A rich-text mail body's editor, for the dynamic values menu (before any early return).
+    const editor = useRef( null );
+
     // Develop replaces the static Default Category row with one row per
     // hierarchical taxonomy of the selected post type (form-builder.js
     // populate_default_categories).
@@ -183,6 +186,26 @@ function SettingsFieldControl( { fieldKey, field, name, value, onChange, setting
     // missing while it is shown; the save is refused until it is filled.
     const required = requiredSettings( builderData().form_type ).includes( fieldKey );
     const problem = required ? settingProblem( fieldKey, value ) : '';
+    const mailTags = ! field.info && field.long_help ? parseMergeTags( field.long_help ) : null;
+
+    // `info` (structured help) wins over the classic builder's `long_help` HTML;
+    // a notification's list of dynamic values becomes one dropdown.
+    let help = null;
+
+    if ( field.info ) {
+        help = <SettingInfo info={ field.info } />;
+    } else if ( mailTags ) {
+        help = (
+            <MergeTagMenu
+                tags={ mailTags.tags }
+                title={ mailTags.title }
+                // A rich-text mail body takes the value at its cursor; text fields find their own.
+                onPick={ RichTextField === FieldComponent ? ( tag ) => editor.current && editor.current.insert( tag ) : undefined }
+            />
+        );
+    } else if ( field.long_help ) {
+        help = <RawHTML className="text-sm mt-4 wpuf-long-help" onClick={ copyMailTag }>{ field.long_help }</RawHTML>;
+    }
     // The payment costs block the save while shown (saveValidation.js validatePaymentSettings).
     const marked = required || PAYMENT_COSTS.includes( fieldKey );
 
@@ -204,14 +227,12 @@ function SettingsFieldControl( { fieldKey, field, name, value, onChange, setting
                 name={ name }
                 value={ value }
                 onChange={ onChange }
+                { ...( RichTextField === FieldComponent ? { apiRef: editor } : {} ) }
             />
             { problem && <p className="m-0 mt-1.5 text-sm text-red-600" role="alert">{ problem }</p> }
             { /* What the setting depends on elsewhere (pages, packs, payments). */ }
             <FieldHelp name={ name } field={ field } value={ value } />
-            { /* `info` (structured help) wins over the classic builder's `long_help` HTML. */ }
-            { field.info ? <SettingInfo info={ field.info } /> : field.long_help && (
-                <RawHTML className="text-sm mt-4 wpuf-long-help" onClick={ copyMailTag }>{ field.long_help }</RawHTML>
-            ) }
+            { help }
         </div>
     );
 }

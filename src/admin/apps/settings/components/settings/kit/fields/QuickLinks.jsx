@@ -12,6 +12,7 @@ import { settingsData } from '../../../../boot';
 export const QUICK_LINKS = {
     edit_page_id: 'page',
     account_page: 'page',
+    dashboard_new_post_page: 'page',
     reg_override_page: 'page',
     login_page: 'page',
     redirect_after_login_page: 'page',

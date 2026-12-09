@@ -7,7 +7,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { applyFilters } from '@wordpress/hooks';
 import { Minus, Plus } from 'lucide-react';
-import { DateTime, HelpTip, MultiSelect, NumberInput, ProBadge, ProPreview, Select, TextInput, Textarea, Toggle } from '@wpuf/components';
+import { DateTime, HelpTip, MergeTagMenu, MultiSelect, NumberInput, ProBadge, ProPreview, Select, TextInput, Textarea, Toggle, parseMergeTags } from '@wpuf/components';
 import { subscriptionsData } from '../../boot';
 import { openRoute } from '../../../../app/client';
 
@@ -132,6 +132,9 @@ const SubscriptionField = ( { field, fieldId, subscription, onFieldChange } ) =>
 	const subscriptionsDispatch = useDispatch( 'wpuf/subscriptions' );
 
 	// Convert term_fields array to options object for MultiSelect component
+	// A mail field's "You may use: {tag} ..." description becomes the dynamic values dropdown.
+	const mailTags = useMemo( () => parseMergeTags( field.description ), [ field.description ] );
+
 	const multiSelectOptions = useMemo( () => {
 		if ( field.type !== 'multi-select' || ! field.term_fields ) {
 			return {};
@@ -435,11 +438,16 @@ const SubscriptionField = ( { field, fieldId, subscription, onFieldChange } ) =>
 				) }
 
 				{/* develop: description, then the validation message */}
-				{ field.description && (
+				{ field.description && ( mailTags ? (
+					<>
+						{ mailTags.intro && <div className="label"><span className="label-text-alt">{ mailTags.intro }</span></div> }
+						<MergeTagMenu tags={ mailTags.tags } />
+					</>
+				) : (
 					<div className="label">
 						<span className="label-text-alt">{ field.description }</span>
 					</div>
-				) }
+				) ) }
 
 				{/* A field's hint (`hint`, optional `hint_link` { label, route | url }) */}
 				{ field.hint && (

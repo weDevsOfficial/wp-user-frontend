@@ -1,7 +1,8 @@
 import { __ } from '@wordpress/i18n';
-import { Select } from '@wpuf/components';
+import { Select, pageOptionRenderer, usePages } from '@wpuf/components';
 import { SELECT_SIZE } from '../controlSize';
 import SettingLabel from './SettingLabel';
+import { QUICK_LINKS } from './QuickLinks';
 
 // Lists longer than this get a search box (pages, currencies, roles).
 const SEARCH_FROM = 8;
@@ -49,6 +50,8 @@ export function selectOptions( options ) {
 export default function SelectDropdown( { field, name, value, onChange, disabled = false } ) {
     const options = selectOptions( field.options );
     const current = value !== undefined && value !== '' ? value : ( field.default || '' );
+    // A page picker shows the WPUF shortcodes each page holds, so nobody has to remember them.
+    const renderOption = pageOptionRenderer( usePages( 'page' === QUICK_LINKS[ name ] ) );
 
     return (
         <>
@@ -60,6 +63,7 @@ export default function SelectDropdown( { field, name, value, onChange, disabled
                     options={ options }
                     value={ current }
                     searchable={ options.length >= SEARCH_FROM }
+                    renderOption={ renderOption }
                     disabled={ disabled }
                     placeholder={ field.placeholder || __( 'Select…', 'wp-user-frontend' ) }
                     onChange={ ( next ) => onChange( name, next ) }

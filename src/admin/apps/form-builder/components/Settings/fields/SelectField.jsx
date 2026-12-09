@@ -13,8 +13,9 @@ import SettingLabel from './SettingLabel';
 const PAGE_SETTING = /(?:^|\[)(page_id|edit_page_id|ppp_payment_success_page)\]?$/;
 
 export default function SelectField( { field, name, value, onChange } ) {
-    // A page picker shows the WPUF shortcodes each page holds.
-    const renderOption = pageOptionRenderer( usePages( PAGE_SETTING.test( String( name ) ) ) );
+    // A page picker (searchable, a long list) shows the WPUF shortcodes each page holds.
+    const isPage = PAGE_SETTING.test( String( name ) );
+    const renderOption = pageOptionRenderer( usePages( isPage ) );
 
     return (
         <>
@@ -26,7 +27,7 @@ export default function SelectField( { field, name, value, onChange } ) {
                 placeholder={ __( '- Select -', 'wp-user-frontend' ) }
                 onChange={ ( next ) => onChange( name, next ) }
                 renderOption={ renderOption }
-                searchable={ !! renderOption || undefined }
+                searchable={ isPage }
             />
         </>
     );

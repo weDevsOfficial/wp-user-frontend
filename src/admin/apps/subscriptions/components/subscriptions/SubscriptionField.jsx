@@ -132,8 +132,8 @@ const SubscriptionField = ( { field, fieldId, subscription, onFieldChange } ) =>
 	const subscriptionsDispatch = useDispatch( 'wpuf/subscriptions' );
 
 	// Convert term_fields array to options object for MultiSelect component
-	// A mail field's "You may use: {tag} ..." description becomes the dynamic values dropdown.
-	const mailTags = useMemo( () => parseMergeTags( field.description ), [ field.description ] );
+	// A message field's "You may use: {tag} ..." description becomes the dynamic values dropdown.
+	const mailTags = useMemo( () => ( 'textarea' === field.type ? parseMergeTags( field.description ) : null ), [ field.type, field.description ] );
 
 	const multiSelectOptions = useMemo( () => {
 		if ( field.type !== 'multi-select' || ! field.term_fields ) {

@@ -1,4 +1,4 @@
-import { RawHTML, useRef } from '@wordpress/element';
+import { RawHTML, useMemo, useRef } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import LegacySlot, { getLegacySlots } from '../../common/LegacySlot';
@@ -132,8 +132,10 @@ export default function SettingsField( { slotKey, hideControl = false, ...props 
  * The control for one settings row.
  */
 function SettingsFieldControl( { fieldKey, field, name, value, onChange, settings, resolveValue } ) {
-    // A rich-text mail body's editor, for the dynamic values menu (before any early return).
+    // A rich-text mail body's editor, for the dynamic values menu, and the values its
+    // help lists (parsed once, not on every keystroke); both before any early return.
     const editor = useRef( null );
+    const mailTags = useMemo( () => ( ! field.info && field.long_help ? parseMergeTags( field.long_help ) : null ), [ field.info, field.long_help ] );
 
     // Develop replaces the static Default Category row with one row per
     // hierarchical taxonomy of the selected post type (form-builder.js
@@ -186,7 +188,6 @@ function SettingsFieldControl( { fieldKey, field, name, value, onChange, setting
     // missing while it is shown; the save is refused until it is filled.
     const required = requiredSettings( builderData().form_type ).includes( fieldKey );
     const problem = required ? settingProblem( fieldKey, value ) : '';
-    const mailTags = ! field.info && field.long_help ? parseMergeTags( field.long_help ) : null;
 
     // `info` (structured help) wins over the classic builder's `long_help` HTML;
     // a notification's list of dynamic values becomes one dropdown.
@@ -196,12 +197,16 @@ function SettingsFieldControl( { fieldKey, field, name, value, onChange, setting
         help = <SettingInfo info={ field.info } />;
     } else if ( mailTags ) {
         help = (
-            <MergeTagMenu
+            <>
+                { /* A help sentence that names the values stays above the menu. */ }
+                { mailTags.intro && <RawHTML className="text-sm mt-4 wpuf-long-help">{ mailTags.intro }</RawHTML> }
+                <MergeTagMenu
                 tags={ mailTags.tags }
                 title={ mailTags.title }
                 // A rich-text mail body takes the value at its cursor; text fields find their own.
-                onPick={ RichTextField === FieldComponent ? ( tag ) => editor.current && editor.current.insert( tag ) : undefined }
-            />
+                    onPick={ RichTextField === FieldComponent ? ( tag ) => editor.current && editor.current.insert( tag ) : undefined }
+                />
+            </>
         );
     } else if ( field.long_help ) {
         help = <RawHTML className="text-sm mt-4 wpuf-long-help" onClick={ copyMailTag }>{ field.long_help }</RawHTML>;

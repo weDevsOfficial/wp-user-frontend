@@ -128,15 +128,20 @@ export function parseMergeTags( html ) {
  * @param {string}                               text Text to insert.
  */
 export function insertIntoField( el, text ) {
-    const start = 'number' === typeof el.selectionStart ? el.selectionStart : el.value.length;
-    const end = 'number' === typeof el.selectionEnd ? el.selectionEnd : start;
+    // Email and URL inputs have no selection API (null, and setSelectionRange throws).
+    const caret = 'number' === typeof el.selectionStart;
+    const start = caret ? el.selectionStart : el.value.length;
+    const end = caret ? el.selectionEnd : start;
     const next = el.value.slice( 0, start ) + text + el.value.slice( end );
     const proto = 'TEXTAREA' === el.tagName ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
 
     Object.getOwnPropertyDescriptor( proto, 'value' ).set.call( el, next );
     el.dispatchEvent( new window.Event( 'input', { bubbles: true } ) );
     el.focus();
-    el.setSelectionRange( start + text.length, start + text.length );
+
+    if ( caret ) {
+        el.setSelectionRange( start + text.length, start + text.length );
+    }
 }
 
 const isTextField = ( el ) => !! el && ( 'TEXTAREA' === el.tagName || ( 'INPUT' === el.tagName && /^(text|email|url|search)$/.test( el.type || 'text' ) ) );
@@ -198,7 +203,7 @@ export default function MergeTagMenu( { tags, onPick, title } ) {
 
         if ( field ) {
             // A message the user did not click into gets the value at its end.
-            if ( field !== lastField.current ) {
+            if ( field !== lastField.current && 'number' === typeof field.selectionStart ) {
                 field.setSelectionRange( field.value.length, field.value.length );
             }
 

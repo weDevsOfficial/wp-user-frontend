@@ -173,6 +173,22 @@ export class FormProgressPage {
         await this.page.keyboard.press( 'Escape' ).catch( () => {} );
     }
 
+    visitorTab( name: 'All' | 'Users' | 'Guests' ) {
+        return this.page.getByRole( 'tab', { name: new RegExp( `^${ name }` ) } );
+    }
+
+    async searchPartial( text: string ) {
+        const loaded = this.page.waitForResponse( ( response ) => /partial-entries/.test( response.url() ) && /search=/.test( response.url() ), { timeout: 15000 } );
+        await this.page.getByRole( 'searchbox', { name: 'Search entries' } ).fill( text );
+        await loaded;
+    }
+
+    /** Pick an item of a row's Actions menu. */
+    async rowAction( row: ReturnType<Page['locator']>, item: string ) {
+        await row.locator( 'button[aria-label^="Actions"]' ).click();
+        await this.page.getByRole( 'menuitem', { name: item } ).click();
+    }
+
     partialRows() {
         return this.page.locator( '.wpuf-page-enter' ).filter( { hasText: 'Partial entries' } ).locator( 'tbody > tr' );
     }

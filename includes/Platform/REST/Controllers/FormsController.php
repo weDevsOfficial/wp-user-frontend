@@ -236,6 +236,17 @@ class FormsController extends RestController {
                         'minimum' => 1,
                         'maximum' => 100,
                     ],
+                    'visitor'  => [
+                        'type'    => 'string',
+                        'enum'    => [ 'all', 'user', 'guest' ],
+                        'default' => 'all',
+                    ],
+                    'search'   => [
+                        'type'              => 'string',
+                        'default'           => '',
+                        'maxLength'         => 100,
+                        'sanitize_callback' => 'sanitize_text_field',
+                    ],
                 ],
                 [
                     'methods'             => WP_REST_Server::READABLE,
@@ -790,7 +801,7 @@ class FormsController extends RestController {
      * @return \WP_REST_Response
      */
     public function get_partial_entries( $request ) {
-        $list = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Forms\Progress_Service::class )->admin_list( (int) $request['id'], (int) $request['page'], (int) $request['per_page'] );
+        $list = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Forms\Progress_Service::class )->admin_list( (int) $request['id'], (int) $request['page'], (int) $request['per_page'], (string) $request['visitor'], (string) $request['search'] );
 
         return rest_ensure_response( $list );
     }

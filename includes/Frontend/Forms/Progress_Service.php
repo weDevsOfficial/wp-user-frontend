@@ -506,15 +506,25 @@ class Progress_Service {
      *
      * @since WPUF_SINCE
      *
-     * @param int $form_id  Form id
-     * @param int $page     Page
-     * @param int $per_page Per page
+     * @param int    $form_id  Form id
+     * @param int    $page     Page
+     * @param int    $per_page Per page
+     * @param string $visitor  all|user|guest
+     * @param string $search   Search text
      *
-     * @return array `items`, `total`
+     * @return array `items`, `total`, `counts`
      */
-    public function admin_list( $form_id, $page = 1, $per_page = 20 ) {
+    public function admin_list( $form_id, $page = 1, $per_page = 20, $visitor = 'all', $search = '' ) {
         $fields = $this->storable_fields( $form_id );
-        $found  = Stores::partials()->for_form( $form_id, $page, $per_page );
+        $found  = Stores::partials()->for_form(
+            $form_id,
+            $page,
+            $per_page,
+            [
+                'visitor' => $visitor,
+                'search'  => $search,
+            ]
+        );
         $items  = [];
 
         foreach ( $found['items'] as $entry ) {
@@ -554,8 +564,9 @@ class Progress_Service {
         }
 
         return [
-            'items' => $items,
-            'total' => $found['total'],
+            'items'  => $items,
+            'total'  => $found['total'],
+            'counts' => $found['counts'],
         ];
     }
 

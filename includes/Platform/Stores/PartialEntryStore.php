@@ -165,29 +165,133 @@ class PartialEntryStore {
      *
      * @since WPUF_SINCE
      *
-     * @param int $form_id  Form id
-     * @param int $page     Page, from 1
-     * @param int $per_page Per page
+     * @param int   $form_id  Form id
+     * @param int   $page     Page, from 1
+     * @param int   $per_page Per page
+     * @param array $args     `visitor` (all|user|guest) and `search` (a user's
+     *                        name / login / e-mail or a typed value)
      *
-     * @return array `items` (PartialEntry[]) and `total`
+     * @return array `items` (PartialEntry[]), `total` and `counts` (all, user, guest)
      */
-    public function for_form( $form_id, $page = 1, $per_page = 20 ) {
+    public function for_form( $form_id, $page = 1, $per_page = 20, $args = [] ) {
+        $visitor = isset( $args['visitor'] ) ? (string) $args['visitor'] : 'all';
+        $search  = isset( $args['search'] ) ? trim( (string) $args['search'] ) : '';
+        $base    = [
+            'post_type'   => self::TYPE,
+            'post_status' => 'private',
+            'post_parent' => (int) $form_id,
+        ];
+
+        if ( '' !== $search ) {
+            $found            = $this->search_ids( (int) $form_id, $search );
+            $base['post__in'] = $found ? $found : [ 0 ];
+        }
+
         $query = new \WP_Query(
-            [
-                'post_type'      => self::TYPE,
-                'post_status'    => 'private',
-                'post_parent'    => (int) $form_id,
+            $base + $this->visitor_args( $visitor ) + [
                 'posts_per_page' => max( 1, min( 100, (int) $per_page ) ),
                 'paged'          => max( 1, (int) $page ),
                 'orderby'        => 'modified',
                 'order'          => 'DESC',
             ]
         );
+        $counts = [];
+
+        foreach ( [ 'all', 'user', 'guest' ] as $key ) {
+            $counts[ $key ] = $key === $visitor ? (int) $query->found_posts : (int) ( new \WP_Query(
+                $base + $this->visitor_args( $key ) + [
+                    'posts_per_page' => 1,
+                    'fields'         => 'ids',
+                ]
+            ) )->found_posts;
+        }
 
         return [
-            'items' => array_map( [ PartialEntry::class, 'from_post' ], $query->posts ),
-            'total' => (int) $query->found_posts,
+            'items'  => array_map( [ PartialEntry::class, 'from_post' ], $query->posts ),
+            'total'  => (int) $query->found_posts,
+            'counts' => $counts,
         ];
+    }
+
+    /**
+     * Query args of a visitor filter.
+     *
+     * @param string $visitor all|user|guest
+     *
+     * @return array
+     */
+    private function visitor_args( $visitor ) {
+        if ( 'user' === $visitor ) {
+            return [ 'author__not_in' => [ 0 ] ];
+        }
+
+        return 'guest' === $visitor ? [ 'author__in' => [ 0 ] ] : [];
+    }
+
+    /**
+     * Ids of a form's entries whose user or typed values match a search.
+     *
+     * @param int    $form_id Form id
+     * @param string $search  Search text
+     *
+     * @return int[]
+     */
+    private function search_ids( $form_id, $search ) {
+        global $wpdb;
+
+        $ids   = [];
+        $users = get_users(
+            [
+                'search'         => '*' . $search . '*',
+                'search_columns' => [ 'user_login', 'user_email', 'display_name' ],
+                'fields'         => 'ID',
+                'number'         => 200,
+            ]
+        );
+
+        if ( $users ) {
+            $ids = get_posts(
+                [
+                    'post_type'      => self::TYPE,
+                    'post_status'    => 'private',
+                    'post_parent'    => $form_id,
+                    'author__in'     => array_map( 'intval', $users ),
+                    'posts_per_page' => 500, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- ids only, capped search.
+                    'fields'         => 'ids',
+                    'no_found_rows'  => true,
+                ]
+            );
+        }
+
+        // The serialized values also hold field names: narrow by the values themselves.
+        $candidates = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- admin search, one form.
+            $wpdb->prepare(
+                "SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_wpuf_progress_values' WHERE p.post_type = %s AND p.post_parent = %d AND m.meta_value LIKE %s LIMIT 500",
+                self::TYPE,
+                $form_id,
+                '%' . $wpdb->esc_like( $search ) . '%'
+            )
+        );
+
+        foreach ( array_map( 'intval', $candidates ) as $id ) {
+            $values = get_post_meta( $id, '_wpuf_progress_values', true );
+            $flat   = [];
+
+            array_walk_recursive(
+                $values,
+                function ( $value ) use ( &$flat ) {
+                    if ( is_scalar( $value ) ) {
+                        $flat[] = (string) $value;
+                    }
+                }
+            );
+
+            if ( is_array( $values ) && false !== mb_stripos( implode( ' ', $flat ), $search ) ) {
+                $ids[] = $id;
+            }
+        }
+
+        return array_values( array_unique( array_map( 'intval', $ids ) ) );
     }
 
     /**
@@ -200,7 +304,15 @@ class PartialEntryStore {
      * @return int
      */
     public function count_for_form( $form_id ) {
-        return $this->for_form( $form_id, 1, 1 )['total'];
+        return (int) ( new \WP_Query(
+            [
+                'post_type'      => self::TYPE,
+                'post_status'    => 'private',
+                'post_parent'    => (int) $form_id,
+                'posts_per_page' => 1,
+                'fields'         => 'ids',
+            ]
+        ) )->found_posts;
     }
 
     /**

@@ -233,4 +233,26 @@ class SaveProgressTest extends WP_UnitTestCase {
         $this->service->save( $this->form_id, [ 'zz_pics' => [ $mine, $theirs, 'x' ] ] );
         $this->assertSame( [ $mine ], $this->service->restore( $this->form_id )['values']['zz_pics'] );
     }
+
+    /**
+     * The admin list filters by visitor and searches users and typed values.
+     */
+    public function test_admin_list_filters_and_searches() {
+        $user = self::factory()->user->create( [ 'role' => 'subscriber', 'user_login' => 'zzsearchuser', 'user_email' => 'zzsearch@example.test' ] );
+        $store = \WeDevs\Wpuf\Platform\Stores\Stores::partials();
+        $store->save( $this->form_id, $user, '', [ 'zz_city' => 'Dhaka road' ], 0, time() + DAY_IN_SECONDS );
+        $store->save( $this->form_id, 0, hash_hmac( 'sha256', 'tok|' . $this->form_id, wp_salt( 'auth' ) ), [ 'zz_city' => 'Chittagong port' ], 0, time() + DAY_IN_SECONDS );
+
+        $all = $this->service->admin_list( $this->form_id );
+        $this->assertSame( [ 'all' => 2, 'user' => 1, 'guest' => 1 ], $all['counts'] );
+        $this->assertCount( 1, $this->service->admin_list( $this->form_id, 1, 20, 'guest' )['items'] );
+        $this->assertNull( $this->service->admin_list( $this->form_id, 1, 20, 'guest' )['items'][0]['user'] );
+
+        $by_value = $this->service->admin_list( $this->form_id, 1, 20, 'all', 'chittagong' );
+        $this->assertSame( 1, $by_value['total'] );
+        $this->assertSame( [ 'all' => 1, 'user' => 0, 'guest' => 1 ], $by_value['counts'] );
+        $this->assertSame( 1, $this->service->admin_list( $this->form_id, 1, 20, 'all', 'zzsearch@' )['total'] );
+        // A field name is not a value.
+        $this->assertSame( 0, $this->service->admin_list( $this->form_id, 1, 20, 'all', 'zz_city' )['total'] );
+    }
 }

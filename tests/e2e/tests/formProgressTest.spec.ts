@@ -109,12 +109,21 @@ test.describe( 'Form progress and image picker', () => {
 
         const rows = form.partialRows();
         await expect( rows.first() ).toContainText( seed.user );
-        await rows.first().getByRole( 'button', { name: 'View' } ).click();
-        await expect( form.partialRows().nth( 1 ) ).toContainText( `zz-progress left ${ run }` );
+        await expect( form.visitorTab( 'Users' ) ).toContainText( '1' );
 
-        await rows.first().getByRole( 'button', { name: 'Delete' } ).click();
-        await page.locator( '[data-wpuf-dialog] [data-slot="alert-dialog-action"], [role="alertdialog"] button' ).filter( { hasText: 'Delete' } ).last().click();
-        await expect( page.getByText( 'No partial entries' ) ).toBeVisible( { timeout: 15000 } );
+        // Search by a typed value, and a filter that leaves nothing.
+        await form.searchPartial( `left ${ run }` );
+        await expect( rows ).toHaveCount( 1 );
+        await form.visitorTab( 'Guests' ).click();
+        await expect( page.getByText( 'No partial entry matches those filters' ) ).toBeVisible();
+        await form.visitorTab( 'All' ).click();
+
+        await form.rowAction( rows.first(), 'View values' );
+        await expect( rows.nth( 1 ) ).toContainText( `zz-progress left ${ run }` );
+
+        await form.rowAction( rows.first(), 'Delete' );
+        await page.locator( '[data-wpuf-dialog] [data-slot="alert-dialog-action"]' ).click();
+        await expect( page.getByText( 'No partial entry matches those filters' ) ).toBeVisible( { timeout: 15000 } );
 
         await page.context().close();
     } );

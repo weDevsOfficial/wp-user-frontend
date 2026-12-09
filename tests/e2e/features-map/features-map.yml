@@ -1262,4 +1262,4 @@ features:
   - id: SPR0002
     name: A logged-in user's half-filled post form is restored after a reload and cleared once the post is sent
   - id: SPR0003
-    name: The builder's Partial entries tab lists a half-filled form with its values and deletes it
+    name: The builder's Partial entries tab lists a half-filled form, filters by visitor type, searches typed values, shows the values and deletes it from the row Actions menu

@@ -16,6 +16,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from '@wordpress/element
 import { __, sprintf } from '@wordpress/i18n';
 import Field, { FieldLabel } from '../components/Field';
 import { deleteUpload, uploadFile } from '../api';
+import ImagePicker from './ImagePicker';
+import { Image } from '../icons';
 
 const SINGLE = [ 'featured_image', 'avatar', 'profile_photo', 'cover_photo' ];
 const IMAGE_EXT = 'jpg,jpeg,jfif,gif,png,bmp,webp';
@@ -26,11 +28,12 @@ const extensionsOf = ( field ) => String( field.allowed_ext || ( 'file_upload' =
     .filter( ( ext ) => ext && '*' !== ext );
 
 /**
- * Media Library picks (wp.media attachments, as JSON) turned into the field's
- * rows: images only, none already in the field, within the size limit, and
- * no more than the room left. The server checks the same again on submit.
+ * Picked images (items of `GET /uploads/library`: id, url, thumb, title,
+ * size) turned into the field's rows: none already in the field, within the
+ * size limit, and no more than the room left. The server checks the same
+ * again on submit.
  *
- * @param {Array}  picked           Selected attachments (`toJSON()` of the selection)
+ * @param {Array}  picked           Chosen library items
  * @param {Object} limits
  * @param {Array}  limits.have      Ids already in the field (strings)
  * @param {number} limits.room      How many more files the field takes
@@ -44,11 +47,11 @@ export function mediaPicks( picked, { have, room, maxSize } ) {
     for ( const item of picked || [] ) {
         const id = String( item.id );
 
-        if ( 'image' !== item.type || have.includes( id ) || items.some( ( entry ) => entry.id === id ) ) {
+        if ( have.includes( id ) || items.some( ( entry ) => entry.id === id ) ) {
             continue;
         }
 
-        if ( item.filesizeInBytes && item.filesizeInBytes > maxSize ) {
+        if ( item.size && item.size > maxSize ) {
             skipped = 'size';
             continue;
         }
@@ -58,7 +61,7 @@ export function mediaPicks( picked, { have, room, maxSize } ) {
             break;
         }
 
-        items.push( { id, url: item.url, thumb: item.sizes?.thumbnail?.url || item.url, title: item.title || '', stored: false, picked: true } );
+        items.push( { id, url: item.url, thumb: item.thumb || item.url, title: item.title || '', stored: false, picked: true } );
     }
 
     return { items, skipped };
@@ -75,11 +78,14 @@ function AttachmentRow( { item, field, assets, captions, setCaption, onRemove } 
     const data = captions[ item.id ] || {};
 
     return (
-        <li className="ui-state-default wpuf-image-wrap thumbnail">
+        <li className={ `ui-state-default wpuf-image-wrap thumbnail${ item.picked ? ' wpuf-image-wrap--picked' : '' }` }>
             <div className="attachment-name">
                 <img src={ item.thumb || item.url } alt={ item.title || '' } className="wpuf-attachment-image" />
             </div>
-            <span className="wpuf-attach-title">{ item.title }</span>
+            <span className="wpuf-attach-title">
+                { item.title }
+                { item.picked && <span className="wpuf-attach-source">{ __( 'From your images', 'wp-user-frontend' ) }</span> }
+            </span>
             { captions.enabled && (
                 <div className="wpuf-file-input-wrap">
                     <input type="text" value={ data.title ?? item.title ?? '' } placeholder={ __( 'Title', 'wp-user-frontend' ) } aria-label={ __( 'Title', 'wp-user-frontend' ) } onChange={ ( event ) => setCaption( item.id, 'title', event.target.value ) } />
@@ -252,47 +258,35 @@ export default function UploadField( { field, value, onChange, formId, error, sc
             input.current.click();
         }
     };
-    // The Media Library picker (the server sends `media_picker` only to users who may upload files).
-    const canPickMedia = !! field.media_picker && !! window.wp?.media;
+    // The image picker (the server sends `media_picker` to logged-in users; it lists their own images only).
+    const canPickMedia = !! field.media_picker;
+    const [ picking, setPicking ] = useState( false );
     const pickMedia = ( event ) => {
         event.preventDefault();
 
-        const room = max - latest.current.length - pending.current;
+        if ( max - latest.current.length - pending.current > 0 ) {
+            setPicking( true );
+        }
+    };
+    const usePicked = ( chosen ) => {
+        setPicking( false );
 
-        if ( room <= 0 ) {
-            return;
+        const { items: picked, skipped } = mediaPicks( chosen, { have: latest.current, room: max - latest.current.length - pending.current, maxSize } );
+
+        if ( 'size' === skipped ) {
+            /* translators: %s: size in kB */
+            setMessage( sprintf( __( 'File size is too big. The limit is %s kB.', 'wp-user-frontend' ), Math.round( maxSize / 1024 ) ) );
+        } else if ( 'count' === skipped ) {
+            /* translators: %d: number of files */
+            setMessage( sprintf( __( 'You have uploaded the maximum number of files (%d).', 'wp-user-frontend' ), max ) );
+        } else {
+            setMessage( '' );
         }
 
-        const frame = window.wp.media( {
-            title: __( 'Choose from Media Library', 'wp-user-frontend' ),
-            button: { text: __( 'Use selected', 'wp-user-frontend' ) },
-            multiple: room > 1,
-            // `wpuf_form_id` / `wpuf_field` let the server narrow the query (own, unattached images).
-            library: { type: 'image', wpuf_form_id: formId, wpuf_field: field.name },
-        } );
-
-        frame.on( 'select', () => {
-            const { items: picked, skipped } = mediaPicks( frame.state().get( 'selection' ).toJSON(), { have: latest.current, room: max - latest.current.length - pending.current, maxSize } );
-
-            if ( 'size' === skipped ) {
-                /* translators: %s: size in kB */
-                setMessage( sprintf( __( 'File size is too big. The limit is %s kB.', 'wp-user-frontend' ), Math.round( maxSize / 1024 ) ) );
-            } else if ( 'count' === skipped ) {
-                /* translators: %d: number of files */
-                setMessage( sprintf( __( 'You have uploaded the maximum number of files (%d).', 'wp-user-frontend' ), max ) );
-            } else {
-                setMessage( '' );
-            }
-
-            if ( picked.length ) {
-                setItems( ( list ) => [ ...list, ...picked ] );
-                commit( [ ...latest.current, ...picked.map( ( item ) => item.id ) ] );
-            }
-        } );
-
-        // Open on the library list: wp.media starts on "Upload files" while the list is still loading.
-        frame.on( 'open', () => frame.content.mode( 'browse' ) );
-        frame.open();
+        if ( picked.length ) {
+            setItems( ( list ) => [ ...list, ...picked ] );
+            commit( [ ...latest.current, ...picked.map( ( item ) => item.id ) ] );
+        }
     };
     const dropProps = {
         onDragOver: ( event ) => event.preventDefault(),
@@ -307,7 +301,7 @@ export default function UploadField( { field, value, onChange, formId, error, sc
         <Field field={ field } id={ id } error={ error || message }>
             <div id={ `wpuf-${ unique }-upload-container` } style={ { position: 'relative' } } ref={ container }>
                 <div className="wpuf-file-warning" />
-                <div className="wpuf-attachment-upload-filelist" data-type="file" { ...dropProps }>
+                <div className={ `wpuf-attachment-upload-filelist${ canPickMedia ? ' wpuf-attachment-upload-filelist--picker' : '' }` } data-type="file" { ...dropProps }>
                     <input
                         ref={ input }
                         id={ id }
@@ -358,8 +352,21 @@ export default function UploadField( { field, value, onChange, formId, error, sc
                             style={ { position: 'relative', zIndex: 1 } }
                             onClick={ pickMedia }
                         >
-                            { __( 'Choose from Media Library', 'wp-user-frontend' ) }
+                            <Image size={ 16 } aria-hidden="true" />
+                            { __( 'Choose from your images', 'wp-user-frontend' ) }
                         </a>
+                    ) }
+                    { canPickMedia && (
+                        <ImagePicker
+                            open={ picking }
+                            formId={ formId }
+                            field={ field.name }
+                            room={ Math.max( 1, max - ids.length - pending.current ) }
+                            have={ ids.map( String ) }
+                            maxSize={ maxSize }
+                            onSelect={ usePicked }
+                            onClose={ () => setPicking( false ) }
+                        />
                     ) }
                     <ul className="wpuf-attachment-list thumbnails">
                         { items.map( ( item ) => (

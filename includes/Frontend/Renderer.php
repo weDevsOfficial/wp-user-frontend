@@ -406,11 +406,6 @@ class Renderer implements App_Renderer {
             wp_enqueue_script( 'editor' );
         }
 
-        // An Image Upload field with the Media Library picker for this user.
-        if ( ! empty( $schema['needs']['media'] ) ) {
-            wp_enqueue_media();
-        }
-
         $layout   = isset( $schema['layout']['layout'] ) ? $schema['layout']['layout'] : 'layout1';
         $position = isset( $schema['layout']['label_position'] ) ? $schema['layout']['label_position'] : 'left';
         $rows     = '';

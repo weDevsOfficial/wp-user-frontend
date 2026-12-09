@@ -133,6 +133,17 @@ class Post_Form_Handler {
                 continue;
             }
 
+            // Also picked on another post (wpuf-pro#1990): only taken off this one, never deleted.
+            if ( $post_id_for_edit > 0 && self::picked_elsewhere( $attach_id, $post_id_for_edit ) ) {
+                if ( $post_id_for_edit === (int) $attachment->post_parent ) {
+                    wpuf_associate_attachment( $attach_id, 0 );
+                }
+
+                $this->drop_from_posted_files( $attach_id );
+
+                continue;
+            }
+
             wp_delete_attachment( $attach_id, true );
         }
 
@@ -466,7 +477,7 @@ class Post_Form_Handler {
                         // crafted post_content <img> could reparent any Media
                         // Library item (the first half of the file-deletion IDOR).
                         if ( $attachment_id && self::is_attachment_associable( $attachment_id, $post_id ) ) {
-                            wpuf_associate_attachment( $attachment_id, $post_id );
+                            self::associate_unless_reused( $attachment_id, $post_id );
                         }
                     }
                 }

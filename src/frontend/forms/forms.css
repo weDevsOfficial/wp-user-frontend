@@ -857,6 +857,68 @@
     text-decoration: none;
 }
 
+/* An Image Upload field with the image picker (wpuf-pro#1990): both buttons on one row,
+   each image a card in the layout's colours, picked images tagged. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form li .wpuf-attachment-upload-filelist.wpuf-attachment-upload-filelist--picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form li .wpuf-attachment-upload-filelist.wpuf-attachment-upload-filelist--picker > a.file-selector,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form li .wpuf-attachment-upload-filelist.wpuf-attachment-upload-filelist--picker > a.wpuf-media-library-picker {
+    flex: 1 1 auto;
+    justify-content: flex-start;
+    width: auto;
+    margin-top: 0;
+    white-space: nowrap;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form li .wpuf-attachment-upload-filelist.wpuf-attachment-upload-filelist--picker > ul.wpuf-attachment-list {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add ul.wpuf-form.wpuf-form li .wpuf-attachment-upload-filelist.wpuf-attachment-upload-filelist--picker li.wpuf-image-wrap:not(.wpuf-uploading) {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    border: 1px solid var(--wpuf-m-border, #e5e7eb) !important;
+    border-radius: var(--wpuf-m-radius, 8px) !important;
+    background: var(--wpuf-m-input-bg, #ffffff) !important;
+    list-style: none !important;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add ul.wpuf-form.wpuf-form li .wpuf-attachment-upload-filelist.wpuf-attachment-upload-filelist--picker li.wpuf-image-wrap .wpuf-attach-title {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--wpuf-m-input-text, #111827);
+    font-size: 14px;
+    text-overflow: ellipsis;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add ul.wpuf-form.wpuf-form li .wpuf-attachment-upload-filelist.wpuf-attachment-upload-filelist--picker li.wpuf-uploading.wpuf-uploading {
+    max-width: none;
+    margin: 0 !important;
+}
+
+.wpuf-frontend .wpuf-attachment-list .wpuf-attach-source {
+    color: var(--wpuf-m-muted, #6b7280);
+    font-size: 12px;
+}
+
 /* Keyboard focus: the accent ring the inputs get, not only the hover colour. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form li .wpuf-attachment-upload-filelist a.file-selector:focus-visible {
     box-shadow: 0 0 0 3px var(--wpuf-m-ring) !important;

@@ -632,7 +632,7 @@ trait FieldableTrait {
             // this post. Without this an attacker could point featured_image at
             // an arbitrary post id and overwrite its title/content/excerpt.
             if ( self::is_attachment_associable( $attachment_id, $post_id ) ) {
-                wpuf_associate_attachment( $attachment_id, $post_id );
+                self::associate_unless_reused( $attachment_id, $post_id );
                 set_post_thumbnail( $post_id, $attachment_id );
 
                 $file_data = self::get_sanitized_file_data( $attachment_id );
@@ -689,8 +689,11 @@ trait FieldableTrait {
                 if ( self::is_attachment_associable( $attachment_id, $post_id ) ) {
                     $valid_ids[] = $attachment_id;
 
-                    // Not uploaded through a form (no WPUF upload marker) and not yet on this post: picked from the library.
-                    if ( ! in_array( $attachment_id, $picked, true ) && ! get_post_meta( $attachment_id, '_wpuf_attachment', true ) && 0 === (int) get_post_field( 'post_parent', $attachment_id ) ) {
+                    // Picked from the library: not uploaded through a form (no WPUF upload marker) and
+                    // unattached, or one of the user's images on another of their posts (wpuf-pro#1990).
+                    $attachment_parent = (int) get_post_field( 'post_parent', $attachment_id );
+
+                    if ( ! in_array( $attachment_id, $picked, true ) && $attachment_parent !== (int) $post_id && ( $attachment_parent || ! get_post_meta( $attachment_id, '_wpuf_attachment', true ) ) ) {
                         $picked[] = $attachment_id;
                     }
                 }
@@ -743,7 +746,7 @@ trait FieldableTrait {
                     continue;
                 }
 
-                wpuf_associate_attachment( $attachment_id, $post_id );
+                self::associate_unless_reused( $attachment_id, $post_id );
                 //add_post_meta( $post_id, $file_input['name'], $attachment_id );
 
                 // file title, caption, desc update
@@ -821,14 +824,97 @@ trait FieldableTrait {
             return true;
         }
 
-        // Attached to a different post: never allow hijacking it.
+        // Attached to a different post: never allow hijacking it, except the
+        // requester's own image on another of their own posts (see below).
         if ( $parent ) {
-            return false;
+            return self::is_own_image_on_own_post( $attachment, $parent );
         }
 
         // Unattached: only the owner may associate it, otherwise an attacker
         // could target another user's freshly-uploaded or library media.
         return self::current_user_owns_attachment( $attachment );
+    }
+
+    /**
+     * The new UI's image picker may reuse one of the requester's own images
+     * that is attached to another of their own posts (wpuf-pro#1990): the
+     * image author and that post's author are both the logged-in user, the
+     * post is not trashed. The image stays attached to that post. Classic
+     * sites keep the old rule (never another post's attachment).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_Post $attachment Attachment post object
+     * @param int      $parent_id  Id of the post it is attached to
+     *
+     * @return bool
+     */
+    protected static function is_own_image_on_own_post( $attachment, $parent_id ) {
+        if ( \WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() || ! is_user_logged_in() ) {
+            return false;
+        }
+
+        $user_id = get_current_user_id();
+        $post    = get_post( (int) $parent_id );
+
+        return $user_id === (int) $attachment->post_author
+            && $post instanceof \WP_Post
+            && 'attachment' !== $post->post_type
+            && 'trash' !== $post->post_status
+            && $user_id === (int) $post->post_author
+            && wp_attachment_is_image( $attachment );
+    }
+
+    /**
+     * Attach an image to the post unless it already belongs to another post
+     * (a reused image keeps its first post).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $attachment_id Attachment id
+     * @param int $post_id       Post id
+     *
+     * @return void
+     */
+    protected static function associate_unless_reused( $attachment_id, $post_id ) {
+        $parent = (int) get_post_field( 'post_parent', $attachment_id );
+
+        if ( 0 === $parent || (int) $post_id === $parent ) {
+            wpuf_associate_attachment( $attachment_id, $post_id );
+        }
+    }
+
+    /**
+     * Whether another post picked this image (it is in that post's
+     * `_wpuf_picked_attachments`): it must not be deleted from here.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $attachment_id Attachment id
+     * @param int $post_id       The post being edited (left out)
+     *
+     * @return bool
+     */
+    public static function picked_elsewhere( $attachment_id, $post_id ) {
+        $others = get_posts(
+            [
+                'post_type'      => 'any',
+                'post_status'    => 'any',
+                'post__not_in'   => [ (int) $post_id ],
+                'fields'         => 'ids',
+                'posts_per_page' => 1,
+                'no_found_rows'  => true,
+                'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- only on removing a stored image.
+                    [
+                        'key'     => '_wpuf_picked_attachments',
+                        'value'   => 'i:' . (int) $attachment_id . ';',
+                        'compare' => 'LIKE',
+                    ],
+                ],
+            ]
+        );
+
+        return ! empty( $others );
     }
 
     /**

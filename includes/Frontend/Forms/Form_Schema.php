@@ -1142,7 +1142,7 @@ class Form_Schema implements Form_Schema_Provider {
                 $media[ count( $out ) ] = $this->attachment_ids( $field['value'] );
             }
 
-            // The Media Library picker (post forms), only for a member who may upload files: the option alone is not enough.
+            // The image picker (post forms), only for a logged-in member: it lists their own images only.
             if ( 'post' === $type && Upload_Service::can_pick_media( $field ) ) {
                 $field['media_picker'] = true;
             }
@@ -1765,10 +1765,6 @@ class Form_Schema implements Form_Schema_Provider {
                     } else {
                         $needs['editor_lite'] = true;
                     }
-                }
-
-                if ( ! empty( $field['media_picker'] ) ) {
-                    $needs['media'] = true;
                 }
 
                 if ( 'recaptcha' === $field['template'] ) {

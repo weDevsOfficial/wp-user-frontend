@@ -132,7 +132,7 @@ class Form_Field_Image extends Field_Contract {
                 'is_single_opt' => true,
                 'section'       => 'advanced',
                 'priority'      => 22,
-                'help_text'     => __( 'Logged-in users who can upload files may pick an image already in the Media Library. Users without the Edit Others Posts capability see only their own unattached images.', 'wp-user-frontend' ),
+                'help_text'     => __( 'Logged-in users may pick one of their own images (unattached or used in their earlier posts) instead of uploading it again. Nobody sees another user\'s images.', 'wp-user-frontend' ),
             ],
         ];
 

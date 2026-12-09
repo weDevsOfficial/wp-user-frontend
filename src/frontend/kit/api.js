@@ -101,6 +101,7 @@ export const getBillingStates = ( country ) => get( '/account/billing-address/st
 export const applyCoupon = ( itemId, coupon, nonce, type = 'pack' ) => send( '/coupons/apply', 'POST', { pack_id: itemId, coupon, type, wpuf_nonce: nonce } );
 export const cancelCoupon = ( itemId, nonce, type = 'pack' ) => send( '/coupons/cancel', 'POST', { pack_id: itemId, type, wpuf_nonce: nonce } );
 
+export const getLibrary = ( formId, field, page = 1, search = '' ) => get( '/uploads/library', { form_id: formId, field, page, search } );
 export const deleteUpload = ( attachmentId, nonce = '' ) => send( `/uploads/${ attachmentId }` + query( { wpuf_nonce: nonce } ), 'DELETE' );
 
 // Account.

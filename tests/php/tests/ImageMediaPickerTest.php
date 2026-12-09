@@ -1,8 +1,8 @@
 <?php
 /**
  * The Image Upload field's "Allow choosing from the Media Library" option
- * (weDevsOfficial/wpuf-pro#1978): who gets the picker, the narrowed library
- * query, and the server rules for a picked image on submit and draft.
+ * (weDevsOfficial/wpuf-pro#1978, #1990): who gets the picker, the user's own
+ * image library, and the server rules for a picked image on submit and draft.
  *
  * @package WP_User_Frontend
  */
@@ -143,7 +143,7 @@ class ImageMediaPickerTest extends WP_UnitTestCase {
     public function test_submit_keeps_own_library_image_and_refuses_someone_elses() {
         $own      = $this->image( $this->author );
         $others   = $this->image( $this->other );
-        $attached = $this->image( $this->author, self::factory()->post->create() );
+        $attached = $this->image( $this->author, self::factory()->post->create( [ 'post_author' => $this->other ] ) );
 
         $response = $this->send( 'submissions', [ $own, $others ] );
         $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
@@ -152,7 +152,7 @@ class ImageMediaPickerTest extends WP_UnitTestCase {
         $this->assertSame( [ $own ], $this->stored_ids( $post_id ) );
         $this->assertSame( 0, (int) get_post( $others )->post_parent, 'someone else\'s image stays untouched' );
 
-        // An image attached to another post is never taken over.
+        // An image attached to another user's post is never taken over (an own post: wpuf-pro#1990 reuse).
         $response = $this->send( 'submissions', [ $attached ] );
         $this->assertSame( 200, $response->get_status() );
         $this->assertSame( [], array_filter( $this->stored_ids( $this->made_post( $response ) ) ) );
@@ -185,15 +185,16 @@ class ImageMediaPickerTest extends WP_UnitTestCase {
         $this->assertSame( '', $validator->validate( $off, [ 'wpuf_files' => [ self::FIELD => [ $big ] ] ] ) );
     }
 
-    public function test_picker_needs_the_option_and_upload_files() {
+    public function test_picker_needs_the_option_and_a_login() {
         $on = $this->field_settings( 'yes' );
 
         $this->assertTrue( Upload_Service::can_pick_media( $on ) );
         $this->assertFalse( Upload_Service::can_pick_media( $this->field_settings( '' ) ) );
         $this->assertFalse( Upload_Service::can_pick_media( array_merge( $on, [ 'template' => 'file_upload' ] ) ) );
 
+        // The picker lists only the user's own images, so upload_files is not needed (wpuf-pro#1990).
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
-        $this->assertFalse( Upload_Service::can_pick_media( $on ) );
+        $this->assertTrue( Upload_Service::can_pick_media( $on ) );
 
         wp_set_current_user( 0 );
         $this->assertFalse( Upload_Service::can_pick_media( $on ) );
@@ -212,42 +213,62 @@ class ImageMediaPickerTest extends WP_UnitTestCase {
     }
 
     public function test_schema_offers_the_picker_only_when_allowed() {
-        list( $field, $needs ) = $this->schema_field();
+        list( $field ) = $this->schema_field();
         $this->assertTrue( $field['media_picker'] );
-        $this->assertTrue( $needs['media'] );
 
         $this->set_option( '' );
-        list( $field, $needs ) = $this->schema_field();
+        list( $field ) = $this->schema_field();
         $this->assertArrayNotHasKey( 'media_picker', $field );
-        $this->assertArrayNotHasKey( 'media', $needs );
     }
 
-    public function test_library_query_is_narrowed_on_the_server() {
-        $base = [ 'post_type' => 'attachment' ];
+    private function library( $field = self::FIELD, $search = '' ) {
+        $request = new WP_REST_Request( 'GET', '/wpuf/v1/uploads/library' );
+        $request->set_query_params( [ 'form_id' => $this->form_id, 'field' => $field, 'search' => $search ] );
 
-        // Not the picker: core's query is left alone.
-        $this->assertSame( $base, apply_filters( 'ajax_query_attachments_args', $base ) );
+        return rest_do_request( $request );
+    }
 
-        $_REQUEST['query'] = [
-            'wpuf_form_id' => (string) $this->form_id,
-            'wpuf_field'   => self::FIELD,
-        ];
+    private function listed( $response ) {
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
 
-        $query = apply_filters( 'ajax_query_attachments_args', $base );
-        $this->assertSame( 'image', $query['post_mime_type'] );
-        $this->assertSame( 0, $query['post_parent'] );
-        $this->assertSame( $this->author, $query['author'] );
+        return array_map( 'intval', wp_list_pluck( $response->get_data()['items'], 'id' ) );
+    }
 
-        // An editor sees every unattached image.
-        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
-        $this->assertArrayNotHasKey( 'author', apply_filters( 'ajax_query_attachments_args', $base ) );
+    public function test_library_lists_only_the_users_own_images() {
+        $own_post   = self::factory()->post->create( [ 'post_author' => $this->author ] );
+        $other_post = self::factory()->post->create( [ 'post_author' => $this->other ] );
 
-        // Option off, or a field that is not there: nothing is listed.
+        $loose     = $this->image( $this->author );
+        $on_own    = $this->image( $this->author, $own_post );
+        $on_others = $this->image( $this->author, $other_post );
+        $theirs    = $this->image( $this->other );
+        $theirs_on = $this->image( $this->other, $other_post );
+        $document  = self::factory()->attachment->create_object( 'zz-media1990.pdf', 0, [ 'post_mime_type' => 'application/pdf', 'post_author' => $this->author ] );
+
+        $ids = $this->listed( $this->library() );
+        sort( $ids );
+        $this->assertSame( [ $loose, $on_own ], $ids, 'own images, unattached or on own posts' );
+        $this->assertNotContains( $on_others, $ids );
+        $this->assertNotContains( $theirs, $ids );
+        $this->assertNotContains( $theirs_on, $ids );
+        $this->assertNotContains( $document, $ids );
+
+        // An editor, a subscriber: still only their own images.
+        $editor = self::factory()->user->create( [ 'role' => 'editor' ] );
+        wp_set_current_user( $editor );
+        $this->assertSame( [], $this->listed( $this->library() ) );
+
+        $subscriber = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $subscriber );
+        $mine = $this->image( $subscriber );
+        $this->assertSame( [ $mine ], $this->listed( $this->library() ) );
+
+        // A field without the option, or no field: refused. Logged out: refused.
+        $this->assertSame( 403, $this->library( 'post_title' )->get_status() );
         $this->set_option( '' );
-        $this->assertSame( [ 0 ], apply_filters( 'ajax_query_attachments_args', $base )['post__in'] );
-
-        $_REQUEST['query']['wpuf_field'] = 'post_title';
-        $this->assertSame( [ 0 ], apply_filters( 'ajax_query_attachments_args', $base )['post__in'] );
+        $this->assertSame( 403, $this->library()->get_status() );
+        wp_set_current_user( 0 );
+        $this->assertSame( 401, $this->library()->get_status() );
     }
 
     /**
@@ -339,5 +360,48 @@ class ImageMediaPickerTest extends WP_UnitTestCase {
         $post_id = $this->made_post( $this->send( 'submissions', [ $trashed ] ) );
         wp_trash_post( $post_id );
         $this->assertInstanceOf( WP_Post::class, get_post( $trashed ) );
+    }
+
+    public function test_own_image_from_another_own_post_is_reused_and_never_moved_or_deleted() {
+        $first_post = $this->made_post( $this->send( 'submissions', [ $uploaded = $this->uploaded_image( $this->author ) ] ) );
+        $this->assertSame( $first_post, (int) get_post( $uploaded )->post_parent );
+
+        // A second post picks the same image: stored there, recorded as a pick, still on the first post.
+        $response = $this->send( 'submissions', [ $uploaded ], [ 'post_title' => 'zz-media1990 second' ] );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $second = (int) get_posts( [ 'title' => 'zz-media1990 second', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => 1 ] )[0];
+        $this->assertSame( [ $uploaded ], $this->stored_ids( $second ) );
+        $this->assertSame( [ $uploaded ], get_post_meta( $second, '_wpuf_picked_attachments', true ) );
+        $this->assertSame( $first_post, (int) get_post( $uploaded )->post_parent, 'never moved off its first post' );
+
+        // Removed from the first post while the second still uses it: not deleted, only detached.
+        $edit = $this->send( 'submissions/' . $first_post, [], [ 'post_id' => $first_post, 'delete_attachments' => [ (string) $uploaded ] ], 'PUT' );
+        $this->assertSame( 200, $edit->get_status(), wp_json_encode( $edit->get_data() ) );
+        $this->assertInstanceOf( WP_Post::class, get_post( $uploaded ) );
+        $this->assertSame( [ $uploaded ], $this->stored_ids( $second ) );
+    }
+
+    public function test_images_attached_to_other_users_posts_are_refused() {
+        $other_post = self::factory()->post->create( [ 'post_author' => $this->other ] );
+        $theirs     = $this->image( $this->other, $other_post );
+        $mine_there = $this->image( $this->author, $other_post );
+
+        $post_id = $this->made_post( $this->send( 'submissions', [ $theirs, $mine_there ] ) );
+        $this->assertSame( [], array_filter( $this->stored_ids( $post_id ) ) );
+        $this->assertSame( $other_post, (int) get_post( $theirs )->post_parent );
+        $this->assertSame( $other_post, (int) get_post( $mine_there )->post_parent );
+    }
+
+    public function test_classic_site_keeps_refusing_images_of_other_posts() {
+        update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
+        $own_post = self::factory()->post->create( [ 'post_author' => $this->author ] );
+        $on_own   = $this->image( $this->author, $own_post );
+
+        $method = new ReflectionMethod( \WeDevs\Wpuf\Frontend\Forms\Post_Form_Handler::class, 'is_attachment_associable' );
+        $method->setAccessible( true );
+        $this->assertFalse( $method->invoke( null, $on_own, self::factory()->post->create( [ 'post_author' => $this->author ] ) ) );
+
+        update_option( 'wpuf_general', [ 'admin_ui' => 'new' ] );
+        $this->assertTrue( $method->invoke( null, $on_own, self::factory()->post->create( [ 'post_author' => $this->author ] ) ) );
     }
 }

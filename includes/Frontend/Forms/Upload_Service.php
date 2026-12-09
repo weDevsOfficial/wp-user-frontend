@@ -72,9 +72,10 @@ class Upload_Service {
     }
 
     /**
-     * Whether the current user gets the Media Library picker of an Image
-     * Upload field: the field's "Allow choosing from the Media Library"
-     * option is on and the user is logged in and may upload files.
+     * Whether the current user gets the image picker of an Image Upload
+     * field: the field's "Allow choosing from the Media Library" option is on
+     * and the user is logged in. The picker lists only the user's own images
+     * (see library()), so it does not need the `upload_files` capability.
      *
      * @since WPUF_SINCE
      *
@@ -86,50 +87,79 @@ class Upload_Service {
         return isset( $field['template'], $field['media_library'] )
             && 'image_upload' === $field['template']
             && 'yes' === $field['media_library']
-            && is_user_logged_in()
-            && current_user_can( 'upload_files' );
+            && is_user_logged_in();
     }
 
     /**
-     * Narrow the Media Library query of the Image Upload picker
-     * (`ajax_query_attachments_args`). The picker sends `wpuf_form_id` and
-     * `wpuf_field` with its query; any other library query is left alone.
-     * It lists only unattached images (the ones a submission may take, see
-     * FieldableTrait::is_attachment_associable()), only the user's own unless
-     * they can edit others' posts, and nothing when the field has no picker.
+     * One page of the current user's own images for the picker of an Image
+     * Upload field (wpuf-pro#1990): unattached, or attached to one of the
+     * user's own posts. Never another user's image, whatever the role; the
+     * user id comes from the session, never from the request.
      *
      * @since WPUF_SINCE
      *
-     * @param array $query WP_Query arguments of the library request
+     * @param int    $form_id Form id
+     * @param string $name    Field name
+     * @param int    $page    Page, from 1
+     * @param string $search  Search text (title)
      *
-     * @return array
+     * @return array|WP_Error `items` (id, url, thumb, title, size in bytes) and `pages`
      */
-    public function media_picker_query( $query ) {
-        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only narrowing of core's query-attachments request, which checks upload_files itself.
-        if ( ! isset( $_REQUEST['query']['wpuf_form_id'] ) ) {
-            return $query;
-        }
-
-        $form_id = absint( wp_unslash( $_REQUEST['query']['wpuf_form_id'] ) );
-        $name    = isset( $_REQUEST['query']['wpuf_field'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['query']['wpuf_field'] ) ) : '';
-        // phpcs:enable WordPress.Security.NonceVerification.Recommended
-
-        $field = $form_id ? $this->find_field( wpuf_get_form_fields( $form_id ), $name ) : null;
+    public function library( $form_id, $name, $page = 1, $search = '' ) {
+        $field = $this->find_field( wpuf_get_form_fields( (int) $form_id ), (string) $name );
 
         if ( ! $field || ! self::can_pick_media( $field ) ) {
-            $query['post__in'] = [ 0 ];
-
-            return $query;
+            return new WP_Error( 'wpuf_picker_forbidden', __( 'You are not allowed to choose images for this field.', 'wp-user-frontend' ), [ 'status' => 403 ] );
         }
 
-        $query['post_mime_type'] = 'image';
-        $query['post_parent']    = 0;
+        $user_id = get_current_user_id();
 
-        if ( ! current_user_can( 'edit_others_posts' ) ) {
-            $query['author'] = get_current_user_id();
+        // The user's own posts (not trashed): their images may be reused on another post.
+        $own_posts = get_posts(
+            [
+                'post_type'      => 'any',
+                'post_status'    => 'any',
+                'author'         => $user_id,
+                'fields'         => 'ids',
+                'posts_per_page' => -1,
+                'no_found_rows'  => true,
+            ]
+        );
+
+        $query = new \WP_Query(
+            [
+                'post_type'       => 'attachment',
+                'post_status'     => 'inherit',
+                'post_mime_type'  => 'image',
+                'author'          => $user_id,
+                'post_parent__in' => array_merge( [ 0 ], array_map( 'intval', $own_posts ) ),
+                'posts_per_page'  => 24,
+                'paged'           => max( 1, (int) $page ),
+                's'               => sanitize_text_field( (string) $search ),
+                'orderby'         => 'date',
+                'order'           => 'DESC',
+            ]
+        );
+
+        $items = [];
+
+        foreach ( $query->posts as $attachment ) {
+            $meta    = wp_get_attachment_metadata( $attachment->ID );
+            $url     = wp_get_attachment_url( $attachment->ID );
+            $thumb   = wp_get_attachment_image_url( $attachment->ID, 'thumbnail' );
+            $items[] = [
+                'id'    => $attachment->ID,
+                'url'   => $url,
+                'thumb' => $thumb ? $thumb : $url,
+                'title' => wp_strip_all_tags( $attachment->post_title ),
+                'size'  => isset( $meta['filesize'] ) ? (int) $meta['filesize'] : 0,
+            ];
         }
 
-        return $query;
+        return [
+            'items' => $items,
+            'pages' => (int) $query->max_num_pages,
+        ];
     }
 
     /**

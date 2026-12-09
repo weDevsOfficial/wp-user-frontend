@@ -20,7 +20,8 @@ use WP_REST_Server;
  * `DELETE wpuf/v1/uploads/{id}`. The same rules as the admin-ajax upload:
  * the form must allow the visitor to upload, the upload nonce the schema
  * handed out must match, and deleting needs ownership (or the guest cookie
- * token for a guest's own upload).
+ * token for a guest's own upload). `GET wpuf/v1/uploads/library` pages
+ * through the logged-in user's own images for an Image Upload field's picker.
  *
  * @since WPUF_SINCE
  */
@@ -84,6 +85,28 @@ class UploadsController extends RestController {
 			]
         );
         $this->route(
+            '/uploads/library', WP_REST_Server::READABLE, 'library', [ $this, 'logged_in' ], [
+				'form_id' => [
+					'type'     => 'integer',
+					'required' => true,
+					'minimum'  => 1,
+				],
+				'field'   => [
+					'type'     => 'string',
+					'required' => true,
+				],
+				'page'    => [
+					'type'    => 'integer',
+					'default' => 1,
+					'minimum' => 1,
+				],
+				'search'  => [
+					'type'    => 'string',
+					'default' => '',
+				],
+			]
+        );
+        $this->route(
             '/uploads/(?P<id>\d+)', WP_REST_Server::DELETABLE, 'delete', [ $this, 'can_delete' ], [
 				'id'         => [
 					'type'     => 'integer',
@@ -141,6 +164,33 @@ class UploadsController extends RestController {
         }
 
         return new WP_Error( 'wpuf_rest_unauthorized', __( 'You must be logged in.', 'wp-user-frontend' ), [ 'status' => 401 ] );
+    }
+
+    /**
+     * The image picker: a logged-in user only (the service checks the field).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return true|WP_Error
+     */
+    public function logged_in() {
+        return is_user_logged_in() ? true : new WP_Error( 'wpuf_rest_unauthorized', __( 'You must be logged in.', 'wp-user-frontend' ), [ 'status' => 401 ] );
+    }
+
+    /**
+     * GET /uploads/library: one page of the user's own images for an Image
+     * Upload field's picker.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response|WP_Error
+     */
+    public function library( WP_REST_Request $request ) {
+        $result = $this->uploads->library( (int) $request['form_id'], sanitize_text_field( (string) $request['field'] ), (int) $request['page'], sanitize_text_field( (string) $request['search'] ) );
+
+        return is_wp_error( $result ) ? $result : rest_ensure_response( $result );
     }
 
     /**

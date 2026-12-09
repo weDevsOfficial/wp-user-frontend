@@ -169,14 +169,6 @@ class FrontendServiceProvider extends ServiceProvider {
                 return new Upload_Service( $container->get( \WeDevs\Wpuf\Frontend\Forms\Upload_Handler::class ) );
             }
         );
-
-        // The Image Upload field's Media Library picker: its library query is narrowed on the server.
-        add_filter(
-            'ajax_query_attachments_args',
-            function ( $query ) {
-                return $this->container->get( Upload_Service::class )->media_picker_query( $query );
-            }
-        );
         $this->container->share(
             \WeDevs\Wpuf\Frontend\Subscriptions\Subscription_Schema::class,
             function ( $container ) {

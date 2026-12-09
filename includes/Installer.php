@@ -146,5 +146,10 @@ class Installer {
         if ( ! wp_next_scheduled( 'wpuf_cleanup_logs' ) ) {
             wp_schedule_event( time() + ( 3 * HOUR_IN_SECONDS ), 'daily', 'wpuf_cleanup_logs' );
         }
+
+        // Expired save-progress entries (wpuf-pro#2057).
+        if ( ! wp_next_scheduled( 'wpuf_progress_cleanup' ) ) {
+            wp_schedule_event( time() + ( 4 * HOUR_IN_SECONDS ), 'daily', 'wpuf_progress_cleanup' );
+        }
     }
 }

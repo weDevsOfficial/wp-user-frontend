@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { Input, cn } from '@wedevs/plugin-ui';
-import { ChartColumn, Check, Eye, Inbox, PencilRuler, Redo2, Save, Settings, Undo2 } from 'lucide-react';
+import { ChartColumn, Check, Eye, Hourglass, Inbox, PencilRuler, Redo2, Save, Settings, Undo2 } from 'lucide-react';
 import { Button } from '@wpuf/components';
 import { STORE_NAME } from '../../store';
 import useFormSave from '../../hooks/useFormSave';
@@ -15,11 +15,15 @@ import FormSwitcher from './FormSwitcher';
 import ShortcodeBadge from './ShortcodeBadge';
 
 export default function Header( { activeTab, onTabChange } ) {
-    const { post, formType } = useSelect( ( select ) => {
+    const { post, formType, saveProgress } = useSelect( ( select ) => {
         const store = select( STORE_NAME );
+        const value = ( store.getSettings() || {} ).save_progress;
+
         return {
             post: store.getPost(),
             formType: store.getFormType(),
+            // Save progress on (wpuf-pro#2057): the Partial entries tab.
+            saveProgress: true === value || 'true' === value || 'on' === value || 'yes' === value,
         };
     }, [] );
 
@@ -117,6 +121,7 @@ export default function Header( { activeTab, onTabChange } ) {
     const tabs = [
         { id: 'form-editor', label: __( 'Form Editor', 'wp-user-frontend' ), icon: PencilRuler },
         { id: 'form-settings', label: __( 'Settings', 'wp-user-frontend' ), icon: Settings },
+        ...( saveProgress && post.ID ? [ { id: 'partial-entries', label: __( 'Partial entries', 'wp-user-frontend' ), icon: Hourglass } ] : [] ),
     ];
 
     return (

@@ -214,6 +214,60 @@ class FormsController extends RestController {
             ]
         );
 
+        // Half-filled entries of a form (save progress, wpuf-pro#2057): read like the form, delete like it.
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>[\d]+)/partial-entries',
+            [
+                'args' => [
+                    'id'       => [
+                        'type'              => 'integer',
+                        'required'          => true,
+                        'sanitize_callback' => 'absint',
+                    ],
+                    'page'     => [
+                        'type'    => 'integer',
+                        'default' => 1,
+                        'minimum' => 1,
+                    ],
+                    'per_page' => [
+                        'type'    => 'integer',
+                        'default' => 20,
+                        'minimum' => 1,
+                        'maximum' => 100,
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_partial_entries' ],
+                    'permission_callback' => [ $this, 'get_item_permissions_check' ],
+                ],
+            ]
+        );
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>[\d]+)/partial-entries/(?P<entry>[\d]+)',
+            [
+                'args' => [
+                    'id'    => [
+                        'type'              => 'integer',
+                        'required'          => true,
+                        'sanitize_callback' => 'absint',
+                    ],
+                    'entry' => [
+                        'type'              => 'integer',
+                        'required'          => true,
+                        'sanitize_callback' => 'absint',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::DELETABLE,
+                    'callback'            => [ $this, 'delete_partial_entry' ],
+                    'permission_callback' => [ $this, 'delete_item_permissions_check' ],
+                ],
+            ]
+        );
+
         foreach ( [ 'duplicate', 'publish', 'trash', 'restore' ] as $action ) {
             register_rest_route(
                 $this->namespace,
@@ -724,6 +778,36 @@ class FormsController extends RestController {
      */
     public function delete_item_permissions_check( $request ) {
         return $this->form_permission( $request, 'delete_post' );
+    }
+
+    /**
+     * GET admin/forms/{id}/partial-entries: a page of the form's half-filled entries.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response
+     */
+    public function get_partial_entries( $request ) {
+        $list = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Forms\Progress_Service::class )->admin_list( (int) $request['id'], (int) $request['page'], (int) $request['per_page'] );
+
+        return rest_ensure_response( $list );
+    }
+
+    /**
+     * DELETE admin/forms/{id}/partial-entries/{entry}
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return \WP_REST_Response|\WP_Error
+     */
+    public function delete_partial_entry( $request ) {
+        $deleted = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Forms\Progress_Service::class )->delete_entry( (int) $request['id'], (int) $request['entry'] );
+
+        return $deleted ? rest_ensure_response( [ 'deleted' => true ] ) : $this->error( 'not_found', __( 'This entry was not found.', 'wp-user-frontend' ), 404 );
     }
 
     /**

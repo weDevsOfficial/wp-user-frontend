@@ -34,6 +34,8 @@ export default function ImagePicker( { open, formId, field, room, have, maxSize,
     const [ loading, setLoading ] = useState( false );
     const [ failed, setFailed ] = useState( '' );
     const [ chosen, setChosen ] = useState( [] );
+    const sentinel = useRef( null );
+    const list = useRef( null );
 
     useEffect( () => {
         const node = dialog.current;
@@ -77,6 +79,26 @@ export default function ImagePicker( { open, formId, field, room, have, maxSize,
 
         setLoading( false );
     };
+
+    // Many images: the next page loads as the list scrolls near its end ("Load more" stays for keyboards).
+    useEffect( () => {
+        const node = sentinel.current;
+
+        if ( ! open || ! node || loading || page >= pages || ! window.IntersectionObserver ) {
+            return undefined;
+        }
+
+        const watcher = new window.IntersectionObserver( ( entries ) => {
+            if ( entries.some( ( entry ) => entry.isIntersecting ) ) {
+                watcher.disconnect();
+                load( page + 1, false );
+            }
+        }, { root: list.current, rootMargin: '200px' } );
+
+        watcher.observe( node );
+
+        return () => watcher.disconnect();
+    }, [ open, loading, page, pages, items.length ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
     const blocked = ( item ) => {
         if ( have.includes( String( item.id ) ) ) {
@@ -131,7 +153,7 @@ export default function ImagePicker( { open, formId, field, room, have, maxSize,
                         />
                     </div>
 
-                    <div className="flex-1 min-h-[220px] overflow-y-auto px-5 py-4">
+                    <div ref={ list } className="flex-1 min-h-[220px] overflow-y-auto px-5 py-4">
                         { failed && <p className="m-0 mb-3 text-fe-danger text-[14px]" role="alert">{ failed }</p> }
 
                         { ! loading && ! failed && ! items.length && (
@@ -159,7 +181,7 @@ export default function ImagePicker( { open, formId, field, room, have, maxSize,
                                                 title={ reason || item.title }
                                                 onClick={ () => toggle( item ) }
                                             >
-                                                <img src={ item.thumb } alt={ item.title } loading="lazy" className="block w-full h-full object-cover" />
+                                                <img src={ item.thumb } alt={ item.title } loading="lazy" decoding="async" width="150" height="150" className="block w-full h-full object-cover" />
                                                 { selected && (
                                                     <span className="absolute top-1.5 right-1.5 inline-flex p-1 rounded-full bg-fe-primary text-white" aria-hidden="true">
                                                         <Check size={ 14 } />
@@ -177,6 +199,8 @@ export default function ImagePicker( { open, formId, field, room, have, maxSize,
                         { loading && (
                             <div className="flex justify-center py-6"><Spinner /></div>
                         ) }
+
+                        { page < pages && <div ref={ sentinel } aria-hidden="true" className="h-px" /> }
 
                         { ! loading && page < pages && (
                             <div className="flex justify-center pt-4">

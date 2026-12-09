@@ -857,6 +857,47 @@
     text-decoration: none;
 }
 
+/* Restored progress (wpuf-pro#2057): a bar at the top of the form in the layout's colours. */
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add .wpuf-progress-restored {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    box-sizing: border-box;
+    margin: 0 0 20px;
+    padding: 10px 14px;
+    border: 1px solid var(--wpuf-m-border, #e5e7eb);
+    border-left: 3px solid var(--wpuf-m-accent, #2563eb);
+    border-radius: var(--wpuf-m-radius, 8px);
+    background: var(--wpuf-m-input-bg, #ffffff);
+    color: var(--wpuf-m-input-text, #111827);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add .wpuf-progress-restored .wpuf-progress-start-over {
+    flex: none;
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--wpuf-m-border, #e5e7eb);
+    border-radius: var(--wpuf-m-radius, 8px);
+    background: transparent;
+    box-shadow: none;
+    color: var(--wpuf-m-input-text, #111827);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add .wpuf-progress-restored .wpuf-progress-start-over:hover,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add .wpuf-progress-restored .wpuf-progress-start-over:focus-visible {
+    border-color: var(--wpuf-m-accent, #2563eb);
+    color: var(--wpuf-m-accent, #2563eb);
+    outline: none;
+}
+
 /* An Image Upload field with the image picker (wpuf-pro#1990): both buttons on one row,
    each image a card in the layout's colours, picked images tagged. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form li .wpuf-attachment-upload-filelist.wpuf-attachment-upload-filelist--picker {

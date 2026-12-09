@@ -95,6 +95,7 @@ export default function FormRenderer( {
     formError = '',
     submitAllowed = true,
     submitHidden = false,
+    notice = null,
 } ) {
     const { values, setValue, errors, touch, visible, steps, step, setStep, validate } = form;
     const [ stepError, setStepError ] = useState( '' );
@@ -279,6 +280,8 @@ export default function FormRenderer( {
             >
                 { layout.show_title && schema.title && <h2 className="wpuf-form-title">{ schema.title }</h2> }
                 { layout.description && <ServerHtml html={ layout.description } className="wpuf-form-description" /> }
+                { /* A message for the whole form (restored progress), in the form's own width and colours. */ }
+                { notice }
 
                 { /* While it submits (or saves a draft) the form is inert: no typing, clicks or focus,
                      editors, selects and uploads included, so what is sent is what is shown. */ }

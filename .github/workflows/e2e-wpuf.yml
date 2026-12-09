@@ -223,7 +223,7 @@ jobs:
             extra_plugins: 'wc-vendors wc-multivendor-membership mailpoet'
           # 82 tests. postFormTest submits to the EDD `download` post type.
           - group: post-forms
-            files: tests/postFormTest.spec.ts tests/postFormDisplayAdvancedTest.spec.ts tests/postFormFieldBehaviourTest.spec.ts tests/postFormLifecycleTest.spec.ts tests/postFormGuestSetupTest.spec.ts tests/postFormSecurityTest.spec.ts tests/businessQaTest.spec.ts
+            files: tests/postFormTest.spec.ts tests/postFormDisplayAdvancedTest.spec.ts tests/postFormFieldBehaviourTest.spec.ts tests/postFormLifecycleTest.spec.ts tests/postFormGuestSetupTest.spec.ts tests/postFormSecurityTest.spec.ts tests/businessQaTest.spec.ts tests/formProgressTest.spec.ts
             extra_plugins: 'easy-digital-downloads'
           # 72 tests — form builder + every field type.
           - group: form-editor

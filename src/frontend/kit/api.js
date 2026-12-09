@@ -101,6 +101,10 @@ export const getBillingStates = ( country ) => get( '/account/billing-address/st
 export const applyCoupon = ( itemId, coupon, nonce, type = 'pack' ) => send( '/coupons/apply', 'POST', { pack_id: itemId, coupon, type, wpuf_nonce: nonce } );
 export const cancelCoupon = ( itemId, nonce, type = 'pack' ) => send( '/coupons/cancel', 'POST', { pack_id: itemId, type, wpuf_nonce: nonce } );
 
+// Save progress of a half-filled form (wpuf-pro#2057): the visitor's own entry only.
+export const getProgress = ( formId, nonce ) => get( `/forms/${ formId }/progress`, { wpuf_nonce: nonce } );
+export const saveProgress = ( formId, nonce, values, step ) => send( `/forms/${ formId }/progress`, 'PUT', { wpuf_nonce: nonce, values, step } );
+export const clearProgress = ( formId, nonce ) => send( `/forms/${ formId }/progress` + query( { wpuf_nonce: nonce } ), 'DELETE' );
 export const getLibrary = ( formId, field, page = 1, search = '' ) => get( '/uploads/library', { form_id: formId, field, page, search } );
 export const deleteUpload = ( attachmentId, nonce = '' ) => send( `/uploads/${ attachmentId }` + query( { wpuf_nonce: nonce } ), 'DELETE' );
 

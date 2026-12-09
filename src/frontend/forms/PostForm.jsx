@@ -11,14 +11,66 @@ import useDokanShopUrl from './useDokanShopUrl';
 import { captchaHtml, withFieldHtml } from './captchaSlots';
 import { applyFilters, doAction } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
-import { FormRenderer, ServerHtml, StateCard, afterSubmit, alertDialog, api, buildPayload, flatten, loginDialog, mergeFormInputs, submitAllowed, useForm, validationMessages as messages } from '@wpuf/frontend-kit';
+import { FormRenderer, ServerHtml, SkeletonFormRows, StateCard, afterSubmit, alertDialog, api, buildPayload, flatten, loginDialog, mergeFormInputs, submitAllowed, useForm, useSaveProgress, validationMessages as messages, withProgress } from '@wpuf/frontend-kit';
 
+/**
+ * Save progress (wpuf-pro#2057): the visitor's saved values are fetched first
+ * (never part of the page, which a cache may keep), put into the schema's
+ * fields, then the form mounts with them and a "filled in" notice.
+ */
 export default function PostForm( { schema: boot, root } ) {
+    const enabled = !! boot.save_progress?.enabled && !! boot.state?.open;
+    const [ loaded, setLoaded ] = useState( ! enabled );
+    const [ restored, setRestored ] = useState( null );
+
+    useEffect( () => {
+        if ( ! enabled ) {
+            return;
+        }
+
+        api.getProgress( boot.id, boot.save_progress.nonce )
+            .then( ( response ) => setRestored( response?.progress && Object.keys( response.progress.values || {} ).length ? response.progress : null ) )
+            .catch( () => {} )
+            .finally( () => setLoaded( true ) );
+    }, [] ); // eslint-disable-line react-hooks/exhaustive-deps
+
+    if ( ! loaded ) {
+        return <SkeletonFormRows />;
+    }
+
+    const startOver = async () => {
+        try {
+            await api.clearProgress( boot.id, boot.save_progress.nonce );
+        } catch ( e ) {
+            // Expires on its own.
+        }
+
+        window.location.reload();
+    };
+
+    const notice = restored ? (
+        <div className="wpuf-progress-restored" role="status">
+            <span>{ __( 'We filled in what you typed last time.', 'wp-user-frontend' ) }</span>
+            <button type="button" className="wpuf-progress-start-over" onClick={ startOver }>{ __( 'Start over', 'wp-user-frontend' ) }</button>
+        </div>
+    ) : null;
+
+    return <PostFormBody schema={ restored ? withProgress( boot, restored ) : boot } root={ root } startStep={ restored ? restored.step : 0 } notice={ notice } />;
+}
+
+function PostFormBody( { schema: boot, root, startStep = 0, notice = null } ) {
     const filtered = applyFilters( 'wpuf.frontend.form.schema', boot );
     // Fresh markup of server-rendered captchas after a failed submit (captchaSlots.js).
     const [ freshCaptchas, setFreshCaptchas ] = useState( null );
     const schema = useMemo( () => ( freshCaptchas ? { ...filtered, fields: withFieldHtml( filtered.fields, freshCaptchas ) } : filtered ), [ filtered, freshCaptchas ] );
     const form = useForm( schema );
+
+    // Restored progress opens on the step the visitor left (clamped by useForm).
+    useEffect( () => {
+        if ( startStep ) {
+            form.setStep( startStep );
+        }
+    }, [] ); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Dokan vendor registration: shop name => shop URL slug and its availability check (frontend-form.js).
     useDokanShopUrl( schema, form.setValue, root );
@@ -45,6 +97,8 @@ export default function PostForm( { schema: boot, root } ) {
     // busy (the classic form kept its button disabled), so a second click or
     // Enter cannot post the entry again while the next page loads.
     const leaving = useRef( false );
+    // Save progress while typing; never after the form is sent or saved as a draft (that replaces it).
+    const stopProgress = useSaveProgress( schema, form, ! busy && ! done && ! draftId );
     const initial = useRef( null );
 
     // Back to this page after a submit redirected (bfcache): the form works again.
@@ -258,6 +312,9 @@ export default function PostForm( { schema: boot, root } ) {
         setBusy( true );
 
         try {
+            // A save still in flight must land before the submit clears it on the server.
+            await stopProgress();
+
             const body = payload( true );
             let response;
 
@@ -296,6 +353,8 @@ export default function PostForm( { schema: boot, root } ) {
         setDraftBusy( true );
 
         try {
+            await stopProgress();
+
             const response = await api.saveDraft( schema.id, payload( true ) );
 
             setDraftId( response.post_id );
@@ -352,6 +411,7 @@ export default function PostForm( { schema: boot, root } ) {
                 submitAllowed={ ! ( schema.state && schema.state.locked ) && submitAllowed( schema.settings, form.values, schema.saved_names || null ) && captchaSolved }
                 // The submit condition hides the submit row while it fails, as Pro's conditional-logic.js does.
                 submitHidden={ ! submitAllowed( schema.settings, form.values, schema.saved_names || null ) }
+                notice={ notice }
             />
         </>
     );

@@ -64,6 +64,7 @@ function SmallScreenNotice() {
     );
 }
 import { REVEAL_EVENT } from '../hooks/useFormSave';
+import PartialEntries from './PartialEntries';
 
 export default function FormBuilder() {
     const { formType } = useSelect( ( select ) => {
@@ -74,11 +75,12 @@ export default function FormBuilder() {
 
     // The open tab lives in the URL (`?tab=settings`), so a reload or a shared
     // link opens the same tab.
-    const [ activeTab, setActiveTab ] = useState( () => ( 'settings' === getRouteQuery().tab ? 'form-settings' : 'form-editor' ) );
+    const [ activeTab, setActiveTab ] = useState( () => ( { settings: 'form-settings', partial: 'partial-entries' }[ getRouteQuery().tab ] || 'form-editor' ) );
     const changeTab = ( tab ) => {
         setActiveTab( tab );
-        setRouteQuery( 'form-settings' === tab ? { tab: 'settings' } : { tab: null, section: null } );
+        setRouteQuery( { 'form-settings': { tab: 'settings' }, 'partial-entries': { tab: 'partial', section: null } }[ tab ] || { tab: null, section: null } );
     };
+    const postId = useSelect( ( select ) => ( select( STORE_NAME ).getPost() || {} ).ID || 0, [] );
 
     useDirtyState();
 
@@ -178,6 +180,8 @@ export default function FormBuilder() {
             { activeTab === 'form-settings' && (
                 <FormSettings />
             ) }
+
+            { activeTab === 'partial-entries' && postId ? <PartialEntries formId={ postId } /> : null }
 
             { /* Tab contents other plugins printed on wpuf-form-builder-tab-contents-{type}. */ }
             <LegacySlot id="tab-contents" html={ getLegacySlots().tabs.contents } className="m-4" />

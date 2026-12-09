@@ -206,6 +206,20 @@ class FrontendServiceProvider extends ServiceProvider {
                 return new FormsPublicController( $container->get( Form_Schema::class ), $container->get( Submission_Service::class ), $container->get( Rate_Limit::class ), $container->get( Renderer::class ) );
             }
         );
+        // Save progress of half-filled forms (wpuf-pro#2057): hooks at boot, a public REST route.
+        $this->container->share(
+            \WeDevs\Wpuf\Frontend\Forms\Progress_Service::class,
+            function () {
+                return new \WeDevs\Wpuf\Frontend\Forms\Progress_Service();
+            }
+        );
+        $this->container->get( \WeDevs\Wpuf\Frontend\Forms\Progress_Service::class )->register_hooks();
+        $this->share_tagged(
+            \WeDevs\Wpuf\Platform\REST\Controllers\ProgressController::class,
+            function ( $container ) {
+                return new \WeDevs\Wpuf\Platform\REST\Controllers\ProgressController( $container->get( \WeDevs\Wpuf\Frontend\Forms\Progress_Service::class ), $container->get( Rate_Limit::class ) );
+            }
+        );
         $this->share_tagged(
             UploadsController::class,
             function ( $container ) {

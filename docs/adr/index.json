@@ -1675,6 +1675,36 @@
         "wp-user-frontend/src/admin/apps/forms-list/components/TemplatePicker.jsx"
       ],
       "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0057",
+      "file": "0057-a-half-filled-form-is-saved-only-for-its-own-visitor-and-never-keeps-secrets.md",
+      "title": "A half-filled form is saved only for its own visitor and never keeps secrets",
+      "status": "Accepted",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "forms",
+        "registration",
+        "privacy",
+        "security"
+      ],
+      "related": [
+        "wpuf-adr-0011",
+        "wpuf-adr-0012",
+        "wpuf-adr-0022",
+        "wpuf-adr-0055"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Progress_Service.php",
+        "wp-user-frontend/includes/Platform/Stores/PartialEntryStore.php",
+        "wp-user-frontend/includes/Platform/REST/Controllers/ProgressController.php",
+        "wp-user-frontend/includes/Platform/REST/Controllers/FormsController.php",
+        "wp-user-frontend/src/frontend/kit/form/progress.js",
+        "wp-user-frontend/src/admin/apps/form-builder/components/PartialEntries.jsx"
+      ],
+      "last_verified": "2026-12-09"
     }
   ]
 }

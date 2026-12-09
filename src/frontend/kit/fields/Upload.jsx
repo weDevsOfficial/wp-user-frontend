@@ -118,7 +118,11 @@ export default function UploadField( { field, value, onChange, formId, error, sc
     const id = `${ field.name }_${ formId }`;
     const unique = `${ field.name }-${ formId }`;
     const ids = Array.isArray( value ) ? value.map( String ) : [];
-    const [ items, setItems ] = useState( () => ( field.attachments || [] ).map( ( item ) => ( { ...item, id: String( item.id ), stored: true } ) ) );
+    // Restored progress (wpuf-pro#2057) comes back as picks: removing one only leaves the field, never deletes the file.
+    const [ items, setItems ] = useState( () => [
+        ...( field.attachments || [] ).map( ( item ) => ( { ...item, id: String( item.id ), stored: true } ) ),
+        ...( field.restored_attachments || [] ).map( ( item ) => ( { ...item, id: String( item.id ), stored: false, picked: true } ) ),
+    ] );
     const [ progress, setProgress ] = useState( {} );
     const [ message, setMessage ] = useState( '' );
     const input = useRef( null );

@@ -1253,3 +1253,13 @@ features:
     name: The filter Copy link control shows only when the directory allows it
   - id: UDP0007
     name: The new UI setup screen saves the A-Z, linked form, visitor filter, pre-filter, copy link, open panel and member tag settings
+
+  # formProgressTest.spec.ts (new UI: own-images picker wpuf-pro#1990, save progress wpuf-pro#2057)
+  - id: IPK0001
+    name: The Image Upload picker lists only the user's own images (unattached or on their own posts); a reused image is stored and stays on its first post
+  - id: SPR0001
+    name: A guest's half-filled registration is restored after a reload without the password, another guest sees nothing, Start over clears it (Pro)
+  - id: SPR0002
+    name: A logged-in user's half-filled post form is restored after a reload and cleared once the post is sent
+  - id: SPR0003
+    name: The builder's Partial entries tab lists a half-filled form with its values and deletes it

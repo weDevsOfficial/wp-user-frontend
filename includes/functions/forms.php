@@ -1045,6 +1045,9 @@ function wpuf_get_post_form_builder_setting_menu_contents() {
                                 'Allow users to save posts before final submission', 'wp-user-frontend'
                             ),
                         ],
+                        // Save progress of a half-filled form (new UI, wpuf-pro#2057).
+                        'save_progress'      => \WeDevs\Wpuf\Frontend\Forms\Progress_Service::setting_fields()['save_progress'],
+                        'save_progress_days' => \WeDevs\Wpuf\Frontend\Forms\Progress_Service::setting_fields()['save_progress_days'],
                         'submit_text'      => [
                             'label'     => __( 'Submit Post Button Text', 'wp-user-frontend' ),
                             'type'      => 'text',

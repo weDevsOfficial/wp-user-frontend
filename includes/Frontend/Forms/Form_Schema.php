@@ -311,6 +311,8 @@ class Form_Schema implements Form_Schema_Provider {
                 'delete' => wp_create_nonce( 'wpuf_nonce' ),
             ],
             'slots'    => $state['open'] ? $this->slots( $form, $form_id, $post_id, $settings ) : [],
+            // Save progress (wpuf-pro#2057): new posts only; the values come over REST, never in the page.
+            'save_progress' => $this->save_progress( $form_id, $state['open'] && ! $post_id ),
         ];
 
         /**
@@ -465,6 +467,8 @@ class Form_Schema implements Form_Schema_Provider {
                 'register' => '',
             ],
             'slots'        => $state['open'] ? $this->profile_slots( $form, $form_id, $mode, $settings ) : [],
+            // Save progress (wpuf-pro#2057): registrations only, never the profile edit.
+            'save_progress' => $this->save_progress( $form_id, $state['open'] && 'registration' === $mode ),
         ];
 
         if ( 'registration' === $mode ) {
@@ -1795,6 +1799,26 @@ class Form_Schema implements Form_Schema_Provider {
         }
 
         return $needs;
+    }
+
+    /**
+     * The form's save-progress facts for the app: on, and the nonce its REST
+     * calls need. The saved values are fetched by the app, never put here.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int  $form_id Form id
+     * @param bool $applies A new post / a registration on an open form
+     *
+     * @return array `enabled`, `nonce`
+     */
+    private function save_progress( $form_id, $applies ) {
+        $on = $applies && wpuf()->platform()->get( Progress_Service::class )->enabled( (int) $form_id );
+
+        return [
+            'enabled' => $on,
+            'nonce'   => $on ? wp_create_nonce( 'wpuf_progress_' . (int) $form_id ) : '',
+        ];
     }
 
     /**

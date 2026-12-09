@@ -22,6 +22,7 @@ use WeDevs\Wpuf\Platform\Stores\SubscriptionStore;
 use WeDevs\Wpuf\Platform\Stores\TransactionStore;
 use WeDevs\Wpuf\Platform\Stores\MemberContentStore;
 use WeDevs\Wpuf\Platform\Stores\PostStore;
+use WeDevs\Wpuf\Platform\Stores\PartialEntryStore;
 use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
 use WeDevs\Wpuf\Platform\Stores\UserPackStore;
 use WeDevs\Wpuf\Platform\Stores\UserStore;
@@ -77,8 +78,8 @@ class StoreServiceProvider extends ServiceProvider {
             }
         );
 
-        // Subscribers table, user packs, submission meta, user meta and site posts.
-        foreach ( [ SubscriberStore::class, UserPackStore::class, SubmissionStore::class, UserStore::class, UserDirectoryStore::class, MemberContentStore::class, PostStore::class ] as $store ) {
+        // Subscribers table, user packs, submission meta, user meta, site posts and half-filled forms.
+        foreach ( [ SubscriberStore::class, UserPackStore::class, SubmissionStore::class, UserStore::class, UserDirectoryStore::class, MemberContentStore::class, PostStore::class, PartialEntryStore::class ] as $store ) {
             $this->share_tagged(
                 $store,
                 function () use ( $store ) {

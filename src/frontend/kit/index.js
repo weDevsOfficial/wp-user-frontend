@@ -24,6 +24,7 @@ import { isVisible, submitAllowed, visibleNames } from './form/conditions';
 import { messages as validationMessages, validateAll, validateField } from './form/validation';
 import { afterSubmit, buildPayload } from './form/payload';
 import { mergeFormInputs } from './form/formData';
+import useSaveProgress, { withProgress } from './form/progress';
 import { fieldComponent, registerField, registry } from './fields';
 import { CheckboxField, Counter, HiddenField, HtmlField, MultiSelect, MultiSelectField, RadioField, SectionBreakField, SelectField, TextField, TextareaField, optionsOf } from './fields/basic';
 import { useOutside, useUid } from './form/hooks';
@@ -132,6 +133,8 @@ export {
     afterSubmit,
     buildPayload,
     mergeFormInputs,
+    useSaveProgress,
+    withProgress,
     fieldComponent,
     registerField,
     registry,

@@ -140,6 +140,17 @@ class Stores {
     }
 
     /**
+     * Half-filled forms (save progress, wpuf-pro#2057).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return PartialEntryStore
+     */
+    public static function partials() {
+        return self::get( PartialEntryStore::class );
+    }
+
+    /**
      * Resolve a store, registering the stores first when the boot has not run yet.
      *
      * @param string $id Service id

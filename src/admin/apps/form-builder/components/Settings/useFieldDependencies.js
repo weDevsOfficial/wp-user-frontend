@@ -34,6 +34,11 @@ const FIELD_DEPENDENCIES = {
         dependsOn: [ { field: 'edit_redirect_to', value: 'url' } ],
     },
 
+    // Save progress (wpuf-pro#2057): the keep time only while it is on.
+    save_progress_days: {
+        dependsOn: [ { field: 'save_progress', value: true } ],
+    },
+
     // Guest posting
     guest_details: {
         dependsOn: [ { field: 'post_permission', value: 'guest_post' } ],

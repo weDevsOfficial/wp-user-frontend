@@ -25,7 +25,7 @@ These docs describe the 5.0.0 release candidate of the free plugin at commit `6f
 
 ## How to read it
 
-- `NNNN-<rule-as-a-sentence>.md`: one decision or business rule per file; the title states it. 0001 to 0017 are architecture decisions, 0018 to 0056 business rules.
+- `NNNN-<rule-as-a-sentence>.md`: one decision or business rule per file; the title states it. 0001 to 0017 are architecture decisions, 0018 to 0057 business rules.
 - Every ADR starts with YAML front matter (`id`, `title`, `status`, `version`, `as_of`, `scope`, `ui`, `areas`, `related`, `supersedes`, `superseded_by`, `code_paths`, `last_verified`) and has these sections in this order: Summary, Context, Rule, Settings that change it, Worked example, Edge cases, Why, Consequences and risks, Recommendations, Known gaps, Rules for agents, Related, and a "Verified against" footer.
 - Citations are `free:path::symbol()` with no line numbers ([reference/README.md](reference/README.md#how-to-read-citations)); the [verification ledger](reference/verification-5.0.0.md) keeps line numbers and browser checks.
 - [decisions-index.md](decisions-index.md): every ADR with its trade-off and risk, and the business rules by domain.
@@ -120,6 +120,7 @@ These docs describe the 5.0.0 release candidate of the free plugin at commit `6f
 | 0054 | [Recurring packs offer only gateways that support subscriptions on the new UI while the classic UI still offers Bank](0054-recurring-packs-offer-only-gateways-that-support-subscriptions-on-the-new-ui-while-the-classic-ui-still-offers-bank.md) | Accepted (retroactive: documents existing code) | both |
 | 0055 | [Captcha fields are checked on the server for the forms that show them](0055-captcha-fields-are-checked-on-the-server-for-the-forms-that-show-them.md) | Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes) | both |
 | 0056 | [A form saved as a template is a private copy and new forms start from a copy of it](0056-a-form-saved-as-a-template-is-a-private-copy-and-new-forms-start-from-a-copy-of-it.md) | Accepted | new |
+| 0057 | [A half-filled form is saved only for its own visitor and never keeps secrets](0057-a-half-filled-form-is-saved-only-for-its-own-visitor-and-never-keeps-secrets.md) | Accepted | new |
 
 ## Glossary
 

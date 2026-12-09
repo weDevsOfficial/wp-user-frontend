@@ -388,6 +388,9 @@ jobs:
             timeout_minutes: 4
             max_attempts: 2
             retry_on: error
+            # A failed first start (e.g. MySQL not ready yet) leaves root-owned files in
+            # wp-env's folder, so the retry could not rewrite the mu-plugins (EACCES).
+            on_retry_command: sudo chmod -R a+rwX "$HOME/wp-env" || true
             command: |
               cd tests/e2e
               npx wp-env start

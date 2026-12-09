@@ -240,6 +240,9 @@ export class Base {
             const element = this.page.locator(locator);
             await element.waitFor();
             await expect(element).toBeVisible();
+            // A save still in flight (aria-busy) ends clean or dirty: wait for it, or the
+            // check below reads the busy state and the click waits on a disabled button.
+            await expect(element.first()).not.toHaveAttribute('aria-busy', 'true', { timeout: 30000 });
             // The builder keeps Save disabled while nothing changed (title "No changes to
             // save", owner decision): a step that changed nothing has nothing to save.
             if (await this.isUnchangedSave(element)) {

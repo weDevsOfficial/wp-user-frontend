@@ -5,6 +5,7 @@ import { Selectors } from './selectors';
 import { wpCli } from '../utils/wpEnvCli';
 import { FormEditorPage } from './formEditor';
 import { Urls } from '../utils/testData';
+import { wpLoginForm } from '../utils/wpLoginForm';
 
 /**
  * Page object for the post-form coverage gaps listed in docs/post-form.md §7.
@@ -126,11 +127,9 @@ export class PostFormGapsPage extends FormEditorPage {
         const userPage = await context.newPage();
 
         try {
-            await userPage.goto( `${ Urls.baseUrl }/wp-login.php` );
-            await userPage.locator( '#user_login' ).fill( username );
-            await userPage.locator( '#user_pass' ).fill( password );
-            await userPage.locator( '#wp-submit' ).click();
-            await userPage.waitForLoadState( 'domcontentloaded' );
+            // wp-login empties the password just after load; the helper waits that out
+            // and for the redirect, so the work never starts logged out.
+            await wpLoginForm( userPage, Urls.baseUrl, username, password );
 
             return await work( userPage );
         } finally {

@@ -72,7 +72,7 @@ jobs:
         id: key
         run: |
           inputs() { git -C "$1" ls-files -s -- . ':!:tests' ':!:docs' ':!:*.md' ':!:.github' | sha1sum | cut -c1-20; }
-          echo "key=e2e-assets-v2-${{ runner.os }}-$(inputs .)-$(inputs plugins/wpuf-pro)" >> "$GITHUB_OUTPUT"
+          echo "key=e2e-assets-v3-${{ runner.os }}-$(inputs .)-$(inputs plugins/wpuf-pro)" >> "$GITHUB_OUTPUT"
 
       # Only the generated (gitignored) build output is cached; the plugin code
       # always comes from this run's checkout.
@@ -117,7 +117,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('modules/user-directory/package-lock.json') }}
+          key: ${{ runner.os }}-npm-${{ hashFiles('modules/user-directory/package-lock.json', 'plugins/wpuf-pro/modules/user-directory/package-lock.json') }}
           restore-keys: ${{ runner.os }}-npm-
 
       - name: Cache Composer downloads
@@ -131,6 +131,14 @@ jobs:
         run: |
           composer i --no-dev -o
           composer -d plugins/wpuf-pro i --no-dev -o
+          # Pro's User Directory module loads only with its own Composer autoloader
+          # (gitignored), as release.yml builds it; without it the module stays off.
+          # Its require-dev trips Composer's advisory and stability checks: relaxed in
+          # this throwaway checkout only, --no-dev keeps the tooling out.
+          composer -d plugins/wpuf-pro/modules/user-directory config --no-plugins policy.advisories.block false
+          composer -d plugins/wpuf-pro/modules/user-directory config --no-plugins minimum-stability dev
+          composer -d plugins/wpuf-pro/modules/user-directory config --no-plugins prefer-stable true
+          composer -d plugins/wpuf-pro/modules/user-directory i --no-dev -o
 
       - name: Build WPUF-pro
         if: steps.built-cache.outputs.cache-hit != 'true'
@@ -139,6 +147,9 @@ jobs:
           # v5 Pro: pnpm workspace (tools/*), self-contained build, nothing read from lite.
           pnpm install --frozen-lockfile
           pnpm run build
+          # User Directory is its own webpack project with gitignored output (as in release.yml).
+          npm --prefix modules/user-directory ci
+          npm --prefix modules/user-directory run build
 
       - name: Build wpuf-lite
         if: steps.built-cache.outputs.cache-hit != 'true'
@@ -405,10 +416,17 @@ jobs:
         env:
           EXTRA_PLUGINS: ${{ matrix.extra_plugins }}
         run: |
+          # --skip-plugins: with the active plugins loaded, a first WP-CLI run after a
+          # fresh install (Easy Digital Downloads creating its tables) exited 0 before
+          # activating anything, leaving wp-mail-log and dokan-lite off.
+          plugins="wpuf-pro wp-user-frontend wp-mail-log woocommerce dokan-lite $EXTRA_PLUGINS"
           for site in cli tests-cli; do
-            npx wp-env run "$site" wp plugin activate wpuf-pro wp-user-frontend wp-mail-log woocommerce dokan-lite $EXTRA_PLUGINS
+            npx wp-env run "$site" wp --skip-plugins --skip-themes plugin activate $plugins
           done
           npx wp-env run tests-cli wp plugin list --fields=name,status,version
+          for p in $plugins; do
+            npx wp-env run tests-cli wp --skip-plugins --skip-themes plugin is-active "$p" || { echo "::error::$p is not active"; exit 1; }
+          done
           # Docker creates wp-content/mu-plugins as root when wp-env bind-mounts the
           # two mu-plugin files into it, so WP-CLI (the runner's user) cannot add the
           # specs' probe mu-plugin there (PFG0073: PROBE_FAILED). Open it up as root

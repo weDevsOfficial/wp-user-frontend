@@ -392,6 +392,29 @@ jobs:
               cd tests/e2e
               npx wp-env start
 
+      # wp-env runs its `wp plugin activate` commands in parallel. Each one reads
+      # active_plugins, runs the plugin's activation hook, then saves the list, so a
+      # slow hook (WPUF, WPUF Pro) saves an old list over the others: WP Mail Log and
+      # Dokan came out inactive (PFS0069 / RFS0041 got a 404 on the mail log). One
+      # sequential activate on both sites fixes it; the list goes to the log.
+      - name: Activate this group's plugins (wp-env activates them in parallel)
+        working-directory: tests/e2e
+        env:
+          EXTRA_PLUGINS: ${{ matrix.extra_plugins }}
+        run: |
+          for site in cli tests-cli; do
+            npx wp-env run "$site" wp plugin activate wpuf-pro wp-user-frontend wp-mail-log woocommerce dokan-lite $EXTRA_PLUGINS
+          done
+          npx wp-env run tests-cli wp plugin list --fields=name,status,version
+          # Docker creates wp-content/mu-plugins as root when wp-env bind-mounts the
+          # two mu-plugin files into it, so WP-CLI (the runner's user) cannot add the
+          # specs' probe mu-plugin there (PFG0073: PROBE_FAILED). Open it up as root
+          # in both WordPress containers (they share the WordPress files).
+          for c in $(docker ps --format '{{.Names}}' | grep -E -- '-(tests-)?wordpress-1$'); do
+            docker exec -u 0 "$c" chmod 0777 /var/www/html/wp-content/mu-plugins
+            docker exec -u 0 "$c" ls -ld /var/www/html/wp-content/mu-plugins
+          done
+
       # Cache browser binaries, cache key is based on Playwright version and OS
       - name: Cache playwright binaries
         id: playwright-cache
@@ -457,6 +480,15 @@ jobs:
           # suite silently never runs.
           if [ "${{ matrix.group }}" = "post-forms" ]; then pnpm run test:api:ci; fi
         # continue-on-error: true
+
+      # On a failed group, print the test site's plugin and module state (no secrets:
+      # the licence prints only its plan title).
+      - name: Site state after a failure
+        if: failure()
+        working-directory: tests/e2e
+        run: |
+          npx wp-env run tests-cli wp plugin list --fields=name,status,version || true
+          npx wp-env run tests-cli wp eval '$l = get_option( "wpuf_license" ); echo wp_json_encode( [ "ui" => wpuf_get_option( "admin_ui", "wpuf_general", "" ), "modules" => get_option( "wpuf_pro_active_modules" ), "plan" => function_exists( "wpuf_pro_current_plan" ) ? wpuf_pro_current_plan() : null, "licence_title" => is_array( $l ) ? ( $l["title"] ?? "" ) : "", "licence_status" => is_array( $l ) ? ( $l["status"] ?? "" ) : "", "feature_lock" => function_exists( "wpuf_pro" ) && ! empty( wpuf_pro()->feature_lock ), "user_tag_taxonomy" => taxonomy_exists( "wpuf_user_tag" ), "ud_module" => class_exists( "WPUF\\UserDirectory\\Tags" ), "permalinks" => get_option( "permalink_structure" ) ], JSON_PRETTY_PRINT );' || true
 
       # Upload this shard's blob report so the merge job can combine all shards
       - name: Upload blob report

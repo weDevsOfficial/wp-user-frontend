@@ -61,20 +61,26 @@ jobs:
           path: plugins/wpuf-pro
           ref: ${{ github.event.inputs.pro_ref || 'develop' }}
 
-      - name: Build cache key (both commits)
+      # Build inputs of both plugins: every tracked file except tests, docs, Markdown
+      # and workflows (PHP counts: Tailwind scans it). A commit that only changes the
+      # e2e specs reuses the built assets.
+      - name: Build cache key (build inputs)
         id: key
-        run: echo "key=e2e-built-$(git rev-parse HEAD)-$(git -C plugins/wpuf-pro rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          inputs() { git -C "$1" ls-files -s -- . ':!:tests' ':!:docs' ':!:*.md' ':!:.github' | sha1sum | cut -c1-20; }
+          echo "key=e2e-assets-$(inputs .)-$(inputs plugins/wpuf-pro)" >> "$GITHUB_OUTPUT"
 
-      - name: Restore built plugins
+      # Only the generated (gitignored) build output is cached; the plugin code
+      # always comes from this run's checkout.
+      - name: Restore built assets
         id: built-cache
         uses: actions/cache@v4
         with:
-          path: built.tar.gz
+          path: assets.tar.gz
           key: ${{ steps.key.outputs.key }}
 
       # PHP for Composer: the plugins' minimum (composer.json config.platform.php).
       - name: Setup PHP
-        if: steps.built-cache.outputs.cache-hit != 'true'
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.0"
@@ -111,18 +117,21 @@ jobs:
           restore-keys: ${{ runner.os }}-npm-
 
       - name: Cache Composer downloads
-        if: steps.built-cache.outputs.cache-hit != 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/composer
           key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock', 'plugins/wpuf-pro/composer.lock') }}
           restore-keys: ${{ runner.os }}-composer-
 
+      - name: Composer install (both plugins)
+        run: |
+          composer i --no-dev -o
+          composer -d plugins/wpuf-pro i --no-dev -o
+
       - name: Build WPUF-pro
         if: steps.built-cache.outputs.cache-hit != 'true'
         working-directory: plugins/wpuf-pro
         run: |
-          composer i --no-dev -o
           # v5 Pro: pnpm workspace (tools/*), self-contained build, nothing read from lite.
           pnpm install --frozen-lockfile
           pnpm run build
@@ -130,15 +139,27 @@ jobs:
       - name: Build wpuf-lite
         if: steps.built-cache.outputs.cache-hit != 'true'
         run: |
-          composer i --no-dev -o
           pnpm install --frozen-lockfile
           pnpm build
+
+      # The generated files of both plugins (gitignored, outside node_modules and
+      # vendor), cached under the build-input key.
+      - name: Save built assets
+        if: steps.built-cache.outputs.cache-hit != 'true'
+        run: |
+          generated() { git -C "$1" ls-files -o -i --exclude-standard | grep -vE '(^|/)(node_modules|vendor)/|^plugins/|\.tar\.gz$' | sed "s#^#$2#"; }
+          { generated . ''; generated plugins/wpuf-pro plugins/wpuf-pro/; } > "$RUNNER_TEMP/generated.txt"
+          wc -l < "$RUNNER_TEMP/generated.txt"
+          tar -czf assets.tar.gz -T "$RUNNER_TEMP/generated.txt"
+
+      - name: Unpack cached built assets
+        if: steps.built-cache.outputs.cache-hit == 'true'
+        run: tar -xzf assets.tar.gz
 
       # One archive of both built plugins, without node_modules / .git (the groups
       # install only the e2e tooling).
       - name: Pack built plugins
-        if: steps.built-cache.outputs.cache-hit != 'true'
-        run: tar --exclude=node_modules --exclude=.git -czf "$RUNNER_TEMP/built.tar.gz" . && mv "$RUNNER_TEMP/built.tar.gz" built.tar.gz
+        run: tar --exclude=node_modules --exclude=.git --exclude=assets.tar.gz -czf "$RUNNER_TEMP/built.tar.gz" . && mv "$RUNNER_TEMP/built.tar.gz" built.tar.gz
 
       - name: Upload built plugins
         uses: actions/upload-artifact@v4

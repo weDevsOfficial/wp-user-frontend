@@ -36,7 +36,7 @@
   "license": "MIT",
   "devDependencies": {
     "@faker-js/faker": "^10.5.0",
-    "@playwright/test": "^1.57.0",
+    "@playwright/test": "^1.65.2",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.10.1",
     "ts-node": "^10.9.2",

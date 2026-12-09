@@ -130,7 +130,7 @@ Result: 62 pass, 0 partial, 0 fail, of 62 questions.
 
 **Settings assumed:** `limit_entries` on, `limit_number` = 10, 10 published posts.
 
-**Expected answer:** Yes: `wpuf_form_posts_count()` counts every published post of the form in the database (no cap since the pre-release fixes, wpuf-pro#2020), so at 10 published posts the 11th new submission gets `limit_message`. Only published posts count; pending posts do not (an open owner decision).
+**Expected answer:** Yes: `wpuf_form_posts_count()` counts every published post of the form in the database (no cap since the pre-release fixes, wpuf-pro#2020), so at 10 published posts the 11th new submission gets `limit_message`. Published, pending, scheduled and private posts count; drafts and trashed posts do not.
 
 **Code citations:** `free:includes/functions/posts.php::wpuf_form_posts_count()` · `free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`
 
@@ -946,7 +946,7 @@ Result: 62 pass, 0 partial, 0 fail, of 62 questions.
 
 **Settings assumed:** PayPal, one-time pack payment.
 
-**Expected answer:** No: a signed event is handled once (its id is kept 30 days in a `wpuf_paypal_event_*` transient; older events are skipped), and `Payment::insert_payment()` checks and inserts under a named lock per transaction id and fires `wpuf_payment_received` only on the first insert; a repeat only updates the row.
+**Expected answer:** No: a signed event is handled once (its id is claimed atomically as a `wpuf_paypal_event_*` option row (INSERT IGNORE), released if handling fails and pruned after 30 days; older events are skipped), and `Payment::insert_payment()` checks and inserts under a named lock per transaction id and fires `wpuf_payment_received` only on the first insert; a repeat only updates the row.
 
 **Code citations:** `free:Lib/Gateway/Paypal.php::process_webhook()` · `free:includes/Frontend/Payment.php::insert_payment()`
 
@@ -962,7 +962,7 @@ Result: 62 pass, 0 partial, 0 fail, of 62 questions.
 
 **Settings assumed:** both sites on 5.0.0, PayPal subscriptions.
 
-**Expected answer:** No for subscriptions: each subscription carries the buying site's key (option `wpuf_paypal_site_key`) as `s` in its `custom_id`, and events with another key are ignored; a subscription made before the key existed is taken only when the site knows its subscription id for the same user. One-time payments carry no key yet (open owner decision, wpuf-pro#2011).
+**Expected answer:** No for subscriptions: each subscription carries the buying site's key (option `wpuf_paypal_site_key`) as `s` in its `custom_id`, and events with another key are ignored; a subscription made before the key existed is taken only when the site knows its subscription id for the same user. One-time orders carry the same key when it fits PayPal's 127 characters, and a capture with another site's key is ignored.
 
 **Code citations:** `free:Lib/Gateway/Paypal.php::is_event_for_this_site()`
 

@@ -10,7 +10,7 @@ areas: [boot, container]
 related: [wpuf-adr-0011, wpuf-adr-0016, wpuf-adr-0006]
 code_paths:
   - wp-user-frontend/wpuf.php includes/Platform/Bootstrap.php includes/Platform/Container.php includes/Platform/Providers/
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Bootstrap, PHP gate, container and providers
@@ -42,7 +42,7 @@ last_verified: 2026-12-07
 - Consumed: `plugins_loaded`, `init` (gateway manager).
 
 ## 6. Data storage
-None of its own; `wpuf_version` and `wpuf_installed` options are written by the installer (`free:includes/Installer.php::install()`).
+None of its own; `wpuf_version` and `wpuf_installed` options are written by the installer (`free:includes/Installer.php::install()`); `Admin\Upgrades::maybe_sync_schema()` also updates `wpuf_version` and `wpuf_db_schema_version` once per version (`free:includes/Admin/Upgrades.php::maybe_sync_schema()`).
 
 ## 7. REST and AJAX endpoints
 None; see [rest-api-and-permissions.md](rest-api-and-permissions.md).

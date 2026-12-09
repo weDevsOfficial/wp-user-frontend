@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0055
 title: "Captcha fields are checked on the server for the forms that show them"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -18,12 +18,12 @@ code_paths:
   - wp-user-frontend/includes/Traits/FieldableTrait.php
   - wp-user-frontend/Lib/recaptchalib_noCaptcha.php
   - wp-user-frontend/Lib/invisible_recaptcha.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Captcha fields are checked on the server for the forms that show them
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)
 
 ## Summary
 
@@ -75,7 +75,6 @@ reCAPTCHA (v2 or invisible) and Cloudflare Turnstile fields are verified on the 
 ## Known gaps
 
 - Fixed before release (2026-12-07): the wp-login.php reCAPTCHA is required on every login there and the classic login requires the token (wpuf-pro#1998); the host check, a reCAPTCHA stored as a meta field, and the classic login stopping after a failed Turnstile (wpuf-pro#2008).
-- Whether a visibility rule may hide (and so switch off) a reCAPTCHA field is an open owner decision (wpuf-pro#2008).
 
 ## Rules for agents
 

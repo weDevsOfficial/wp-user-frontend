@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0001
 title: "Every admin screen is one React app and old admin URLs redirect to its routes"
-status: "Accepted (amended 2026-12-07 for the classic UI)"
+status: "Accepted (amended 2026-12-07 for the classic UI, 2026-12-09 for WordPress 7.2 and the plugin menu)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -14,7 +14,7 @@ code_paths:
   - wp-user-frontend/includes/Admin/App/AppPage.php
   - wp-user-frontend/includes/Admin/Screens/
   - wp-user-frontend/src/admin/app/
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Every admin screen is one React app and old admin URLs redirect to its routes
@@ -38,7 +38,7 @@ On a new-UI site every User Frontend admin screen is one React app on `admin.php
 - **[Free] new UI.** Old slugs stay registered. Their `load-` hook calls `Screens\Registry::load()` (`free:includes/Admin/Screens/Registry.php::load()`), which runs the old load step, so `wpuf_load_*` hooks fire, then redirects with `wp_safe_redirect()` (`::load_and_redirect()`).
 - **[Free] new UI.** `wpuf_admin_app_enabled()` returns `true` and `wpuf_is_admin_app()` tells code it runs on the app page (`free:includes/functions/admin-app.php::wpuf_admin_app_enabled()`, `::wpuf_is_admin_app()`).
 - **[Free] new UI.** A route switch loads the new route's held sheets first (`free:src/admin/app/index.js::preloadStyles()`), then swaps the screen inside a view transition where the browser has one (old screen out in 90ms, new one in 160ms, the page header stays put); without the View Transitions API, or with reduced motion, the swap is instant. An error while mounting inside the transition is logged and shows the not-found card.
-- **[Free] new UI.** Every screen with the shared `PageHeader` offers two menus (`free:src/admin/shared/ui/MenuBar.jsx`): WordPress's admin menu (default) or the plugin menu (header pills plus a left icon rail listing the same items, the rest under "More"). The choice is per browser (`localStorage` key `wpuf-admin-menu`), nothing is stored on the server; from 783px wide the plugin menu hides WordPress's menu (body class `wpuf-menu-plugin`), on smaller screens WordPress's menu stays and the pills become one scrolling row. Screens without the page header (the form builder) always keep WordPress's menu. With WordPress's menu collapsed the header shows the same pills.
+- **[Free] new UI.** Every screen with the shared `PageHeader` offers two menus (`free:src/admin/shared/ui/MenuBar.jsx`): WordPress's admin menu (default) or the plugin menu (a left icon rail listing every item, then the way back to WordPress's menu; the header row keeps its logo, name and buttons, without pills). The choice is per browser (`localStorage` key `wpuf-admin-menu`), nothing is stored on the server; from 783px wide the plugin menu hides WordPress's menu (body class `wpuf-menu-plugin`), on smaller screens WordPress's menu stays. With WordPress's menu collapsed (folded, auto-folded or on a phone) the header shows every item as a pill instead, the rest under "More" (`free:src/admin/shared/ui/PageHeader.jsx`, `top` = `! plugin && collapsed`). Screens without the page header keep WordPress's menu; the form builder and the AI form builder fold it to its icon rail on open and open it again on leave (`free:src/admin/apps/form-builder/skeleton.js::foldMenu()`, `::unfoldMenu()`).
 - **[Free] classic UI.** `Registry` asks `Admin\Ui_Switch` (`free:includes/Admin/Screens/Registry.php::classic()`) and renders the frozen 4.x screen from `includes/Legacy/Screens/` instead of redirecting. Screens with no classic version (Modules, Help, Premium) still open the app route (ADR 0010).
 
 ## Settings that change it
@@ -64,6 +64,7 @@ On a new-UI site every User Frontend admin screen is one React app on `admin.php
 
 - Add-on routes that share a path with a free promo route replace it (for example a registration forms screen replaces the promo).
 - Deep links must use the hash route; `wpuf_admin_app_url()` builds them.
+- WordPress 7.2 ends a request for an admin page that no menu registers in a 404 ("The requested page does not exist.") and fires `wp_admin_page_not_found` before `admin_page_access_denied`. Free's old slugs stay registered, so they are not affected; an old URL whose page is no longer registered must redirect on `wp_admin_page_not_found` as well (the Pro add-on's old mail-module pages do, on both actions).
 
 ## Recommendations
 
@@ -79,11 +80,12 @@ On a new-UI site every User Frontend admin screen is one React app on `admin.php
 - Do keep an old slug registered and redirecting when you move a screen.
 - Do not print markup on an old admin page.
 - Do not reload the page between routes; use the app router.
-- Do add a new admin screen to the menu through its route, so the plugin menu's pills and rail list it; do not hard-code a second menu.
+- Do add a new admin screen to the menu through its route, so the plugin menu's rail (and the pills shown with WordPress's menu collapsed) list it; do not hard-code a second menu.
 - Do not store the menu choice on the server; it is a per-browser preference.
+- Do redirect an unregistered old admin page on `wp_admin_page_not_found` (WordPress 7.2+) and on `admin_page_access_denied` (older WordPress); hooking only the second shows a 404 on 7.2.
 
 ## Related
 
 - ADR 0002, ADR 0010, [reference/admin-app-and-screens.md](reference/admin-app-and-screens.md).
 
-_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._
+_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07, menu and WordPress 7.2 parts against free `9653f9a8` on 2026-12-09; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

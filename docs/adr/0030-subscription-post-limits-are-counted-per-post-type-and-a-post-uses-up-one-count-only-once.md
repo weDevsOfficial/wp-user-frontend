@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0030
 title: "Subscription post limits are counted per post type and a post uses up one count only once"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -13,12 +13,12 @@ superseded_by: []
 code_paths:
   - wp-user-frontend/includes/User_Subscription.php
   - wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Subscription post limits are counted per post type and a post uses up one count only once
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)
 
 ## Summary
 
@@ -68,7 +68,7 @@ A pack stores a post count per post type; `-1` is unlimited and a positive count
 ## Known gaps
 
 - Fixed before release (2026-12-07): Save Draft used up the count before the first Submit (wpuf-pro#2021).
-- The second counter also runs on forms that do not charge; whether such forms should use pack posts is an open owner decision (wpuf-pro#2021).
+- Fixed before release (2026-12-07): a form with payments off no longer uses pack posts (wpuf-pro#2021).
 
 ## Rules for agents
 

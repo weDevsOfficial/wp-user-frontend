@@ -13,7 +13,7 @@ code_paths:
   - wp-user-frontend/includes/Platform/
   - wp-user-frontend/includes/Legacy/
   - wp-user-frontend/src/
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # WP User Frontend 5.0.0 architecture (free plugin)
@@ -68,7 +68,7 @@ Details: [bootstrap-and-container.md](bootstrap-and-container.md).
 ```mermaid
 flowchart TD
     UI["React apps: src/admin/apps, src/frontend"] --> REST["REST wpuf/v1: RestController subclasses, Manager"]
-    REST --> CAPS["Caps, Rate_Limit on public auth and search routes"]
+    REST --> CAPS["Caps, Rate_Limit on public auth, search and guest submit/upload routes"]
     REST --> SVC["Services: FormSave, Submission_Service, Account_Service, MemberService, TransactionService, ToolsService, AI services"]
     SVC --> ST["Stores::forms, fields, subscriptions, transactions, subscribers, user_packs, submissions, users, user_directories, settings"]
     ST --> DB["WordPress APIs and wpdb: posts, meta, options, user meta, wpuf_transaction, wpuf_subscribers"]
@@ -221,7 +221,7 @@ Every area of the free plugin, how it runs on each UI, and where it is documente
 ## Known limits in 5.0.0
 
 - Guest post submissions and uploads are rate limited per address on the new UI (5 a minute and 30 an hour; 30 a minute and 200 an hour); the classic UI's are not (ADR 0012).
-- A form entry limit counts only published posts; whether pending posts should count is an open owner decision (ADR 0021, wpuf-pro#2020).
+- A form entry limit counts published, pending, scheduled and private posts (ADR 0021, wpuf-pro#2020).
 - Bank is not offered for recurring packs on the new UI but is on the classic UI (ADR 0054).
 - Product bugs found while writing these docs are tracked under wpuf-pro#1994; each affected ADR names its issue in Known gaps, and those fixed before release on 2026-12-07 are marked "Fixed before release".
 - The classic copy stays frozen at 4.3.16 and is removed in a later major release (ADR 0010).

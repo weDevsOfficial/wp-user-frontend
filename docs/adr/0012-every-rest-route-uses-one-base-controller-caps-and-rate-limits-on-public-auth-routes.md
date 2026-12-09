@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0012
 title: "Every REST route uses one base controller Caps and rate limits on public auth routes"
-status: "Accepted"
+status: "Accepted (amended 2026-12-09 for the week's changes)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -14,16 +14,16 @@ code_paths:
   - wp-user-frontend/includes/Platform/REST/
   - wp-user-frontend/includes/Platform/Caps.php
   - wp-user-frontend/includes/AI/RestController.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Every REST route uses one base controller Caps and rate limits on public auth routes
 
-Status: Accepted
+Status: Accepted (amended 2026-12-09 for the week's changes)
 
 ## Summary
 
-Every free REST route lives under `wpuf/v1`, extends `Platform\REST\RestController`, is registered once by `Platform\REST\Manager` on `rest_api_init`, and checks permissions through `Platform\Caps`; public login, password and directory search routes are rate limited. 4.x had two REST controllers and most logic on admin-ajax.
+Every free REST route lives under `wpuf/v1`, extends `Platform\REST\RestController`, is registered once by `Platform\REST\Manager` on `rest_api_init`, and checks permissions through `Platform\Caps`; public login, password and directory search routes are rate limited, and so are guest post submissions and uploads on the new UI. 4.x had two REST controllers and most logic on admin-ajax.
 
 ## Context
 

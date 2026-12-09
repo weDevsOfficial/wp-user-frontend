@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0037
 title: "A pack trial is offered only once per user"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -13,12 +13,12 @@ superseded_by: []
 code_paths:
   - wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php
   - wp-user-frontend/includes/Platform/Stores/UserPackStore.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # A pack trial is offered only once per user
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)
 
 ## Summary
 
@@ -30,7 +30,7 @@ When a user has already used a trial, the pack data shown and charged for them d
 
 ## Rule
 
-- **[Free]** The trial is marked used (user meta `_wpuf_used_trial`) when the gateway reports the subscription active: for PayPal, when the subscription webhook says `ACTIVE`, in `Paypal::create_trial_payment_record()` (`free:Lib/Gateway/Paypal.php::create_trial_payment_record()`), not when checkout starts. Add-on gateways set the same flag.
+- **[Free]** The trial is marked used (user meta `_wpuf_used_trial`) when the gateway reports the subscription active: for PayPal, when the subscription webhook says `ACTIVE`, in `Paypal::create_trial_payment_record()` (`free:Lib/Gateway/Paypal.php::create_trial_payment_record()`) and, for every activated trial, in `::handle_subscription_activated()`, not when checkout starts. Add-on gateways set the same flag.
 - **[Free]** `Payment_Flow::reset_trial()` unsets the three trial keys when `Stores::user_packs()->used_trial( get_current_user_id() )` is true (`free:includes/Admin/Subscriptions/Payment_Flow.php::reset_trial()`).
 
 ## Settings that change it

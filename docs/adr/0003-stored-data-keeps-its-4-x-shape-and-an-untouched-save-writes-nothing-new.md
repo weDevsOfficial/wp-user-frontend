@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0003
 title: "Stored data keeps its 4.x shape and an untouched save writes nothing new"
-status: "Accepted"
+status: "Accepted (amended 2026-12-09 for the week's changes)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -14,16 +14,16 @@ code_paths:
   - wp-user-frontend/includes/Platform/Stores/FieldStore.php
   - wp-user-frontend/includes/Platform/Stores/FormStore.php
   - wp-user-frontend/includes/Platform/Stores/SettingsStore.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Stored data keeps its 4.x shape and an untouched save writes nothing new
 
-Status: Accepted
+Status: Accepted (amended 2026-12-09 for the week's changes)
 
 ## Summary
 
-5.0.0 uses the same post types, meta keys, option keys and value shapes as 4.x, runs no data migration for the revamp, and an untouched save keeps stored values as they are. A site can switch between the new and the classic UI, or go back to 4.3.x, and its data still reads.
+5.0.0 keeps the existing post types, meta keys, option keys and value shapes of 4.x, adds only storage that 4.x ignores, runs no data migration for the revamp, and an untouched save keeps stored values as they are. A site can switch between the new and the classic UI, or go back to 4.3.x, and its data still reads.
 
 ## Context
 
@@ -32,7 +32,7 @@ Status: Accepted
 
 ## Rule
 
-- **[Free]** Same custom post types, meta keys, option keys and value shapes as 4.x; no migration for the revamp.
+- **[Free]** Existing post types, meta keys, option keys and value shapes keep their 4.x form; no migration for the revamp. 5.0.0 only adds storage that 4.x ignores (the `wpuf_webhook_log` table, the `wpuf_form_template` post type, the `wpuf_db_schema_version` option), and the schema sync adds missing table columns (`free:includes/Admin/Upgrades.php::maybe_sync_schema()`).
 - **[Free] new UI.** `FieldStore::save()` inserts new fields and updates stored ones in place, and leaves unchanged fields alone (`free:includes/Platform/Stores/FieldStore.php::save()`).
 - **[Free] new UI.** `FormStore::save()` keeps `wpuf_form_settings` when no settings payload is posted (`free:includes/Platform/Stores/FormStore.php::save()`).
 - **[Free] new UI.** `SettingsStore::save()` writes only changed fields of known sections (`free:includes/Platform/Stores/SettingsStore.php::save()`).
@@ -59,7 +59,7 @@ None. The rule holds on every site.
 ## Consequences and risks
 
 - Readers must handle missing keys forever.
-- Updating to 5.0.0 changes no stored data.
+- Updating to 5.0.0 changes no existing stored values; the schema sync only adds missing tables and columns and records the version.
 
 ## Recommendations
 

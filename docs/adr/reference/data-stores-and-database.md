@@ -10,7 +10,7 @@ areas: [storage]
 related: [wpuf-adr-0003, wpuf-adr-0011]
 code_paths:
   - wp-user-frontend/includes/Platform/Stores/ includes/Installer.php includes/Platform/Models/
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Stores, post types, options and tables
@@ -29,7 +29,7 @@ last_verified: 2026-12-07
 | `SubscriptionStore` | `wpuf_subscription` posts and meta |
 | `UserPackStore` (`free:includes/Platform/Stores/UserPackStore.php::read()`, `::write()`, `::used_trial()`) | user meta `_wpuf_subscription_pack` and related flags |
 | `SubmissionStore` (`free:includes/Platform/Stores/SubmissionStore.php::form_id()`, `::payment_status()`, `::quota_flag()`, `::lock()`, `::lock_time()`) | post meta of submitted posts |
-| `TransactionStore` | `wpuf_transaction` table, `wpuf_order` posts |
+| `TransactionStore` | `wpuf_transaction` and `wpuf_webhook_log` tables, `wpuf_order` posts |
 | `SubscriberStore` | `wpuf_subscribers` table |
 | `SettingsStore` (`free:includes/Platform/Stores/SettingsStore.php::save()`) | option groups |
 | `UserStore`, `UserDirectoryStore`, `PostStore`, `MemberContentStore` | users, directories, posts, member content |
@@ -43,9 +43,9 @@ Controller or service, then a store method, then WordPress APIs or `$wpdb` with 
 Fired: `wpuf_settings_saved` (`SettingsStore`). Store writes do not add WPUF hooks of their own; the services around them fire the 4.x hooks.
 
 ## 6. Data storage
-- Post types: `wpuf_forms`, `wpuf_input`, `wpuf_subscription`, `wpuf_order`, `wpuf_user_listing`.
-- Tables: `wpuf_transaction`, `wpuf_subscribers` (`free:includes/Installer.php`, table schema).
-- Options: one per settings group ([settings.md](settings.md)), plus `wpuf_version`, `wpuf_installed`, onboarding options and `wpuf_paypal_site_key` (ADR 0038).
+- Post types: `wpuf_forms`, `wpuf_input`, `wpuf_subscription`, `wpuf_order`, `wpuf_user_listing`, `wpuf_form_template` (saved form templates, meta `_wpuf_template_form_type`, `free:includes/Platform/Stores/FormStore.php::TEMPLATE_TYPE`).
+- Tables: `wpuf_transaction`, `wpuf_subscribers`, `wpuf_webhook_log` (`free:includes/Installer.php::create_tables()`, table schema; dropped on uninstall).
+- Options: one per settings group ([settings.md](settings.md)), plus `wpuf_version`, `wpuf_installed`, `wpuf_db_schema_version` (`free:includes/Admin/Upgrades.php::maybe_sync_schema()`), onboarding options, `wpuf_paypal_site_key` and the `wpuf_paypal_event_*` webhook claims (ADR 0038).
 - Submitted post meta: `_wpuf_form_id`, payment status, order id, quota flag, edit locks, `_wpuf_draft_pending`, expiration meta.
 - User meta: `_wpuf_subscription_pack`, billing address, activation and verification flags, `wpuf_user_status`.
 

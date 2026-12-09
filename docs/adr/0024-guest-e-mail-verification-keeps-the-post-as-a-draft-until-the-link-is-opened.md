@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0024
 title: "Guest e-mail verification keeps the post as a draft until the link is opened"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-09 for the week's changes)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -14,12 +14,12 @@ code_paths:
   - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
   - wp-user-frontend/includes/Frontend/Frontend_Form.php
   - wp-user-frontend/includes/functions/posts.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Guest e-mail verification keeps the post as a draft until the link is opened
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-09 for the week's changes)
 
 ## Summary
 
@@ -34,6 +34,7 @@ On a guest form with `guest_email_verify` on, a logged-out visitor's post is sav
 - **[Free] new UI.** With a guest form, `guest_email_verify` on and no login, the new post status is `draft`, or `wpuf_get_draft_post_status()` when the form charges (`free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`, `free:includes/functions/posts.php::wpuf_get_draft_post_status()`).
 - **[Free] new UI.** `send_mail_for_guest()` stores the verify marker, creates a token with `Frontend_Form::create_guest_verify_token()` and sends `wpuf_send_mail_to_guest()`; the response shows "Thank you for posting on our site. We have sent you an confirmation email. Please check your inbox!" (`free:includes/Frontend/Forms/Post_Form_Handler.php::send_mail_for_guest()`).
 - **[Free]** The link is checked against the marker and the token by `Frontend_Form` before the post status changes (`free:includes/Frontend/Frontend_Form.php`).
+- **[Free] new UI.** The admin's new-post mail goes out only when the guest opens the verification link (`free:includes/Frontend/Frontend_Form.php::send_mail_to_admin_after_guest_mail_verified()`), not at submit (`free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`).
 - **[Free] classic UI.** Same flow in the 4.x copy (`free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::send_mail_for_guest()`).
 
 ## Settings that change it
@@ -66,6 +67,7 @@ On a guest form with `guest_email_verify` on, a logged-out visitor's post is sav
 ## Known gaps
 
 - No automatic clean-up of unverified drafts.
+- Classic UI: the admin gets the new-post mail at submit and again after verification (4.x behaviour, not changed).
 
 ## Rules for agents
 

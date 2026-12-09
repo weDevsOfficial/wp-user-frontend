@@ -10,7 +10,7 @@ areas: [login, registration, account, two-factor]
 related: [wpuf-adr-0025, wpuf-adr-0026, wpuf-adr-0027, wpuf-adr-0028, wpuf-adr-0029, wpuf-adr-0041]
 code_paths:
   - wp-user-frontend/includes/Free/Simple_Login.php includes/Frontend/Registration.php includes/TwoFactor/ includes/Frontend/Account/ includes/Platform/REST/Controllers/LoginController.php includes/Platform/REST/Controllers/AccountController.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Registration, login, password, two-factor and account
@@ -66,6 +66,5 @@ WordPress authentication and password reset keys.
 - No forced two-factor enrolment; classic password reset has no WPUF rate limit.
 - `wpuf_profile[register_link_override]`: the code falls back to `off`, the Settings screen default is `on`, onboarding stores `on` with a registration page; the override also covers the logout link (ADR 0025).
 - Fixed before release (2026-12-07): the wp-login.php reCAPTCHA is required on every login there (`Simple_Login::check_wp_login_recaptcha()`), and captcha answers must come from a host of this site (`wpuf_captcha_hostname_matches()`, filter `wpuf_captcha_allowed_hostnames`) (ADR 0055, wpuf-pro#1998, wpuf-pro#2008).
-- Whether a visibility rule may hide a reCAPTCHA field is an open owner decision (ADR 0055, wpuf-pro#2008).
 
 _Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

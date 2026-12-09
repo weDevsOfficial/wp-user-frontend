@@ -10,7 +10,7 @@ areas: [post-submission, guest-posting]
 related: [wpuf-adr-0018, wpuf-adr-0019, wpuf-adr-0020, wpuf-adr-0021, wpuf-adr-0022, wpuf-adr-0023, wpuf-adr-0024]
 code_paths:
   - wp-user-frontend/includes/Frontend/Forms/ includes/Admin/Forms/Form.php includes/functions/posts.php includes/Frontend/Dashboard/ includes/Legacy/Frontend/Frontend_Form_Ajax.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Post forms, submission, guests, edit and delete
@@ -68,7 +68,7 @@ The hooks above; field contract; form templates.
 
 ## Known gaps
 - Fixed before release (2026-12-07): entry limit count capped at 5 (ADR 0021, wpuf-pro#2020); Save Draft used a pack post (ADR 0022, wpuf-pro#2021); classic Delete link ignored the delete setting (ADR 0020, wpuf-pro#2028).
-- Open owner decisions: whether pending posts count toward the entry limit (wpuf-pro#2020); whether forms that do not charge use pack posts (wpuf-pro#2021).
+- Decided before release: pending, scheduled and private posts count toward the entry limit (ADR 0021); a form with payments off never uses pack posts (ADR 0030).
 - Guest submissions are rate limited per address on the new UI (5 a minute, 30 an hour, HTTP 429); the classic UI is not (ADR 0012).
 
 _Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

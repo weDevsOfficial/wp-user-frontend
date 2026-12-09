@@ -10,7 +10,7 @@ areas: [security, permissions, privacy]
 related: [wpuf-adr-0005, wpuf-adr-0012, wpuf-adr-0041]
 code_paths:
   - wp-user-frontend/includes/Platform/Caps.php includes/Platform/REST/ includes/Platform/Http/ includes/functions/users.php includes/WPUF_Privacy.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Security model
@@ -62,6 +62,6 @@ WordPress capabilities and nonces.
 ## Known gaps
 - Guest submissions and uploads are rate limited per address on the new UI only; the classic admin-ajax paths are not (ADR 0012).
 - Fixed before release (2026-12-07), on both UIs where both run the code: wpuf-pro#1997 (ADR 0036), #1998 and #2008 (ADR 0055), #2003 (ADR 0053), #2005 (ADR 0005), #2006 (ADR 0043), #2029 (ADR 0015).
-- Open: whether a visibility rule may hide a reCAPTCHA field (ADR 0055, wpuf-pro#2008); the classic free directory module's keyword search also matches the e-mail column (ADR 0015).
+- Open: the classic free directory module's keyword search also matches the e-mail column (ADR 0015).
 
 _Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

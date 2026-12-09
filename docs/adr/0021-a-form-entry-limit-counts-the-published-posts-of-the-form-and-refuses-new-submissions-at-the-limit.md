@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0021
-title: "A form entry limit counts the published posts of the form and refuses new submissions at the limit"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
+title: "A form entry limit counts the form's published, pending, scheduled and private posts and refuses new submissions at the limit"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -14,12 +14,12 @@ code_paths:
   - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
   - wp-user-frontend/includes/functions/posts.php
   - wp-user-frontend/includes/Frontend/Forms/Form_Schema.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
-# A form entry limit counts the published posts of the form and refuses new submissions at the limit
+# A form entry limit counts the form's published, pending, scheduled and private posts and refuses new submissions at the limit
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)
 
 ## Summary
 
@@ -65,12 +65,11 @@ When a post form has `limit_entries` on, a new submission is refused with `limit
 
 ## Recommendations
 
-- Decide whether pending posts should count (open owner decision, wpuf-pro#2020).
+- None for 5.0.0.
 
 ## Known gaps
 
 - Fixed before release (2026-12-07): the counter read at most 5 published posts, so limits above 5 never triggered, on both UIs (wpuf-pro#2020).
-- Only published posts count, so a moderated form can collect more entries than its limit; whether pending posts should count is an open owner decision (wpuf-pro#2020).
 
 ## Rules for agents
 

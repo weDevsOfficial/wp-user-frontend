@@ -10,7 +10,7 @@ areas: [user-directory]
 related: [wpuf-adr-0015]
 code_paths:
   - wp-user-frontend/includes/Platform/UserDirectory/ includes/Platform/Stores/UserDirectoryStore.php src/admin/apps/user-directories/ src/frontend/user-directory/ modules/user-directory/
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # User directory
@@ -19,7 +19,7 @@ last_verified: 2026-12-07
 **[Free]** Directories of members with profile pages, built and shown by free services; add-ons extend them through `wpuf_ud_*` filters (ADR 0015).
 
 ## 2. Entry points and bootstrap
-Admin route `#/user-directories`; frontend part `user_directory` of `Renderer` (ADR 0009); free module `modules/user-directory/` for the classic UI and blocks.
+Admin route `#/user-directories`; frontend part `user_directory` of `Renderer` (ADR 0009); free module `modules/user-directory/` for the classic UI and blocks. Site admins can open a directory alone with `?wpuf_ud_preview=<id>` (`free:includes/Frontend/Frontend_User_Directory.php::preview()`). A trashed or unpublished directory shows a status notice (`free:includes/Frontend/Renderer.php::unavailable_message()`).
 
 ## 3. Key classes
 `DirectoryService` (`free:includes/Platform/UserDirectory/DirectoryService.php::defaults()`), `MemberService` (`free:includes/Platform/UserDirectory/MemberService.php::members()`, `::member()`, `::sort_meta()`, `::avatars()`), `UserDirectoryStore` (`free:includes/Platform/Stores/UserDirectoryStore.php::POST_TYPE`).
@@ -31,13 +31,13 @@ The page prints the first page of members as boot data; later pages, search and 
 Fired: `wpuf_ud_free_default_settings`, `wpuf_ud_directory_defaults`, `wpuf_ud_directory_layouts`, `wpuf_ud_profile_layouts`, `wpuf_ud_profile_tabs`, `wpuf_ud_admin_options`, `wpuf_ud_member_profile`, `wpuf_ud_member_row`, `wpuf_ud_free_user_query_args`, `wpuf_ud_sanitize_settings`, `wpuf_ud_member_query_params`, `wpuf_ud_boot_query`.
 
 ## 6. Data storage
-`wpuf_user_listing` posts, settings JSON in `post_content` ([settings.md](settings.md), directory settings).
+`wpuf_user_listing` posts, settings JSON in `post_content` ([settings.md](settings.md), directory settings). Free offers only the 128 avatar size and new free directories default to 128; a directory saved with another size shows 128 on free and keeps its stored size for when Pro is active (`free:includes/Platform/UserDirectory/DirectoryService.php::free_avatar_size()`).
 
 ## 7. REST and AJAX endpoints
 `admin/user-directories` (admin), `user-directories/{id}/members` (public, search rate limited).
 
 ## 8. Permissions
-Admin routes need the admin role; member reads only show fields the viewer may see.
+Admin routes need the admin role; member reads only show fields the viewer may see. Without the add-on's field access check, restricted fields are never offered for search or sort (`free:includes/Platform/UserDirectory/MemberService.php::search_fields()`).
 
 ## 9. Classic UI
 The 4.x free module renders the directory.

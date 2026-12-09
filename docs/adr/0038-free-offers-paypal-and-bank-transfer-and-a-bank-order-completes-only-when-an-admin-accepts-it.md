@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0038
 title: "Free offers PayPal and bank transfer and a bank order completes only when an admin accepts it"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -14,12 +14,12 @@ code_paths:
   - wp-user-frontend/Lib/Gateway/
   - wp-user-frontend/includes/Frontend/Payment.php
   - wp-user-frontend/includes/Platform/Transactions/TransactionService.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Free offers PayPal and bank transfer and a bank order completes only when an admin accepts it
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)
 
 ## Summary
 
@@ -69,7 +69,7 @@ Free registers PayPal and bank transfer through `wpuf_payment_gateways`; a bank 
 ## Known gaps
 
 - Fixed before release (2026-12-07): duplicate payment records and repeated grants (wpuf-pro#2010); PayPal subscription events of another site on a shared PayPal account (wpuf-pro#2011); PayPal hooks registered twice, replayed webhook events and an unchecked capture currency (wpuf-pro#2014).
-- PayPal one-time payments do not carry the site key yet; whether they should is an open owner decision (wpuf-pro#2011).
+- Fixed before release (2026-12-07): one-time orders carry the site key when it fits in `custom_id` (wpuf-pro#2011).
 - A capture whose stored order amount has expired (after 30 days) and that has no site key (an order made before 5.0.0) is checked for currency only (wpuf-pro#2014).
 - Classic accept sends no payment mails: documented 4.x behaviour, not changed (wpuf-pro#2033).
 

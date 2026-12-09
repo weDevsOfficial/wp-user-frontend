@@ -26,7 +26,7 @@
         "wp-user-frontend/includes/Admin/Screens/",
         "wp-user-frontend/src/admin/app/"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0002",
@@ -58,7 +58,7 @@
       "id": "wpuf-adr-0003",
       "file": "0003-stored-data-keeps-its-4-x-shape-and-an-untouched-save-writes-nothing-new.md",
       "title": "Stored data keeps its 4.x shape and an untouched save writes nothing new",
-      "status": "Accepted",
+      "status": "Accepted (amended 2026-12-09 for the week's changes)",
       "kind": "architecture",
       "scope": "free",
       "ui": "both",
@@ -78,7 +78,7 @@
         "wp-user-frontend/includes/Platform/Stores/FormStore.php",
         "wp-user-frontend/includes/Platform/Stores/SettingsStore.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0004",
@@ -296,7 +296,7 @@
       "id": "wpuf-adr-0012",
       "file": "0012-every-rest-route-uses-one-base-controller-caps-and-rate-limits-on-public-auth-routes.md",
       "title": "Every REST route uses one base controller Caps and rate limits on public auth routes",
-      "status": "Accepted",
+      "status": "Accepted (amended 2026-12-09 for the week's changes)",
       "kind": "architecture",
       "scope": "free",
       "ui": "both",
@@ -315,7 +315,7 @@
         "wp-user-frontend/includes/Platform/Caps.php",
         "wp-user-frontend/includes/AI/RestController.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0013",
@@ -371,7 +371,7 @@
       "id": "wpuf-adr-0015",
       "file": "0015-the-user-directory-runs-on-free-services-and-add-ons-extend-it-through-wpuf-ud-filters.md",
       "title": "The user directory runs on free services and add-ons extend it through wpuf_ud filters",
-      "status": "Accepted (amended 2026-12-07 for the pre-release fixes)",
+      "status": "Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
       "kind": "architecture",
       "scope": "free",
       "ui": "both",
@@ -395,7 +395,7 @@
         "wp-user-frontend/src/frontend/user-directory/",
         "wp-user-frontend/modules/user-directory/"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0016",
@@ -416,7 +416,7 @@
       "code_paths": [
         "wp-user-frontend/wpuf.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0017",
@@ -518,8 +518,8 @@
     {
       "id": "wpuf-adr-0021",
       "file": "0021-a-form-entry-limit-counts-the-published-posts-of-the-form-and-refuses-new-submissions-at-the-limit.md",
-      "title": "A form entry limit counts the published posts of the form and refuses new submissions at the limit",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "title": "A form entry limit counts the form's published, pending, scheduled and private posts and refuses new submissions at the limit",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -536,7 +536,7 @@
         "wp-user-frontend/includes/functions/posts.php",
         "wp-user-frontend/includes/Frontend/Forms/Form_Schema.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0022",
@@ -588,7 +588,7 @@
       "id": "wpuf-adr-0024",
       "file": "0024-guest-e-mail-verification-keeps-the-post-as-a-draft-until-the-link-is-opened.md",
       "title": "Guest e-mail verification keeps the post as a draft until the link is opened",
-      "status": "Accepted (retroactive: documents existing code)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-09 for the week's changes)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -606,7 +606,7 @@
         "wp-user-frontend/includes/Frontend/Frontend_Form.php",
         "wp-user-frontend/includes/functions/posts.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0025",
@@ -723,7 +723,7 @@
       "id": "wpuf-adr-0030",
       "file": "0030-subscription-post-limits-are-counted-per-post-type-and-a-post-uses-up-one-count-only-once.md",
       "title": "Subscription post limits are counted per post type and a post uses up one count only once",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -739,7 +739,7 @@
         "wp-user-frontend/includes/User_Subscription.php",
         "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0031",
@@ -880,7 +880,7 @@
       "id": "wpuf-adr-0037",
       "file": "0037-a-pack-trial-is-offered-only-once-per-user.md",
       "title": "A pack trial is offered only once per user",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -895,13 +895,13 @@
         "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php",
         "wp-user-frontend/includes/Platform/Stores/UserPackStore.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0038",
       "file": "0038-free-offers-paypal-and-bank-transfer-and-a-bank-order-completes-only-when-an-admin-accepts-it.md",
       "title": "Free offers PayPal and bank transfer and a bank order completes only when an admin accepts it",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -919,7 +919,7 @@
         "wp-user-frontend/includes/Frontend/Payment.php",
         "wp-user-frontend/includes/Platform/Transactions/TransactionService.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0039",
@@ -1012,13 +1012,13 @@
         "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
         "wp-user-frontend/includes/functions/"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0043",
       "file": "0043-only-administrators-and-editors-may-use-the-ai-form-builder-and-ai-may-change-a-form-only-for-users-who-can-edit-it.md",
       "title": "Only administrators and editors may use the AI form builder and AI may change a form only for users who can edit it",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -1034,7 +1034,7 @@
         "wp-user-frontend/includes/AI/RestController.php",
         "wp-user-frontend/includes/AI/Config.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-adr-0044",
@@ -1270,7 +1270,7 @@
       "id": "wpuf-adr-0055",
       "file": "0055-captcha-fields-are-checked-on-the-server-for-the-forms-that-show-them.md",
       "title": "Captcha fields are checked on the server for the forms that show them",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -1292,7 +1292,7 @@
         "wp-user-frontend/Lib/recaptchalib_noCaptcha.php",
         "wp-user-frontend/Lib/invisible_recaptcha.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-readme",
@@ -1352,7 +1352,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-ref-bootstrap-and-container",
@@ -1368,7 +1368,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-ref-admin-app-and-screens",
@@ -1414,7 +1414,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-ref-frontend-render-and-styling",
@@ -1461,7 +1461,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-ref-registration-login-and-profile",
@@ -1478,7 +1478,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-ref-subscriptions-payments-and-transactions",
@@ -1494,7 +1494,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-ref-user-directory",
@@ -1509,7 +1509,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-ref-settings",
@@ -1524,7 +1524,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-ref-classic-ui-copy",
@@ -1585,7 +1585,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-ref-build-release-and-testing",
@@ -1618,7 +1618,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-ref-verification",
@@ -1633,7 +1633,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-09"
     },
     {
       "id": "wpuf-eval",
@@ -1649,6 +1649,32 @@
       "related": [],
       "code_paths": [],
       "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0056",
+      "file": "0056-a-form-saved-as-a-template-is-a-private-copy-and-new-forms-start-from-a-copy-of-it.md",
+      "title": "A form saved as a template is a private copy and new forms start from a copy of it",
+      "status": "Accepted",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "forms",
+        "templates",
+        "admin"
+      ],
+      "related": [
+        "wpuf-adr-0003",
+        "wpuf-adr-0011",
+        "wpuf-adr-0012"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/Stores/FormStore.php",
+        "wp-user-frontend/includes/Platform/REST/Controllers/FormsController.php",
+        "wp-user-frontend/includes/Admin/Forms/Admin_Form.php",
+        "wp-user-frontend/src/admin/apps/forms-list/components/TemplatePicker.jsx"
+      ],
+      "last_verified": "2026-12-09"
     }
   ]
 }

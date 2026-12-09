@@ -10,7 +10,7 @@ areas: [subscriptions, payments, transactions]
 related: [wpuf-adr-0030, wpuf-adr-0031, wpuf-adr-0032, wpuf-adr-0033, wpuf-adr-0034, wpuf-adr-0035, wpuf-adr-0036, wpuf-adr-0037, wpuf-adr-0038, wpuf-adr-0039, wpuf-adr-0040]
 code_paths:
   - wp-user-frontend/includes/User_Subscription.php includes/Admin/Subscription.php includes/Admin/Subscriptions/ includes/Frontend/Payment.php includes/Frontend/Checkout/ Lib/Gateway/ includes/Platform/Transactions/
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # Subscriptions, payments, gateways and transactions
@@ -46,7 +46,7 @@ In text: checkout sends the member to a gateway; a completed payment inserts a t
 Fired: `wpuf_payment_gateways`, `wpuf_register_payment_gateways`, `wpuf_payment_received`, `wpuf_new_subscription`, `wpuf_cancel_subscription_<gateway>`, `wpuf_gateway_bank_order_complete`, `wpuf_<gateway>_bank_order_reject`. Scheduled: `non_recur_subs_daily`, `wpuf_remove_expired_post_hook`.
 
 ## 6. Data storage
-`wpuf_subscription` posts, user meta `_wpuf_subscription_pack` and `_wpuf_used_trial`, `wpuf_order` posts, tables `wpuf_transaction` and `wpuf_subscribers`; settings `wpuf_payment`, `wpuf_subscription_settings`; option `wpuf_paypal_site_key` (this site's PayPal key, made on first use); transients `wpuf_paypal_event_*` (handled webhook events, 30 days) and `wpuf_paypal_order_amount_*` (order amount and currency, 30 days).
+`wpuf_subscription` posts, user meta `_wpuf_subscription_pack` and `_wpuf_used_trial`, `wpuf_order` posts, tables `wpuf_transaction`, `wpuf_subscribers` and `wpuf_webhook_log` (incoming payment webhooks and outgoing n8n, Zapier and SMS calls, 30 days); settings `wpuf_payment`, `wpuf_subscription_settings`; option `wpuf_paypal_site_key` (this site's PayPal key, made on first use); options `wpuf_paypal_event_*` (claimed webhook events, pruned after 30 days, `free:Lib/Gateway/Paypal.php::claim_event()`); transients `wpuf_paypal_order_amount_*` (order amount and currency, 30 days).
 
 ## 7. REST and AJAX endpoints
 `admin/transactions`, subscribers and subscription routes, `account/subscription`, `admin/setup/subscriptions`.
@@ -66,7 +66,7 @@ PayPal APIs; WP-Cron.
 ## Known gaps
 - Free stores but does not apply post expiration (ADR 0034).
 - Fixed before release (2026-12-07): pack cancelled on its last day (ADR 0033, wpuf-pro#2019); Save Draft used a pack post (ADR 0022, wpuf-pro#2021); duplicate payment records (ADR 0038, wpuf-pro#2010); PayPal subscription events of another site (ADR 0038, wpuf-pro#2011); PayPal hooks run twice, replayed events, capture currency, trial marking and the post-trial record (ADR 0037, ADR 0039, wpuf-pro#2014); paid amount in the dashboard Payments block and the payment mail (ADR 0039, wpuf-pro#2032); classic payment cancel owner check (ADR 0036, wpuf-pro#1997).
-- Open owner decisions: PayPal one-time payments carry no site key (wpuf-pro#2011); a capture whose stored order amount expired is not compared on amount (wpuf-pro#2014); whether forms that do not charge use pack posts (wpuf-pro#2021).
+- Decided before release: one-time orders carry the site key (wpuf-pro#2011); an expired stored amount is recomputed from the order, and only orders made before 5.0.0 are checked on currency alone (wpuf-pro#2014); forms with payments off use no pack posts (wpuf-pro#2021).
 - Follow-up: the Payments block amount can be low by the discount for a PayPal one-time payment with a coupon (ADR 0039, wpuf-pro#2032).
 - Classic Bank accept sends no payment mails: documented 4.x behaviour (ADR 0038, wpuf-pro#2033).
 

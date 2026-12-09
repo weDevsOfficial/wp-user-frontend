@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0016
 title: "The plugin stops before loading on PHP below 8.0 or WordPress below 6.6"
-status: "Accepted"
+status: "Accepted (amended 2026-12-09: tested up to WordPress 7.2)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -12,7 +12,7 @@ supersedes: []
 superseded_by: []
 code_paths:
   - wp-user-frontend/wpuf.php
-last_verified: 2026-12-07
+last_verified: 2026-12-09
 ---
 
 # The plugin stops before loading on PHP below 8.0 or WordPress below 6.6
@@ -29,7 +29,7 @@ Free 5.0.0 needs PHP 8.0 and WordPress 6.6; it checks both in its main file befo
 
 ## Rule
 
-- **[Free]** `WPUF_MIN_PHP` `8.0` and `WPUF_MIN_WP` `6.6` (`free:wpuf.php`, top-level constants); `wpuf_check_environment()` compares both and, on failure, adds an admin notice, calls `deactivate_plugins()` and stops loading (`free:wpuf.php::wpuf_check_environment()`). Header: `Requires at least: 6.6`, `Requires PHP: 8.0`.
+- **[Free]** `WPUF_MIN_PHP` `8.0` and `WPUF_MIN_WP` `6.6` (`free:wpuf.php`, top-level constants); `wpuf_check_environment()` compares both and, on failure, adds an admin notice, calls `deactivate_plugins()` and stops loading (`free:wpuf.php::wpuf_check_environment()`). Header: `Requires at least: 6.6`, `Requires PHP: 8.0`; `readme.txt` says `Tested up to: 7.2` (checked 2026-12-09: every admin screen and the frontend pages with `WP_DEBUG` on logged no notice from the plugin, and every 4.x admin URL redirects on WordPress 7.2).
 - **[Free] both UIs.** The gate runs first; neither UI loads on an older PHP or WordPress.
 
 ## Settings that change it

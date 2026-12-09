@@ -82,7 +82,7 @@ export default function ConditionRow( {
     }
 
     return (
-        <li className="mb-1.5">
+        <li className="mb-1.5" data-testid={ `cond-row-${ index + 1 }` }>
             <div className="cond-field mb-2">
                 <Select
                     options={ [

@@ -61,6 +61,11 @@ const normalize = ( value: unknown ): unknown => {
         return Object.fromEntries( Object.entries( value ).sort( ( [ a ], [ b ] ) => a.localeCompare( b ) ).map( ( [ key, item ] ) => [ key, normalize( item ) ] ) );
     }
 
+    if ( 'string' === typeof value ) {
+        // A browser posts a textarea with CRLF line ends: the same text, as on develop.
+        return value.replace( /\r\n/g, '\n' );
+    }
+
     return 'number' === typeof value ? String( value ) : value;
 };
 

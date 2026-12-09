@@ -513,21 +513,6 @@ export class FormEditorPage extends Base {
     }
 
     /*********************************/
-    /**** Header: title & guards *****/
-    /*********************************/
-
-    // An empty title must not be persisted — WPUF falls back to the old name.
-    async validateEmptyTitleRejected( previousName: string ) {
-        await this.page.locator( this.fe.header.titleInput ).fill( '' );
-        await this.doSaveForm();
-        await this.page.reload();
-        await this.page.waitForSelector( this.fe.header.titleInput );
-
-        const title = await this.page.locator( this.fe.header.titleInput ).inputValue();
-        expect( title ).toBe( previousName );
-    }
-
-    /*********************************/
     /***** Settings (generic) ********/
     /*********************************/
 
@@ -638,12 +623,6 @@ export class FormEditorPage extends Base {
         return ( await this.page.locator( `//div[@data-form-field="${ slug }"]` ).count() ) > 0;
     }
 
-    async doAddFieldType( slug: string ) {
-        await this.doOpenPanelTab( 'Add Fields' );
-        await this.page.locator( `//div[@data-form-field="${ slug }"]` ).first().click();
-        await this.dismissBuilderPopup();
-    }
-
     /**
      * Adds every available type. A click is only counted as "added" when the
      * stage actually grew — fields gated on configuration (Google Map API key,
@@ -720,12 +699,6 @@ export class FormEditorPage extends Base {
     // nothing without keys/payments, so report instead of failing.
     async checkFrontendRow( label: string ): Promise<boolean> {
         return ( await this.page.locator( this.frontendRow( label ) ).count() ) > 0;
-    }
-
-    async getFrontendFieldLabels(): Promise<string[]> {
-        return this.page
-            .locator( '//form[contains(@class,"wpuf-form")]//li[contains(@class,"wpuf-el")]' )
-            .evaluateAll( ( items ) => items.map( ( item ) => item.getAttribute( 'data-label' ) || '' ) );
     }
 
     /**
@@ -1039,33 +1012,6 @@ export class FormEditorPage extends Base {
         );
     }
 
-    // Submitting an untouched form must stop and say why.
-    async validateRequiredFieldsBlockSubmit(): Promise<string[]> {
-        await this.doSubmitFrontendForm();
-
-        await expect
-            .poll( async () => ( await this.getVisibleValidationErrors() ).length, {
-                message: 'an empty form submitted without any validation error',
-                timeout: 15000,
-            } )
-            .toBeGreaterThan( 0 );
-
-        await expect( this.page.locator( this.fe.frontend.form ) ).toBeVisible();
-
-        return this.getVisibleValidationErrors();
-    }
-
-    // Types a value into a field row and submits, returning the errors raised.
-    async validateFieldRejects( label: string, value: string ): Promise<string[]> {
-        const input = this.page.locator( this.frontendInput( label ) ).first();
-        await input.fill( value );
-        await input.blur().catch( () => {} );
-        await this.page.waitForTimeout( 400 );
-        await this.doSubmitFrontendForm();
-
-        return this.getVisibleValidationErrors();
-    }
-
     async validateHtml5Validity( label: string, value: string ): Promise<boolean> {
         const input = this.page.locator( this.frontendInput( label ) ).first();
         await input.fill( value );
@@ -1075,15 +1021,6 @@ export class FormEditorPage extends Base {
 
     async doAnswerMathCaptcha( answer: string ) {
         await this.page.locator( Selectors.postForms.postFormsFrontendCreate.postMathCaptchaFormsFE.mathCaptcha ).first().fill( answer );
-    }
-
-    async countFrontendRows(): Promise<{ total: number; visible: number; hidden: number }> {
-        return this.page.evaluate( () => {
-            const rows = Array.from( document.querySelectorAll( 'form[class*="wpuf-form"] li.wpuf-el' ) );
-            const visible = rows.filter( ( row ) => ( row as HTMLElement ).offsetParent !== null ).length;
-
-            return { total: rows.length, visible, hidden: rows.length - visible };
-        } );
     }
 
     async validateMultistepRenderedOnFrontend() {

@@ -37,11 +37,10 @@ function SettingSection( { title, settings, field, defaultOpen, isBasic = false 
             { /* Hidden, not unmounted, when closed (develop's v-show): inputs keep their state. */ }
             <div id={ bodyId } className="option-field-section-fields" style={ isOpen ? undefined : { display: 'none' } }>
                 { settings.map( ( setting ) => (
-                    <SettingInput
-                        key={ setting.name }
-                        optionField={ setting }
-                        field={ field }
-                    />
+                    // `contents`: a stable test hook (opt-<name>) that adds no box.
+                    <div key={ setting.name } data-testid={ `opt-${ setting.name }` } className="contents">
+                        <SettingInput optionField={ setting } field={ field } />
+                    </div>
                 ) ) }
             </div>
         </div>

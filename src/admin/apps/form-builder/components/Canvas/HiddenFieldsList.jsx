@@ -36,6 +36,7 @@ export default function HiddenFieldsList() {
                         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
                         <li
                             key={ field.id }
+                            data-testid="hidden-field"
                             className="field-items group group/hidden-fields m-0! p-0! hover:cursor-pointer"
                             data-field-id={ field.id }
                             onClick={ ( event ) => ! event.target.closest( '.field-buttons' ) && openFieldSettings( field.id ) }

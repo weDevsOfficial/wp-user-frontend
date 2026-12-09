@@ -156,7 +156,7 @@ export default function IntegrationConditionalLogic( { integrationName, settings
 
                             return (
                                 // eslint-disable-next-line react/no-array-index-key -- rules have no id
-                                <div key={ index } className="wpuf-conditional-rule grid grid-cols-7 gap-4 mb-4">
+                                <div key={ index } className="wpuf-conditional-rule grid grid-cols-7 gap-4 mb-4" data-testid={ `cond-row-${ index + 1 }` }>
                                     <div className="cond-field col-span-2">
                                         <Select
                                             options={ [ { value: '', label: __( '- Select Field -', 'wp-user-frontend' ) }, ...fields.map( ( item ) => ( { value: item.name, label: item.label } ) ) ] }

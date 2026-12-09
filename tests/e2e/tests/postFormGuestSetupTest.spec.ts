@@ -127,7 +127,7 @@ test.describe( 'Post-Form-Guest-And-Setup', () => {
         const mail = wpCli(
             `db query "SELECT message FROM wp_wml_entries WHERE to_email = '${ guestEmail }' AND message LIKE '%post_msg=verified%' ORDER BY id DESC LIMIT 1" --skip-column-names`
         );
-        const verifyUrl = ( mail.match( /https?:\/\/[^\s"'<>]*post_msg=verified[^\s"'<>]*/ ) || [ '' ] )[ 0 ].replace( /&amp;/g, '&' );
+        const verifyUrl = ( mail.match( /https?:\/\/[^\s"'<>]*post_msg=verified[^\s"'<>]*/ ) || [ '' ] )[ 0 ].replace( /&(?:amp|#0*38);/g, '&' ); // esc_url's & entity: &#038; / &amp;, &#38; since WordPress 7.2
         expect( verifyUrl, 'no verification link in the mail sent to the guest' ).toContain( 't=' );
 
         await editor.withGuest( async ( guestPage ) => {

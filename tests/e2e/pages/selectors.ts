@@ -76,7 +76,6 @@ export const Selectors = {
             availableWPUFPluginLite: '//tr[@data-slug="wp-user-frontend"]//strong[contains(text(),"WP User Frontend")]',
             availableWPUFPluginPro: '//tr[@data-slug="wp-user-frontend-pro"]//strong[contains(text(),"WP User Frontend Pro")]',
             availableDokanLite: '//tr[@data-slug="dokan-lite"]//strong[contains(text(),"Dokan")]',
-            clickPluginsSidebar: '//li[@id="menu-plugins"]',
             clickWPUFPluginLite: '//a[@id="activate-wp-user-frontend"]',
             clickWPUFPluginPro: '//a[@id="activate-wp-user-frontend-pro"]',
             clickWCvendors: '//a[@id="activate-wc-vendors"]',
@@ -133,14 +132,14 @@ export const Selectors = {
         },
 
         wpufPagesFE: {
-            accountPageFE: '//ul[@class="wp-block-page-list"]//li//a[normalize-space()="Account"]',
-            dashboardPageFE: '//ul[@class="wp-block-page-list"]//li//a[normalize-space()="Dashboard"]',
-            editPageFE: '//ul[@class="wp-block-page-list"]//li//a[normalize-space()="Edit"]',
-            subscriptionPageFE: '//ul[@class="wp-block-page-list"]//li//a[normalize-space()="Subscription"]',
-            loginPageFE: '//ul[@class="wp-block-page-list"]//li//a[normalize-space()="Login"]',
-            orderReceivedPageFE: '//ul[@class="wp-block-page-list"]//li//a[normalize-space()="Order Received"]',
-            thankYouPageFE: '//ul[@class="wp-block-page-list"]//li//a[normalize-space()="Thank You"]',
-            paymentPageFE: '//ul[@class="wp-block-page-list"]//li//a[normalize-space()="Payment"]',
+            accountPageFE: '(//ul[contains(@class,"wp-block-page-list")]//li//a[normalize-space()="Account"])[1]',
+            dashboardPageFE: '(//ul[contains(@class,"wp-block-page-list")]//li//a[normalize-space()="Dashboard"])[1]',
+            editPageFE: '(//ul[contains(@class,"wp-block-page-list")]//li//a[normalize-space()="Edit"])[1]',
+            subscriptionPageFE: '(//ul[contains(@class,"wp-block-page-list")]//li//a[normalize-space()="Subscription"])[1]',
+            loginPageFE: '(//ul[contains(@class,"wp-block-page-list")]//li//a[normalize-space()="Login"])[1]',
+            orderReceivedPageFE: '(//ul[contains(@class,"wp-block-page-list")]//li//a[normalize-space()="Order Received"])[1]',
+            thankYouPageFE: '(//ul[contains(@class,"wp-block-page-list")]//li//a[normalize-space()="Thank You"])[1]',
+            paymentPageFE: '(//ul[contains(@class,"wp-block-page-list")]//li//a[normalize-space()="Payment"])[1]',
         },
 
         accountPageTabs: {
@@ -175,40 +174,11 @@ export const Selectors = {
 
         // WPUF Settings Page
         wpufSettingsPage: {
-            // Main Settings Tab
-            // The settings menu row: the page link, or its admin app route.
-            settingsTab: '//a[@href="admin.php?page=wpuf-settings" or @href="admin.php?page=wp-user-frontend#/settings"]',
 
-            // Menu-2nd Option
-            // FrontEnd Posting
-            settingsFrontendPosting: '//a[@id="wpuf_frontend_posting-tab"]',
-            //Turn on custom field
-            showCustomFields: '//label[normalize-space()="Show custom fields on post content area"]',
-            // Set Default Post Form
-            setDefaultPostForm: '//select[@id="wpuf_frontend_posting[default_post_form]"]',
-            // Set Edit Page (the page holding [wpuf_edit]) — drives the dashboard Edit link
-            setEditPage: '//select[@id="wpuf_frontend_posting[edit_page_id]"]',
-            // Save Changes
-            settingsFrontendPostingSave: '//div[@id="wpuf_frontend_posting"]//form[@method="post"]//div//input[@id="submit"]',
 
-            // Menu-5th Option
-            // Login/Registration
-            settingsTabProfile1: '//a[@href="#wpuf_profile"]',
-            settingsTabProfile2: '#wpuf_profile-tab',
-            // Login Page
-            settingsTabProfileLoginPage: '//select[@id="wpuf_profile[login_page]"]',
-            // Registration Page
-            settingsTabProfileRegistrationPage: '//select[@id="wpuf_profile[reg_override_page]"]',
-            // Login Registration Submit button
-            settingsTabProfileSave: '//div[@id="wpuf_profile"]//form[@method="post"]//div//input[@id="submit"]',
 
-            settingsTabAccount: '//a[@id="wpuf_my_account-tab"]',
-            settingsTabAccountPage: '//select[@name="wpuf_my_account[account_page]"]',
-            settingsTabAccountSave: '//div[@id="wpuf_my_account"]//form[@method="post"]//div//input[@id="submit"]',
 
-            settingsTabAccountActiveTab: '//select[@name="wpuf_my_account[account_page_active_tab]"]',
 
-            settingsTabEditProfile: '//select[@name="wpuf_my_account[edit_profile_form]"]',
 
         },
 
@@ -256,7 +226,6 @@ export const Selectors = {
         },
 
         categories: {
-            clickCategoryMenu: '//a[normalize-space()="Categories"]',
             addNewCategory: '//input[@id="tag-name"]',
             submitCategory: '//input[@id="submit"]',
             // No //td segment on purpose: WordPress renders the term name in the list's primary
@@ -276,24 +245,8 @@ export const Selectors = {
         },
 
         keys: {
-            // Keys
-            // SETTINGS > GENERAL
-            clickSettingsTabGeneral: '//a[@id="wpuf_general-tab"]',
-            fillGoogleMapAPIKey: '(//input[@id="wpuf_general[gmap_api_key]"])[1]',
-            fillReCaptchaSiteKey: '(//input[@id="wpuf_general[recaptcha_public]"])[1]',
-            fillReCaptchaSecretKey: '(//input[@id="wpuf_general[recaptcha_private]"])[1]',
-            enableCloudflareTurnstile: '//label[@for="wpuf-wpuf_general[enable_turnstile]"]//span[1]',
-            fillCloudflareTurnstileSiteKey: '(//input[@id="wpuf_general[turnstile_site_key]"])[1]',
-            fillCloudflareTurnstileSecretKey: '(//input[@id="wpuf_general[turnstile_secret_key]"])[1]',
-            settingsTabGeneralSave: '//div[@id="wpuf_general"]//form[@method="post"]//div//input[@id="submit"]',
-            clickLoginOrRegistration: '//a[normalize-space(text())="Login / Registration"]',
-            enableCloudflareTurnstileLogin: '//label[@for="wpuf-wpuf_profile[login_form_turnstile]"]//span[1]'
         },
         payment: {
-            clickPaymentTab: '//a[@id="wpuf_payment-tab"]',
-            clickPaymentGatewayBank: '//div[@data-gateway="bank"]',
-            clickPaymentGatewayPaypal: '//div[@data-gateway="paypal"]',
-            clickPaymentGatewayStripe: '//div[@data-gateway="stripe"]',
             enablePaymentGatewayBank: '//label[@for="wpuf-wpuf_payment[active_gateways][bank]"]',
             enablePaymentGatewayPaypal: '//label[@for="wpuf-wpuf_payment[active_gateways][paypal]"]',
             enablePaymentGatewayStripe: '//label[@for="wpuf-wpuf_payment[active_gateways][stripe]"]',
@@ -302,18 +255,6 @@ export const Selectors = {
             enablePaymentGatewayPaypal: '//input[@data-gateway="paypal"]/following-sibling::span[1]',
             enablePaymentGatewayStripe: '//input[@data-gateway="stripe"]/following-sibling::span[1]',
             */
-            fillStripePublishableKey: '(//*[self::label or self::div or self::span][normalize-space(text())="Stripe Publishable Key"]/following::input)[1]',
-            fillStripeSecretKey: '(//label[normalize-space(text())="Stripe Secret Key"]/following::input)[1]',
-            fillStripeSigningKey: '(//label[normalize-space(text())="Stripe Signing Secret"]/following::input)[1]',
-            fillPaypalEmail: '(//label[normalize-space(text())="PayPal Email"]/following::input)[1]',
-            fillPaypalClientId: '(//label[normalize-space(text())="PayPal Client ID"]/following::input)[1]',
-            fillPaypalClientSecret: '(//label[normalize-space(text())="PayPal Client Secret"]/following::input)[1]',
-            fillPaypalWebhookId: '(//label[normalize-space(text())="PayPal Webhook ID"]/following::input)[1]',
-            fillPaypalApiUsername: '(//label[normalize-space(text())="PayPal API username"]/following::input)[1]',
-            fillPaypalApiPassword: '(//label[normalize-space(text())="PayPal API password"]/following::input)[1]',
-            fillPaypalApiSignature: '(//label[normalize-space(text())="PayPal API signature"]/following::input)[1]',
-            selectPaypalTest: '//label[normalize-space()="Test Mode (Sandbox)"]',
-            settingsTabPaymentSave: '//div[@id="wpuf_payment"]//form[@method="post"]//div//input[@id="submit"]',
         },
 
         modules: {
@@ -326,12 +267,6 @@ export const Selectors = {
         },
 
         AI: {
-            clickAITab: '//a[@id="wpuf_ai-tab"]',
-            openAIButton: '//span[normalize-space()="OpenAI"]',
-            anthropicButton: '//span[normalize-space()="Anthropic"]',
-            googleButton: '//span[normalize-space()="Google"]',
-            inputAPIKey: '//input[@id="wpuf_ai_api_key_field"]',
-            settingsTabAISave: '//div[@id="wpuf_ai"]//form[@method="post"]//div//input[@id="submit"]',
         },
 
         // Settings-persistence assertion locators (detected via Playwright MCP
@@ -340,16 +275,6 @@ export const Selectors = {
         // so a name-based selector would be ambiguous; the id (prefixed "wpuf-"
         // for checkboxes/radios) is unique.
         persistence: {
-            // General tab — Turnstile enable checkbox
-            turnstileEnableCheckbox: '//input[@id="wpuf-wpuf_general[enable_turnstile]"]',
-            // Payments tab — master enable + gateway toggles + PayPal sandbox mode
-            enablePaymentCheckbox: '//input[@id="wpuf-wpuf_payment[enable_payment]"]',
-            gatewayBankCheckbox: '//input[@id="wpuf-wpuf_payment[active_gateways][bank]"]',
-            gatewayStripeCheckbox: '//input[@id="wpuf-wpuf_payment[active_gateways][stripe]"]',
-            gatewayPaypalCheckbox: '//input[@id="wpuf-wpuf_payment[active_gateways][paypal]"]',
-            paypalSandboxCheckbox: '//input[@id="wpuf-wpuf_payment[sandbox_mode]"]',
-            // AI tab — active provider radio, keyed by provider slug (openai|google|anthropic)
-            aiProviderRadio: (provider: string) => `//input[@id="wpuf-wpuf_ai[ai_provider][${provider}]"]`,
         },
     },
 
@@ -362,8 +287,6 @@ export const Selectors = {
         basicLogout: {
             logoutHoverUsername: '//a[@class="ab-item" and contains(text(), "Howdy, ")]',
             logoutButton: '//a[@class="ab-item" and contains(text(), "Log Out")]',
-            logoutButtonFE: '//span[normalize-space()="Logout"]',
-            confirmLogoutFE: '//a[normalize-space()="log out"]',
 
             // Validate LOGOUT
             logoutSuccess: '//p[normalize-space(text())="You are now logged out."]',
@@ -389,7 +312,6 @@ export const Selectors = {
         /* Locators creating Post > Blank Form */
         createBlankForm_PF: {
             // Create_New_Post_Form
-            clickpostFormsMenuOption: '//a[contains(text(), "Post Forms")]',
 
             // Add Form
             clickPostAddForm: '(//*[self::a or self::button][contains(@class,"new-wpuf-form")])[1]',
@@ -542,10 +464,7 @@ export const Selectors = {
             // prompt2
             prompt2PopUpModalOk: '//button[@class="swal2-deny swal2-styled"]/following-sibling::button[1] | //*[@data-wpuf-dialog]//*[@data-slot="alert-dialog-action"]',
             // Pro Check Pop Up
-            checkProPopUp: '//button[text()="Get the Pro version"]',
             checkProPopUpCloseButton: '//button[@aria-label="Close this dialog"]',
-            // Pro Text Alert in Settings
-            proTextAlertInSettings: '(//h3[@class="wpuf-pro-text-alert"])[1]'
         },
 
         // Validate Custom Fields
@@ -558,7 +477,7 @@ export const Selectors = {
             validateCheckBox: '//label[@for="checkbox" or @for="wpuf-checkbox"]/../..//div[@class="wpuf-fields"]',
             validateWebsiteUrl: '//label[@for="website_url" or @for="wpuf-website_url"]/../..//div[@class="wpuf-fields"]',
             validateEmailAddress: '//label[@for="email_address" or @for="wpuf-email_address"]/../..//div[@class="wpuf-fields"]',
-            validateHiddenField: '(//li[contains(@class,"field-items") and (contains(@class,"group/hidden-fields") or contains(@class,"wpuf-group/hidden-fields"))]//div)[1]',
+            validateHiddenField: '(//*[@data-testid="hidden-field"])[1]',
             validateImageUpload: '//label[@for="image_upload" or @for="wpuf-image_upload"]/../..//div[@class="wpuf-fields"]',
             // From___PRO
             validateRepeatField: '//label[@for="repeat_field" or @for="wpuf-repeat_field"]/../..//div[@class="wpuf-fields"]',
@@ -604,7 +523,6 @@ export const Selectors = {
             // Click Form Editor
             clickFormEditor: '//*[@data-testid="builder-tab-form-editor"]',
             // Add Multi-Step-Check
-            checkMultiStepOption: '//input[@name="wpuf_settings[enable_multistep]"]',
 
             // Submission Restriction
             clickSubmissionRestriction: '//a[contains(text(),"Submission Restriction")]',
@@ -643,7 +561,6 @@ export const Selectors = {
         // Save Forms
         saveForm_Common: {
             // Validate Name
-            formNameReCheck: '//input[@name="post_title"]',
             // FINISH
             saveFormButton: '//button[normalize-space(text())="Save"]',
         },
@@ -656,7 +573,6 @@ export const Selectors = {
             // Post Forms Create
             // Account
             // Submit Post
-            submitPostSideMenu: '//li[@class="wpuf-menu-item submit-post"]//a[1]',
 
             // Start Form Submission
             // Post Tile
@@ -682,8 +598,6 @@ export const Selectors = {
             // Multi Select — the native <select> is display:none and replaced by a
             // `.custom-multiselect` widget, so drive the widget, not the select.
             postMultiSelectFormsFE: '//select[@name="multi_select[]"]',
-            postMultiSelectToggleFE: '//select[@name="multi_select[]"]/following-sibling::div[contains(@class,"custom-multiselect")]//div[contains(@class,"multiselect-input")]',
-            postMultiSelectOptionFE: (value: string) => `//select[@name="multi_select[]"]/following-sibling::div[contains(@class,"custom-multiselect")]//div[contains(@class,"multiselect-option")][@data-value="${value}"]//label`,
             // Radio
             postRadioFormsFE: '//input[@name="radio"]',
             // Checkbox
@@ -695,7 +609,6 @@ export const Selectors = {
             // Image Upload
             postImageUploadFormsFE: '//li[@data-label="Image Upload"]//input[@type="file"]',
             // Repeat Field
-            postRepeatFieldFormsFE: '//input[@name="repeat_field[]"]',
             // Date / Time
             postDateTimeFormsFE: {
                 dateTimeSelect: '//input[@name="date___time"]',
@@ -865,7 +778,6 @@ export const Selectors = {
             websiteUrl: '//li[contains(@class,"wpuf-field-data-website_url")]',
             emailAddress: '//li[contains(@class,"wpuf-field-data-email_address")]',
             imageUpload: '//label[text()="Image Upload:"]/following-sibling::a',
-            repeatField: (repeatField: string) => `//li[contains(.,"Repeat Field: ${repeatField}")]`,
             dateTime: (dateTime: string) => `//li[contains(.,"Date / Time: ${dateTime}")]`,
             timeField: (timeField: string) => `//li[contains(.,"Time Field: ${timeField}")]`,
             fileUpload: '//label[text()="File Upload:"]/following-sibling::a',
@@ -917,28 +829,6 @@ export const Selectors = {
         },
 
         createPageWithShortcode: {
-            // Add New Page
-            addNewPage: '//a[@class="page-title-action"]',
-            // Close Pattern Modal
-            closePatternModal: '(//div[@class="components-modal__header"]//button)[1]',
-            // Close Welcome Modal
-            closeWelcomeModal: '(//div[@class="components-modal__header"]//button)[1]',
-            // Add Page Title
-            addPageTitle: '//h1[@aria-label="Add title"]',
-            // Block Add Button
-            blockAddButton: '//button[@aria-label="Add block"]',
-            // Block Search box
-            blockSearchBox: '//input[@placeholder="Search"]',
-            // Block Add ShortCode Block
-            addShortCodeBlock: '//span[text()="Shortcode"]',
-            // Enter Shortcode
-            enterShortcode: '//textarea[@aria-label="Shortcode text"]',
-            // Click Publish Page
-            clickPublishPage: '//button[text()="Publish"]',
-            // Confirm Publish
-            confirmPublish: '//button[contains(@class,"components-button editor-post-publish-button")]',
-            // Validate Page Created
-            validatePageCreated: '//div[@class="post-publish-panel__postpublish-buttons"]//a[normalize-space(text())="View Page"]',
         },
 
         productPostForm: {
@@ -968,19 +858,14 @@ export const Selectors = {
         navigatePage_RF: {
             // WPUF > Pages > Navigation
             checkAddButton_RF: '(//*[self::a or self::button][contains(@class,"new-wpuf-form")])[1]',
-            postFormsPageFormTitleCheck_RF: '(//a[@class="row-title"])[1]',
 
-            // New_Created_NAME_Checker
-            newPostCreatedName_RF: '(//a[@class="row-title"])[1]',
         },
 
         // Create Registration Forms - Blank
         createBlankForm_RF: {
             // Create_New_Post_Form
-            clickRegistrationFormMenuOption: '//li//a[contains(text(), "Registration Forms")]',
 
             // Profile_Name
-            validateRegistrationFormPageName: '//h2[contains(text(), "Profile Forms")]',
 
             // Start
             clickRegistraionAddForm: '(//*[self::a or self::button][contains(@class,"new-wpuf-form")])[1]',
@@ -1001,23 +886,16 @@ export const Selectors = {
             useField: (field: string) => `//p[normalize-space()="${field}"]`,
             // OK of the "Oops... You already have this field in the form" alert (SweetAlert on develop).
             alreadyAddedOk: '.swal2-container .swal2-confirm, [data-slot="alert-dialog-action"], .wpuf-dialog__footer .wpuf-dialog__btn:last-child',
-            clickAddFieldButton: '//a[contains(text(),"Add Field")]',
             validateField: (field: string) => `(//label[@for="${field}" or @for="wpuf-${field}"]/../..//div[@class="wpuf-fields"])[1]`,
         },
 
         // Create Registration Forms - Add Profile Fields
         addProfileFields_RF: {
             // Profile Fields
-            profileFieldUsername: '//p[normalize-space()="Username"]',
             profileFieldFirstName: '//p[normalize-space()="First Name"]',
-            profileFieldLastName: '//p[normalize-space()="Last Name"]',
             profileFieldDisplayName: '//p[normalize-space()="Display Name"]',
-            profileFieldNickName: '//p[normalize-space()="Nickname"]',
             profileFieldEmail: '//p[normalize-space(text())="E-mail"]',
-            profileFieldWebsiteUrl: '//p[normalize-space()="Website"]',
-            profileFielBioInfo: '//p[normalize-space()="Biographical Info"]',
             profileFieldPassword: '//p[normalize-space(text())="Password"]',
-            profileFieldAvatar: '//p[normalize-space()="Avatar"]',
         },
 
         /******************************************************/
@@ -1031,8 +909,6 @@ export const Selectors = {
             // Check Setup
             checkUpgradeToProOption: '//a[contains(text(),"Upgrade to PRO")]',
 
-            // Check Core Updates
-            checkUpdateToLatest: '//a[normalize-space()="Update to Latest"]',
         },
 
         // Create Registration page using Shortcode
@@ -1041,38 +917,8 @@ export const Selectors = {
             validateShortcode: '//code[text()="[wpuf-registration]"]',
             // Shortcode
             storeShortcode: (formName: string) => `(//tr[.//td//a[normalize-space()='${formName}']]//code | //span[normalize-space()='${formName}']//..//..//code)[1]`,
-            // Add New Page
-            addNewPage: '//a[@class="page-title-action"]',
-            // Close Pattern Modal
-            //closePatternModal: '(//div[@class="components-modal__header"]//button)[1]',
-            closePatternModal: '(//div[@data-wp-component="Spacer"]/following-sibling::button)[1]',
-            // Close Welcome Modal
-            closeWelcomeModal: '(//div[@class="components-modal__header"]//button)[1]',
-            // Add Page Title
-            addPageTitle: '//h1[@aria-label="Add title"]',
-            // Block Add Button
-            blockAddButton: '//button[@aria-label="Add block"]',
-            // Block Search box
-            blockSearchBox: '//input[@placeholder="Search"]',
-            // Block Add ShortCode Block
-            addShortCodeBlock: '//span[text()="Shortcode"]',
-            // Enter Registration Shortcode
-            enterRegistrationShortcode: '//textarea[@aria-label="Shortcode text"]',
 
-            // Click Publish Page
-            clickPublishPage: '//button[text()="Publish"]',
-            // Allow Permission
-            allowShortcodePermission: '//button[text()="Proceed with Update"]',
-            // Confirm Publish 
-            confirmPublish: '//button[contains(@class,"components-button editor-post-publish-button")]',
 
-            // Validation
-            // Search Page
-            pagesSearchBox: '//input[@type="search"]',
-            // Search Page Submit
-            pagesSearchBoxSubmit: '//input[@id="search-submit"]',
-            // Validate Page Created
-            validatePageCreated: '//a[@class="row-title"]',
         },
 
         /*********************************************************/
@@ -1110,9 +956,6 @@ export const Selectors = {
             // Register button
             rfRegisterButton: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="Register"]] | //input[@value="Register"] >> visible=true >> nth=0',
 
-            // Validate Registered
-            // Logout button
-            validateRegisteredLogoutButton: '//a[contains(text(),"Log out")]'
         },
 
         // Validate in Admin - Registered Form Submitted
@@ -1158,15 +1001,14 @@ export const Selectors = {
         saveButton: '//button[normalize-space(text())="Save"]',
         // The list shows the post type's label ("Pages") with the slug as its title.
         postTypeLabel: (formName: string, postType: string) => `(//tr[.//*[normalize-space()="${formName}"]]//td//span[@title="${postType}"])[1]`,
-        postTypeColumn: (formName: string, postType: string) => `(//tr[.//td//a[normalize-space()="${formName}"]]//td[normalize-space()="${postType}"] | //span[normalize-space()="${formName}"]//..//..//td[normalize-space()="${postType}"])[1]`,
         postSubmissionStatusColumn: (formName: string, status: string) => `(//tr[.//td//a[normalize-space()="${formName}"]]//td[normalize-space()="${status}"] | //span[normalize-space()="${formName}"]//..//..//td[normalize-space()="${status}"])[1]`,
         clickFormEditor: '//*[@data-testid="builder-tab-form-editor"]',
         clickFormEditorSettings: '//*[@data-testid="builder-tab-form-settings"]',
         clickBlankForm: '//a[contains(normalize-space(.), "Create Form") and (@title="Blank Form" or ancestor::div[contains(@class,"wpuf-template-card")]//span[normalize-space()="Blank Form"])]',
         confirmNewNameTickButton: '//input[@name="post_title"]/following-sibling::*[self::i or self::button][1]',
         clickForm: (formName: string) => `(//td//a[normalize-space()="${formName}"] | //span[normalize-space()="${formName}"])[1]`,
-        postTypePage: (type: string) => `//a[normalize-space()="${type}"]`,
-        postCategory: (category: string) => `//a[normalize-space()="${category}"]`,
+        postTypePage: (type: string) => `(//a[normalize-space()="${type}"])[1]`, // a page shows in the theme's page list, printed twice
+        postCategory: (category: string) => `(//a[normalize-space()="${category}"])[1]`,
         submitPostButton: '//input[@name="submit"]',
         updatePostButton: '//input[@name="submit"]',
         submitPostButtonText: (value: string) => `//input[@value="${value}"]`,
@@ -1187,7 +1029,6 @@ export const Selectors = {
         multiStepByStep: '//div[contains(@class,"wpuf-step-wizard")]//div[contains(@class,"wpuf-step-label") and normalize-space(text())="Step 1"]',
         removeStepStart: '(//li[contains(@class,"form-field-step_start")]//*[@data-testid="field-remove"])[1]',
         confirmDelete: '//button[normalize-space()="Yes, delete it"]',
-        threeDotButton: '(//div[contains(@class,"wpuf-relative wpuf-inline-block")]//button)[1]',
         // React account Posts list: the row's Edit link (no options menu any more).
         editPostButton: '(//div[contains(@class,"wpuf-row-actions")]//a[@title="Edit"] | //td[@data-label="Options: "]//a)[1]',
         quickEditButtonContainer: '//tbody[@id="the-list"]//tr[1]',
@@ -1200,7 +1041,6 @@ export const Selectors = {
         checkBankButton: '//li[@class="wpuf-gateway-bank"]//input[1]',
         proceedPaymentButton: '//button[@name="wpuf_payment_submit"]',
         afterPaymentPageTitle: (successPage: string) => `//h1[normalize-space(text())="${successPage}"]`,
-        transactionTableRow: '//tbody//tr[1]',
         // React Transactions route: Pending tab, first row's Actions menu, Accept item, confirm.
         transactionsPendingTab: '(//*[@role="tab" or self::button or self::a][starts-with(normalize-space(),"Pending")])[1]',
         transactionRowActions: '(//button[starts-with(@aria-label,"Actions for payment")])[1]',
@@ -1208,7 +1048,7 @@ export const Selectors = {
         acceptPaymentConfirm: '//*[@role="alertdialog"]//button[normalize-space()="Accept"]',
         successMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
         wpufMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-message ")]',
-        clickPost: (postTitle: string) => `//a[normalize-space(text())="${postTitle}"]`,
+        clickPost: (postTitle: string) => `(//a[normalize-space(text())="${postTitle}"])[1]`,
 
         showFormTitle: (formName: string) => `//h2[normalize-space()="${formName}"]`,
         showFormDescription: '//div[@class="wpuf-form-description"]',
@@ -1221,94 +1061,91 @@ export const Selectors = {
             beforePostSettingsHeader: '//p[contains(text(),"Before Post Settings")]',
 
             // Post Type Selectize Dropdown
-            postTypeContainer: '(//label[normalize-space(text())="Post Type"]/following::*[@role="combobox"][1] | //label[normalize-space(text())="Post Type"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            postTypeDropdown: 'xpath=//*[@role="listbox"] | //label[normalize-space(text())="Post Type"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            postTypeOption: (type: string) => `xpath=//*[@role="option"][@data-value="${type}"] | //label[normalize-space(text())="Post Type"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${type}"] >> visible=true >> nth=0`,
+            postTypeContainer: '//*[@data-testid="setting-post_type"]//*[@role="combobox"]',
+            postTypeDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            postTypeOption: (type: string) => `xpath=//*[@role="option"][@data-value="${type}"] >> visible=true >> nth=0`,
 
-            defaultCategoryContainer: '(//*[self::label or self::div or self::span][normalize-space()="Default Categories"]/following::*[@role="combobox"][1] | //label[normalize-space()="Default Categories"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            defaultCategoryDropdown: 'xpath=//*[@role="listbox"] | //label[normalize-space()="Default Categories"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            defaultCategoryOption: (type: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${type}")] | //label[normalize-space()="Default Categories"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[contains(text(),"${type}")] >> visible=true >> nth=0`,
+            defaultCategoryContainer: '(//*[self::label or self::div or self::span][normalize-space()="Default Categories"]/following::*[@role="combobox"][1])[1]',
+            defaultCategoryDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            defaultCategoryOption: (type: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${type}")] >> visible=true >> nth=0`,
 
-            postRedirectionContainer: '(//*[self::label or self::div or self::span][(@for="redirect_to" or @for="redirect_to-selectized")]/following::*[@role="combobox"][1] | //label[@for="redirect_to-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            postRedirectionDropdown: 'xpath=//*[@role="listbox"] | //label[@for="redirect_to-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            postRedirectionOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] | //label[@for="redirect_to-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"] >> visible=true >> nth=0`,
+            postRedirectionContainer: '//*[@data-testid="setting-redirect_to"]//*[@role="combobox"]',
+            postRedirectionDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            postRedirectionOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] >> visible=true >> nth=0`,
 
             postRedirectionMessage: '//textarea[@id="message"]',
 
-            postRedirectionPageContainer: '(//*[self::label or self::div or self::span][(@for="page_id" or @for="page_id-selectized")]/following::*[@role="combobox"][1] | //label[@for="page_id-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            postRedirectionPageDropdown: 'xpath=//*[@role="listbox"] | //label[@for="page_id-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            postRedirectionPageOption: (text: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${text}")] | //label[@for="page_id-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[contains(text(),"${text}")] >> visible=true >> nth=0`,
+            postRedirectionPageContainer: '//*[@data-testid="setting-page_id"]//*[@role="combobox"]',
+            postRedirectionPageDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            postRedirectionPageOption: (text: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${text}")] >> visible=true >> nth=0`,
 
             postRedirectionUrlInput: '//input[@id="url"]',
 
-            postSubmissionStatusContainer: '(//*[self::label or self::div or self::span][(@for="post_status" or @for="post_status-selectized")]/following::*[@role="combobox"][1] | //label[@for="post_status-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            postSubmissionStatusDropdown: 'xpath=//*[@role="listbox"] | //label[@for="post_status-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            postSubmissionStatusOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] | //label[@for="post_status-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"] >> visible=true >> nth=0`,
+            postSubmissionStatusContainer: '//*[@data-testid="setting-post_status"]//*[@role="combobox"]',
+            postSubmissionStatusDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            postSubmissionStatusOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] >> visible=true >> nth=0`,
 
             savingAsDraftToggleOn: 'xpath=//input[@id="draft_post"]/preceding-sibling::*[@role="switch"][1] | //input[@id="draft_post"]/following-sibling::span[1] >> visible=true >> nth=0',
 
-            submitButtonContainer: '(//*[self::label or self::div or self::span][normalize-space(text())="Submit Post Button Text"]/following::input)[1]',
+            submitButtonContainer: '//*[@data-testid="setting-submit_text"]//input',
 
             // Multi-Step Settings
             enableMultiStepToggle: 'xpath=//input[@id="enable_multistep"]/preceding-sibling::*[@role="switch"][1] | //input[@id="enable_multistep"]/following-sibling::span[1] >> visible=true >> nth=0',
             enableMultiStepCheckbox: '//input[@id="enable_multistep"]',
 
-            progressbarTypeContainer: '(//label[(@for="multistep_progressbar_type" or @for="multistep_progressbar_type-selectized")]/following::*[@role="combobox"][1] | //label[@for="multistep_progressbar_type-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            progressbarTypeDropdown: 'xpath=//*[@role="listbox"] | //label[@for="multistep_progressbar_type-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            progressbarTypeOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] | //label[@for="multistep_progressbar_type-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"] >> visible=true >> nth=0`,
+            progressbarTypeContainer: '//*[@data-testid="setting-multistep_progressbar_type"]//*[@role="combobox"]',
+            progressbarTypeDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            progressbarTypeOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] >> visible=true >> nth=0`,
 
 
             // After Post Settings
-            postUpdateStatusContainer: '(//*[self::label or self::div or self::span][(@for="edit_post_status" or @for="edit_post_status-selectized")]/following::*[@role="combobox"][1] | //label[@for="edit_post_status-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            postUpdateStatusDropdown: 'xpath=//*[@role="listbox"] | //label[@for="edit_post_status-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            postUpdateStatusOption: (status: string) => `xpath=//*[@role="option"][@data-value="${status}"] | //label[@for="edit_post_status-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${status}"] >> visible=true >> nth=0`,
+            postUpdateStatusContainer: '//*[@data-testid="setting-edit_post_status"]//*[@role="combobox"]',
+            postUpdateStatusDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            postUpdateStatusOption: (status: string) => `xpath=//*[@role="option"][@data-value="${status}"] >> visible=true >> nth=0`,
 
             postUpdateMessageContainer: '//textarea[@id="update_message"]',
 
-            lockUserEditingAfterInput: '//input[@id="lock_edit_post"]',
 
             updatePostButtonTextInput: '//input[@id="update_text"]',
 
             // Successful Redirection Settings (Update Post scenarios)
-            updatePostRedirectionContainer: '(//*[self::label or self::div or self::span][(@for="edit_redirect_to" or @for="edit_redirect_to-selectized")]/following::*[@role="combobox"][1] | //label[@for="edit_redirect_to-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            updatePostRedirectionDropdown: 'xpath=//*[@role="listbox"] | //label[@for="edit_redirect_to-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            updatePostRedirectionOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] | //label[@for="edit_redirect_to-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"] >> visible=true >> nth=0`,
+            updatePostRedirectionContainer: '//*[@data-testid="setting-edit_redirect_to"]//*[@role="combobox"]',
+            updatePostRedirectionDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            updatePostRedirectionOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] >> visible=true >> nth=0`,
 
-            successfulRedirectionMessage: '//textarea[@id="update_message"]',
 
-            updatePostRedirectionPageContainer: '(//*[self::label or self::div or self::span][(@for="edit_page_id" or @for="edit_page_id-selectized")]/following::*[@role="combobox"][1] | //label[@for="edit_page_id-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            updatePostRedirectionPageDropdown: 'xpath=//*[@role="listbox"] | //label[@for="edit_page_id-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            updatePostRedirectionPageOption: (text: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${text}")] | //label[@for="edit_page_id-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[contains(text(),"${text}")] >> visible=true >> nth=0`,
+            updatePostRedirectionPageContainer: '//*[@data-testid="setting-edit_page_id"]//*[@role="combobox"]',
+            updatePostRedirectionPageDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            updatePostRedirectionPageOption: (text: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${text}")] >> visible=true >> nth=0`,
 
             updatePostRedirectionUrlInput: '//input[@id="edit_url"]',
 
-            postPermissionContainer: '(//*[self::label or self::div or self::span][(@for="post_permission" or @for="post_permission-selectized")]/following::*[@role="combobox"][1] | //label[@for="post_permission-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            postPermissionDropdown: 'xpath=//*[@role="listbox"] | //label[@for="post_permission-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            postPermissionOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] | //label[@for="post_permission-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"] >> visible=true >> nth=0`,
+            postPermissionContainer: '//*[@data-testid="setting-post_permission"]//*[@role="combobox"]',
+            postPermissionDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            postPermissionOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] >> visible=true >> nth=0`,
 
-            roleSelectionContainer: '(//*[self::label or self::div or self::span][(@for="roles" or @for="roles-selectized")]/following::*[@role="combobox"][1] | //label[@for="roles-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            roleSelectionDropdown: 'xpath=//*[@role="listbox"] | //label[@for="roles-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
+            roleSelectionContainer: '//*[@data-testid="setting-roles"]//*[@role="combobox"]',
+            roleSelectionDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
             // Roles is a multi-select: its options have no data-value, match the role name too.
             roleSelectionOption: (value: string) => {
                 const label = value.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
-                return `xpath=//*[@role="option"][@data-value="${value}" or normalize-space()="${label}"] | //label[@for="roles-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"] >> visible=true >> nth=0`;
+                return `xpath=//*[@role="option"][@data-value="${value}" or normalize-space()="${label}"] >> visible=true >> nth=0`;
             },
             paymentSettingsTab: '//li[@data-settings="payment_settings"]',
             paymentEnableToggle: 'xpath=//input[@id="payment_options"]/preceding-sibling::*[@role="switch"][1] | //input[@id="payment_options"]/following-sibling::span[1] >> visible=true >> nth=0',
-            paymentOptionsContainer: '(//*[self::label or self::div or self::span][(@for="choose_payment_option" or @for="choose_payment_option-selectized")]/following::*[@role="combobox"][1] | //label[@for="choose_payment_option-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            paymentOptionsDropdown: 'xpath=//*[@role="listbox"] | //label[@for="choose_payment_option-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            payPerPostOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] | //label[@for="choose_payment_option-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"] >> visible=true >> nth=0`,
+            paymentOptionsContainer: '//*[@data-testid="setting-choose_payment_option"]//*[@role="combobox"]',
+            paymentOptionsDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            payPerPostOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] >> visible=true >> nth=0`,
 
             payPerPostCostContainer: '//input[@id="pay_per_post_cost"]',
-            paymentSuccessPageContainer: '(//*[self::label or self::div or self::span][(@for="ppp_payment_success_page" or @for="ppp_payment_success_page-selectized")]/following::*[@role="combobox"][1] | //label[@for="ppp_payment_success_page-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            paymentSuccessPageDropdown: 'xpath=//*[@role="listbox"] | //label[@for="ppp_payment_success_page-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            paymentSuccessPageOption: (text: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${text}")] | //label[@for="ppp_payment_success_page-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[contains(text(),"${text}")] >> visible=true >> nth=0`,
+            paymentSuccessPageContainer: '//*[@data-testid="setting-ppp_payment_success_page"]//*[@role="combobox"]',
+            paymentSuccessPageDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            paymentSuccessPageOption: (text: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${text}")] >> visible=true >> nth=0`,
 
 
             formTitleToggle: 'xpath=//input[@id="show_form_title"]/preceding-sibling::*[@role="switch"][1] | //input[@id="show_form_title"]/following-sibling::span[1] >> visible=true >> nth=0',
             formDescriptionBox: '//textarea[@id="form_description"]',
 
-            unAuthMsg: '//textarea[@id="message_restrict"]'
         },
 
         // Validation Messages
@@ -1354,9 +1191,9 @@ export const Selectors = {
             advancedSettingsHeader: '//li[contains(concat(" ", normalize-space(@class), " "), " active_settings_tab ") and normalize-space()="Advanced"]',
 
             // Comment Status
-            commentStatusContainer: '(//*[self::label or self::div or self::span][(@for="comment_status" or @for="comment_status-selectized")]/following::*[@role="combobox"][1] | //label[@for="comment_status-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            commentStatusDropdown: 'xpath=//*[@role="listbox"] | //label[@for="comment_status-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            commentStatusOption: (status: string) => `xpath=//*[@role="option"][@data-value="${status}"] | //label[@for="comment_status-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${status}"] >> visible=true >> nth=0`,
+            commentStatusContainer: '//*[@data-testid="setting-comment_status"]//*[@role="combobox"]',
+            commentStatusDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            commentStatusOption: (status: string) => `xpath=//*[@role="option"][@data-value="${status}"] >> visible=true >> nth=0`,
 
             commentBox: '//textarea[@id="comment"]',
             postCommentButton: '//input[@id="submit"]',
@@ -1370,13 +1207,13 @@ export const Selectors = {
             condtonalLogicOff: '(//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//*[@role="radio"][following-sibling::input[1][@value="no"]] | (//label[normalize-space(text())="Conditional Logic on Submit Button"]/following::input)[2])[1]',
             meetRules: '(//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//div[contains(@class,"wpuf-conditional-logic-settings")]//*[@role="combobox"] | //select[@name="wpuf_settings[submit_button_cond][cond_logic]"])[1]',
 
-            selectField1:'((//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//div[contains(@class,"cond-field")]//*[@role="combobox"])[1] | //select[@name="wpuf_settings[submit_button_cond][conditions][0][name]"])[1]',
-            selectAction1:'((//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//div[contains(@class,"cond-operator")]//*[@role="combobox"])[1] | //select[@name="wpuf_settings[submit_button_cond][conditions][0][operator]"])[1]',
-            setValue1:'((//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//div[contains(@class,"cond-option")]//input[(not(@type) or @type="text") and not(@aria-hidden="true")])[1] | //input[@name="wpuf_settings[submit_button_cond][conditions][0][option]"])[1]',
+            selectField1:'(//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//*[@data-testid="cond-row-1"]//div[contains(@class,"cond-field")]//*[@role="combobox"] | //select[@name="wpuf_settings[submit_button_cond][conditions][0][name]"])[1]',
+            selectAction1:'(//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//*[@data-testid="cond-row-1"]//div[contains(@class,"cond-operator")]//*[@role="combobox"] | //select[@name="wpuf_settings[submit_button_cond][conditions][0][operator]"])[1]',
+            setValue1:'(//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//*[@data-testid="cond-row-1"]//div[contains(@class,"cond-option")]//input[(not(@type) or @type="text") and not(@aria-hidden="true")] | //input[@name="wpuf_settings[submit_button_cond][conditions][0][option]"])[1]',
  
-            selectField2:'((//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//div[contains(@class,"cond-field")]//*[@role="combobox"])[2] | //select[@name="wpuf_settings[submit_button_cond][conditions][1][name]"])[1]',
-            selectAction2:'((//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//div[contains(@class,"cond-operator")]//*[@role="combobox"])[2] | //select[@name="wpuf_settings[submit_button_cond][conditions][1][operator]"])[1]',
-            setValue2:'((//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//div[contains(@class,"cond-option")]//input[(not(@type) or @type="text") and not(@aria-hidden="true")])[2] | //input[@name="wpuf_settings[submit_button_cond][conditions][1][option]"])[1]',
+            selectField2:'(//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//*[@data-testid="cond-row-2"]//div[contains(@class,"cond-field")]//*[@role="combobox"] | //select[@name="wpuf_settings[submit_button_cond][conditions][1][name]"])[1]',
+            selectAction2:'(//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//*[@data-testid="cond-row-2"]//div[contains(@class,"cond-operator")]//*[@role="combobox"] | //select[@name="wpuf_settings[submit_button_cond][conditions][1][operator]"])[1]',
+            setValue2:'(//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//*[@data-testid="cond-row-2"]//div[contains(@class,"cond-option")]//input[(not(@type) or @type="text") and not(@aria-hidden="true")] | //input[@name="wpuf_settings[submit_button_cond][conditions][1][option]"])[1]',
 
             addConditionButton:'(//div[contains(@class,"wpuf-submit-button-conditional-logic-container")]//button[contains(@class,"wpuf-repeater-add")] | //button[@title="Add Condition"])[1]',
 
@@ -1391,19 +1228,12 @@ export const Selectors = {
 
         // Post Expiration Settings Section
         postExpirationSettingsSection: {
-            postExpirationSettingsHeader: '//li[contains(concat(" ", normalize-space(@class), " "), " active_settings_tab ") and normalize-space()="Post Expiration"]',
-            postExpirationToggle: 'xpath=//*[@role="switch"][following-sibling::input[1][@id="enable_post_expiration" or contains(@id,"[enable_post_expiration]")]] | //label[normalize-space()="Enable Post Expiration"]/following::*[@role="switch"][1] | //input[@id="enable_post_expiration"]/following-sibling::span[1] >> visible=true >> nth=0',
-            postExpirationTime: '//input[@id="expiration_time_value" or contains(@id,"[expiration_time_value]")]',
-            enablePostExpirationMessage: 'xpath=//*[@role="checkbox"][following-sibling::input[1][@id="enable_mail_after_expired" or contains(@id,"[enable_mail_after_expired]")]] | //*[@role="checkbox"][@id="enable_mail_after_expired" or contains(@id,"[enable_mail_after_expired]")] | //input[@id="enable_mail_after_expired"] >> visible=true >> nth=0',
-            postExpirationMessage: '//textarea[@id="post_expiration_message" or contains(@id,"[post_expiration_message]")]',
         },
 
         // Navigation tabs
         notificationSettingsTab: '//li[@data-settings="notification_settings"]',
         paymentSettingsTab: '//li[@data-settings="payment_settings"]',
-        displaySettingsTab: '//li[@data-settings="display_settings"]',
         advancedSettingsTab: '//li[@data-settings="advanced"]',
-        postExpirationSettingsTab: '//li[normalize-space()="Post Expiration"]',
     },
 
     regFormSettings: {
@@ -1438,25 +1268,24 @@ export const Selectors = {
         regSettingsSection: {
             regSettingsHeader: '//li[contains(concat(" ", normalize-space(@class), " "), " active_settings_tab ") and normalize-space()="General"]',
 
-            userRoleContainer: '(//label[(@for="role" or @for="role-selectized")]/following::*[@role="combobox"][1] | //label[@for="role-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            userRoleDropdown: 'xpath=//*[@role="listbox"] | //label[@for="role-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            userRoleOption: (role: string) => `xpath=//*[@role="option"][@data-value="${role}"] | //label[@for="role-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${role}"] >> visible=true >> nth=0`,
+            userRoleContainer: '//*[@data-testid="setting-role"]//*[@role="combobox"]',
+            userRoleDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            userRoleOption: (role: string) => `xpath=//*[@role="option"][@data-value="${role}"] >> visible=true >> nth=0`,
 
             approvalToggle: 'xpath=//input[@id="user_status"]/preceding-sibling::*[@role="switch"][1] | //input[@id="user_status"]/following-sibling::span[1] >> visible=true >> nth=0',
             approveUser: '//a[normalize-space()="Approve"]',
         },
 
         afterSignUpSettingsSection: {
-            afterSignUpSettingsHeader: '//label[contains(text(),"After Registration Successful Redirection")]',
 
             // After Registration Successful Redirection (looking for actual form field structure)
-            afterRegistrationRedirectionContainer: '(//*[self::label or self::div or self::span][(@for="reg_redirect_to" or @for="reg_redirect_to-selectized")]/following::*[@role="combobox"][1] | //label[@for="reg_redirect_to-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            afterRegistrationRedirectionDropdown: 'xpath=//*[@role="listbox"] | //label[@for="reg_redirect_to-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            afterRegistrationRedirectionOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] | //label[@for="reg_redirect_to-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"] >> visible=true >> nth=0`,
+            afterRegistrationRedirectionContainer: '//*[@data-testid="setting-reg_redirect_to"]//*[@role="combobox"]',
+            afterRegistrationRedirectionDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            afterRegistrationRedirectionOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] >> visible=true >> nth=0`,
 
-            afterRegistrationRedirectionPageContainer: '(//*[self::label or self::div or self::span][(@for="reg_page_id" or @for="reg_page_id-selectized")]/following::*[@role="combobox"][1] | //label[@for="reg_page_id-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            afterRegistrationRedirectionPageDropdown: 'xpath=//*[@role="listbox"] | //label[@for="reg_page_id-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            afterRegistrationRedirectionPageOption: (text: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${text}")] | //label[@for="reg_page_id-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[contains(text(),"${text}")] >> visible=true >> nth=0`,
+            afterRegistrationRedirectionPageContainer: '//*[@data-testid="setting-reg_page_id"]//*[@role="combobox"]',
+            afterRegistrationRedirectionPageDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            afterRegistrationRedirectionPageOption: (text: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${text}")] >> visible=true >> nth=0`,
 
             afterRegistrationRedirectionUrlInput: '//input[@id="registration_url"]',
 
@@ -1467,13 +1296,13 @@ export const Selectors = {
             submitButtonTextInput: '//input[@id="submit_text"]',
 
             // After Profile Update Successful Redirection
-            afterProfileUpdateRedirectionContainer: '(//*[self::label or self::div or self::span][(@for="profile_redirect_to" or @for="profile_redirect_to-selectized")]/following::*[@role="combobox"][1] | //label[@for="profile_redirect_to-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            afterProfileUpdateRedirectionDropdown: 'xpath=//*[@role="listbox"] | //label[@for="profile_redirect_to-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            afterProfileUpdateRedirectionOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] | //label[@for="profile_redirect_to-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"] >> visible=true >> nth=0`,
+            afterProfileUpdateRedirectionContainer: '//*[@data-testid="setting-profile_redirect_to"]//*[@role="combobox"]',
+            afterProfileUpdateRedirectionDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            afterProfileUpdateRedirectionOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] >> visible=true >> nth=0`,
 
-            afterProfileUpdateRedirectionPageContainer: '(//*[self::label or self::div or self::span][(@for="profile_page_id" or @for="profile_page_id-selectized")]/following::*[@role="combobox"][1] | //label[@for="profile_page_id-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            afterProfileUpdateRedirectionPageDropdown: 'xpath=//*[@role="listbox"] | //label[@for="profile_page_id-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            afterProfileUpdateRedirectionPageOption: (text: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${text}")] | //label[@for="profile_page_id-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[contains(text(),"${text}")] >> visible=true >> nth=0`,
+            afterProfileUpdateRedirectionPageContainer: '//*[@data-testid="setting-profile_page_id"]//*[@role="combobox"]',
+            afterProfileUpdateRedirectionPageDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            afterProfileUpdateRedirectionPageOption: (text: string) => `xpath=//*[@role="option"][contains(normalize-space(),"${text}")] >> visible=true >> nth=0`,
 
             afterProfileUpdateRedirectionUrlInput: '//input[@id="profile_url"]',
 
@@ -1486,16 +1315,12 @@ export const Selectors = {
 
         // Frontend validation selectors
         frontendValidation: {
-            registrationForm: '//form[@id="wpuf-registration-form"]',
-            registrationSubmitButton: '//input[@type="submit"]',
             registrationSuccessMessage: '//div[contains(concat(" ",normalize-space(@class)," ")," wpuf-success ") or contains(@class,"wpuf-notice--success")]',
             afterRegPageTitle: (pageTitle: string) => `//h1[normalize-space(text())='${pageTitle}']`,
 
-            editProfileForm: '//form[@id="wpuf-edit-profile-form"]',
             firstNameField: '//input[@name="first_name"]',
             displayNameField: '//input[@name="display_name"]',
             emailField: '//input[@name="user_email"]',
-            currentPasswordField: '//input[@name="current_password"]',
             newPasswordField: '//input[@name="pass1"]',
             confirmPasswordField: '//input[@name="pass2"]',
             updateProfileSubmitButton: '//input[@name="submit"]',
@@ -1508,7 +1333,6 @@ export const Selectors = {
             notificationSettingsHeader: '//li[contains(concat(" ", normalize-space(@class), " "), " active_settings_tab ") and normalize-space()="Notification Settings"]',
 
             // User Notification
-            userNotificationHeader: '//p[normalize-space()="User Notification"]',
             enableUserNotificationToggle: 'xpath=//input[@id="user_notification"]/preceding-sibling::*[@role="switch"][1] | //input[@id="user_notification"]/following-sibling::span[1] >> visible=true >> nth=0',
 
             // User Notification Type
@@ -1517,13 +1341,10 @@ export const Selectors = {
 
             // Email Verification Settings
             confirmationEmailSubjectInput: '//input[@id="verification_subject" or contains(@id,"[verification_subject]")]',
-            confirmationEmailBodyTextarea: 'xpath=//div[contains(@class,"mce-edit-area mce-container")]//iframe >> visible=true >> nth=0',
 
             // Welcome Email Settings
             welcomeEmailSubjectInput: '//input[@id="welcome_email_subject" or contains(@id,"[welcome_email_subject]")]',
-            welcomeEmailBodyTextarea: 'xpath=//div[contains(@class,"mce-edit-area mce-container")]//iframe >> visible=true >> nth=0',
 
-            textareaBody: '//body[@id="tinymce"]',
 
             // point 1 = verification body, 2 = welcome body, 3 = admin message. React
             // renders only the selected user mail, so the tags are found after their label.
@@ -1540,7 +1361,6 @@ export const Selectors = {
             tagClickTooltip: '//span[@data-original-title="Copied!"]',
 
             // Admin Notification
-            adminNotificationHeader: '//h3[normalize-space()="Admin Notification"]',
             enableAdminNotificationToggle: 'xpath=//input[@id="admin_notification"]/preceding-sibling::*[@role="switch"][1] | //input[@id="admin_notification"]/following-sibling::span[1] >> visible=true >> nth=0',
             adminNotificationSubjectInput: '//input[@id="admin_email_subject" or contains(@id,"[admin_email_subject]")]',
             adminNotificationMessageTextarea: '//textarea[@id="admin_email_body" or contains(@id,"[admin_email_body]")]',
@@ -1562,9 +1382,6 @@ export const Selectors = {
             sentLatestEmailSubject: (subject: string) => `(//div[normalize-space()='${subject}'])[1]`,
             viewLatestEmailContent: (subject: string) => `(//div[normalize-space()='${subject}'])[1]`,
 
-            // Search and filter
-            emailSearchInput: '//input[@id="post-search-input"]',
-            emailSearchButton: '//input[@id="search-submit"]',
         },
 
         // Multi-Step Settings Section
@@ -1573,9 +1390,9 @@ export const Selectors = {
             advancedSettingsTab: '//span[normalize-space()="Advanced Settings"]',
             multiStepSettingsHeader: '//p[normalize-space()="Multistep Form"]',
             enableMultiStepToggle: 'xpath=//input[@id="enable_multistep"]/preceding-sibling::*[@role="switch"][1] | //input[@id="enable_multistep"]/following-sibling::span[1] >> visible=true >> nth=0',
-            multiStepTypeContainer: '(//*[self::label or self::div or self::span][(@for="multistep_progressbar_type" or @for="multistep_progressbar_type-selectized")]/following::*[@role="combobox"][1] | //label[@for="multistep_progressbar_type-selectized"]//..//..//div[contains(@class,"selectize-control")]//div[contains(@class,"selectize-input")])[1]',
-            multiStepTypeDropdown: 'xpath=//*[@role="listbox"] | //label[@for="multistep_progressbar_type-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")] >> visible=true >> nth=0',
-            multiStepTypeOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] | //label[@for="multistep_progressbar_type-selectized"]//..//..//div[contains(@class,"selectize-dropdown-content")]//div[@data-value="${value}"] >> visible=true >> nth=0`,
+            multiStepTypeContainer: '//*[@data-testid="setting-multistep_progressbar_type"]//*[@role="combobox"]',
+            multiStepTypeDropdown: 'xpath=//*[@role="listbox"] >> visible=true >> nth=0',
+            multiStepTypeOption: (value: string) => `xpath=//*[@role="option"][@data-value="${value}"] >> visible=true >> nth=0`,
             multiStepProgressbar: '//div[contains(@class,"wpuf-multistep-progressbar")]//span[contains(@class,"wpuf-progressbar-step-text") and starts-with(normalize-space(.),"Step 1 of")]',
             multiStepByStep: '//div[contains(@class,"wpuf-step-wizard")]//div[contains(@class,"wpuf-step-label") and normalize-space(text())="Step 1"]',
         },
@@ -1590,7 +1407,6 @@ export const Selectors = {
         // MailPoet email-marketing module + per-form subscription settings
         mailPoet: {
             // WPUF > Modules : the "MailPoet" module card + its enable toggle
-            moduleCard: 'li[data-module="mailpoet/wpuf-mailpoet.php"]',
             moduleToggle: 'li[data-module="mailpoet/wpuf-mailpoet.php"] [role="switch"]',
             moduleCheckbox: 'li[data-module="mailpoet/wpuf-mailpoet.php"] [role="switch"]',
             // Registration form builder > Settings > Modules > MailPoet
@@ -1664,7 +1480,6 @@ export const Selectors = {
             // Form Creation
             createWcVendorForm: '//a[contains(normalize-space(.), "Create Form") and (@title="WC Vendors Registration Form" or ancestor::div[contains(@class,"wpuf-template-card")]//span[normalize-space()="WC Vendors Registration Form"])]',
             wcVendorFormName: '//input[@name="post_title"]',
-            wcVendorFormEditor: '//*[@data-testid="builder-tab-form-editor"]',
             
             // Profile Fields
             validateField: (field: string) => `(//label[@for="${field}" or @for="wpuf-${field}"]/../..//div[@class="wpuf-fields"])[1]`,
@@ -1714,7 +1529,6 @@ export const Selectors = {
                 emailField: '//input[@name="user_email"]',
                 passwordField: '//input[@name="pass1"]',
                 confirmPasswordField: '//input[@name="pass2"]',
-                websiteField: '//input[@name="user_url"]',
                 descriptionField: '//textarea[@name="_vendor_description"]',
                 nextButton: '//button[normalize-space()="Next"]',
                 addressLine1Field: '//input[@name="_vendor_address[street_address]"]',
@@ -1728,7 +1542,6 @@ export const Selectors = {
                 storeBannerField: '//li[@data-label="Store Banner"]//input[@type="file"]',
                 facebookField: '//input[@name="_vendor_fb_profile"]',
                 twitterField: '//input[@name="_vendor_twitter_profile"]',
-                googleField: '//input[@name="_vendor_google_plus_profile"]',
                 linkedinField: '//input[@name="_vendor_linkdin_profile"]',
                 youtubeField: '//input[@name="_vendor_youtube"]',
                 instagramField: '//input[@name="_vendor_instagram"]',
@@ -1766,12 +1579,9 @@ export const Selectors = {
 
     fieldOptionsSettings: {
         // Field Navigation and Selection
-        addFieldsButton: '(//a[normalize-space()="Add Fields"] | //h2[normalize-space()="Add Fields"])[1]',
-        formSelector: (formName: string) => `//span[normalize-space()="${formName}"]`,
         // React builder: the "Field Options" column (its tab before the three-column layout).
-        fieldOptionHeader: '(//*[@role="tab" and normalize-space()="Field Options"] | //h2[normalize-space()="Field Options"] | //div[@class="option-fields-section wpuf-mt-6"]//h3)[1]',
+        fieldOptionHeader: '(//*[@role="tab" and normalize-space()="Field Options"] | //h2[normalize-space()="Field Options"])[1]',
         advancedSettings: '(//*[self::h3 or self::button][normalize-space()="Advanced Options"])[1]',
-        previewButton: '//a[normalize-space()="Preview"]',
         // Field Edit Actions
         fieldActions: {
             editFieldButton: (fieldType: string) => {
@@ -1785,8 +1595,6 @@ export const Selectors = {
                 }
                 return `//li[contains(@class,"form-field-${fieldType}")]//span[normalize-space()="Edit"]`;
             },
-            copyFieldButton: (fieldType: string) => `//li[contains(@class,"form-field-${fieldType}")]//span[normalize-space()="Copy"]`,
-            removeFieldButton: (fieldType: string) => `//li[contains(@class,"form-field-${fieldType}")]//span[normalize-space()="Remove"]`,
             hoverField: (fieldType: string) => {
                 // Special handling for text field to avoid matching textarea
                 if (fieldType === 'text') {
@@ -1805,45 +1613,45 @@ export const Selectors = {
             panelTitle: '(//h3[normalize-space()="Field Options"] | //h2[normalize-space()="Field Options"])[1]',
             
             // Basic Options - Common to most fields
-            fieldLabel: '(//*[self::label or self::div or self::span][normalize-space(text())="Field Label"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-            metaKey: '(//*[self::label or self::div or self::span][normalize-space(text())="Meta Key"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-            helpText: '(//*[self::label or self::div or self::span][normalize-space(text())="Help text"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-            selectText: '(//*[self::label or self::div or self::span][normalize-space(text())="Select Text"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-            readOnly: '(//*[self::label or self::div or self::span][normalize-space(text())="Read Only"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-            openInSameWindow: '(//*[self::label or self::div or self::span][normalize-space(text())="Open in"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-            openInNewWindow: '(//*[self::label or self::div or self::span][normalize-space(text())="Open in"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[2]',
+            fieldLabel: '(//*[@data-testid="opt-label"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+            metaKey: '(//*[@data-testid="opt-name" or @data-testid="opt-meta_key"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+            helpText: '(//*[@data-testid="opt-help"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+            selectText: '(//*[@data-testid="opt-first"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+            readOnly: '(//*[@data-testid="opt-read_only"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+            openInSameWindow: '//*[@data-testid="opt-open_window"]//*[@role="radio"][following-sibling::input[1][@value="same"]]',
+            openInNewWindow: '//*[@data-testid="opt-open_window"]//*[@role="radio"][following-sibling::input[1][@value="new"]]',
 
             advancedOptions: {
-                placeholderText: '(//*[self::label or self::div or self::span][normalize-space(text())="Placeholder Text"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-                defaultValue: '(//*[self::label or self::div or self::span][normalize-space(text())="Default Value"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                placeholderText: '(//*[@data-testid="opt-placeholder"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                defaultValue: '(//*[@data-testid="opt-default"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
                 fieldSize:(fieldSize:string)=> {
                     if(fieldSize === 'small'){
-                        return '(//*[self::label or self::div or self::span][normalize-space(text())="Field Size"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]'
+                        return '//*[@data-testid="opt-width"]//*[@role="radio"][following-sibling::input[1][@value="small"]]'
                     }else if(fieldSize === 'medium'){
-                        return '(//*[self::label or self::div or self::span][normalize-space(text())="Field Size"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[2]'
+                        return '//*[@data-testid="opt-width"]//*[@role="radio"][following-sibling::input[1][@value="medium"]]'
                     }else if(fieldSize === 'large'){
-                        return '(//*[self::label or self::div or self::span][normalize-space(text())="Field Size"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[3]'
+                        return '//*[@data-testid="opt-width"]//*[@role="radio"][following-sibling::input[1][@value="large"]]'
                     }
                 },
-                fieldSizeSmall: '(//*[self::label or self::div or self::span][normalize-space(text())="Field Size"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-                fieldSizeMedium: '(//*[self::label or self::div or self::span][normalize-space(text())="Field Size"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[2]', 
-                fieldSizeLarge: '(//*[self::label or self::div or self::span][normalize-space(text())="Field Size"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[3]',
-                cssClassName: '(//*[self::label or self::div or self::span][normalize-space(text())="CSS Class Name"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                fieldSizeSmall: '//*[@data-testid="opt-width"]//*[@role="radio"][following-sibling::input[1][@value="small"]]',
+                fieldSizeMedium: '//*[@data-testid="opt-width"]//*[@role="radio"][following-sibling::input[1][@value="medium"]]', 
+                fieldSizeLarge: '//*[@data-testid="opt-width"]//*[@role="radio"][following-sibling::input[1][@value="large"]]',
+                cssClassName: '(//*[@data-testid="opt-css"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
             },
             // Required Field Toggle
             requiredToggle: {
-                yes: '//*[self::label or self::div or self::span][normalize-space()="Required"]/following::label[normalize-space()="Yes"][1]',
-                no: '//*[self::label or self::div or self::span][normalize-space()="Required"]/following::label[normalize-space()="No"][1]',
+                yes: '//*[@data-testid="opt-required"]//label[normalize-space()="Yes"]',
+                no: '//*[@data-testid="opt-required"]//label[normalize-space()="No"]',
             },
 
             // Read Only Toggle
-            readOnlyCheckbox: '(//*[self::label or self::div or self::span][normalize-space(text())="Read Only"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+            readOnlyCheckbox: '(//*[@data-testid="opt-read_only"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
             
             // Content Restriction
             contentRestriction: {
                 minimum: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="min"]] | //input[@value="min"] >> visible=true >> nth=0',
                 maximum: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="max"]] | //input[@value="max"] >> visible=true >> nth=0',
-                lengthInputBox: '(//*[self::label or self::div or self::span][normalize-space(text())="Content Restriction"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                lengthInputBox: '(//*[@data-testid="opt-content_restriction"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
                 character: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="character"]] | //input[@value="character"] >> visible=true >> nth=0',
                 word: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="word"]] | //input[@value="word"] >> visible=true >> nth=0',
 
@@ -1857,21 +1665,20 @@ export const Selectors = {
 
             // Show Data in Post
             showDataInPost: {
-                yes: '(//*[self::label or self::div or self::span][normalize-space()="Show Data in Post"]//..//..//*[@role="radio"][following-sibling::input[1][@value="yes"] or preceding-sibling::input[1][@value="yes"]] | //*[self::label or self::div or self::span][normalize-space()="Show Data in Post"]//..//..//input[@value="yes"])[1]',
-                no: '(//*[self::label or self::div or self::span][normalize-space()="Show Data in Post"]//..//..//*[@role="radio"][following-sibling::input[1][@value="no"] or preceding-sibling::input[1][@value="no"]] | //*[self::label or self::div or self::span][normalize-space()="Show Data in Post"]//..//..//input[@value="no"])[1]',
+                yes: '//*[@data-testid="opt-show_in_post"]//*[@role="radio"][following-sibling::input[1][@value="yes"] or preceding-sibling::input[1][@value="yes"]]',
+                no: '//*[@data-testid="opt-show_in_post"]//*[@role="radio"][following-sibling::input[1][@value="no"] or preceding-sibling::input[1][@value="no"]]',
                 showData: "//a[contains(text(),'www.google.com')]",
             },
 
             // Hide Field Label in Post
             hideFieldLabel: {
-                yes: '(//*[self::label or self::div or self::span][normalize-space()="Hide Field Label in Post"]//..//..//*[@role="radio"][following-sibling::input[1][@value="yes"] or preceding-sibling::input[1][@value="yes"]] | //*[self::label or self::div or self::span][normalize-space()="Hide Field Label in Post"]//..//..//input[@value="yes"])[1]',
-                no: '(//*[self::label or self::div or self::span][normalize-space()="Hide Field Label in Post"]//..//..//*[@role="radio"][following-sibling::input[1][@value="no"] or preceding-sibling::input[1][@value="no"]] | //*[self::label or self::div or self::span][normalize-space()="Hide Field Label in Post"]//..//..//input[@value="no"])[1]',
+                yes: '//*[@data-testid="opt-hide_field_label"]//*[@role="radio"][following-sibling::input[1][@value="yes"] or preceding-sibling::input[1][@value="yes"]]',
+                no: '//*[@data-testid="opt-hide_field_label"]//*[@role="radio"][following-sibling::input[1][@value="no"] or preceding-sibling::input[1][@value="no"]]',
                 fieldlabel: '//*[self::label or self::div or self::span][normalize-space()="Website URL:"]'
             },
 
             // Visibility Options
             visibility: {
-                everyone: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="everyone"]] | //input[@value="everyone"] >> visible=true >> nth=0',
                 hidden: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="hidden"]] | //input[@value="hidden"] >> visible=true >> nth=0',
                 loggedInOnly: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="logged_in"]] | //input[@value="logged_in"] >> visible=true >> nth=0',
                 subscriptionOnly: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="subscribed_users"]] | //input[@value="subscribed_users"] >> visible=true >> nth=0',
@@ -1879,14 +1686,14 @@ export const Selectors = {
 
             // Conditional Logic
             conditionalLogic: {
-                yes: '//*[self::label or self::div or self::span][normalize-space()="Conditional Logic"]/following::label[normalize-space()="Yes"][1]',
-                no: '//*[self::label or self::div or self::span][normalize-space()="Conditional Logic"]/following::label[normalize-space()="No"][1]',
-                selectField1: 'xpath=(//div[contains(@class,"cond-field")]//*[self::select or @role="combobox"])[1]',
-                selectAction1: 'xpath=(//div[contains(@class,"cond-operator")]//*[self::select or @role="combobox"])[1]',
-                setValue1: 'xpath=(//div[contains(@class,"cond-option")]//input[not(@type) or @type="text"])[1]',
-                selectField2: 'xpath=(//div[contains(@class,"cond-field")]//*[self::select or @role="combobox"])[2]',
-                selectAction2: 'xpath=(//div[contains(@class,"cond-operator")]//*[self::select or @role="combobox"])[2]',
-                setValue2: 'xpath=(//div[contains(@class,"cond-option")]//input[not(@type) or @type="text"])[2]',
+                yes: '//*[@data-testid="opt-wpuf_cond"]//label[normalize-space()="Yes"]',
+                no: '//*[@data-testid="opt-wpuf_cond"]//label[normalize-space()="No"]',
+                selectField1: 'xpath=//*[@data-testid="cond-row-1"]//div[contains(@class,"cond-field")]//*[self::select or @role="combobox"]',
+                selectAction1: 'xpath=//*[@data-testid="cond-row-1"]//div[contains(@class,"cond-operator")]//*[self::select or @role="combobox"]',
+                setValue1: 'xpath=//*[@data-testid="cond-row-1"]//div[contains(@class,"cond-option")]//input[not(@type) or @type="text"]',
+                selectField2: 'xpath=//*[@data-testid="cond-row-2"]//div[contains(@class,"cond-field")]//*[self::select or @role="combobox"]',
+                selectAction2: 'xpath=//*[@data-testid="cond-row-2"]//div[contains(@class,"cond-operator")]//*[self::select or @role="combobox"]',
+                setValue2: 'xpath=//*[@data-testid="cond-row-2"]//div[contains(@class,"cond-option")]//input[not(@type) or @type="text"]',
                 addConditionButton: 'xpath=(//button[contains(@class,"wpuf-repeater-add")][ancestor::*[contains(@class,"cond-action-btns")]] | //div[@class="cond-option"]/following-sibling::div[1]/span[1])[1]',
                 textfield: '//input[@name="text"]',
                 inputUrl: '//input[@name="website_url"]',
@@ -1902,12 +1709,12 @@ export const Selectors = {
 
             // Field-specific options for different field types
             dropdownOptions: {
-                showValues: '(//*[self::label or self::div or self::span][normalize-space(text())="Options"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                showValues: '(//*[@data-testid="opt-options"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
                 addOption: '(//*[@data-testid="option-add"])[1]',
-                optionLabel1:'(//*[self::span or self::div][normalize-space(text())="Label & Values"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[2]',
-                optionValue1:'(//*[self::span or self::div][normalize-space(text())="Label & Values"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[3]',
-                optionLabel2:'(//*[self::span or self::div][normalize-space(text())="Label & Values"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[5]',
-                optionValue2:'(//*[self::span or self::div][normalize-space(text())="Label & Values"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[6]',
+                optionLabel1:'//*[@data-testid="option-label-1"]',
+                optionValue1:'//*[@data-testid="option-value-1"]',
+                optionLabel2:'//*[@data-testid="option-label-2"]',
+                optionValue2:'//*[@data-testid="option-value-2"]',
                 selectDropdownOption:'(//select[@name="dropdown"])',
             },
 
@@ -1935,7 +1742,7 @@ export const Selectors = {
             },
 
             showSelectionType: 'role=combobox[name="Selection Type"s] >> visible=true >> nth=0',
-            showSelectionTerms: 'xpath=//*[self::label or self::div or self::span][normalize-space()="Selection Terms"]/following::*[@role="combobox"][1] | //*[self::label or self::div or self::span][normalize-space()="Selection Terms"]//..//..//div[contains(@class,"selectize-input items")] >> visible=true >> nth=0',
+            showSelectionTerms: 'xpath=//*[@data-testid="opt-exclude"]//*[@role="combobox"] >> visible=true >> nth=0',
 
             selectionTypeOptions: (type: string)=>{
                 if(type === 'include'){
@@ -1960,22 +1767,19 @@ export const Selectors = {
             },
 
             inLineListOptions: {
-                showInLineList: '(//*[self::label or self::div or self::span][normalize-space(text())="Show in inline list"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                showInLineList: '(//*[@data-testid="opt-show_inline" or @data-testid="opt-inline"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
                 validateInLineList: '//label[@class="wpuf-radio-inline"]'
             },
 
             checkboxOptions: {
                 addOption: '//button[normalize-space()="Add Option"]',
-                optionLabel: (index: number) => `//input[@placeholder="Checkbox Option ${index}"]`,
-                optionValue: (index: number) => `//input[@placeholder="Checkbox Value ${index}"]`,
-                selectedByDefault: (index: number) => `//input[@name="selected_default"][${index}]`,
             },
 
             // Numeric Field Options
             numericOptions: {
-                step: '(//*[self::label or self::div or self::span][normalize-space(text())="Step"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-                minValue: '(//*[self::label or self::div or self::span][normalize-space(text())="Min Value"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-                maxValue: '(//*[self::label or self::div or self::span][normalize-space(text())="Max Value"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                step: '(//*[@data-testid="opt-step_text_field"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                minValue: '(//*[@data-testid="opt-min_value_field"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                maxValue: '(//*[@data-testid="opt-max_value_field"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
 
                 validateMinValue: (expectedMin: string) => `//input[@min="${expectedMin}"]`,
                 validateMaxValue: (expectedMax: string) => `//input[@max="${expectedMax}"]`,
@@ -1984,9 +1788,9 @@ export const Selectors = {
 
             // Date/Time Field Options
             dateTimeOptions: {
-                minDate: '(//*[self::label or self::div or self::span][normalize-space(text())="Enter minimum date"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-                maxDate: '(//*[self::label or self::div or self::span][normalize-space(text())="Enter maximum date"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-                format: '(//*[self::label or self::div or self::span][normalize-space(text())="Date Format"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                minDate: '(//*[@data-testid="opt-mintime"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                maxDate: '(//*[@data-testid="opt-maxtime"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                format: '(//*[@data-testid="opt-format"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
                 enableInput: '(//label[normalize-space()="Enable time input"])[1]',
                 asPublishTime: '(//label[normalize-space()="Set this as publish time input"])[1]',
                 validateFormat: (format: string) => `//input[@data-format="${format}"]`,
@@ -2000,7 +1804,7 @@ export const Selectors = {
             // Date/Time Field Options
             timeFieldOptions: {
                 format: 'xpath=//*[@role="radio"][following-sibling::input[1][@value="H:i:s"]] | //input[@value="H:i:s"] >> visible=true >> nth=0',
-                interval: '(//*[self::label or self::div or self::span][normalize-space(text())="Time Intervals (in minutes)"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                interval: '(//*[@data-testid="opt-time_intervals"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
                 validateInterval: '//select[contains(@class,"time_field")]',
 
                 
@@ -2008,29 +1812,24 @@ export const Selectors = {
 
             // File Upload Options
             fileUploadOptions: {
-                maxFiles: '(//*[self::label or self::div or self::span][normalize-space(text())="Max. files"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
             },
 
             // Image Upload Options
             imageUploadOptions: {
-                maxFileSize: '(//*[self::label or self::div or self::span][normalize-space(text())="Max. file size"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-                buttonText: '(//*[self::label or self::div or self::span][normalize-space(text())="Button Label"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                buttonText: '(//*[@data-testid="opt-button_label"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
                 validateButtonText: (buttonText: string) => `//a[normalize-space(text())="${buttonText}"]`,
             },
 
             // Google Map Options
             googleMapOptions: {
-                defaultLocation: '//*[self::label or self::div or self::span][normalize-space()="Default Location"]/following-sibling::input',
-                zoom: '//*[self::label or self::div or self::span][normalize-space()="Zoom Level"]/following-sibling::input',
-                showAddress: '//*[self::label or self::div or self::span][normalize-space()="Show address search box"]/following-sibling::input[@type="checkbox"]',
             },
 
             // Address Field Options
             addressOptions: {
-                showAddressLine2: '(//div[contains(@class,"panel-field-opt-address")]//label[@class="ml-1"][normalize-space()="Address Line 2"] | //label[@class="wpuf-ml-1"][normalize-space()="Address Line 2"])[1]',
-                makeRequired: '(//div[contains(@class,"panel-field-opt-address")]//label[normalize-space()="Required"]/preceding::*[@role="checkbox"][1] | //input[@name="street_address2_required"])[1]',
-                defaultInput: '(//div[contains(@class,"panel-field-opt-address")]//label[normalize-space()="Default"]/following-sibling::div[1]//input | (//div[@class="wpuf-mt-2 wpuf-mr-2"]//input)[2])[1]',
-                placeHolderInput: '(//div[contains(@class,"panel-field-opt-address")]//label[normalize-space()="Placeholder"]/following-sibling::div[1]//input | (//div[contains(@class,"default-item wpuf-mr-1")]/following-sibling::div)[2]//div[1]//input)[1]',
+                showAddressLine2: '//*[@data-testid="address-street_address2"]//label[normalize-space()="Address Line 2"]',
+                makeRequired: '//*[@data-testid="address-street_address2-required"]',
+                defaultInput: '//*[@data-testid="address-street_address2-default"]',
+                placeHolderInput: '//*[@data-testid="address-street_address2-placeholder"]',
                 validateRequired: '//*[self::label or self::div or self::span][normalize-space(text())="Address Line 2"]//span[@class="required"]',
                 validateDefault: (defaultValue: string)=> `//input[@value="${defaultValue}"]`,
                 validatePlaceHolder: (placeHolder: string)=> `//input[@placeholder='${placeHolder}']`,
@@ -2038,11 +1837,11 @@ export const Selectors = {
 
             // Country List Options
             countryOptions: {
-                defaultCountry: 'xpath=//*[normalize-space(text())="Default Country"]/following::*[@role="combobox"][1] | //select[@class="default-country selectized"]/following-sibling::div[1] >> visible=true >> nth=0',
+                defaultCountry: 'xpath=//*[normalize-space(text())="Default Country"]/following::*[@role="combobox"][1] >> visible=true >> nth=0',
                 // React: plugin-ui Select options carry data-value; the multi-select options only show the name.
                 selectCountry: (country: string) => {
                     const names: Record<string, string> = { BD: 'Bangladesh', CA: 'Canada', GB: 'United Kingdom', US: 'United States' };
-                    return `xpath=//*[@role="option"][@data-value="${country}"] | //*[@role="option"][normalize-space()="${names[country] || country}"] | //div[contains(@class,"selectize-dropdown-content")]//div[contains(@class,"option")][@data-value="${country}"] >> visible=true >> nth=0`;
+                    return `xpath=//*[@role="option"][@data-value="${country}"] | //*[@role="option"][normalize-space()="${names[country] || country}"] >> visible=true >> nth=0`;
                 },
                 selectedCountry: (country: string) => `//select[@name="country_list"]//option[@value="${country}"]`,
                 hideThese: '//button[normalize-space(text())="Hide these"]',
@@ -2060,7 +1859,6 @@ export const Selectors = {
             // reCaptcha Options
             reCaptchaOptions: {
                 type: '//*[self::label or self::div or self::span][normalize-space()="reCaptcha Type"]/following-sibling::select',
-                theme: '//*[self::label or self::div or self::span][normalize-space()="Theme"]/following-sibling::select',
                 size: '//*[self::label or self::div or self::span][normalize-space()="Size"]/following-sibling::select',
             },
 
@@ -2071,20 +1869,18 @@ export const Selectors = {
 
             // Custom HTML Options
             customHtmlOptions: {
-                htmlContent: '//*[self::label or self::div or self::span][normalize-space()="HTML Content"]/following-sibling::textarea',
             },
 
             // Show Icons Options
             icons: {
-                showIcons: '(//*[self::label or self::div or self::span][normalize-space(text())="Show Icon"]/following::*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
-                clickFieldIcon: '(//div[contains(@class,"panel-field-opt-icon-selector")]//div[contains(@class,"option-fields-section")]/div[@role="button"] | //*[self::label or self::div or self::span][normalize-space()="Field Icon"]//..//..//div[@class="option-fields-section wpuf-relative"])[1]',
+                showIcons: '(//*[@data-testid="opt-show_icon"]//*[@role="radio" or @role="checkbox" or (self::input and not(@type="radio") and not(@type="checkbox") and not(@type="hidden") and not(@aria-hidden="true"))])[1]',
+                clickFieldIcon: '//*[@data-testid="opt-field_icon"]//div[@role="button"]',
                 searchIcons: '//input[@placeholder="Search icons... (e.g., user, email, home)"]',
                 // React icon grid: the <i> carries size classes too, so match the class token.
                 envelope: '(//*[contains(@class,"wpuf-icon-grid-item")][.//i[contains(concat(" ",normalize-space(@class)," ")," fa-envelope ")]])[1]',
                 validateEnvelope: '//i[contains(@class,"fas fa-envelope")]'
             },
 
-            // Ratings Options
         },
 
         // Frontend Validation Selectors
@@ -2107,9 +1903,9 @@ export const Selectors = {
         // Subscription List Page (Admin)
         listPage: {
             createNewPackButton: '//button[contains(text(),"Create New") or contains(text(),"Add Subscription")]',
-            threeDotButton: (packName: string)=>`xpath=(//div[contains(text(),"${packName}")]/ancestor::div[.//button[@aria-label="Actions"]][1]//button[@aria-label="Actions"] | //div[contains(text(),"${packName}")]//..//..//..//div[contains(@class,"wpuf-cursor-pointer wpuf-flex")]/following-sibling::div[1])[1]`,
-            threeDotButtonTrash: (packName: string)=>`xpath=(//div[contains(text(),'${packName}')]/ancestor::div[.//button[@aria-label='Actions']][1]//button[@aria-label='Actions'] | //div[contains(text(),'${packName}')]//..//..//..//div[contains(@class,'wpuf-flex wpuf-justify-between')]/following-sibling::div[1])[1]`,
-            threeDotButtonDraft: (packName: string)=>`xpath=(//div[contains(text(),'${packName}')]/ancestor::div[.//button[@aria-label='Actions']][1]//button[@aria-label='Actions'] | //div[contains(text(),'${packName}')]//..//..//..//div[contains(@class,'wpuf-flex wpuf-justify-between')]/following-sibling::div[1])[1]`,
+            threeDotButton: (packName: string)=>`xpath=(//div[contains(text(),"${packName}")]/ancestor::div[.//button[@aria-label="Actions"]][1]//button[@aria-label="Actions"])[1]`,
+            threeDotButtonTrash: (packName: string)=>`xpath=(//div[contains(text(),'${packName}')]/ancestor::div[.//button[@aria-label='Actions']][1]//button[@aria-label='Actions'])[1]`,
+            threeDotButtonDraft: (packName: string)=>`xpath=(//div[contains(text(),'${packName}')]/ancestor::div[.//button[@aria-label='Actions']][1]//button[@aria-label='Actions'])[1]`,
             editButton: 'xpath=//*[@role="menuitem"][normalize-space()="Edit"] >> visible=true >> nth=0',
             quickEditButton: 'xpath=//*[@role="menuitem"][normalize-space()="Quick Edit"] >> visible=true >> nth=0',
             darftButton: 'xpath=//*[@role="menuitem"][normalize-space()="Draft"] >> visible=true >> nth=0',
@@ -2117,8 +1913,6 @@ export const Selectors = {
             // Status sidebar tabs (develop's look: the label plus a count badge).
             trashTab1: 'role=tab[name=/^Trash\\s*1$/]',
             draftTab1: 'role=tab[name=/^Drafts\\s*1$/]',
-            cardViewButton: 'role=button[name="Card view"s]',
-            listViewButton: 'role=button[name="List view"s]',
             confirmTrashButton: 'xpath=(//*[@role="alertdialog" or @role="dialog"]//button[normalize-space()="Trash"] | //div[contains(@class,"swal2-popup")]//button[normalize-space()="Trash"])[1]',
             publishButton: 'xpath=//*[@role="menuitem"][normalize-space()="Publish"] >> visible=true >> nth=0',
             restoreButton: 'xpath=//*[@role="menuitem"][normalize-space()="Restore"] >> visible=true >> nth=0',
@@ -2150,14 +1944,10 @@ export const Selectors = {
             expirationNumberInput: '//input[@id="wpuf-expiration-number"]',
             expirationPeriodSelect: 'xpath=//*[@role="combobox"][@id="subs-expiration-unit"] | //select[@id="subs-expiration-unit"] >> visible=true >> nth=0',
             enableRecurringPaymentToggle: 'xpath=//label[normalize-space()="Enable Recurring Payment"]/following::*[@role="switch"][1] | //button[@id="recurring_pay"] >> visible=true >> nth=0',
-            enableRecurringToggle: 'xpath=//label[normalize-space()="Enable Recurring Payment"]/following::*[@role="switch"][1] | //button[@id="recurring_pay"] >> visible=true >> nth=0',
             billingCycleInput: '//input[@id="billing_cycle_number"]',
             cyclePeriodSelect: 'xpath=//*[@role="combobox"][@id="cycle_period"] | //select[@id="cycle_period"] >> visible=true >> nth=0',
             stopCycleToggle: 'xpath=//label[normalize-space()="Stop Billing Cycle"]/following::*[@role="switch"][1] | //button[@id="stop-cycle"] >> visible=true >> nth=0',
             billingLimitInput: '//input[@id="billing-limit"]',
-            enableTrialToggle: 'xpath=//label[normalize-space()="Enable Trial"]/following::*[@role="switch"][1] | //button[@id="trial"] >> visible=true >> nth=0',
-            trialPeriodInput: '//input[@id="trial-period-value"]',
-            trialPeriodUnitSelect: 'xpath=//*[@role="combobox"][@id="trial-period-unit"] | //select[@id="trial-period-unit"] >> visible=true >> nth=0',
             featuredItemCheckbox: '//input[@name="is_featured_item"]',
             
             // Content Limit Section
@@ -2166,10 +1956,6 @@ export const Selectors = {
             maxUserReqInput: '//input[@id="number-of-user-requests"]',
 
             // Design Elements
-            maxReusableBlock: '//input[@id="number-of-blocks"]',
-            maxTemplates: '//input[@id="number-of-templates"]',
-            maxTemplateParts: '//input[@id="number-of-template-parts"]',
-            maxNavigationMenus: '//input[@id="number-of-menus"]',
 
             //Additional options
             maxFeaturedItemsInput: '//input[@id="number-of-featured-items"]',
@@ -2188,19 +1974,13 @@ export const Selectors = {
             draftPackButton: 'xpath=//*[@role="menuitem"][normalize-space()="Save as Draft"] | //span[normalize-space(text())="Save as Draft"] >> visible=true >> nth=0',
             
             // Navigation Tabs
-            subscriptionDetailsTab: '//button[normalize-space()="Subscription Details"]',
             paymentSettingsTab: '//button[normalize-space()="Payment Settings"]',
-            advancedConfigTab: '//button[normalize-space()="Advanced Configuration"]',
             
             // Sub-Sections
             subscriptionDetailsSection: '//button[normalize-space()="Subscription Details"]',
-            overviewSection: '(//span[contains(text(),"Overview")] | //button[@aria-controls][starts-with(normalize-space(),"Overview")])[1]',
             accessAndVisibilitySection: '(//span[contains(text(),"Access and Visibility")] | //button[@aria-controls][starts-with(normalize-space(),"Access and Visibility")])[1]',
             postExpirationSection: '(//span[contains(text(),"Post Expiration")] | //button[@aria-controls][starts-with(normalize-space(),"Post Expiration")])[1]',
-            paymentDetailsSection: '//button[normalize-space()="Payment Settings"]',
             advanceConfigurationSection: '//button[normalize-space()="Advanced Configuration"]',
-            contentLimitSection: '(//span[contains(text(),"Content Limit")] | //button[@aria-controls][starts-with(normalize-space(),"Content Limit")])[1]',
-            designElementSection: '(//span[contains(text(),"Design Elements")] | //button[@aria-controls][starts-with(normalize-space(),"Design Elements")])[1]',
             additionalOptionsSection: '(//span[contains(text(),"Additional Options")] | //button[@aria-controls][starts-with(normalize-space(),"Additional Options")])[1]',
             postCategoriesSection: '(//span[contains(text(),"Post Categories")] | //button[@aria-controls][starts-with(normalize-space(),"Post Categories")])[1]',
             postViewCategoriesSection: '(//span[contains(text(),"Post View Categories")] | //button[@aria-controls][starts-with(normalize-space(),"Post View Categories")])[1]',
@@ -2235,7 +2015,6 @@ export const Selectors = {
         frontendPage: {
             subscriptionPageTitle: '//h1[contains(text(),"Subscription")]',
             packTitleFE: (packName: string) => `//h3[normalize-space(text())='${packName}']`,
-            packPriceFE: (packName: string, packPrice: string) => `//h3[normalize-space(text())='${packName}']//..//..//span[normalize-space(text())='$${packPrice}.00']`,
             // React plan card: the amount and the server's cycle text side by side in the price row.
             validateRecurringPackPaid: (packName: string, packPrice: string, packExpirationNumber:string, packExpirationPeriod:string, installments:string)=> `//article[contains(@class,"wpuf-plan-card")][.//h3[normalize-space()='${packName}']]//div[contains(@class,"wpuf-plan-card__price")][span[contains(@class,"wpuf-plan-card__amount")][normalize-space()='$${packPrice}.00']][span[contains(@class,"wpuf-plan-card__cycle")][normalize-space()='Every ${packExpirationNumber} ${packExpirationPeriod.charAt(0).toUpperCase() + packExpirationPeriod.slice(1)}s, for ${installments} installments']]`,
             packDescriptionFE: (packName: string, packDescription: string) => `//h3[normalize-space(text())='${packName}']//..//..//p[normalize-space(text())='${packDescription}']`,
@@ -2245,15 +2024,7 @@ export const Selectors = {
             buyNowButton: (packName:string) =>`//h3[normalize-space(text())='${packName}']//..//..//a[normalize-space(text())='Buy Now' or normalize-space(text())='Free' or normalize-space(text())='Get Started']`,
             expandFeaturesButton: (packName: string) => `//h3[normalize-space(text())='${packName}']//..//..//button[contains(text(),"more features")]`,
             lessFeaturesButton: (packName: string) => `//h3[normalize-space(text())='${packName}']//..//..//button[contains(text(),"See less")]`,
-            signUpButton: (packName: string) => `//div[contains(@class,"wpuf-pricing-box")]//h3[contains(text(),"${packName}")]//..//..//a[contains(text(),"Sign Up")]`,
-            freeButton: (packName: string) => `//div[contains(@class,"wpuf-pricing-box")]//h3[contains(text(),"${packName}")]//..//..//a[contains(text(),"Free")]`,
-            packExpiration: (packName: string) => `//div[contains(@class,"wpuf-pricing-box")]//h3[contains(text(),"${packName}")]//..//..//span[contains(@class,"expiration") or contains(@class,"cycle")]`,
-            currentPackIndicator: '//div[contains(@class,"current-pack") or contains(text(),"Active")]',
             // Classic <input>, React <button> (same name).
-            cancelSubscriptionButton: '//*[self::input or self::button][@name="wpuf_user_subscription_cancel" or @value="Cancel"]',
-            cancelSubscriptionForm: '//form[@id="wpuf_cancel_subscription"]',
-            noSubscriptionMessage: '//p[contains(text(),"not subscribed")]',
-            allPackCards: '//div[contains(@class,"wpuf-pricing-box") or contains(@class,"pack-card")]',
             // React plan card: amount and cycle side by side in the price row.
             oneTimePayment: (packName: string, packPrice: string) => `//article[contains(@class,"wpuf-plan-card")][.//h3[normalize-space()='${packName}']]//div[contains(@class,"wpuf-plan-card__price")][span[contains(@class,"wpuf-plan-card__amount")][normalize-space()='$${packPrice}.00']][span[contains(@class,"wpuf-plan-card__cycle")][normalize-space()="One time payment"]]`,
 
@@ -2271,28 +2042,19 @@ export const Selectors = {
             currentPackPrice: (packPrice: string)=> `//section[contains(@class,"wpuf-plan-status")]//span[contains(@class,"wpuf-plan-card__amount")][contains(normalize-space(), "$${packPrice}")]`,
             showDetailsButton: '//button[contains(@class,"wpuf-plan-status__more")][@aria-expanded="false"]',
             hideDetailsButton: '//button[contains(@class,"wpuf-plan-status__more")][@aria-expanded="true"]',
-            remainingPosts: (postType: string) => `(//div[contains(@class,"wpuf-plan-status__limits")]//li[span[normalize-space()="${postType}"]]/strong)[1]`,
             showedLimits: (packName: string, featureName: string, count: string) => `(//section[contains(@class,"wpuf-plan-status")][.//h3[normalize-space()='${packName}']]//div[contains(@class,"wpuf-plan-status__limits")]//li[strong[normalize-space()="${count}"]][span[normalize-space()="${featureName}"]])[1]`,
             expirationDate: '//section[contains(@class,"wpuf-plan-status")]//div[contains(@class,"wpuf-plan-fact")][dt[contains(normalize-space(),"Expires")]]/dd',
-            subscriptionStatus: '//section[contains(@class,"wpuf-plan-status")]//span[contains(@class,"wpuf-pill")]',
             noSubscriptionPara: '//p[normalize-space()="You have not subscribed to any package yet."]',
-            packDetails: '//div[contains(@class,"pack-details") or contains(@class,"subscription-details")]',
-            postCountTable: '//table[contains(@class,"post-count") or contains(@class,"remaining")]',
             cancelButton: '//*[self::input or self::button][@name="wpuf_user_subscription_cancel"]',
             // Classic "Yes", or the WPUF dialog's confirm (last button in its footer; the page has its own "Cancel subscription" button too).
             confirmModal: '//button[normalize-space()="Yes"] | //dialog[contains(@class,"wpuf-dialog")]//*[contains(@class,"wpuf-dialog__footer")]//button[last()]',
-            upgradeButton: '//a[contains(text(),"Upgrade") or contains(text(),"Change Plan")]',
         },
 
         // Payment Page
         paymentPage: {
             paymentPageTitle: '//h1[contains(text(),"Payment")]',
             freePackActivcateMsg: '//div[normalize-space(text())="Your Free package has been activated. Enjoy!"]',
-            packSummary: '//div[contains(@class,"pack-summary") or contains(@class,"order-summary")]',
-            totalAmount: '//span[contains(@class,"total") or contains(@class,"amount")]',
             bankPaymentOption: '//input[@value="bank" or @id="payment_method_bank"]',
-            paypalPaymentOption: '//input[@value="paypal" or @id="payment_method_paypal"]',
-            stripePaymentOption: '//input[@value="stripe" or @id="payment_method_stripe"]',
             
             cancelButton: '//a[contains(text(),"Cancel") or contains(@class,"cancel")]',
         },
@@ -2313,7 +2075,6 @@ export const Selectors = {
         searchInput: '#wpuf-settings-root input[placeholder^="Search"]',
         searchClearButton: '#wpuf-settings-root button[aria-label="Clear search"]',
         noResults: 'text=No settings found',
-        savedIndicator: 'text=Saved',
         // Modal h1 by id — `text=Unsaved Changes` is ambiguous (also matches the
         // footer "Unsaved changes" badge + the modal body copy).
         // React: the shared Modal (base-ui dialog named by its title).
@@ -2359,19 +2120,11 @@ export const Selectors = {
         // Shared chrome
         chrome: {
             // The wizard is the admin app route #/onboarding/:step (full screen).
-            wizardBody: '//body[contains(@class,"wpuf-onboarding-open")]',
             heading: '//div[contains(@class,"wpuf-onboarding-head")]//h1',
             stepRail: '//ol[contains(@class,"wpuf-onboarding-steps")]',
-            railItems: '//ol[contains(@class,"wpuf-onboarding-steps")]/li',
-            railLabels: '//ol[contains(@class,"wpuf-onboarding-steps")]//span[contains(@class,"wpuf-step-label")]',
-            activeStep: '//ol[contains(@class,"wpuf-onboarding-steps")]/li[contains(@class,"is-active")]//span[contains(@class,"wpuf-step-label")]',
-            doneMarkers: '//ol[contains(@class,"wpuf-onboarding-steps")]/li[contains(@class,"is-done")]',
-            markerCheckIcon: '//ol[contains(@class,"wpuf-onboarding-steps")]//*[contains(@class,"wpuf-step-marker")]/*[name()="svg"]',
-            exitLink: '//a[contains(@class,"wpuf-onboarding-exit")]',
             // The step's own submit in the fixed action bar.
             continueButton: '//div[contains(@class,"wpuf-onboarding-footer")]//button[@data-action="next"]',
             skipLink: '//div[contains(@class,"wpuf-onboarding-footer")]//button[@data-action="skip"]',
-            previousButton: '//div[contains(@class,"wpuf-onboarding-footer")]//button[@data-action="previous"]',
         },
 
         // Step 1: what you need
@@ -2394,11 +2147,8 @@ export const Selectors = {
         registration: {
             loginPageSelect: '//*[@id="wpuf-onboarding-login-page"]',
             regPageSelect: '//*[@id="wpuf-onboarding-reg-page"]',
-            accountPageSelect: '//*[@id="wpuf-onboarding-account-page"]',
             autologinCheckbox: '//*[@data-name="autologin_after_registration"]//*[@role="switch"]',
             layoutChange: '//button[@data-action="change-layout"]',
-            loginLayoutRadio: '//*[contains(@class,"wpuf-onboarding-layouts")]//*[@role="radio"]',
-            proBadge: '//img[contains(@class,"wpuf-onboarding-pro-badge")]',
         },
 
         // Step 4: settings
@@ -2407,45 +2157,27 @@ export const Selectors = {
             hideAdminBar: '//*[@data-name="hide_admin_bar"]//*[@role="switch"]',
             addLogoutMenu: '//*[@data-name="add_logout_menu"]//*[@role="switch"]',
             enablePayments: '//*[@data-name="enable_payment"]//*[@role="switch"]',
-            gatewayGrid: '//div[contains(@class,"wpuf-onboarding-grid") and contains(@class,"is-thirds")]',
-            gatewayCards: '//div[contains(@class,"is-thirds")]/*[contains(@class,"wpuf-onboarding-card")]',
-            gatewayIcons: '//div[contains(@class,"is-thirds")]//span[contains(@class,"wpuf-onboarding-card-icon")]',
-            gatewayProCard: '//div[contains(@class,"is-thirds")]//a[contains(@class,"is-pro")]',
             gatewayProBadge: '//div[contains(@class,"is-thirds")]//img[contains(@class,"wpuf-onboarding-pro-badge")]',
-            bankGateway: '//*[@role="checkbox"][@data-name="active_gateways"][@data-value="bank"]',
-            paypalGateway: '//*[@role="checkbox"][@data-name="active_gateways"][@data-value="paypal"]',
         },
 
         // Step 5: plugins
         plugins: {
-            pluginCards: '//*[@role="checkbox"][@data-name="plugins"]',
-            errorBadge: '//span[contains(@class,"wpuf-onboarding-badge") and contains(@class,"is-error")]',
         },
 
         // Step 6: ready
         ready: {
-            checklist: '//ul[contains(@class,"wpuf-onboarding-checklist")]',
-            checklistRows: '//ul[contains(@class,"wpuf-onboarding-checklist")]/li',
-            shareCheckbox: '//*[@data-name="share_essentials"]//*[@role="switch"]',
-            finishButton: '//div[contains(@class,"wpuf-onboarding-footer")]//button[@data-action="next"]',
         },
     },
 
     // WPUF admin menus, used to assert a switched-off feature hides its menu
     onboardingMenus: {
-        parentMenu: '//li[@id="toplevel_page_wp-user-frontend"]',
         submenuLinks: '//li[@id="toplevel_page_wp-user-frontend"]//ul[contains(@class,"wp-submenu")]//a',
-        postFormsMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf-post-forms") or contains(@href,"#/post-forms")]',
-        registrationFormsMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf-profile-forms") or contains(@href,"#/registration-forms")]',
-        userDirectoryMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf_userlisting") or contains(@href,"#/user-directories")]',
         // The page link, or its admin app route.
         subscriptionsMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf_subscription") or contains(@href,"#/subscriptions")]',
         transactionsMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf_transaction") or contains(@href,"#/transactions")]',
-        settingsMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf-settings") or contains(@href,"#/settings")]',
         // Registered only when Pro is inactive, so its absence is what identifies a
         // Pro build. The registration forms menu cannot be used: free registers it too.
         premiumMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf_premium")]',
-        toolsMenu: '//li[@id="toplevel_page_wp-user-frontend"]//a[contains(@href,"page=wpuf_tools") or contains(@href,"#/tools")]',
     },
 
     // The settings screen fields the wizard writes, so a wizard choice can be
@@ -2455,10 +2187,7 @@ export const Selectors = {
     onboardingSettingsCheck: {
         autologin: '//input[@id="wpuf-wpuf_profile[autologin_after_registration]"]',
         enablePayment: '//input[@id="wpuf-wpuf_payment[enable_payment]"]',
-        showAdminBar: '//input[@id="wpuf-wpuf_general[show_admin_bar][administrator]"]',
         // Selects: yes/no rather than a checkbox, and no wpuf- prefix on the id.
-        loginPage: '//select[@id="wpuf_profile[login_page]"]',
-        regOverridePage: '//select[@id="wpuf_profile[reg_override_page]"]',
         enablePostEdit: '//select[@id="wpuf_dashboard[enable_post_edit]"]',
         enablePostDelete: '//select[@id="wpuf_dashboard[enable_post_del]"]',
     },
@@ -2503,13 +2232,11 @@ export const Selectors = {
         // Stage 1
         inputHeading: 'h2:has-text("Create Form with AI")',
         description: 'textarea[aria-label="Describe your form"]',
-        counter: 'text=/\\d+\\/300 Characters/',
         promptButtons: '#wpuf-ai-form-builder button[aria-pressed]',
         activePrompt: '#wpuf-ai-form-builder button[aria-pressed="true"]',
         // The form type filter pills (radios); the checked one is the selected integration.
         integrationSelect: '#wpuf-ai-integration [role="radio"][aria-checked="true"]',
         integrationPill: '#wpuf-ai-integration [role="radio"]',
-        selectItem: '[data-slot="select-item"]',
         generateButton: 'button:has-text("Generate Form")',
         // Stage 2
         processingHeading: 'text=Generating your form...',
@@ -2579,12 +2306,10 @@ export const Selectors = {
             // Shortcode chip: its text is "#ID" (click copies the shortcode).
             formIdChip: '//button[@title="Click to copy shortcode"]',
             switcherArrow: '//button[@aria-label="Switch form"]',
-            switcherItem: (formName: string) => `//*[@role="menu"][not(self::ul)]//*[@role="menuitem"][span[1][normalize-space()="${formName}"]]`,
             // First entry in the switcher that is not the form being edited.
             // Items have no href (they navigate on click): the id is the second span.
             // Scoped to the open dropdown: the admin bar also has (hidden) role=menuitem links.
             switcherItems: '//*[@role="menu"][not(self::ul)]//*[@role="menuitem"]',
-            switcherOtherForm: (formId: string) => `(//*[@role="menu"][not(self::ul)]//*[@role="menuitem"][not(.//span[normalize-space()="#${formId}"])])[1]`,
             previewLink: '//a[contains(@href,"wpuf_preview")]',
             saveButton: '//button[normalize-space()="Save"]',
         },
@@ -2592,7 +2317,6 @@ export const Selectors = {
         // Top level tabs
         tabs: {
             navTab: (name: string) => `//*[starts-with(@data-testid,"builder-tab-")][normalize-space()="${name}"]`,
-            activeNavTab: (name: string) => `//*[starts-with(@data-testid,"builder-tab-")][@aria-selected="true"][normalize-space()="${name}"]`,
             // The canvas (an empty form has no field list yet, only the stage).
             editorStage: '//*[@id="form-preview-stage"]',
             settingsPanel: '//div[contains(@class,"wpuf-settings-container")]',
@@ -2620,7 +2344,6 @@ export const Selectors = {
             fieldOptionByTitle: (title: string) => `//div[contains(@class,"wpuf-form-builder-field-options")]//label[normalize-space()="${title}"]`,
             // Fields shown as pro previews carry the pro badge image.
             proPreviewBadge: '//div[contains(@class,"group/pro-field")]//img[contains(@src,"pro-badge")]',
-            fieldOptionsLabel:'//div[contains(@class,"wpuf-form-builder-field-options")]//input[@name="label"] | //label[normalize-space()="Field Label"]/following::input[1]',
         },
 
         // Field stage
@@ -2635,7 +2358,7 @@ export const Selectors = {
             // Stable test hooks on the builder (data-testid): markup and labels may change, these do not.
             dragHandle: (type: string) => `//li[contains(@class,"form-field-${type}")]//*[@data-testid="field-move"]`,
             stepStart: '//*[@id="form-preview-stage"]//li[@data-dnd-item][contains(.,"Step Start")]',
-            helpText: (type: string) => `//li[contains(@class,"form-field-${type}")]//p[contains(@class,"wpuf-help") or contains(@class,"wpuf-text-gray")]`,
+            helpText: (type: string) => `//li[contains(@class,"form-field-${type}")]//*[@data-testid="field-help"]`,
             selectOptions: (type: string) => `//li[contains(@class,"form-field-${type}")]//select/option`,
         },
 
@@ -2646,11 +2369,7 @@ export const Selectors = {
             sidebarGroup: (name: string) => `//div[contains(@class,"wpuf-settings-container")]//h2[normalize-space()="${name}"]`,
             sidebarItem: (name: string) => `//ul[contains(@class,"wpuf-sidebar-menu")]/li[@data-settings][normalize-space()="${name}"]`,
             // The section's card header (or a sub-section title) in the pane.
-            sectionHeading: (name: string) => `//div[contains(@class,"wpuf-settings-section")]//*[self::p or self::h2 or self::h3][normalize-space()="${name}"]`,
-            submitTextField: '//input[@id="submit_text"]',
             postStatusField: '//div[contains(@class,"wpuf-settings-container")]//*[@id="post_status"]',
-            formTemplateField: '//div[contains(@class,"wpuf-settings-container")]//*[@id="form_template"]',
-            enableMultistep: '//input[@id="enable_multistep"]',
             multistepProgressbar: '//div[contains(@class,"wpuf-settings-container")]//*[@id="multistep_progressbar_type"]',
             // Generic accessors — every setting control uses its setting key as id.
             controlById: (id: string) => `//div[contains(@class,"wpuf-settings-container")]//*[${settingId(id)}]`,
@@ -2664,9 +2383,7 @@ export const Selectors = {
         frontend: {
             form: '//form[contains(@class,"wpuf-form")]',
             titleField: '//form[contains(@class,"wpuf-form")]//input[@name="post_title"]',
-            contentField: '//form[contains(@class,"wpuf-form")]//textarea[@name="post_content"]',
             // TinyMCE ids are per form (post_content_<formId>_ifr).
-            contentEditorFrame: 'form[class*="wpuf-form"] iframe[id$="_ifr"]',
             submitButton: '//form[contains(@class,"wpuf-form")]//input[contains(@class,"wpuf-submit-button")]',
             // Per-field validation message added by frontend-form.js.
             errorMessage: '//form[contains(@class,"wpuf-form")]//div[contains(@class,"wpuf-error-msg") or contains(@class,"wpuf-errors")]',
@@ -2679,11 +2396,6 @@ export const Selectors = {
             imageUploadInput: '//li[@data-label="Image Upload"]//input[@type="file"]',
             imageUploadButton: '//li[@data-label="Image Upload"]//a[contains(@class,"file-selector")]',
             uploadedItem: '//li[@data-label="Image Upload"]//li[contains(@class,"wpuf-image-wrap") or contains(@class,"wpuf-attachment")]',
-            // Each step carries its own nav buttons, so the click target is the
-            // one inside the step currently on screen.
-            multistepFieldset: '//form[contains(@class,"wpuf-form")]//fieldset[contains(@class,"wpuf-multistep-fieldset")]',
-            multistepNextButton: '//form[contains(@class,"wpuf-form")]//fieldset[contains(@class,"field-active")]//button[contains(@class,"wpuf-multistep-next-btn")]',
-            multistepProgress: '//form[contains(@class,"wpuf-form")]//*[contains(@class,"wpuf-multistep-progressbar") or contains(@class,"wpuf-step-wrap")]',
         },
     },
 
@@ -2702,7 +2414,6 @@ export const Selectors = {
             // input after it that holds the value; a multi-select is the same id on
             // the trigger, the picked labels shown inside it.
             selectizeInput: (id: string) => `//div[contains(@class,"wpuf-settings-container")]//*[${settingId(id)}][not(self::label)]`,
-            selectizeOption: (id: string, value: string) => `//*[@role="option"][@data-value="${value}"]`,
             selectizeOptionByText: (id: string, text: string) => `//*[@role="option"][normalize-space()="${text}"]`,
             // A multi-select's trigger (plugin-ui SmartMultiSelect) has a generated id:
             // find it from the setting's label (for="<key>") in the same settings row.
@@ -2719,26 +2430,14 @@ export const Selectors = {
                 `(//div[contains(@class,"wpuf-form-builder-field-options")]//label[normalize-space()="${label}"]/following::input)[1]`,
             textareaByLabel: (label: string) =>
                 `(//div[contains(@class,"wpuf-form-builder-field-options")]//label[normalize-space()="${label}"]/following::textarea)[1]`,
-            // Conditional Logic block: Yes/No radios, then the rule row —
-            // [1] the field to watch, [2] the operator (!=empty / ==empty).
-            conditionalYes: '(//label[normalize-space()="Conditional Logic"]/following::input[@type="radio"])[1]',
-            conditionalNo: '(//label[normalize-space()="Conditional Logic"]/following::input[@type="radio"])[2]',
-            conditionalField: '(//label[normalize-space()="Conditional Logic"]/following::select)[1]',
-            conditionalOperator: '(//label[normalize-space()="Conditional Logic"]/following::select)[2]',
         },
 
         // Post Forms list screen (Vue table: tabs with counts, bulk actions,
         // search box and a per-row "…" menu holding Edit / Duplicate / Trash).
         formList: {
             searchInput: '//input[@placeholder="Search Forms"]',
-            statusTab: (name: string) => `//*[@role="tab"][contains(normalize-space(),"${name}")] | //a[contains(normalize-space(),"${name}")] | //button[contains(normalize-space(),"${name}")]`,
             row: (formName: string) => `//tbody//tr[.//td//a[normalize-space()="${formName}"]]`,
             allRows: '//tbody//tr[.//*[@role="checkbox"]]',
-            rowLink: (formName: string) => `//tbody//tr//td//a[normalize-space()="${formName}"]`,
-            rowCheckbox: (formName: string) => `//tbody//tr[.//td//a[normalize-space()="${formName}"]]//*[@role="checkbox"]`,
-            rowMenuToggle: (formName: string) => `//button[@aria-label="Actions for ${formName}"]`,
-            // The row menu (not the admin bar's ul[role=menu]).
-            rowMenuItem: (action: string) => `//*[@role="menu"][not(self::ul)]//*[@role="menuitem"][normalize-space()="${action}"]`,
         },
 
         // Messages WPUF prints instead of content/form.
@@ -2749,7 +2448,6 @@ export const Selectors = {
             // [wpuf_edit] refusals (invalid post, not allowed to edit, lock notices).
             infoMessage: '//div[contains(@class,"wpuf-info")]',
             successMessage: '//div[contains(@class,"wpuf-success")]',
-            postContent: '//div[contains(@class,"entry-content") or contains(@class,"post-content")]',
         },
     },
 
@@ -2763,7 +2461,6 @@ export const Selectors = {
         toNew: 'a.wpuf-classic-footer-switch',
         app: '#wpuf-admin-app',
         builderSave: 'button.wpuf-btn-primary:visible:text-is("Save")',
-        settingsSave: '#wpuf_general input[type="submit"]:visible, #wpuf_general button[type="submit"]:visible',
         settingsSaved: '#setting-error-settings_updated',
         classicForm: 'form.wpuf-form-add',
         reactMount: '[data-wpuf-mount]',
@@ -2811,7 +2508,6 @@ export const Selectors = {
 
         usedOn: {
             // A chip (page icon + count, the word on hover): found by its accessible name.
-            countButton: (count: number) => `button[aria-label="Shown on ${count} ${1 === count ? 'page' : 'pages'}"]`,
             // An icon link (the words show on hover): found by its accessible name.
             addToPage: (formTitle: string) => `tr:has-text("${formTitle}") a[aria-label="Add to a page"]`,
             // "1 page" / "N pages": the row's page chip.
@@ -2827,15 +2523,12 @@ export const Selectors = {
 
         help: {
             topic: (id: string) => `nav button[data-topic="${id}"]`,
-            quickActions: '[aria-label="Quick actions"] a',
             quickAction: (label: string) => `[aria-label="Quick actions"] a:has-text("${label}")`,
         },
 
         userDirectories: {
-            newDirectory: 'button:has-text("New Directory"), a:has-text("New Directory")',
             rows: 'table tbody tr',
             row: (title: string) => `table tbody tr:has-text("${title}")`,
-            menuItem: '//li[@id="toplevel_page_wp-user-frontend"]//ul//a[normalize-space()="User Directories"]',
             titleInput: '#wpuf-ud-title',
             createDirectory: 'button:text-is("Create Directory")',
             doneShortcode: 'text=/\\[wpuf_user_listing id="?\\d+"?\\]/',
@@ -2868,7 +2561,6 @@ export const Selectors = {
         // Profile form submit (classic input, React button).
         profileUpdate: 'form [type="submit"]:visible',
         // Account Security tab (shared TwoFactor markup in both UIs).
-        twoFaRoot: '#wpuf-2fa-security',
         twoFaStart: '#wpuf-2fa-security .wpuf-2fa-method-start',
         twoFaCode: '#wpuf-2fa-security .wpuf-2fa-method-code',
     },

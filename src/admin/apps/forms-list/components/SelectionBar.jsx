@@ -8,17 +8,18 @@
  */
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Button } from '@wpuf/components';
+import { RotateCcw, Send, Trash2, X } from 'lucide-react';
 
 const SelectionBar = ( { count, currentTab, onAction, onClear } ) => {
     const actions = 'trash' === currentTab
         ? [
-            { key: 'restore', label: __( 'Restore', 'wp-user-frontend' ) },
-            { key: 'delete', label: __( 'Delete Permanently', 'wp-user-frontend' ), danger: true },
+            { key: 'restore', icon: RotateCcw, label: __( 'Restore', 'wp-user-frontend' ) },
+            { key: 'delete', icon: Trash2, label: __( 'Delete Permanently', 'wp-user-frontend' ), danger: true },
         ]
         : [
             // The Drafts tab can publish the selected forms at once.
-            'draft' === currentTab && { key: 'publish', label: __( 'Publish', 'wp-user-frontend' ) },
-            { key: 'trash', label: __( 'Move to trash', 'wp-user-frontend' ), danger: true },
+            'draft' === currentTab && { key: 'publish', icon: Send, label: __( 'Publish', 'wp-user-frontend' ) },
+            { key: 'trash', icon: Trash2, label: __( 'Move to trash', 'wp-user-frontend' ), danger: true },
         ].filter( Boolean );
 
     return (
@@ -38,15 +39,13 @@ const SelectionBar = ( { count, currentTab, onAction, onClear } ) => {
                         variant={ action.danger ? 'danger-outline' : 'secondary' }
                         onClick={ () => onAction( action.key ) }
                     >
+                        <action.icon className="size-3.5" aria-hidden="true" />
                         { action.label }
                     </Button>
                 ) ) }
             </div>
-            <button
-                type="button"
-                className="p-0 bg-transparent border-0 cursor-pointer text-sm text-gray-500 hover:text-gray-900"
-                onClick={ onClear }
-            >
+            <button type="button" className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 text-[13px] font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900" onClick={ onClear }>
+                <X className="size-3.5" aria-hidden="true" />
                 { __( 'Clear', 'wp-user-frontend' ) }
             </button>
         </div>

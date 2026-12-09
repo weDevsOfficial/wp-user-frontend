@@ -217,20 +217,6 @@ export class Base {
         }
     }
 
-    // Validate and Click
-    /**
-     * Click a WP User Frontend submenu link of the WordPress admin menu. The form
-     * builder folds the menu to its icon rail, where submenus are hover flyouts:
-     * hover the top-level item first so the link is visible.
-     */
-    async clickWpufSubmenu(locator: string) {
-        const folded = await this.page.evaluate(() => document.body.classList.contains('folded'));
-        if (folded) {
-            await this.page.locator('#toplevel_page_wp-user-frontend').hover();
-        }
-        await this.validateAndClick(locator);
-    }
-
     async validateAndClick(locator: string) {
         try {
             await this.waitForLoading();
@@ -276,24 +262,6 @@ export class Base {
         await this.waitForLoading();
         console.log('\x1b[35m%s\x1b[0m', `✅ Clicked optional ${locator}`);
         return true;
-    }
-
-    /**
-     * Dismiss an open SweetAlert2 dialog, if any.
-     *
-     * The form builder pops "Oops... You already have this field in the form"
-     * when a field that is already on the form is clicked again. Its backdrop
-     * swallows every later click, so an undismissed dialog stalls the whole
-     * spec until the test times out. No-op when no dialog is showing.
-     */
-    async dismissBlockingModal() {
-        const confirm = this.page.locator('//div[contains(@class,"swal2-container")]//button[contains(@class,"swal2-confirm")]').first();
-
-        if (await confirm.isVisible().catch(() => false)) {
-            await confirm.click();
-            await this.page.locator('//div[contains(@class,"swal2-container")]').first()
-                .waitFor({ state: 'hidden' }).catch(() => {});
-        }
     }
 
     // Validate and Click any
@@ -445,19 +413,6 @@ export class Base {
             console.log('\x1b[35m%s\x1b[0m', `✅ Checked ${locator}`);
         } catch (error) {
             console.log('\x1b[31m%s\x1b[0m', `❌ Failed to check ${locator}: ${error}`);
-            throw error;
-        }
-    }
-
-    // Match Toast Notification message(s)
-    async matchToastNotifications(extractedToast: string, matchWithToast: string) {
-        try {
-            await this.waitForLoading();
-            expect(matchWithToast).toContain(extractedToast);
-            await this.waitForLoading();
-            console.log('\x1b[32m%s\x1b[0m', `✅ Toast notification matched: "${extractedToast}"`);
-        } catch (error) {
-            console.log('\x1b[31m%s\x1b[0m', `❌ Toast notification mismatch: "${extractedToast}" not found in "${matchWithToast}": ${error}`);
             throw error;
         }
     }

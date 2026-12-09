@@ -95,16 +95,6 @@ export class OnboardingPage extends Base {
         return await this.page.locator(Selectors.onboarding.chrome.stepRail).waitFor( { timeout: 30000 } ).then( () => true ).catch( () => false );
     }
 
-    async getRailLabels(): Promise<string[]> {
-        const labels = await this.page.locator(Selectors.onboarding.chrome.railLabels).allTextContents();
-
-        return labels.map( label => label.trim() );
-    }
-
-    async getActiveStepLabel(): Promise<string> {
-        return ( await this.page.locator(Selectors.onboarding.chrome.activeStep).first().textContent() || '' ).trim();
-    }
-
     /**
      * What the rail markers actually contain.
      *
@@ -233,14 +223,6 @@ export class OnboardingPage extends Base {
     async setPostFormOptions( allowEdit: boolean, allowDelete: boolean ) {
         await this.setCheckboxIfPresent( Selectors.onboarding.postForm.enablePostEdit, allowEdit );
         await this.setCheckboxIfPresent( Selectors.onboarding.postForm.enablePostDelete, allowDelete );
-    }
-
-    /**************************************************/
-    /*************** @Step: registration *************/
-    /************************************************/
-
-    async setAutologin( on: boolean ) {
-        await this.setCheckboxIfPresent( Selectors.onboarding.registration.autologinCheckbox, on );
     }
 
     /**
@@ -500,16 +482,6 @@ export class OnboardingPage extends Base {
 
             return { overflow: root.scrollWidth - root.clientWidth, labelOverlaps: overlaps };
         } );
-    }
-
-    /**************************************************/
-    /*************** @Step: ready ********************/
-    /************************************************/
-
-    async getChecklistRows(): Promise<string[]> {
-        const rows = await this.page.locator(Selectors.onboarding.ready.checklistRows).allTextContents();
-
-        return rows.map( row => row.trim().replace( /\s+/g, ' ' ) );
     }
 
     /**************************************************/

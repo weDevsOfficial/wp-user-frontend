@@ -142,7 +142,7 @@ function SettingsFieldControl( { fieldKey, field, name, value, onChange, setting
     // inline_fields is a special container type — Vue uses mt-6 flex wpuf-input-container
     if ( field.type === 'inline_fields' || ( ! field.type && field.fields ) ) {
         return (
-            <div className="mt-5 flex wpuf-input-container">
+            <div className="mt-5 flex wpuf-input-container" data-testid={ `setting-${ fieldKey }` }>
                 <InlineFieldsGroup
                     field={ field }
                     resolveValue={ resolveValue }
@@ -155,7 +155,7 @@ function SettingsFieldControl( { fieldKey, field, name, value, onChange, setting
     // submit-button-conditional-logics is a special Vue component — render React equivalent
     if ( field.type === 'submit-button-conditional-logics' ) {
         return (
-            <div className="mt-5 wpuf-input-container">
+            <div className="mt-5 wpuf-input-container" data-testid={ `setting-${ fieldKey }` }>
                 <SubmitConditionalLogic label={ field.label } />
             </div>
         );
@@ -198,7 +198,7 @@ function SettingsFieldControl( { fieldKey, field, name, value, onChange, setting
     }
 
     return (
-        <div className="mt-5 wpuf-input-container wpuf-setting-row" data-row={ row }>
+        <div className="mt-5 wpuf-input-container wpuf-setting-row" data-row={ row } data-testid={ `setting-${ fieldKey }` }>
             <FieldComponent
                 field={ marked ? { ...field, required: true } : field }
                 name={ name }

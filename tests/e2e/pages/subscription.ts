@@ -127,32 +127,6 @@ export class SubscriptionPage extends Base {
         
     }
 
-    async fillRecurringPaymentWithTrial(packData: typeof SubscriptionPacks.freeBasicPack, billingLimitInput: string, expirationNumber:string, expirationPeriod:string) {
-
-        // Set Billing Amount (0 for free)
-        await this.validateAndFillStrings(Selectors.subscription.newPackPage.billingAmountInput, packData.billingAmount.toString());
-
-        await this.validateAndClick(Selectors.subscription.newPackPage.enableRecurringPaymentToggle);
-
-        // Set Billing Cycle Number
-        await this.validateAndFillStrings(Selectors.subscription.newPackPage.billingCycleInput, packData.expirationNumber.toString());
-
-        // Set Cycle Period
-        await this.selectOptionWithValue(Selectors.subscription.newPackPage.cyclePeriodSelect, packData.expirationPeriod);
-
-        await this.validateAndClick(Selectors.subscription.newPackPage.stopCycleToggle);
-
-        await this.validateAndFillStrings(Selectors.subscription.newPackPage.billingLimitInput, billingLimitInput);
-
-        await this.validateAndClick(Selectors.subscription.newPackPage.enableTrialToggle);
-
-        await this.validateAndFillStrings(Selectors.subscription.newPackPage.trialPeriodInput, expirationNumber);
-
-        await this.selectOptionWithValue(Selectors.subscription.newPackPage.trialPeriodUnitSelect, expirationPeriod);
-        
-        
-    }
-
     // develop opened the Publish / Save as Draft menu on hover; the React menu
     // opens on click. Click the button only while the menu item is not shown.
     async openSaveMenu(buttonLocator: string, itemLocator: string) {
@@ -254,19 +228,6 @@ export class SubscriptionPage extends Base {
         await this.assertionValidate(Selectors.subscription.newPackPage.validateSubscriberscount(packData.name, SubscriptionPacks.packCounts.subscribersCount));
 
         console.log('\x1b[32m%s\x1b[0m', `✅ Subscribers count validated: ${SubscriptionPacks.packCounts.subscribersCount}`);
-    }
-
-    async validateSubscribersCountBuilder(packData: typeof SubscriptionPacks.freeBasicPack) {
-        // Validate subscribers count
-        await this.assertionValidate(Selectors.subscription.newPackPage.validateSubscriberscount(packData.name, SubscriptionPacks.packCounts.subscribersCount));
-
-        console.log('\x1b[32m%s\x1b[0m', `✅ Subscribers count validated: ${SubscriptionPacks.packCounts.subscribersCount}`);
-    }
-
-    async navigateToPreferencesSection() {
-        // Click Preferences Section
-        await this.validateAndClick(Selectors.subscription.newPackPage.packPreferences);
-        await this.waitForLoading();
     }
 
     async validatePackPaidBE(packData: typeof SubscriptionPacks.paidPack) {
@@ -371,11 +332,6 @@ export class SubscriptionPage extends Base {
         console.log('\x1b[32m%s\x1b[0m', `✅ Subscription pack "${packData.name}" description is displayed on frontend`);
     }
 
-    async validateSubscriptionPackPriceFE(packData: typeof SubscriptionPacks.freeBasicPack) {
-        await this.assertionValidate(Selectors.subscription.frontendPage.packPriceFE(packData.name, packData.billingAmount.toString()));
-        console.log('\x1b[32m%s\x1b[0m', `✅ Subscription pack "${packData.name}" price is displayed on frontend`);
-    }
-
     async validateSubscriptionPackFreeFE(packData: typeof SubscriptionPacks.freeBasicPack) {
         await this.assertionValidate(Selectors.subscription.frontendPage.freePackButton(packData.name));
         console.log('\x1b[32m%s\x1b[0m', `✅ Subscription pack "${packData.name}" free button is displayed on frontend`);
@@ -404,11 +360,6 @@ export class SubscriptionPage extends Base {
 
     async navigateToAccountSubscriptionPageFE() {
         await this.navigateToURL(this.accountSubscriptionPage);
-        await this.waitForLoading();
-    }
-
-    async navigateToPostFormListPage() {
-        await this.navigateToURL(this.wpufPostFormPage);
         await this.waitForLoading();
     }
 
@@ -682,25 +633,6 @@ export class SubscriptionPage extends Base {
         await this.assertionValidate(Selectors.postFormSettings.afterPaymentPageTitle(successPage));
     }
 
-    async completeCardPayment(cost: string, successPage: string) {
-        // Select Bank Payment option
-        await this.checkElementText(Selectors.postFormSettings.validatePayPerPostCost, `$${cost}`);
-        await this.validateAndClick(Selectors.subscription.paymentPage.stripePaymentOption);
-        
-        await this.validateAndClick(Selectors.postFormSettings.proceedPaymentButton);
-        console.log('\x1b[32m%s\x1b[0m', `✅ Bank payment submitted successfully`);
-        await this.assertionValidate(Selectors.postFormSettings.afterPaymentPageTitle(successPage));
-    }
-
-    /**
-     * Validate No Subscription Message
-     */
-    async validateNoSubscriptionFE() {
-        // Verify no subscription message
-        await this.assertionValidate(Selectors.subscription.accountPage.noSubscriptionPara);
-        console.log('\x1b[32m%s\x1b[0m', `✅ No subscription message displayed correctly`);
-    }
-
     /**
      * Cancel User Subscription
      */
@@ -717,26 +649,6 @@ export class SubscriptionPage extends Base {
     async validateSubscriptionCanceled() {
         await this.assertionValidate(Selectors.subscription.accountPage.noSubscriptionPara);
         console.log('\x1b[32m%s\x1b[0m', `✅ Subscription canceled successfully`);
-    }
-    /**
-     * Get Remaining Post Count from Account
-     * @param postType - Type of post (e.g., 'post', 'page')
-     * @returns Number of remaining posts
-     */
-    async getRemainingPostCount(postType: string = 'post'): Promise<string> {
-        await this.navigateToURL(this.accountSubscriptionPage);
-        await this.waitForLoading();
-
-        // Click on Subscription tab
-        await this.validateAndClick(Selectors.subscription.accountPage.detailsCard);
-        await this.waitForLoading();
-
-        // Get remaining count
-        const countElement = this.page.locator(Selectors.subscription.accountPage.remainingPosts(postType));
-        const count = await countElement.innerText();
-
-        console.log('\x1b[34m%s\x1b[0m', `Remaining ${postType} count: ${count}`);
-        return count;
     }
 }
 

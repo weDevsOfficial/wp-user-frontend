@@ -300,7 +300,8 @@ export class SettingsSetupPage extends Base {
     wpufPageLinkByShortcode(shortcode: string): string | null {
         const slug = wpufPageSlug(shortcode);
 
-        return slug ? `//ul[@class="wp-block-page-list"]//li//a[contains(@href,"/${slug}/")]` : null;
+        // The theme can print the page list twice (header and mobile overlay): any one link proves the page.
+        return slug ? `(//ul[contains(@class,"wp-block-page-list")]//li//a[contains(@href,"/${slug}/")])[1]` : null;
     }
 
     /**

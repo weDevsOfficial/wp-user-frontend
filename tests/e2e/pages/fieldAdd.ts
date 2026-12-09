@@ -428,25 +428,6 @@ export class FieldAddPage extends Base {
     }
 
 
-    //Settings > MultiStep Check
-    async setMultiStepSettings_Common() {
-         
-        //Add Multi-Step-Check
-        await this.validateAndClick(Selectors.postForms.formSettings.clickFormEditorSettings);
-        const proTextAlertInSettings = await this.page.isVisible(Selectors.postForms.addCustomFields_Common.proTextAlertInSettings);
-        if (proTextAlertInSettings === true) {
-            console.log('Pro: WPUF Pro is requred...');
-        }
-        else {
-            await this.validateAndClick(Selectors.postForms.formSettings.checkMultiStepOption);
-            expect(await this.page.isChecked(Selectors.postForms.formSettings.checkMultiStepOption)).toBeTruthy();
-        }
-
-        await this.validateAndClick(Selectors.postForms.formSettings.clickFormEditor);
-         
-    }
-
-
 
     /********************* SaveForm *********************/
     //SaveForm
@@ -480,73 +461,5 @@ export class FieldAddPage extends Base {
             return shortcode;
         }
         throw new Error(`Forms list did not load after saving "${validateNewPostName_PF}"`);
-    }
-
-    async validateProductPostFormCreated(validateNewPostName_PF: string) {
-        //Return HOME
-        // The save must be finished first: leaving the builder while it is still saving
-        // stops at the unsaved-changes guard and the list never opens.
-        await expect(this.page.locator(Selectors.postForms.saveForm_Common.saveFormButton).first()).toBeDisabled({ timeout: 30000 }).catch(() => {});
-        await this.navigateToURL(this.wpufPostFormPage);
-        await this.isVisibleSoon(Selectors.postForms.navigatePage_PF.checkAddButton_PF);
-        await this.page.reload();
-         
-
-        //ASSERTION > Check if-VALID
-        const checkNewBlankFormCreatedValid_PF = await this.isVisibleSoon(Selectors.postForms.navigatePage_PF.checkAddButton_PF);
-        if (checkNewBlankFormCreatedValid_PF === true) {
-            await this.checkElementText(Selectors.postForms.navigatePage_PF.postFormsPageFormsTitleCheck_PF(validateNewPostName_PF), validateNewPostName_PF);
-            const shortcode = (await this.page.textContent(Selectors.postForms.navigatePage_PF.postFormShortCode(validateNewPostName_PF))) || '';
-            // An empty value made the next test build an empty page (PF0003): fail here instead.
-            expect(shortcode, `shortcode of "${validateNewPostName_PF}" in the forms list`).toMatch(/^\[wpuf_form id="\d+"\]$/);
-            return shortcode;
-        }
-        throw new Error(`Forms list did not load after saving "${validateNewPostName_PF}"`);
-    }
-
-
-    /******************************************/
-    /********** @RegistrationForms ***********/
-    /****************************************/
-
-    /********************* Profile Fields *********************/
-    //ProfileFields
-    async addProfileFields_RF() {
-        //PostFields
-         
-        await this.validateAndClick(Selectors.registrationForms.addProfileFields_RF.profileFieldUsername);
-        await this.validateAndClick(Selectors.registrationForms.addProfileFields_RF.profileFieldFirstName);
-        await this.validateAndClick(Selectors.registrationForms.addProfileFields_RF.profileFieldLastName);
-        await this.validateAndClick(Selectors.registrationForms.addProfileFields_RF.profileFieldDisplayName);
-        await this.validateAndClick(Selectors.registrationForms.addProfileFields_RF.profileFieldNickName);
-        await this.validateAndClick(Selectors.registrationForms.addProfileFields_RF.profileFieldEmail);
-        await this.validateAndClick(Selectors.registrationForms.addProfileFields_RF.profileFieldWebsiteUrl);
-        await this.validateAndClick(Selectors.registrationForms.addProfileFields_RF.profileFielBioInfo);
-        await this.validateAndClick(Selectors.registrationForms.addProfileFields_RF.profileFieldPassword);
-        await this.validateAndClick(Selectors.registrationForms.addProfileFields_RF.profileFieldAvatar);
-    }
-
-    /********************* Custom Fields *********************/
-    //Same as Post Forms
-
-    /********************* Others *********************/
-    //Same as Post Forms
-
-    /********************* Save *********************/
-    //Same as Post Forms
-
-
-    /********************* Validate *********************/
-    //Admin checks if Created form is displayed in Post Forms - Table/List
-    async validateRegistrtionFormCreated(validateNewPostName_RF) {
-        //Return HOME
-        await this.clickWpufSubmenu(Selectors.registrationForms.createBlankForm_RF.clickRegistrationFormMenuOption);
-         
-
-        //ASSERTION > Check if-VALID
-        const checkNewBlankFormCreatedValid_RF = await this.isVisibleSoon(Selectors.registrationForms.navigatePage_RF.checkAddButton_RF);
-        if (checkNewBlankFormCreatedValid_RF === true) {
-            await this.checkElementText(Selectors.registrationForms.navigatePage_RF.postFormsPageFormTitleCheck_RF, validateNewPostName_RF);
-        }
     }
 }

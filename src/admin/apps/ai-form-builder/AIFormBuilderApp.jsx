@@ -6,7 +6,7 @@
  * @since WPUF_SINCE
  */
 import { __ } from '@wordpress/i18n';
-import { useRef, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { AIConfigModal, Button, dialogs } from '@wpuf/components';
 
@@ -16,6 +16,7 @@ import InputStage from './components/InputStage';
 import ProcessingStage from './components/ProcessingStage';
 import SuccessStage from './components/SuccessStage';
 import { openRoute } from '../../app/client';
+import { foldMenu, unfoldMenu } from '../form-builder/skeleton';
 
 const DEFAULT_TITLE = 'Generated Form';
 
@@ -124,6 +125,13 @@ export default function AIFormBuilderApp() {
     const [ saving, setSaving ] = useState( false );
     const session = useRef( null );
     const formId = useRef( config().formId || '' );
+    // The WordPress menu folds to its icon rail like on the form builder (its
+    // full height made the page scroll past the app), and opens again on leave.
+    useEffect( () => {
+        foldMenu();
+
+        return unfoldMenu;
+    }, [] );
     // Opened by a link (not the list's AI button, which checks first) without a key.
     const [ needsKey, setNeedsKey ] = useState( false === config().hasApiKey );
 

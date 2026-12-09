@@ -9,7 +9,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Button, DateTime, EmptyState, ErrorState, PageFooter, PageHeader, PageShell, Pagination, SearchInput, Select, Tabs, dialogs, notify } from '@wpuf/components';
-import { Receipt, SearchX, X } from 'lucide-react';
+import { Check, Receipt, SearchX, Trash2, X } from 'lucide-react';
 
 import { openRoute } from '../../app/client';
 
@@ -371,10 +371,12 @@ export default function TransactionsPage( { context } ) {
                                 { orders.length > 0 && (
                                     <>
                                         <Button size="sm" variant="secondary" disabled={ busy } onClick={ () => act( 'accept', orders ) }>
+                                            <Check className="size-3.5" aria-hidden="true" />
                                             { /* translators: %d: number of pending payments */ }
                                             { sprintf( __( 'Accept (%d)', 'wp-user-frontend' ), orders.length ) }
                                         </Button>
                                         <Button size="sm" variant="danger-outline" disabled={ busy } onClick={ () => act( 'reject', orders ) }>
+                                            <X className="size-3.5" aria-hidden="true" />
                                             { /* translators: %d: number of pending payments */ }
                                             { sprintf( __( 'Reject (%d)', 'wp-user-frontend' ), orders.length ) }
                                         </Button>
@@ -382,12 +384,14 @@ export default function TransactionsPage( { context } ) {
                                 ) }
                                 { records.length > 0 && (
                                     <Button size="sm" variant="danger-outline" disabled={ busy } onClick={ () => act( 'delete', records ) }>
+                                        <Trash2 className="size-3.5" aria-hidden="true" />
                                         { /* translators: %d: number of completed payments */ }
                                         { sprintf( __( 'Delete (%d)', 'wp-user-frontend' ), records.length ) }
                                     </Button>
                                 ) }
                             </div>
-                            <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-sm text-gray-500 hover:text-gray-900" onClick={ () => setSelected( [] ) }>
+                            <button type="button" className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 text-[13px] font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900" onClick={ () => setSelected( [] ) }>
+                                <X className="size-3.5" aria-hidden="true" />
                                 { __( 'Clear', 'wp-user-frontend' ) }
                             </button>
                         </div>

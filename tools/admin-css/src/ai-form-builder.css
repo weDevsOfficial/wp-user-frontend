@@ -23,6 +23,13 @@
     padding-bottom: unset !important;
 }
 
+/* WordPress's left menu can be taller than the window: the page below the
+   full-height app keeps the app's background, as the builders do. */
+body.wpuf-ai-form-builder-page,
+body.wpuf-ai-form-builder-page #wpcontent {
+    background-color: #f6f7f7 !important;
+}
+
 /* Thin scrollbars on the chat and preview (develop's scoped styles). */
 .wpuf-chat-scrollable,
 .wpuf-form-scrollable {

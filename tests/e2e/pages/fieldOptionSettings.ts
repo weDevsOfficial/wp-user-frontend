@@ -21,26 +21,6 @@ export class FieldOptionSettingsPage extends Base {
         await this.waitForLoading();
     }
 
-    async addPostFields() {
-        const fieldAddPage = new FieldAddPage(this.page);
-        await fieldAddPage.addPostFields_PF();
-    }
-
-    async addTaxonomiesFields() {
-        const fieldAddPage = new FieldAddPage(this.page);
-        await fieldAddPage.addTaxonomies_PF();
-    }
-
-    async addCustomFields() {
-        const fieldAddPage = new FieldAddPage(this.page);
-        await fieldAddPage.addCustomFields_Common();
-    }
-
-    async addOthersFields() {
-        const fieldAddPage = new FieldAddPage(this.page);
-        await fieldAddPage.addOthers_Common();
-    }
-
     async addFOSFields() {
         const fieldAddPage = new FieldAddPage(this.page);
         await fieldAddPage.addFOS();
@@ -259,36 +239,6 @@ export class FieldOptionSettingsPage extends Base {
         console.log('\x1b[33m%s\x1b[0m', `✅ Configured radio options`);
     }
 
-    async configureInlineDisplay(inline: boolean) {
-        console.log('\x1b[33m%s\x1b[0m', `✅ Configured inline display: ${inline}`);
-    }
-
-    // Checkbox-specific Methods
-    async configureCheckboxOptions(options: Array<{ label: string; value: string; selected: boolean }>) {
-        for (let i = 0; i < options.length; i++) {
-            const option = options[i];
-            if (i > 0) {
-                await this.validateAndClick(Selectors.fieldOptionsSettings.fieldOptionsPanel.checkboxOptions.addOption);
-            }
-            await this.validateAndFillStrings(
-                Selectors.fieldOptionsSettings.fieldOptionsPanel.checkboxOptions.optionLabel(i + 1),
-                option.label
-            );
-            await this.validateAndFillStrings(
-                Selectors.fieldOptionsSettings.fieldOptionsPanel.checkboxOptions.optionValue(i + 1),
-                option.value
-            );
-            if (option.selected) {
-                await this.validateAndClick(Selectors.fieldOptionsSettings.fieldOptionsPanel.checkboxOptions.selectedByDefault(i + 1));
-            }
-        }
-        console.log('\x1b[33m%s\x1b[0m', `✅ Configured checkbox options`);
-    }
-
-    async configureSelectedByDefault(selectedByDefault: boolean) {
-        console.log('\x1b[33m%s\x1b[0m', `✅ Configured selected by default: ${selectedByDefault}`);
-    }
-
     async configureRichText(richText: boolean) {
         if (richText) {
             await this.validateAndClick(Selectors.fieldOptionsSettings.fieldOptionsPanel.richText.rich);
@@ -296,13 +246,6 @@ export class FieldOptionSettingsPage extends Base {
             await this.validateAndClick(Selectors.fieldOptionsSettings.fieldOptionsPanel.richText.teenyRich);
         }
         console.log('\x1b[33m%s\x1b[0m', `✅ Configured rich text: ${richText}`);
-    }
-
-    // Numeric-specific Methods (PRO)
-    async configureMinMaxValue(minValue: number, maxValue: number) {
-        await this.validateAndFillNumbers(Selectors.fieldOptionsSettings.fieldOptionsPanel.numericOptions.minValue, minValue);
-        await this.validateAndFillNumbers(Selectors.fieldOptionsSettings.fieldOptionsPanel.numericOptions.maxValue, maxValue);
-        console.log('\x1b[33m%s\x1b[0m', `✅ Configured min/max values: ${minValue}-${maxValue}`);
     }
 
     async configureStep(step: number) {
@@ -454,40 +397,12 @@ export class FieldOptionSettingsPage extends Base {
         console.log('\x1b[32m%s\x1b[0m', `✅ Validated radio options`);
     }
 
-    async validateInlineDisplay(fieldType: string, expectedInline: boolean) {
-        console.log('\x1b[32m%s\x1b[0m', `✅ Validated inline display: ${expectedInline}`);
-    }
-
-    async validateCheckboxOptions(fieldType: string, expectedOptions: Array<{ label: string; value: string }>) {
-        console.log('\x1b[32m%s\x1b[0m', `✅ Validated checkbox options`);
-    }
-
-    async validateSelectedByDefault(fieldType: string, expectedSelected: boolean) {
-        console.log('\x1b[32m%s\x1b[0m', `✅ Validated selected by default: ${expectedSelected}`);
-    }
-
     async validateRichText(expectedRichText: boolean) {
         if (expectedRichText === true) {
             expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.richText.normal)).toBe(false);
             expect(await this.page.isChecked(Selectors.fieldOptionsSettings.fieldOptionsPanel.richText.teenyRich)).toBe(false);
         }
         console.log('\x1b[32m%s\x1b[0m', `✅ Validated rich text: ${expectedRichText}`);
-    }
-
-    async validateMinMaxValue(fieldType: string, expectedMin: number, expectedMax: number) {
-        const minAttr = await this.page.getAttribute(
-            Selectors.fieldOptionsSettings.frontend.fieldInput(fieldType),
-            'min'
-        );
-        const maxAttr = await this.page.getAttribute(
-            Selectors.fieldOptionsSettings.frontend.fieldInput(fieldType),
-            'max'
-        );
-        if (minAttr === expectedMin.toString() && maxAttr === expectedMax.toString()) {
-            console.log('\x1b[32m%s\x1b[0m', `✅ Validated min/max values: ${expectedMin}-${expectedMax}`);
-        } else {
-            throw new Error(`Min/Max validation failed. Expected: ${expectedMin}-${expectedMax}, Got: ${minAttr}-${maxAttr}`);
-        }
     }
 
     async validateStep(expectedStep: number) {
@@ -577,27 +492,6 @@ export class FieldOptionSettingsPage extends Base {
         await expect(this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.conditionalLogic.textfield)).toBeVisible();
     }
 
-    // === TEXTAREA SPECIFIC OPTIONS ===
-    async configureTextareaRows(rows: number) {
-        await this.validateAndFillStrings('//label[normalize-space()="Rows"]/following-sibling::input', rows.toString());
-    }
-
-    async validateTextareaRows(fieldType: string, expectedRows: number) {
-        const textarea = await this.page.locator('textarea').first();
-        const rows = await textarea.getAttribute('rows');
-        expect(parseInt(rows || '0')).toBe(expectedRows);
-    }
-
-    async configureTextareaColumns(cols: number) {
-        await this.validateAndFillStrings('//label[normalize-space()="Columns"]/following-sibling::input', cols.toString());
-    }
-
-    async validateTextareaColumns(fieldType: string, expectedCols: number) {
-        const textarea = await this.page.locator('textarea').first();
-        const cols = await textarea.getAttribute('cols');
-        expect(parseInt(cols || '0')).toBe(expectedCols);
-    }
-
     // === DROPDOWN SPECIFIC OPTIONS ===
     async configureSelectText(selectText: string) {
         await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.selectText, selectText);
@@ -607,44 +501,6 @@ export class FieldOptionSettingsPage extends Base {
         const select = await this.page.locator(Selectors.fieldOptionsSettings.fieldOptionsPanel.dropdownOptions.selectDropdownOption).first();
         const firstOption = await select.locator('option').first().textContent();
         expect(firstOption).toContain(expectedSelectText);
-    }
-
-    // === RADIO/CHECKBOX SPECIFIC OPTIONS ===
-    async configureRadioSelectedByDefault(value: string) {
-        // Implementation for selecting a specific radio option by default
-        const optionIndex = await this.page.locator(`//input[@value="${value}"]`).count();
-        if (optionIndex > 0) {
-            await this.validateAndClick(`//input[@value="${value}"]/following-sibling::input[@type="radio"]`);
-        }
-    }
-
-    async validateRadioSelectedByDefault(fieldType: string, expectedValue: string) {
-        const checkedRadio = await this.page.locator(`input[type="radio"][value="${expectedValue}"]:checked`);
-        expect(await checkedRadio.count()).toBeGreaterThan(0);
-    }
-
-    async configureCheckboxInlineDisplay(inline: boolean) {
-        // Reuse the existing inline display method
-        await this.configureInlineDisplay(inline);
-    }
-
-    async validateCheckboxInlineDisplay(fieldType: string, expectedInline: boolean) {
-        // Reuse the existing inline display validation
-        await this.validateInlineDisplay(fieldType, expectedInline);
-    }
-
-    async configureCheckboxSelectedByDefault(values: string[]) {
-        // Implementation for selecting specific checkbox options by default
-        for (const value of values) {
-            await this.validateAndCheckBox(`//input[@value="${value}"]/following-sibling::input[@type="checkbox"]`);
-        }
-    }
-
-    async validateCheckboxSelectedByDefault(fieldType: string, expectedValues: string[]) {
-        for (const value of expectedValues) {
-            const checkedBox = await this.page.locator(`input[type="checkbox"][value="${value}"]:checked`);
-            expect(await checkedBox.count()).toBeGreaterThan(0);
-        }
     }
 
     // === NUMERIC FIELD OPTIONS ===
@@ -799,10 +655,6 @@ export class FieldOptionSettingsPage extends Base {
         await this.validateAndClick(Selectors.fieldOptionsSettings.fieldOptionsPanel.dateTimeOptions.asPublishTime);
     }
 
-    async validateIsTimeField(fieldType: string, expectedIsTimeField: boolean) {
-        console.log(`Is time field: ${expectedIsTimeField}`);
-    }
-
     async configureMinDate(minDate: string) {
         await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.dateTimeOptions.minDate, minDate);
     }
@@ -829,15 +681,6 @@ export class FieldOptionSettingsPage extends Base {
 
     async validateImageUploadButtonText(fieldType: string, expectedButtonText: string) {
         const button = await this.assertionValidate(Selectors.fieldOptionsSettings.fieldOptionsPanel.imageUploadOptions.validateButtonText(expectedButtonText));
-    }
-
-    // === PHONE FIELD OPTIONS ===
-    async configurePhoneFormat(format: string) {
-        await this.selectOptionWithValue(Selectors.fieldOptionsSettings.fieldOptionsPanel.phoneOptions.format, format);
-    }
-
-    async validatePhoneFormat(fieldType: string, expectedFormat: string) {
-        console.log(`Phone format validated: ${expectedFormat}`);
     }
 
     async configureDefaultCountry(country: string) {
@@ -869,13 +712,13 @@ export class FieldOptionSettingsPage extends Base {
         }
     }
 
-    // Open the country picker. The legacy selectize box needed a second click to
-    // open; the React multi-select would close on it, so click again only while closed.
+    // Open the country picker; click again only while its options are not shown
+    // (a second click on an open multi-select closes it).
     async openCountryPicker(locator: string) {
         await this.validateAndClick(locator);
-        await this.page.waitForTimeout(1000);
-        const open = await this.page.locator('xpath=//*[@role="option"] | //div[contains(@class,"selectize-dropdown-content")]//div[contains(@class,"option")] >> visible=true').count();
-        if (open === 0) {
+        const options = this.page.locator('xpath=//*[@role="option"] >> visible=true');
+        const shown = await options.first().waitFor({ state: 'visible', timeout: 1000 }).then(() => true).catch(() => false);
+        if (!shown) {
             await this.validateAndClick(locator);
         }
     }
@@ -937,76 +780,6 @@ export class FieldOptionSettingsPage extends Base {
     async validateShowAddressLine2PlaceHolder(expectedPlaceHolder: string) {
         await this.assertionValidate(Selectors.fieldOptionsSettings.fieldOptionsPanel.addressOptions.validatePlaceHolder(expectedPlaceHolder));
         console.log(`Show Address Line 2 place holder validated: ${expectedPlaceHolder}`);
-    }
-
-    // === GOOGLE MAP OPTIONS ===
-    async configureDefaultLocation(location: string) {
-        await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.googleMapOptions.defaultLocation, location);
-    }
-
-    async validateDefaultLocation(fieldType: string, expectedLocation: string) {
-        console.log(`Default location validated: ${expectedLocation}`);
-    }
-
-    async configureZoomLevel(zoom: number) {
-        await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.googleMapOptions.zoom, zoom.toString());
-    }
-
-    async validateZoomLevel(fieldType: string, expectedZoom: number) {
-        console.log(`Zoom level validated: ${expectedZoom}`);
-    }
-
-    async configureShowAddressSearch(show: boolean) {
-        if (show) {
-            await this.validateAndCheckBox(Selectors.fieldOptionsSettings.fieldOptionsPanel.googleMapOptions.showAddress);
-        }
-    }
-
-    async validateShowAddressSearch(fieldType: string, expectedShow: boolean) {
-        console.log(`Show address search validated: ${expectedShow}`);
-    }
-
-    // === RECAPTCHA OPTIONS ===
-    async configureRecaptchaType(type: string) {
-        await this.selectOptionWithValue(Selectors.fieldOptionsSettings.fieldOptionsPanel.reCaptchaOptions.type, type);
-    }
-
-    async validateRecaptchaType(fieldType: string, expectedType: string) {
-        console.log(`reCAPTCHA type validated: ${expectedType}`);
-    }
-
-    async configureRecaptchaTheme(theme: string) {
-        await this.selectOptionWithValue(Selectors.fieldOptionsSettings.fieldOptionsPanel.reCaptchaOptions.theme, theme);
-    }
-
-    async validateRecaptchaTheme(fieldType: string, expectedTheme: string) {
-        console.log(`reCAPTCHA theme validated: ${expectedTheme}`);
-    }
-
-    async configureRecaptchaSize(size: string) {
-        await this.selectOptionWithValue(Selectors.fieldOptionsSettings.fieldOptionsPanel.reCaptchaOptions.size, size);
-    }
-
-    async validateRecaptchaSize(fieldType: string, expectedSize: string) {
-        console.log(`reCAPTCHA size validated: ${expectedSize}`);
-    }
-
-    // === SECTION BREAK OPTIONS ===
-    async configureSectionDescription(description: string) {
-        await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.sectionBreakOptions.description, description);
-    }
-
-    async validateSectionDescription(fieldType: string, expectedDescription: string) {
-        console.log(`Section description validated: ${expectedDescription}`);
-    }
-
-    // === CUSTOM HTML OPTIONS ===
-    async configureHtmlContent(htmlContent: string) {
-        await this.validateAndFillStrings(Selectors.fieldOptionsSettings.fieldOptionsPanel.customHtmlOptions.htmlContent, htmlContent);
-    }
-
-    async validateHtmlContent(fieldType: string, expectedHtmlContent: string) {
-        console.log(`HTML content validated: ${expectedHtmlContent}`);
     }
 
     // === Show Icons OPTIONS ===

@@ -10,12 +10,13 @@ export default function HelpText( { text, className } ) {
     }
 
     if ( className ) {
-        return <span className={ className } dangerouslySetInnerHTML={ { __html: text } } />;
+        return <span className={ className } data-testid="field-help" dangerouslySetInnerHTML={ { __html: text } } />;
     }
 
     return (
         <p
             className="mt-2 mb-0 text-sm text-gray-500"
+            data-testid="field-help"
             dangerouslySetInnerHTML={ { __html: text } }
         />
     );

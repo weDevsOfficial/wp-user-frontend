@@ -430,6 +430,7 @@ export default function OptionDataInput( { optionField, field } ) {
                                                     className="w-full"
                                                     value={ option.label }
                                                     aria-label={ __( 'Label', 'wp-user-frontend' ) }
+                                                    data-testid={ `option-label-${ index + 1 }` }
                                                     onChange={ ( next ) => setOptionLabel( index, next ) }
                                                 />
                                             </td>
@@ -439,6 +440,7 @@ export default function OptionDataInput( { optionField, field } ) {
                                                         className="w-full"
                                                         value={ option.value }
                                                         aria-label={ __( 'Value', 'wp-user-frontend' ) }
+                                                        data-testid={ `option-value-${ index + 1 }` }
                                                         onChange={ ( next ) => setOptionValue( index, next ) }
                                                     />
                                                 </td>

@@ -68,10 +68,6 @@ export class PostFormGapsPage extends FormEditorPage {
         await expect( item ).toBeVisible();
     }
 
-    async validateMultiSelectHas( id: string, optionText: string ) {
-        await expect( this.page.locator( this.gaps.settings.selectizeItem( id, optionText ) ).first() ).toBeVisible();
-    }
-
     // Textareas/inputs in the settings panels reuse the generic id accessor.
     async validateSettingText( id: string, value: string ) {
         await expect( this.page.locator( this.fe.settings.controlById( id ) ).first() ).toHaveValue( value );

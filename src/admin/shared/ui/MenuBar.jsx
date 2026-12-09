@@ -3,12 +3,12 @@
  * out of the way (ideas from WP Project Manager's plugin sidebar mode):
  *
  * - "Plugin menu" mode (the header switch, kept in localStorage): WordPress's
- *   left menu is hidden on User Frontend screens; every menu item is a pill in
- *   the header row (what does not fit under "More") and an icon in a floating
- *   rail on the left (the same items, same order), which also leads back to
- *   the WordPress menu.
+ *   left menu is hidden on User Frontend screens; every menu item is an icon
+ *   in a floating rail on the left, which also leads back to the WordPress
+ *   menu. The header row keeps its logo and buttons, no pills.
  * - WordPress's menu collapsed by hand (folded, auto-folded on a narrow
- *   screen, hidden on a phone): the same pills in the header, no rail.
+ *   screen, hidden on a phone): every menu item is a pill in the header row
+ *   (what does not fit under "More"), no rail.
  *
  * Items come from WordPress's own User Frontend submenu (same labels, order
  * and links, Pro's items and menu filters included). App routes switch in
@@ -58,7 +58,7 @@ body.wpuf-menu-plugin #wpcontent,body.wpuf-menu-plugin #wpfooter{margin-inline-s
 body.wpuf-menu-plugin #wpcontent{padding-inline-start:88px!important}body.wpuf-menu-plugin:not(.wpuf-builder-screen) #wpuf-admin-app:not([data-wpuf-app="form-builder"]):not([data-wpuf-app="ai-form-builder"]) [data-wpuf-bleed]{width:calc(var(--wpuf-app-w, calc(100% + 40px)) + 88px)!important;margin-inline-start:calc((100% - var(--wpuf-app-w, calc(100% + 40px))) / 2 - 88px)!important}}
 .wpuf-menu-pills{position:relative;display:flex;align-items:center;gap:10px;min-width:0;margin:0;padding:0;list-style:none;flex-wrap:nowrap;overflow:hidden}
 .wpuf-menu-pills li{margin:0;flex:none}
-.wpuf-menu-pill{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 20px 0 16px;border:1px solid #e5e7eb;border-radius:999px;background:#fff;color:#374151;font-size:13.5px;font-weight:600;line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.wpuf-menu-pill{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 20px 0 16px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;color:#374151;font-size:13.5px;font-weight:600;line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .wpuf-menu-pill:hover,.wpuf-menu-pill:focus{border-color:#d1d5db;background:#f9fafb;color:#111827;box-shadow:none;outline:none}
 .wpuf-menu-pill:focus-visible{outline:2px solid #059669;outline-offset:2px}
 .wpuf-menu-pill svg{flex:none;width:18px;height:18px;color:#6b7280}
@@ -69,9 +69,9 @@ body.wpuf-menu-plugin #wpcontent{padding-inline-start:88px!important}body.wpuf-m
 .wpuf-menu-more a:hover,.wpuf-menu-more a:focus{background:#f9fafb;color:#111827;box-shadow:none;outline:none}
 .wpuf-menu-more a[aria-current="page"]{background:#ecfdf5;color:#047857}
 .wpuf-menu-more svg{width:16px;height:16px;color:#9ca3af}
-.wpuf-menu-rail{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;box-sizing:border-box;position:fixed;z-index:49;inset-inline-start:16px;top:calc(112px + var(--wpuf-notices-h, 0px));bottom:16px;margin-block:auto;height:fit-content;max-height:calc(100vh - 128px - var(--wpuf-notices-h, 0px));display:flex;flex-direction:column;align-items:center;gap:10px;margin:0;padding:8px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:999px;box-shadow:0 10px 30px rgba(17,24,39,.10)}
+.wpuf-menu-rail{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;box-sizing:border-box;position:fixed;z-index:49;inset-inline-start:16px;top:calc(112px + var(--wpuf-notices-h, 0px));bottom:16px;margin-block:auto;height:fit-content;max-height:calc(100vh - 128px - var(--wpuf-notices-h, 0px));display:flex;flex-direction:column;align-items:center;gap:10px;margin:0;padding:8px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 10px 30px rgba(17,24,39,.10)}
 .wpuf-menu-rail li{margin:0;position:relative}
-.wpuf-menu-rail a,.wpuf-menu-rail button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:#f9fafb;color:#4b5563;text-decoration:none;cursor:pointer}
+.wpuf-menu-rail a,.wpuf-menu-rail button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:#f9fafb;color:#4b5563;text-decoration:none;cursor:pointer}
 .wpuf-menu-rail a:hover,.wpuf-menu-rail a:focus,.wpuf-menu-rail button:hover,.wpuf-menu-rail button:focus{background:#f3f4f6;color:#111827;box-shadow:none;outline:none}
 .wpuf-menu-rail a:focus-visible,.wpuf-menu-rail button:focus-visible{outline:2px solid #059669;outline-offset:2px}
 .wpuf-menu-rail a[aria-current="page"]{background:#059669;color:#fff}
@@ -82,11 +82,13 @@ body.wpuf-menu-plugin #wpcontent{padding-inline-start:88px!important}body.wpuf-m
 .wpuf-page-header{flex-wrap:wrap!important}
 .wpuf-page-header .wpuf-menu-nav{order:3!important;flex:0 0 100%!important;max-width:100%;padding:10px 0 0!important;justify-content:flex-start}
 .wpuf-page-header .wpuf-menu-pills{justify-content:flex-start!important;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}}
-@media (max-height:960px){.wpuf-menu-rail.wpuf-menu-rail{overflow-y:auto;scrollbar-width:none}}
-nav .wpuf-menu-pills button.wpuf-menu-pill,.wpuf-menu-rail button,.wpuf-menu-switch button.wpuf-menu-switch__button{border-radius:999px!important;font-family:inherit;margin:0}
+/* Short screens: smaller items, so every item and the way back fit; scroll only below that. */
+@media (max-height:960px){.wpuf-menu-rail.wpuf-menu-rail{gap:6px;overflow-y:auto;scrollbar-width:none}.wpuf-menu-rail a,.wpuf-menu-rail button{width:40px;height:40px}.wpuf-menu-rail svg{width:18px;height:18px}}
+nav .wpuf-menu-pills button.wpuf-menu-pill,.wpuf-menu-rail button{border-radius:10px!important;font-family:inherit;margin:0}
+.wpuf-menu-switch button.wpuf-menu-switch__button{border-radius:8px!important;font-family:inherit;margin:0}
 .wpuf-menu-pill,.wpuf-menu-rail a,.wpuf-menu-rail button,.wpuf-menu-more a{transition:background-color .15s ease,border-color .15s ease,color .15s ease}
-/* WordPress's a:focus sets a 2px radius: the pills and rail keep their round shape while clicked or focused. */
-.wpuf-menu-pill:focus,.wpuf-menu-pill:active,.wpuf-menu-rail a:focus,.wpuf-menu-rail a:active{border-radius:999px}
+/* WordPress's a:focus sets a 2px radius: the pills and rail keep their corners while clicked or focused. */
+.wpuf-menu-pill:focus,.wpuf-menu-pill:active,.wpuf-menu-rail a:focus,.wpuf-menu-rail a:active{border-radius:10px}
 .wpuf-menu-more a:focus,.wpuf-menu-more a:active{border-radius:6px}
 .wpuf-menu-more-toggle svg{transition:transform .15s ease}
 .wpuf-menu-more-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -216,10 +218,9 @@ function ItemLink( { item, className } ) {
  *
  * @param {Object}   props
  * @param {Object[]} props.items Items.
- * @param {boolean}  props.rail  The rail shows the other items.
  */
-export function MenuPills( { items, rail } ) {
-    // Every item, in the menu's order (the rail lists the same); what does not fit goes under "More".
+export function MenuPills( { items } ) {
+    // Every item, in the menu's order; what does not fit goes under "More".
     const primary = items;
     const [ fit, setFit ] = useState( primary.length );
     const [ open, setOpen ] = useState( false );
@@ -269,7 +270,7 @@ export function MenuPills( { items, rail } ) {
         resize?.observe( ul );
 
         return () => resize?.disconnect();
-    }, [ items, rail ] ); // eslint-disable-line react-hooks/exhaustive-deps -- derived from items.
+    }, [ items ] ); // eslint-disable-line react-hooks/exhaustive-deps -- derived from items.
 
     useEffect( () => {
         if ( ! open ) {
@@ -334,8 +335,8 @@ export function MenuPills( { items, rail } ) {
 }
 
 /**
- * The floating icon rail of "Plugin menu" mode: every menu item (as the
- * pills), then the way back to WordPress's menu. Hidden on phones.
+ * The floating icon rail of "Plugin menu" mode: every menu item, in the
+ * menu's order, then the way back to WordPress's menu. Hidden on phones.
  *
  * @param {Object}   props
  * @param {Object[]} props.items   Items.
@@ -345,7 +346,6 @@ export function MenuRail( { items, onLeave } ) {
     return createPortal(
         <nav aria-label={ __( 'More User Frontend pages', 'wp-user-frontend' ) }>
             <ul className="wpuf-menu-rail">
-                { /* The same items as the header's pills, in the same order. */ }
                 { items.map( ( item ) => {
                     const Icon = ICONS[ item.route ] || FileText;
 
@@ -371,7 +371,7 @@ export function MenuRail( { items, onLeave } ) {
 
 /**
  * The header's two-button switch (as WP Project Manager's): the plugin's own
- * menu (pills + rail, WordPress's menu hidden) or WordPress's menu. Not shown
+ * menu (the rail, WordPress's menu hidden) or WordPress's menu. Not shown
  * on phones, where WordPress hides its menu anyway.
  *
  * @param {Object}   props
@@ -383,7 +383,7 @@ export function MenuSwitch( { mode, setMode } ) {
     const plugin = 'plugin' === mode;
 
     return (
-        <div className="wpuf-menu-switch mr-3 hidden h-10.5 items-center gap-0.5 border border-solid border-gray-100 bg-white p-0.5 md:flex" style={ { borderRadius: 999, boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)' } } role="group" aria-label={ __( 'Menu', 'wp-user-frontend' ) }>
+        <div className="wpuf-menu-switch mr-3 hidden h-10.5 items-center gap-0.5 border border-solid border-gray-100 bg-white p-0.5 md:flex" style={ { borderRadius: 12, boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)' } } role="group" aria-label={ __( 'Menu', 'wp-user-frontend' ) }>
             <button
                 type="button"
                 className={ cn( BUTTON, plugin ? 'bg-emerald-50 text-primary' : 'bg-transparent text-gray-500 hover:bg-slate-100 hover:text-gray-700' ) }

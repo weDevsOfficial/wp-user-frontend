@@ -107,6 +107,9 @@ jobs:
         with:
           dry-run: ${{ github.repository != 'weDevsOfficial/wp-user-frontend' }}
         env:
-          SVN_PASSWORD: ${{ secrets.WPORG_SVN_PASS }}
-          SVN_USERNAME: ${{ secrets.WPORG_SVN_USERNAME }}
+          # The fork's dry run has no SVN account; 10up's stable script still asks
+          # for one before it looks at dry-run, so a fork gets a placeholder that can
+          # never commit (dry-run is on there).
+          SVN_PASSWORD: ${{ github.repository == 'weDevsOfficial/wp-user-frontend' && secrets.WPORG_SVN_PASS || 'dry-run' }}
+          SVN_USERNAME: ${{ github.repository == 'weDevsOfficial/wp-user-frontend' && secrets.WPORG_SVN_USERNAME || 'dry-run' }}
           SLUG: wp-user-frontend

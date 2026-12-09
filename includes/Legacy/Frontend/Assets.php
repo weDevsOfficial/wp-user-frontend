@@ -471,4 +471,42 @@ class Assets {
 
         return file_exists( WPUF_ROOT . '/assets/legacy' . $path ) ? WPUF_ASSET_URI . '/legacy' . $path : $src;
     }
+
+    /**
+     * Develop's square SVG for a form template card in the classic template modal.
+     *
+     * Added to develop's copy: 5.0.0 gave the templates tall form screenshots
+     * (images/templates/<name>.webp, new vendor .png files) for the React picker; the
+     * classic modal keeps develop's images, restored under each plugin's
+     * assets/legacy/images/templates.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $src Template image URL
+     *
+     * @return string
+     */
+    public static function template_image( $src ) {
+        if ( ! preg_match( '#/images/templates/([a-z0-9-]+)\.(?:webp|png)$#', (string) $src, $match ) ) {
+            return $src;
+        }
+
+        $roots = [ WPUF_ROOT => WPUF_ROOT_URI ];
+
+        if ( defined( 'WPUF_PRO_ROOT' ) && defined( 'WPUF_PRO_ROOT_URI' ) ) {
+            $roots[ WPUF_PRO_ROOT ] = WPUF_PRO_ROOT_URI;
+        }
+
+        foreach ( [ 'svg', 'png' ] as $ext ) {
+            $file = '/assets/legacy/images/templates/' . $match[1] . '.' . $ext;
+
+            foreach ( $roots as $root => $uri ) {
+                if ( file_exists( $root . $file ) ) {
+                    return $uri . $file;
+                }
+            }
+        }
+
+        return $src;
+    }
 }

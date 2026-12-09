@@ -80,7 +80,19 @@ jobs:
             awk '/^= v?[0-9]/{n++; if(n>1) exit} n>=1{print}' readme.txt; } > "$RUNNER_TEMP/release/RELEASE_NOTES.md"
           echo "---- release notes ----"; cat "$RUNNER_TEMP/release/RELEASE_NOTES.md"
 
+      # A tag in a fork is a dry run: the zip is built and checked above and kept as
+      # a run artifact, no GitHub Release is published, and the wp.org deploy below
+      # runs in 10up's dry-run mode (nothing is committed to SVN).
+      - name: Keep the zip (dry run in a fork)
+        if: github.repository != 'weDevsOfficial/wp-user-frontend'
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugin-zip
+          path: ${{ runner.temp }}/release/wp-user-frontend-v*.zip
+          retention-days: 3
+
       - name: Create GitHub Release
+        if: github.repository == 'weDevsOfficial/wp-user-frontend'
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }}
@@ -93,7 +105,7 @@ jobs:
       - name: WordPress Plugin Deploy
         uses: 10up/action-wordpress-plugin-deploy@stable
         with:
-          dry-run: false
+          dry-run: ${{ github.repository != 'weDevsOfficial/wp-user-frontend' }}
         env:
           SVN_PASSWORD: ${{ secrets.WPORG_SVN_PASS }}
           SVN_USERNAME: ${{ secrets.WPORG_SVN_USERNAME }}

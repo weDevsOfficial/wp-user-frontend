@@ -1,11 +1,10 @@
 import { useMemo, useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
-import { Radio, Select, TextInput } from '@wpuf/components';
+import { Radio, RowActionButton, Select, TextInput } from '@wpuf/components';
 import { STORE_NAME } from '../../store';
 import { HelpTextIcon } from '@wpuf/components';
 import { OPERATORS, RULE_OPTIONS, isEmptyOperator } from './conditionalUtils';
-import { builderData } from '../../utils/boot';
 
 // Develop's submit-button-conditional-logic: fields a rule can use (top level).
 const ALLOWED_TEMPLATES = [ 'radio_field', 'checkbox_field', 'dropdown_field', 'text_field', 'textarea_field', 'email_address', 'numeric_text_field' ];
@@ -108,7 +107,6 @@ export default function SubmitConditionalLogic( { label } ) {
         } );
     };
 
-    const assetUrl = builderData().asset_url || '';
 
     return (
         <div className="wpuf-submit-button-conditional-logic-container">
@@ -183,14 +181,10 @@ export default function SubmitConditionalLogic( { label } ) {
                                             />
                                         ) }
                                     </div>
-                                    <div className="flex gap-1">
-                                        <button type="button" className="wpuf-repeater-add p-0 border-0 bg-transparent cursor-pointer rounded-full focus:outline-hidden focus:shadow-none focus-visible:ring-2 focus-visible:ring-primary/30" onClick={ () => write( { ...state, conditions: [ ...state.conditions, blankRule() ] } ) } aria-label={ __( 'Add Condition', 'wp-user-frontend' ) }>
-                                            <img src={ `${ assetUrl }/images/plus-circle-green.svg` } alt="" />
-                                        </button>
+                                    <div className="flex items-center gap-1.5">
+                                        <RowActionButton action="add" className="wpuf-repeater-add" onClick={ () => write( { ...state, conditions: [ ...state.conditions, blankRule() ] } ) } label={ __( 'Add Condition', 'wp-user-frontend' ) } />
                                         { state.conditions.length > 1 && (
-                                            <button type="button" className="wpuf-repeater-remove p-0 border-0 bg-transparent cursor-pointer rounded-full focus:outline-hidden focus:shadow-none focus-visible:ring-2 focus-visible:ring-primary/30" onClick={ () => write( { ...state, conditions: state.conditions.filter( ( _, i ) => i !== index ) } ) } aria-label={ __( 'Remove Condition', 'wp-user-frontend' ) }>
-                                                <img src={ `${ assetUrl }/images/minus-circle-green.svg` } alt="" />
-                                            </button>
+                                            <RowActionButton action="remove" className="wpuf-repeater-remove" onClick={ () => write( { ...state, conditions: state.conditions.filter( ( _, i ) => i !== index ) } ) } label={ __( 'Remove Condition', 'wp-user-frontend' ) } />
                                         ) }
                                     </div>
                                 </div>

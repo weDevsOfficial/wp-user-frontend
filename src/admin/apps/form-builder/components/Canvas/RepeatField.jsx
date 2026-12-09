@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import { Plus } from 'lucide-react';
 import { repeatContainer } from '../../utils/dndTree';
 import { usePlaceholder } from '../Dnd/dropTarget';
 import { Indicator, dropListProps, indicatorFor } from '../Dnd/DropList';
@@ -9,8 +10,9 @@ import SettingHelpText from '../FieldSettings/inputs/SettingHelpText';
 
 /**
  * Repeat field canvas component, same layout as the Vue form-repeat_field
- * template: label, divider, inner fields (or an empty-state hint), the static
- * + / - controls and the help text.
+ * template: label, divider, then the first repeat row as the form shows it (a
+ * card with the inner fields, or an empty-state hint, and the static + control
+ * at its bottom right), and the help text.
  * inner_fields is an ARRAY (NOT object).
  *
  * The inner list is a drop list of the builder's DndContext (components/Dnd,
@@ -29,7 +31,10 @@ export default function RepeatField( { field } ) {
                 { field.label } <SettingHelpText text={ field.help_text } />
             </label>
             <hr className="mt-4" />
-            <div className="group/cell relative">
+            { /* As the form shows one repeat row: a light card with the fields and,
+                at its bottom right, the add control. */ }
+            <div className="mt-3 flex items-end gap-4 rounded-lg border border-solid border-gray-200 bg-gray-50/60 p-3">
+            <div className="group/cell relative min-w-0 flex-1">
             <ul
                 { ...dropListProps( container, innerFields.length ) }
                 className={ `wpuf-repeat-fields-sortable-list relative min-h-16 list-none p-0 m-0 transition-colors ${ placeholder ? ( placeholder.blocked ? 'bg-red-50' : 'bg-primary/5' ) : '' }` }
@@ -61,10 +66,13 @@ export default function RepeatField( { field } ) {
             { placeholder ? null : <InsertPoint index={ innerFields.length } container={ container } variant={ innerFields.length ? 'cell' : 'empty' } /> }
             </div>
 
-            { /* Static + and - icons, as develop: a picture of the frontend controls, not buttons. */ }
-            <div className="wpuf-repeat-controls p-4" aria-hidden="true">
-                <span className="mr-1 inline-flex size-7 items-center justify-center rounded-md border border-solid border-gray-200 bg-white text-sm text-gray-600 shadow-xs">+</span>
-                <span className="inline-flex size-7 items-center justify-center rounded-md border border-solid border-gray-200 bg-white text-sm text-gray-600 shadow-xs">-</span>
+            { /* A picture of the frontend's control for the first row (a square bordered +;
+                the - shows there once a second row exists), not a button. */ }
+            <div className="wpuf-repeat-controls shrink-0" aria-hidden="true">
+                <span className="inline-flex size-9 items-center justify-center rounded-md border border-solid border-gray-300 bg-white text-gray-500">
+                    <Plus className="size-4" />
+                </span>
+            </div>
             </div>
 
             <HelpText text={ field.help } />

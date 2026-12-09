@@ -1,7 +1,7 @@
 import { useMemo, useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
-import { Radio, Select } from '@wpuf/components';
+import { Radio, RowActionButton, Select } from '@wpuf/components';
 import { STORE_NAME } from '../../store';
 import { HelpTextIcon } from '@wpuf/components';
 import { OPERATORS, RULE_OPTIONS, isEmptyOperator, readPath, writePath } from './conditionalUtils';
@@ -104,7 +104,6 @@ export default function IntegrationConditionalLogic( { integrationName, settings
     };
 
     const title = integrationName.charAt( 0 ).toUpperCase() + integrationName.slice( 1 );
-    const iconClass = 'size-6 border border-solid border-gray-400 rounded-2xl p-1';
 
     return (
         <div className="wpuf-integration-conditional-logic-container">
@@ -183,20 +182,12 @@ export default function IntegrationConditionalLogic( { integrationName, settings
                                             aria-label={ __( 'Value', 'wp-user-frontend' ) }
                                         />
                                     </div>
-                                    <div className="cond-action-btns flex items-center my-2">
+                                    <div className="cond-action-btns flex items-center gap-1.5 my-2">
                                         { state.conditions.length > 1 && (
-                                            <button type="button" className="wpuf-repeater-remove p-0 mr-2 border-0 bg-transparent text-gray-700 cursor-pointer rounded-full hover:text-primary focus:outline-hidden focus:shadow-none focus-visible:ring-2 focus-visible:ring-primary/30" onClick={ () => write( { ...state, conditions: state.conditions.filter( ( _, i ) => i !== index ) } ) } aria-label={ __( 'Remove Condition', 'wp-user-frontend' ) }>
-                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className={ iconClass } aria-hidden="true">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
-                                                </svg>
-                                            </button>
+                                            <RowActionButton action="remove" className="wpuf-repeater-remove" onClick={ () => write( { ...state, conditions: state.conditions.filter( ( _, i ) => i !== index ) } ) } label={ __( 'Remove Condition', 'wp-user-frontend' ) } />
                                         ) }
                                         { state.conditions.length === index + 1 && (
-                                            <button type="button" className="wpuf-repeater-add p-0 border-0 bg-transparent text-gray-700 cursor-pointer rounded-full hover:text-primary focus:outline-hidden focus:shadow-none focus-visible:ring-2 focus-visible:ring-primary/30" onClick={ () => write( { ...state, conditions: [ ...state.conditions, blankRule() ] } ) } aria-label={ __( 'Add Condition', 'wp-user-frontend' ) }>
-                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className={ `ml-1 ${ iconClass }` } aria-hidden="true">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                                </svg>
-                                            </button>
+                                            <RowActionButton action="add" className="wpuf-repeater-add" onClick={ () => write( { ...state, conditions: [ ...state.conditions, blankRule() ] } ) } label={ __( 'Add Condition', 'wp-user-frontend' ) } />
                                         ) }
                                     </div>
                                 </div>

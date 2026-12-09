@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { Select, TextInput } from '@wpuf/components';
+import { RowActionButton, Select, TextInput } from '@wpuf/components';
 import {
     getOperatorsForType,
     isEmptyOperator,
@@ -47,7 +47,6 @@ export default function ConditionRow( {
     onRemove,
     canRemove = true,
 } ) {
-    const assetUrl = builderData().asset_url || '';
     const countries = builderData().countries || [];
     const optionsOf = ( name ) => getFieldOptions( availableFields.find( ( item ) => item.name === name ), wpPostTypes, taxonomies, countries );
     const operators = getOperatorsForType( condition.input_type );
@@ -126,17 +125,9 @@ export default function ConditionRow( {
                 ) }
             </div>
 
-            <div className="cond-action-btns flex my-2">
-                { onAdd && (
-                    <button type="button" className="wpuf-repeater-add p-0 border-0 bg-transparent cursor-pointer" onClick={ onAdd } aria-label={ __( 'Add condition', 'wp-user-frontend' ) }>
-                        <img src={ `${ assetUrl }/images/plus-circle-green.svg` } alt="" />
-                    </button>
-                ) }
-                { canRemove && (
-                    <button type="button" className="wpuf-repeater-remove p-0 border-0 bg-transparent cursor-pointer" onClick={ () => onRemove( index ) } aria-label={ __( 'Remove condition', 'wp-user-frontend' ) }>
-                        <img src={ `${ assetUrl }/images/minus-circle-green.svg` } alt="" />
-                    </button>
-                ) }
+            <div className="cond-action-btns flex items-center gap-1.5 my-2">
+                { onAdd && <RowActionButton action="add" className="wpuf-repeater-add" onClick={ onAdd } label={ __( 'Add condition', 'wp-user-frontend' ) } /> }
+                { canRemove && <RowActionButton action="remove" className="wpuf-repeater-remove" onClick={ () => onRemove( index ) } label={ __( 'Remove condition', 'wp-user-frontend' ) } /> }
             </div>
         </li>
     );

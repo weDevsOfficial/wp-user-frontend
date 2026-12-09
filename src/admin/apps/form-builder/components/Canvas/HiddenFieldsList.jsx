@@ -1,7 +1,10 @@
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { STORE_NAME } from '../../store';
+import { EyeOff } from 'lucide-react';
 import FieldActions from './FieldActions';
+
+const CHIP = 'min-w-0 truncate rounded border border-solid border-gray-200 bg-gray-50 px-1.5 py-0.5 font-mono text-xs text-gray-800';
 
 /**
  * Hidden fields are hidden on the stage, so they are listed under it with their
@@ -25,7 +28,7 @@ export default function HiddenFieldsList() {
 
     return (
         <div className="border-t border-dashed border-gray-300 mt-2">
-            <h4>{ __( 'Hidden Fields', 'wp-user-frontend' ) }</h4>
+            <h4 className="mt-4 mb-0 text-sm font-semibold text-gray-700">{ __( 'Hidden Fields', 'wp-user-frontend' ) }</h4>
             <ul className="wpuf-form">
                 { hidden.map( ( { field, index } ) => {
                     const isEditing = parseInt( editingFieldId ) === parseInt( field.id );
@@ -42,9 +45,15 @@ export default function HiddenFieldsList() {
                             onClick={ ( event ) => ! event.target.closest( '.field-buttons' ) && openFieldSettings( field.id ) }
                         >
                             <div className={ `flex rounded-t-lg border-t border-r border-l border-dashed group-hover/hidden-fields:border-primaryHover group-hover/hidden-fields:bg-primary/5 ${ isEditing ? 'bg-primary/5 border-primaryHover' : 'border-transparent' }` }>
-                                <div className="bg-primary m-4 py-2 px-4 w-full rounded-lg">
-                                    <strong>{ __( 'key', 'wp-user-frontend' ) }</strong>: { field.name } |{ ' ' }
-                                    <strong>{ __( 'value', 'wp-user-frontend' ) }</strong>: { field.meta_value }
+                                { /* A light card like the other rows: what the hidden field stores, readable at a glance. */ }
+                                <div className="m-4 flex w-full min-w-0 items-center gap-2 rounded-lg border border-solid border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-600">
+                                    <EyeOff className="size-4 shrink-0 text-gray-400" aria-hidden="true" />
+                                    <span className="shrink-0">{ __( 'Key', 'wp-user-frontend' ) }</span>
+                                    <code className={ CHIP }>{ field.name }</code>
+                                    <span className="ms-2 shrink-0">{ __( 'Value', 'wp-user-frontend' ) }</span>
+                                    { '' !== String( field.meta_value ?? '' )
+                                        ? <code className={ CHIP }>{ field.meta_value }</code>
+                                        : <span className="italic text-gray-400">{ __( 'empty', 'wp-user-frontend' ) }</span> }
                                 </div>
                             </div>
                             <FieldActions field={ field } index={ index } showMove={ false } />

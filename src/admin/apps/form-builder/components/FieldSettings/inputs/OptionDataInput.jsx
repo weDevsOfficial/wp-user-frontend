@@ -19,8 +19,8 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { RadioGroup, RadioGroupItem } from '@wedevs/plugin-ui';
-import { GripVertical, ListPlus, Minus, Plus } from 'lucide-react';
-import { AIConfigModal, AiButton, Button, Checkbox, Modal, Notice, ProBadge, TextInput, Textarea, dialogs } from '@wpuf/components';
+import { GripVertical, ListPlus } from 'lucide-react';
+import { AIConfigModal, AiButton, Button, Checkbox, Modal, Notice, ProBadge, RowActionButton, TextInput, Textarea, dialogs } from '@wpuf/components';
 import SettingHelpText from './SettingHelpText';
 import { BUILDER_SLOTS, BuilderSlot } from '../../../slots';
 import { openRoute } from '../../../../../app/client';
@@ -448,30 +448,24 @@ export default function OptionDataInput( { optionField, field } ) {
                                             { /* Fixed width: the last row's add button does not narrow its inputs. */ }
                                             <td style={ { width: 96, flexShrink: 0 } }>
                                                 <div className="flex items-center gap-1.5 ml-2">
-                                                    { /* Remove / add an option: bordered buttons as tall as the option input (36px). */ }
-                                                    <Button
-                                                        variant="secondary"
-                                                        size="md"
+                                                    { /* Remove / add an option: square buttons as tall as the option input. */ }
+                                                    <RowActionButton
+                                                        action="remove"
                                                         onClick={ () => deleteOption( index ) }
                                                         disabled={ options.length < 2 }
                                                         data-testid="option-remove"
-                                                        className="action-buttons w-9 px-0 text-gray-500 enabled:hover:border-red-300 enabled:hover:bg-red-50 enabled:hover:text-red-600"
+                                                        className="action-buttons"
                                                         // translators: %s: option label
-                                                        aria-label={ sprintf( __( 'Remove option %s', 'wp-user-frontend' ), option.label ) }
-                                                    >
-                                                        <Minus className="size-4" aria-hidden="true" />
-                                                    </Button>
+                                                        label={ sprintf( __( 'Remove option %s', 'wp-user-frontend' ), option.label ) }
+                                                    />
                                                     { index === options.length - 1 && (
-                                                        <Button
-                                                            variant="secondary"
-                                                            size="md"
+                                                        <RowActionButton
+                                                            action="add"
                                                             onClick={ addOption }
                                                             data-testid="option-add"
-                                                            className="plus-buttons w-9 px-0 text-gray-500 enabled:hover:border-primary enabled:hover:text-primary"
-                                                            aria-label={ __( 'Add option', 'wp-user-frontend' ) }
-                                                        >
-                                                            <Plus className="size-4" aria-hidden="true" />
-                                                        </Button>
+                                                            className="plus-buttons"
+                                                            label={ __( 'Add option', 'wp-user-frontend' ) }
+                                                        />
                                                     ) }
                                                 </div>
                                             </td>

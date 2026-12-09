@@ -169,3 +169,21 @@ h2#modules-menu:hover:not(.active_settings_tab) svg.custom-stroke {
     color: #059669;
     font-size: 20px;
 }
+
+/* Developer help with a code sample (Action Hook): the sample is a code block that
+   scrolls inside itself, so the options panel never scrolls sideways. */
+.wpuf-form-builder-panel-options .panel-field-html-help-text pre {
+    box-sizing: border-box;
+    max-width: 100%;
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #f9fafb;
+    color: #1f2937;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre;
+}

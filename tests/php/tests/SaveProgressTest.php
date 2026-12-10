@@ -156,7 +156,7 @@ class SaveProgressTest extends WP_UnitTestCase {
         // A registration can log the new user in before the hook: the guest entry still goes.
         $this->service->save( $this->form_id, [ 'zz_city' => 'X' ] );
         wp_set_current_user( self::factory()->user->create() );
-        do_action( 'wpuf_after_register', get_current_user_id(), $this->form_id, [] );
+        do_action( 'wpuf_after_register', get_current_user_id(), $this->form_id, [], [], [], [] );
         $this->as_guest( str_repeat( 'c', 32 ) );
         $this->assertNull( $this->service->restore( $this->form_id ) );
 

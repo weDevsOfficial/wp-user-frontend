@@ -267,13 +267,8 @@ class Post_Form_Handler {
         $publish_time = $this->publish_time_value();
 
         if ( '' !== $publish_time ) {
-            $date_time = explode( ' ', $publish_time );
-            $timestamp = ! empty( $date_time[0] ) ? strtotime( str_replace( [ '/' ], '-', $date_time[0] ) ) : false;
-
-            if ( $timestamp && ! empty( $date_time[1] ) ) {
-                $time       = array_map( 'intval', explode( ':', $date_time[1] ) + [ 0, 0 ] );
-                $timestamp += ( $time[0] * HOUR_IN_SECONDS ) + ( $time[1] * MINUTE_IN_SECONDS );
-            }
+            // read in the field's own date format (a month-first date was dated 1970).
+            $timestamp = wpuf_publish_time_timestamp( $publish_time, $this->publish_time_format() );
 
             if ( $timestamp ) {
                 $postarr['post_date'] = gmdate( 'Y-m-d H:i:s', $timestamp );
@@ -816,6 +811,21 @@ class Post_Form_Handler {
         };
 
         return $walk( $this->form_fields );
+    }
+
+    /**
+     * Date format of the form's publish-time field ('' when none).
+     *
+     * @return string
+     */
+    private function publish_time_format() {
+        $field = $this->find_form_field(
+            function ( $field ) {
+                return isset( $field['is_publish_time'] ) && wpuf_is_checkbox_or_toggle_on( $field['is_publish_time'] );
+            }
+        );
+
+        return $field && ! empty( $field['format'] ) && is_string( $field['format'] ) ? $field['format'] : '';
     }
 
     /**

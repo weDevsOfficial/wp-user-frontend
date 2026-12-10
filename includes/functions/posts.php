@@ -1738,3 +1738,59 @@ function wpuf_author_meta_placeholder_allowed( $key ) {
      */
     return (bool) apply_filters( 'wpuf_author_meta_placeholder_allowed', $allowed, $key );
 }
+
+/**
+ * The timestamp of a publish-time date field value ("<date> <time>").
+ *
+ * The date is read in the field's own date picker format (jQuery UI tokens,
+ * `mm/dd/yy` and the like), then as `dd-mm-yyyy` as before; the time
+ * (`H:i`, or `h:i am|pm` on a 12-hour field) is added to it. A date that
+ * cannot be read gives false: the post keeps the date WordPress gives it
+ * (before, the time was added to false and the post was dated 1970).
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $value  Posted value
+ * @param string $format The field's `format` setting
+ *
+ * @return int|false
+ */
+function wpuf_publish_time_timestamp( $value, $format = '' ) {
+    // The time, when there is one, is the end of the value (a date format may hold spaces).
+    $value     = trim( (string) $value );
+    $parts     = preg_match( '/^(.*?)\s+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]m)?)$/i', $value, $match ) ? [ $match[1], $match[2] ] : [ $value ];
+    $timestamp = false;
+
+    if ( '' !== $format && '' !== $parts[0] ) {
+        $map  = [ 'dd' => 'd', 'd' => 'j', 'oo' => 'z', 'o' => 'z', 'DD' => 'l', 'D' => 'D', 'mm' => 'm', 'm' => 'n', 'MM' => 'F', 'M' => 'M', 'yy' => 'Y', 'y' => 'y' ];
+        $php  = preg_replace_callback(
+            '/dd|d|oo|o|DD|D|mm|m|MM|M|yy|y/', function ( $token ) use ( $map ) {
+                return $map[ $token[0] ];
+            }, $format
+        );
+        $date = DateTime::createFromFormat( '!' . $php, $parts[0], new DateTimeZone( 'UTC' ) );
+
+        if ( $date ) {
+            $timestamp = $date->getTimestamp();
+        }
+    }
+
+    if ( false === $timestamp && '' !== $parts[0] ) {
+        $timestamp = strtotime( str_replace( '/', '-', $parts[0] ) );
+    }
+
+    if ( false !== $timestamp && ! empty( $parts[1] ) ) {
+        $time  = array_map( 'intval', explode( ':', $parts[1] ) + [ 0, 0 ] );
+        $am_pm = strtolower( (string) preg_replace( '/[^apm]/i', '', $parts[1] ) );
+
+        if ( 'pm' === $am_pm && $time[0] < 12 ) {
+            $time[0] += 12;
+        } elseif ( 'am' === $am_pm && 12 === $time[0] ) {
+            $time[0] = 0;
+        }
+
+        $timestamp += ( $time[0] * HOUR_IN_SECONDS ) + ( $time[1] * MINUTE_IN_SECONDS );
+    }
+
+    return $timestamp;
+}

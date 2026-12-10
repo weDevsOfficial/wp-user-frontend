@@ -221,4 +221,17 @@ class SecurityPassDecemberTest extends WP_UnitTestCase {
         $this->assertStringContainsString( '<p>Hi</p>', $out[0]['html'] );
         $this->assertStringNotContainsString( '<script', $out[0]['html'] );
     }
+
+    /**
+     * The publish-time date is read in the field's own format; before, a
+     * month-first date was dated 1970.
+     */
+    public function test_publish_time_is_read_in_the_fields_format() {
+        $this->assertSame( '2024-08-20 02:07:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( '08/20/2024 02:07', 'mm/dd/yy' ) ) );
+        $this->assertSame( '2024-08-20 14:07:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( '08/20/2024 2:07 pm', 'mm/dd/yy' ) ) );
+        $this->assertSame( '2024-08-20 00:07:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( '20/08/2024 12:07 am', 'dd/mm/yy' ) ) );
+        $this->assertSame( '2024-08-20 00:00:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( '20-08-2024' ) ), 'no format: dd-mm-yyyy as before' );
+        $this->assertSame( '2024-08-20 00:00:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( 'August 20, 2024', 'MM d, yy' ) ) );
+        $this->assertFalse( wpuf_publish_time_timestamp( 'not a date 02:07', 'mm/dd/yy' ) );
+    }
 }

@@ -1796,7 +1796,8 @@ export const Selectors = {
                 validateFormat: (format: string) => `//input[@data-format="${format}"]`,
                 // jQuery UI timepicker (classic) or the React calendar's time row.
                 validateTimeInput: '//div[@class="ui-timepicker-div"] | //div[contains(@class,"wpuf-calendar__time")]',
-                validatePostPublishTime: (postTitle: string) => `//a[normalize-space()='${postTitle}']//..//..//..//td[normalize-space()='Published1970/01/01 at 2:07 am']`,
+                // The date the test picks (2024, month index 7 = August, day 20, 02:07); 4.x saved 1970 for a month-first format.
+                validatePostPublishTime: (postTitle: string) => `//a[normalize-space()='${postTitle}']//..//..//..//td[normalize-space()='Published2024/08/20 at 2:07 am']`,
                 validateMinDate: (expectedMinDate: string) => `//input[@data-mintime="${expectedMinDate}"]`,
                 validateMaxDate: (expectedMaxDate: string) => `//input[@data-maxtime="${expectedMaxDate}"]`,
             },

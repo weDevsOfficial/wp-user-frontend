@@ -255,4 +255,31 @@ class SaveProgressTest extends WP_UnitTestCase {
         // A field name is not a value.
         $this->assertSame( 0, $this->service->admin_list( $this->form_id, 1, 20, 'all', 'zz_city' )['total'] );
     }
+
+    /**
+     * Uninstall with "delete forms" on removes the half-filled entries with the forms.
+     */
+    public function test_uninstall_removes_partial_entries() {
+        $user = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $id   = \WeDevs\Wpuf\Platform\Stores\Stores::partials()->save( $this->form_id, $user, '', [ 'zz_city' => 'Dhaka' ], 0, time() + DAY_IN_SECONDS );
+        $this->assertNotEmpty( get_post( $id ) );
+
+        update_option( 'wpuf_uninstall', [ 'delete_forms' => 'on' ] );
+
+        // WordPress runs uninstall.php without the plugin's hooks: no clean-up on form delete.
+        remove_all_actions( 'deleted_post' );
+        remove_all_actions( 'before_delete_post' );
+
+        if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+            define( 'WP_UNINSTALL_PLUGIN', 'wp-user-frontend/wpuf.php' );
+        }
+
+        if ( class_exists( 'WPUF_Uninstaller', false ) ) {
+            new WPUF_Uninstaller();
+        } else {
+            require WPUF_TESTS_PLUGIN_DIR . '/uninstall.php';
+        }
+
+        $this->assertNull( get_post( $id ) );
+    }
 }

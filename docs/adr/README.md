@@ -25,7 +25,7 @@ These docs describe the 5.0.0 release candidate of the free plugin at commit `6f
 
 ## How to read it
 
-- `NNNN-<rule-as-a-sentence>.md`: one decision or business rule per file; the title states it. 0001 to 0017 are architecture decisions, 0018 to 0058 business rules.
+- `NNNN-<rule-as-a-sentence>.md`: one decision or business rule per file; the title states it. 0001 to 0017 are architecture decisions, 0018 to 0059 business rules.
 - Every ADR starts with YAML front matter (`id`, `title`, `status`, `version`, `as_of`, `scope`, `ui`, `areas`, `related`, `supersedes`, `superseded_by`, `code_paths`, `last_verified`) and has these sections in this order: Summary, Context, Rule, Settings that change it, Worked example, Edge cases, Why, Consequences and risks, Recommendations, Known gaps, Rules for agents, Related, and a "Verified against" footer.
 - Citations are `free:path::symbol()` with no line numbers ([reference/README.md](reference/README.md#how-to-read-citations)); the [verification ledger](reference/verification-5.0.0.md) keeps line numbers and browser checks.
 - [decisions-index.md](decisions-index.md): every ADR with its trade-off and risk, and the business rules by domain.
@@ -122,6 +122,7 @@ These docs describe the 5.0.0 release candidate of the free plugin at commit `6f
 | 0056 | [A form saved as a template is a private copy and new forms start from a copy of it](0056-a-form-saved-as-a-template-is-a-private-copy-and-new-forms-start-from-a-copy-of-it.md) | Accepted | new |
 | 0057 | [A half-filled form is saved only for its own visitor and never keeps secrets](0057-a-half-filled-form-is-saved-only-for-its-own-visitor-and-never-keeps-secrets.md) | Accepted | new |
 | 0058 | [An image field picker lists only the user's own images and a reused image stays on its first post](0058-an-image-field-picker-lists-only-the-users-own-images-and-a-reused-image-stays-on-its-first-post.md) | Accepted | new |
+| 0059 | [A post submission stores only what the form's own fields offer](0059-a-post-submission-stores-only-what-the-forms-own-fields-offer.md) | Accepted | both |
 
 ## Glossary
 

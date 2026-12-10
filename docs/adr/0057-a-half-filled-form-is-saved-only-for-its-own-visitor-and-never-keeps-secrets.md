@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0057
 title: "A half-filled form is saved only for its own visitor and never keeps secrets"
-status: "Accepted"
+status: "Accepted (amended 2026-12-10, security pass)"
 version: 5.0.0
 as_of: "free (save progress, 2026-12-09)"
 scope: free
@@ -17,12 +17,12 @@ code_paths:
   - wp-user-frontend/includes/Platform/REST/Controllers/FormsController.php
   - wp-user-frontend/src/frontend/kit/form/progress.js
   - wp-user-frontend/src/admin/apps/form-builder/components/PartialEntries.jsx
-last_verified: 2026-12-09
+last_verified: 2026-12-10
 ---
 
 # A half-filled form is saved only for its own visitor and never keeps secrets
 
-Status: Accepted
+Status: Accepted (amended 2026-12-10, security pass)
 
 ## Summary
 
@@ -45,6 +45,7 @@ On the new UI a post or registration form with "Save progress" on keeps what the
 - **[Free] new UI.** Cleared on `wpuf_add_post_after_insert`, `wpuf_draft_post_after_insert`, `wpuf_after_register` (priority 20, the guest entry too when the new user is already logged in), "Start over", the daily `wpuf_progress_cleanup` cron and deleting the form. Uninstall with "delete forms" on deletes every partial entry too (`uninstall.php::delete_forms()`).
 - **[Free] new UI.** The builder's Partial entries tab uses the Submissions table: All / Users / Guests tabs with counts, a search over the user's name, login and e-mail and the typed values (never field names or the token), and a row Actions menu (View values, Delete) (`PartialEntries.jsx`, `PartialEntryStore::for_form()`).
 - **[Free] new UI.** `GET admin/forms/{id}/partial-entries` (`visitor` all|user|guest, `search`) and `DELETE admin/forms/{id}/partial-entries/{entry}` need `Caps::MANAGE_FORMS` and the form's edit / delete capability; values are returned as text with their labels; an entry of another form is refused (`FormsController`).
+- **[Free] Amended 2026-12-10.** Saving and restoring follow who may fill the form in: on a post form a guest only when the form allows guest posting (`post_permission = guest_post`, else 401), a member only in the form's roles when it is role based (else 403) (`Progress_Service::can_access()`). New guest entries are capped per address: `Rate_Limit::GUEST_LIMITS['progress']` 5 a minute, 20 an hour (429).
 
 ## Settings that change it
 

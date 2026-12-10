@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0048
 title: "A free pack is activated once per user and a paid pack picked at registration sends the user to payment"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (amended 2026-12-10, security pass)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -14,12 +14,12 @@ code_paths:
   - wp-user-frontend/includes/Frontend/Checkout/Checkout_Service.php
   - wp-user-frontend/includes/Admin/Subscriptions/Pack_Post_Type.php
   - wp-user-frontend/includes/User_Subscription.php
-last_verified: 2026-12-07
+last_verified: 2026-12-10
 ---
 
 # A free pack is activated once per user and a paid pack picked at registration sends the user to payment
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (amended 2026-12-10, security pass)
 
 ## Summary
 
@@ -34,6 +34,7 @@ A pack with no billing amount is free: buying it assigns it at once with status 
 - **[Free]** `Checkout_Service::activate_free_pack()` refuses a pack the user already used ("You already have activated a Free package previously.", filter `wpuf_fp_activated_error`), otherwise calls `add_pack()` with status `Free` and `add_free_pack()` (`free:includes/Frontend/Checkout/Checkout_Service.php::activate_free_pack()`).
 - **[Free]** `User_Subscription::is_free_pack()` treats a missing or zero billing amount as free; `used_free_pack()` reads the used list (`free:includes/User_Subscription.php::is_free_pack()`).
 - **[Free]** `Pack_Post_Type::after_registration()` on `user_register` accepts only a published pack posted with `wpuf_sub=yes`; free packs are assigned, paid packs redirect to the payment page (`free:includes/Admin/Subscriptions/Pack_Post_Type.php::after_registration()`).
+- **[Free] Amended 2026-12-10.** A user with no active pack, or the same pack, gets the free pack from its pay page link as before. A user who holds another active pack switches only from the plans list: its button carries a nonce (`_wpuf_free`, `wpuf_free_pack_link_args()`), checked by `wpuf_free_pack_switch_allowed()` with filter of the same name, in both UIs (`Checkout_Service`, classic `Payment`). Without it the page says to choose the plan from the plans page and nothing changes, so a link sent by someone else cannot replace a member's paid pack.
 
 ## Settings that change it
 

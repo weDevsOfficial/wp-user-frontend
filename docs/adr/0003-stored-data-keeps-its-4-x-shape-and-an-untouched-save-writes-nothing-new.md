@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0003
 title: "Stored data keeps its 4.x shape and an untouched save writes nothing new"
-status: "Accepted (amended 2026-12-09 for the week's changes)"
+status: "Accepted (amended 2026-12-10, security pass)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -14,12 +14,12 @@ code_paths:
   - wp-user-frontend/includes/Platform/Stores/FieldStore.php
   - wp-user-frontend/includes/Platform/Stores/FormStore.php
   - wp-user-frontend/includes/Platform/Stores/SettingsStore.php
-last_verified: 2026-12-09
+last_verified: 2026-12-10
 ---
 
 # Stored data keeps its 4.x shape and an untouched save writes nothing new
 
-Status: Accepted (amended 2026-12-09 for the week's changes)
+Status: Accepted (amended 2026-12-10, security pass)
 
 ## Summary
 
@@ -38,6 +38,7 @@ Status: Accepted (amended 2026-12-09 for the week's changes)
 - **[Free] new UI.** `SettingsStore::save()` writes only changed fields of known sections (`free:includes/Platform/Stores/SettingsStore.php::save()`).
 - **[Free]** Defaults are shown when a key is missing; stored empty values are shown as stored.
 - **[Free] classic UI.** The 4.x code writes the same keys and shapes. Its Settings save keeps keys only the new screen knows (`free:includes/Legacy/Screens/Settings.php::keep_unknown_keys()`).
+- **[Free] Amended 2026-12-10 (reading toggles).** On/off values are read in every stored shape (`'on'`, `'yes'`, `'true'`, `'1'`, `true`, `1`) through `wpuf_is_checkbox_or_toggle_on()`, never by comparing one shape; writes keep the shape the screen always wrote (`'off'` checks stay explicit: on unless set to off). Before, React-saved packs (`'on'`) listed no recurring, trial or expiry features and classic-saved ones (`'yes'`) sent no expiry mail.
 
 ## Settings that change it
 

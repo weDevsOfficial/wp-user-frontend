@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0041
 title: "The free registration shortcode honours the site registration setting and never grants a site-control role"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (amended 2026-12-10, security pass)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -14,12 +14,12 @@ code_paths:
   - wp-user-frontend/includes/Frontend/Registration.php
   - wp-user-frontend/includes/functions/users.php
   - wp-user-frontend/includes/Legacy/Frontend/Registration.php
-last_verified: 2026-12-07
+last_verified: 2026-12-10
 ---
 
 # The free registration shortcode honours the site registration setting and never grants a site-control role
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (amended 2026-12-10, security pass)
 
 ## Summary
 
@@ -36,6 +36,7 @@ Status: Accepted (retroactive: documents existing code)
 - **[Free]** `wpuf_is_role_allowed_for_registration()` refuses `administrator`, unknown roles, and roles holding `manage_options`, `activate_plugins`, `install_plugins`, `update_plugins`, `edit_plugins`, `edit_themes`, `update_core`, `edit_files`, `promote_users` or `manage_network`, filterable by `wpuf_registration_forbidden_capabilities` (`free:includes/functions/users.php::wpuf_is_role_allowed_for_registration()`).
 - **[Free]** Auto login only when `autologin_after_registration` is `on` and `wpuf_is_same_origin_request()` is true; then redirect to the posted `redirect_to` or the registration URL with `?success=yes`, filter `wpuf_registration_redirect`.
 - **[Free] classic UI.** The 4.x copy has the same checks (`free:includes/Legacy/Frontend/Registration.php::process_registration()`).
+- **[Free] Amended 2026-12-10.** The shortcode's `role` is honoured only when the post holding the shortcode was written by a user who may promote users (`promote_users`); on other posts, and as before when the role is refused, the default role applies. `wpuf_registration_shortcode_role( $role )` does this in both UIs, filter `wpuf_registration_shortcode_role( $role, $post )` (`free:includes/functions/users.php`). Before, an Author could put `role="editor"` on their own post and hand out Editor accounts.
 
 ## Settings that change it
 
@@ -51,6 +52,7 @@ Status: Accepted (retroactive: documents existing code)
 ## Edge cases
 
 - A cross-site POST still creates the account but gets no login cookie (CVE-2026-17564).
+- A theme template or widget calls the shortcode outside a post: no post author to check, the role stays as given (the site owner wrote it).
 
 ## Why
 

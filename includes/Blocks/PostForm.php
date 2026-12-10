@@ -121,7 +121,7 @@ class PostForm {
 
         foreach ( $post_forms as $form ) {
             $settings     = Stores::forms()->read_settings( $form->ID );
-            $is_multistep = ! empty( $settings['enable_multistep'] ) && in_array( $settings['enable_multistep'], [ 'on', 'yes' ], true );
+            $is_multistep = ! empty( $settings['enable_multistep'] ) && wpuf_is_checkbox_or_toggle_on( $settings['enable_multistep'] );
 
             $forms_list[] = [
                 'id'           => $form->ID,

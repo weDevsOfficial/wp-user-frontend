@@ -212,7 +212,7 @@ $ms_inactive   = '';
 if ( $form_id > 0 ) {
     $form_settings_meta = get_post_meta( $form_id, 'wpuf_form_settings', true );
     $is_multistep       = ! empty( $form_settings_meta['enable_multistep'] )
-        && in_array( $form_settings_meta['enable_multistep'], [ 'on', 'yes' ], true );
+        && wpuf_is_checkbox_or_toggle_on( $form_settings_meta['enable_multistep'] );
 
     if ( $is_multistep ) {
         $ms_active_bg  = $block_config['ms_active_bg_color'] ?: ( $form_settings_meta['ms_active_bgcolor'] ?? '#00a0d2' );

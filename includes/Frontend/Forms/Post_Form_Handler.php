@@ -199,7 +199,7 @@ class Post_Form_Handler {
 
         // The entry limit applies to every new submission, including the first Submit of a saved draft.
         if ( $is_new_submission ) {
-            $has_limit = isset( $this->form_settings['limit_entries'] ) && ( 'true' === $this->form_settings['limit_entries'] || 'on' === $this->form_settings['limit_entries'] );
+            $has_limit = isset( $this->form_settings['limit_entries'] ) && wpuf_is_checkbox_or_toggle_on( $this->form_settings['limit_entries'] );
 
             if ( $has_limit ) {
                 $limit        = (int) ! empty( $this->form_settings['limit_number'] ) ? $this->form_settings['limit_number'] : 0;
@@ -1047,7 +1047,7 @@ class Post_Form_Handler {
                 $expired_post_status = $user_wpuf_subscription_pack['_expired_post_status'];
                 update_post_meta( $post_id, $this->expired_post_status, $expired_post_status );
                 // if mail active
-                if ( isset( $user_wpuf_subscription_pack['_enable_mail_after_expired'] ) && $user_wpuf_subscription_pack['_enable_mail_after_expired'] === 'on' ) {
+                if ( isset( $user_wpuf_subscription_pack['_enable_mail_after_expired'] ) && wpuf_is_checkbox_or_toggle_on( $user_wpuf_subscription_pack['_enable_mail_after_expired'] ) ) {
                     $post_expiration_message = $user_subscription->get_subscription_exp_msg( $user_wpuf_subscription_pack['pack_id'] );
                     update_post_meta( $post_id, $this->post_expiration_message, $post_expiration_message );
                 }

@@ -90,7 +90,7 @@ if ( ! function_exists( 'display_subscription_details' ) ) :
 	 * @return string Trial expiration HTML
 	 */
 	function get_trial_expiration_html( $subscription_data ) {
-		if ( ! empty( $subscription_data['trial_status'] ) && 'on' !== $subscription_data['trial_status'] ) {
+		if ( ! empty( $subscription_data['trial_status'] ) && ! wpuf_is_checkbox_or_toggle_on( $subscription_data['trial_status'] ) ) {
 			return '';
 		}
 

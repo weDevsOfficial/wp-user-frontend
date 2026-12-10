@@ -212,7 +212,8 @@ function wpuf_is_option_on( $option ) {
  * @return bool
  */
 function wpuf_is_checkbox_or_toggle_on( $value ) {
-    return 'on' === $value || 'yes' === $value || 'true' === $value || '1' === $value;
+    // Every shape a toggle is stored in: 'on' / 'yes' / 'true' / '1' (screens), true / 1 (REST, imports).
+    return 'on' === $value || 'yes' === $value || 'true' === $value || '1' === $value || true === $value || 1 === $value;
 }
 
 /**

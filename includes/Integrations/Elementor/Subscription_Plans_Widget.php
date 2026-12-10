@@ -1577,7 +1577,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 			}
 
 			// Post expiration
-			if ( isset( $pack->meta_value['_enable_post_expiration'] ) && 'yes' === $pack->meta_value['_enable_post_expiration'] ) {
+			if ( isset( $pack->meta_value['_enable_post_expiration'] ) && wpuf_is_checkbox_or_toggle_on( $pack->meta_value['_enable_post_expiration'] ) ) {
 				$expiry_period = isset( $pack->meta_value['_post_expiration_number'] ) ? intval( $pack->meta_value['_post_expiration_number'] ) : 0;
 				$expiry_type = isset( $pack->meta_value['_post_expiration_period'] ) ? $pack->meta_value['_post_expiration_period'] : 'day';
 
@@ -1608,7 +1608,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 			}
 
 			// Mail notification on expiry
-			if ( isset( $pack->meta_value['_enable_mail_after_expired'] ) && 'yes' === $pack->meta_value['_enable_mail_after_expired'] ) {
+			if ( isset( $pack->meta_value['_enable_mail_after_expired'] ) && wpuf_is_checkbox_or_toggle_on( $pack->meta_value['_enable_mail_after_expired'] ) ) {
 				$features_list[] = __( 'Email notifications on post expiry', 'wp-user-frontend' );
 			}
 

@@ -406,7 +406,7 @@ class Payment_Flow {
 
             Subscription::update_user_subscription_meta( $user_id, $sub_meta );
             // remove feature item if sub expire
-            if ( ! empty( $meta['remove_feature_item'] ) && 'on' === $meta['remove_feature_item'] ) {
+            if ( ! empty( $meta['remove_feature_item'] ) && wpuf_is_checkbox_or_toggle_on( $meta['remove_feature_item'] ) ) {
                 array_push( $remove_feature_item_by_author, $user_id );
             }
         }

@@ -1370,7 +1370,7 @@ function wpuf_subscription_pack_features( $pack ) {
         $features[] = '-1' === (string) $meta['_total_feature_item'] ? __( 'Unlimited featured items', 'wp-user-frontend' ) : sprintf( /* translators: %d: number of featured items */ __( '%d featured items', 'wp-user-frontend' ), intval( $meta['_total_feature_item'] ) );
     }
 
-    if ( isset( $meta['_enable_post_expiration'] ) && 'yes' === $meta['_enable_post_expiration'] ) {
+    if ( isset( $meta['_enable_post_expiration'] ) && wpuf_is_checkbox_or_toggle_on( $meta['_enable_post_expiration'] ) ) {
         $expiry_period = isset( $meta['_post_expiration_number'] ) ? intval( $meta['_post_expiration_number'] ) : 0;
         $expiry_type   = isset( $meta['_post_expiration_period'] ) ? $meta['_post_expiration_period'] : 'day';
 
@@ -1378,11 +1378,11 @@ function wpuf_subscription_pack_features( $pack ) {
         $features[] = $expiry_period > 0 ? sprintf( /* translators: %d: number, %s: period */ __( 'Posts expire after %d %s', 'wp-user-frontend' ), $expiry_period, $expiry_type . ( $expiry_period > 1 ? 's' : '' ) ) : __( 'Post expiration enabled', 'wp-user-frontend' ); // phpcs:ignore WordPress.WP.I18n.UnorderedPlaceholdersText -- the pack card's existing msgid, kept for its translations.
     }
 
-    if ( isset( $meta['_recurring_pay'] ) && 'yes' === $meta['_recurring_pay'] ) {
+    if ( isset( $meta['_recurring_pay'] ) && wpuf_is_checkbox_or_toggle_on( $meta['_recurring_pay'] ) ) {
         $features[] = __( 'Recurring subscription', 'wp-user-frontend' );
     }
 
-    if ( isset( $meta['_trial_status'] ) && 'yes' === $meta['_trial_status'] ) {
+    if ( isset( $meta['_trial_status'] ) && wpuf_is_checkbox_or_toggle_on( $meta['_trial_status'] ) ) {
         $trial_duration = isset( $meta['_trial_duration'] ) ? intval( $meta['_trial_duration'] ) : 0;
         $trial_type     = isset( $meta['_trial_duration_type'] ) ? $meta['_trial_duration_type'] : 'day';
 
@@ -1390,7 +1390,7 @@ function wpuf_subscription_pack_features( $pack ) {
         $features[] = $trial_duration > 0 ? sprintf( /* translators: %d: number, %s: period */ __( '%d %s free trial', 'wp-user-frontend' ), $trial_duration, $trial_type . ( $trial_duration > 1 ? 's' : '' ) ) : __( 'Free trial available', 'wp-user-frontend' ); // phpcs:ignore WordPress.WP.I18n.UnorderedPlaceholdersText -- the pack card's existing msgid, kept for its translations.
     }
 
-    if ( isset( $meta['_enable_mail_after_expired'] ) && 'yes' === $meta['_enable_mail_after_expired'] ) {
+    if ( isset( $meta['_enable_mail_after_expired'] ) && wpuf_is_checkbox_or_toggle_on( $meta['_enable_mail_after_expired'] ) ) {
         $features[] = __( 'Email notifications on post expiry', 'wp-user-frontend' );
     }
 

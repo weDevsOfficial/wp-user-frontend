@@ -212,7 +212,7 @@ class User_Subscription {
 
             $user_meta = apply_filters( 'wpuf_new_subscription', $user_meta, $this->user->id, $pack_id, $recurring );
 
-            if ( $subscription->_enable_post_expiration ) {
+            if ( wpuf_is_checkbox_or_toggle_on( $subscription->_enable_post_expiration ) ) {
                 $user_meta['_enable_post_expiration']    = $subscription->_enable_post_expiration;
                 $user_meta['_post_expiration_time']      = $subscription->_post_expiration_time;
                 $user_meta['_expired_post_status']       = $subscription->_expired_post_status;
@@ -301,7 +301,7 @@ class User_Subscription {
 
         $billing_amount = ( intval( $pack->meta_value['billing_amount'] ) > 0 ) ? $details_meta['symbol'] . $pack->meta_value['billing_amount'] : __( 'Free', 'wp-user-frontend' );
 
-        if ( $pack->meta_value['recurring_pay'] == 'yes' ) {
+        if ( isset( $pack->meta_value['recurring_pay'] ) && wpuf_is_checkbox_or_toggle_on( $pack->meta_value['recurring_pay'] ) ) {
             $recurring_des = sprintf( 'For each %s %s', $pack->meta_value['billing_cycle_number'], Admin\Subscription::get_cycle_label( $pack->meta_value['cycle_period'], $pack->meta_value['billing_cycle_number'] ), $pack->meta_value['trial_duration_type'] );
             $recurring_des .= ! empty( $pack->meta_value['billing_limit'] ) ? sprintf( ', for %s installments', $pack->meta_value['billing_limit'] ) : '';
             $recurring_des = $recurring_des;

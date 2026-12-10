@@ -194,7 +194,7 @@ class User_Profile {
                                 }
                             }
 
-                            $is_post_exp_selected  = isset( $user_sub['_enable_post_expiration'] ) ? 'checked' : '';
+                            $is_post_exp_selected  = isset( $user_sub['_enable_post_expiration'] ) && wpuf_is_checkbox_or_toggle_on( $user_sub['_enable_post_expiration'] ) ? 'checked' : '';
                             $_post_expiration_time = explode( ' ', isset( $user_sub['_post_expiration_time'] ) ? $user_sub['_post_expiration_time'] : '' );
                             $time_value            = isset( $_post_expiration_time[0] ) && ! empty( $_post_expiration_time[0] ) ? $_post_expiration_time[0] : '1';
                             $time_type             = isset( $_post_expiration_time[1] ) && ! empty( $_post_expiration_time[1] ) ? $_post_expiration_time[1] : 'day';

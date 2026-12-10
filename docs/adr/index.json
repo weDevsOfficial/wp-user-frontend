@@ -1705,6 +1705,35 @@
         "wp-user-frontend/src/admin/apps/form-builder/components/PartialEntries.jsx"
       ],
       "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0058",
+      "file": "0058-an-image-field-picker-lists-only-the-users-own-images-and-a-reused-image-stays-on-its-first-post.md",
+      "title": "An image field picker lists only the user's own images and a reused image stays on its first post",
+      "status": "Accepted",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "forms",
+        "uploads",
+        "security",
+        "privacy"
+      ],
+      "related": [
+        "wpuf-adr-0011",
+        "wpuf-adr-0012",
+        "wpuf-adr-0057"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Upload_Service.php",
+        "wp-user-frontend/includes/Platform/REST/Controllers/UploadsController.php",
+        "wp-user-frontend/includes/Traits/FieldableTrait.php",
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
+        "wp-user-frontend/src/frontend/kit/fields/ImagePicker.jsx",
+        "wp-user-frontend/src/frontend/kit/fields/Upload.jsx"
+      ],
+      "last_verified": "2026-12-10"
     }
   ]
 }

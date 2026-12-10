@@ -1236,7 +1236,7 @@ class Form_Schema implements Form_Schema_Provider {
      *
      * @return array
      */
-    private function term_exclusion_args( array $field, array $args ) {
+    public static function term_exclusion_args( array $field, array $args ) {
         $exclude = ! empty( $field['exclude'] ) ? array_filter( array_map( 'intval', (array) $field['exclude'] ) ) : [];
 
         if ( $exclude ) {

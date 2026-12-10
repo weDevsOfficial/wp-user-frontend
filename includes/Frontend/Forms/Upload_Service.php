@@ -50,7 +50,13 @@ class Upload_Service {
     public function can_upload( $form_id ) {
         $form_id = (int) $form_id;
 
-        if ( ! $form_id ) {
+        if ( ! $form_id || ! in_array( get_post_type( $form_id ), [ 'wpuf_forms', 'wpuf_profile' ], true ) ) {
+            return false;
+        }
+
+        // A form that takes no entries (draft, trash) takes no uploads either; its editors may still test it.
+        // (The form post types are registered on admin requests only: then the admin role decides.)
+        if ( 'publish' !== get_post_status( $form_id ) && ! ( post_type_exists( get_post_type( $form_id ) ) ? current_user_can( 'edit_post', $form_id ) : current_user_can( wpuf_admin_role() ) ) ) {
             return false;
         }
 

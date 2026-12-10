@@ -854,3 +854,45 @@ This document contains all the filter hooks available in the WP User Frontend pl
 **Category**: Admin Functions
 
 **Description**: Allows modification of the post statuses displayed in the WPUF post forms list table. This hook can be used to add, remove, or modify the status options available in the admin forms listing page. 
+## wpuf_registration_shortcode_role
+
+**Type**: Filter
+
+**Parameters**:
+- `$role` *(string)*: The role the `[wpuf-registration role="..."]` shortcode may hand out, `''` for the site's default role. (required)
+- `$post` *(WP_Post|null)*: The post holding the shortcode, `null` outside a post (theme templates, widgets).
+
+**Return Value**: *(string)* - The role to use
+
+**Category**: Registration
+
+**Description**: Since 5.0.0 the shortcode's `role` attribute is honoured only on posts whose author may promote users (`promote_users`); on other posts the default role applies. Roles with site control are refused anyway at submit. Return a role to allow it where your site needs to.
+
+## wpuf_free_pack_switch_allowed
+
+**Type**: Filter
+
+**Parameters**:
+- `$allowed` *(bool)*: Whether the pay page may activate the free pack now. (required)
+- `$pack_id` *(int)*: The free pack id.
+
+**Return Value**: *(bool)* - Whether to activate it
+
+**Category**: Subscriptions
+
+**Description**: A user with no active pack gets a free pack from its pay page link. A user who already holds another active pack switches to a free pack only from the plans list (its button carries a nonce), so a link sent by someone else cannot replace their pack.
+
+## wpuf_coupon_requires_apply (Pro)
+
+**Type**: Filter
+
+**Parameters**:
+- `$required` *(bool)*: Default `true`. (required)
+- `$coupon_id` *(int)*: Coupon id.
+- `$item_id` *(int)*: Pack id, or the post id of a pay-per-post payment.
+
+**Return Value**: *(bool)* - Whether the coupon must have been applied by code first
+
+**Category**: Payments
+
+**Description**: A coupon id sent with a payment counts only when the same buyer applied the coupon's code to that item in the last two hours (the coupon box). Return `false` only for a custom checkout that proves the code another way.

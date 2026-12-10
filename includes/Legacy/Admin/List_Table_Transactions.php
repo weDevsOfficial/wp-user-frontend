@@ -316,6 +316,11 @@ class List_Table_Transactions extends WP_List_Table {
      */
     private function process_actions() {
         global $wpdb;
+
+        // Changed in develop's copy: every action needs the admin role, not only a nonce.
+        if ( ! current_user_can( wpuf_admin_role() ) ) {
+            return false;
+        }
         $page_url = menu_page_url( 'wpuf_transaction', false );
         // Delete Transaction
         $action  = isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : '';
@@ -356,6 +361,12 @@ class List_Table_Transactions extends WP_List_Table {
                 return false;
             }
             $id      = isset( $_REQUEST['id'] ) ? intval( wp_unslash( $_REQUEST['id'] ) ) : 0;
+
+            // Changed in develop's copy: only a bank order is rejected (and deleted), never another post id.
+            if ( 'wpuf_order' !== get_post_type( $id ) ) {
+                return false;
+            }
+
             $info    = get_post_meta( $id, '_data', true );
             $gateway = $info['post_data']['wpuf_payment_method'];
             do_action( "wpuf_{$gateway}_bank_order_reject", $id );
@@ -376,6 +387,12 @@ class List_Table_Transactions extends WP_List_Table {
             $ids        = esc_sql( $bulk_items );
             foreach ( $ids as $id ) {
                 $id      = absint( $id );
+
+                // Changed in develop's copy: only bank orders.
+                if ( 'wpuf_order' !== get_post_type( $id ) ) {
+                    continue;
+                }
+
                 $info    = get_post_meta( $id, '_data', true );
                 $gateway = $info['post_data']['wpuf_payment_method'];
                 do_action( "wpuf_{$gateway}_bank_order_reject", $id );
@@ -394,7 +411,7 @@ class List_Table_Transactions extends WP_List_Table {
                 return;
             }
             $id   = isset( $_REQUEST['id'] ) ? intval( wp_unslash( $_REQUEST['id'] ) ) : 0;
-            $info = get_post_meta( $id, '_data', true );
+            $info = 'wpuf_order' === get_post_type( $id ) ? get_post_meta( $id, '_data', true ) : ''; // Changed in develop's copy: only bank orders.
             if ( $info ) {
                 switch ( $info['type'] ) {
                     case 'post':

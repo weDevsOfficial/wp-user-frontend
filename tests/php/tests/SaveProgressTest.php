@@ -170,6 +170,10 @@ class SaveProgressTest extends WP_UnitTestCase {
     public function test_off_setting_classic_site_and_bad_nonce_are_refused() {
         $this->as_guest( str_repeat( 'd', 32 ) );
 
+        // A guest may save only on a form that takes guests (the form's own rule).
+        $this->assertSame( 401, $this->rest( 'PUT', [ 'values' => [ 'zz_city' => 'Y' ] ] )->get_status() );
+        update_post_meta( $this->form_id, 'wpuf_form_settings', array_merge( (array) get_post_meta( $this->form_id, 'wpuf_form_settings', true ), [ 'post_permission' => 'guest_post' ] ) );
+
         $this->assertSame( 200, $this->rest( 'PUT', [ 'values' => [ 'zz_city' => 'Y' ] ] )->get_status() );
         $this->assertSame( 'Y', $this->rest( 'GET' )->get_data()['progress']['values']['zz_city'] );
         $this->assertSame( 403, $this->rest( 'PUT', [ 'values' => [ 'zz_city' => 'Y' ] ], 'bad' )->get_status() );

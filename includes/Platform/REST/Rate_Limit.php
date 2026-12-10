@@ -39,6 +39,8 @@ class Rate_Limit implements Rate_Limiter {
     const GUEST_LIMITS = [
         'submit' => [ 5, 30 ],
         'upload' => [ 30, 200 ],
+        // New save-progress entries a guest may start (wpuf-pro#2057).
+        'progress' => [ 5, 20 ],
     ];
 
     /**
@@ -47,7 +49,7 @@ class Rate_Limit implements Rate_Limiter {
      *
      * @since WPUF_SINCE
      *
-     * @param string $action `submit` or `upload`
+     * @param string $action `submit`, `upload` or `progress`
      *
      * @return bool
      */

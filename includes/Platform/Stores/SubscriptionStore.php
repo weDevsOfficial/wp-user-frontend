@@ -561,7 +561,7 @@ class SubscriptionStore implements DataStore {
             return ! empty( $meta_value[ $key ] ) ? (int) $meta_value[ $key ] : $fallback;
         };
         $texts      = function ( $key ) use ( $meta_value ) {
-            return ! empty( $meta_value[ $key ] ) ? array_map( 'sanitize_text_field', $meta_value[ $key ] ) : '';
+            return ! empty( $meta_value[ $key ] ) && is_array( $meta_value[ $key ] ) ? array_map( 'sanitize_text_field', $meta_value[ $key ] ) : '';
         };
 
         $recurring_pay          = $text( '_recurring_pay', 'no' );

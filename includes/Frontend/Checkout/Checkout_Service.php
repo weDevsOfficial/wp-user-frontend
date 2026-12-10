@@ -254,6 +254,14 @@ class Checkout_Service {
         }
 
         if ( $pack && $is_free ) {
+            // A link alone does not replace a member's active pack (security pass 2026-12-10).
+            if ( ! wpuf_free_pack_switch_allowed( $request['pack_id'] ) ) {
+                return [
+                    'status'  => 'free',
+                    'message' => __( 'You already have an active subscription. Choose this free plan from the plans page to switch to it.', 'wp-user-frontend' ),
+                ];
+            }
+
             return [
                 'status'  => 'free',
                 'message' => $this->activate_free_pack( $request['pack_id'] ),

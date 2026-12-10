@@ -657,7 +657,7 @@ class SubscriptionController extends RestController {
         foreach ( [ '_post_type_name' => 'post_type_name', 'additional_cpt_options' => 'additional_cpt_options' ] as $meta_key => $key ) {
             $old = $id ? maybe_unserialize( Stores::subscriptions()->meta( $id, $meta_key ) ) : [];
 
-            foreach ( (array) maybe_unserialize( $get( $key ) ) as $type => $value ) {
+            foreach ( (array) wpuf_safe_unserialize( $get( $key ) ) as $type => $value ) {
                 $counts[] = [ $value, is_array( $old ) && isset( $old[ $type ] ) ? $old[ $type ] : null ];
             }
         }

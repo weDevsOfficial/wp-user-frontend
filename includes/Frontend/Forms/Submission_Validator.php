@@ -245,6 +245,14 @@ class Submission_Validator {
             return $this->is_required( $field ) ? $this->required_message( $label ) : '';
         }
 
+        // A taxonomy list takes only the terms the field offers (its Include / Exclude / Child of
+        // setting): a posted id outside it filed the post under a term the form hides.
+        // Text input fields keep typing names (4.x behaviour).
+        if ( 'taxonomy' === $template && ( ! isset( $field['type'] ) || 'text' !== $field['type'] ) && ! $this->offers_terms( $field, $value ) ) {
+            /* translators: %s: field label */
+            return sprintf( __( 'Choose one of the options in %s.', 'wp-user-frontend' ), $label );
+        }
+
         if ( in_array( $template, self::CHOICES, true ) && ! $this->is_option( $field, $value ) ) {
             /* translators: %s: field label */
             return sprintf( __( 'Choose one of the options in %s.', 'wp-user-frontend' ), $label );
@@ -435,6 +443,53 @@ class Submission_Validator {
         }
 
         return '' === $value || ( '-1' === $value && in_array( $template, self::SELECTS, true ) );
+    }
+
+    /**
+     * Whether every posted term id is one the taxonomy field offers.
+     *
+     * @param array $field Field settings
+     * @param mixed $value Posted id or ids ('-1' = none)
+     *
+     * @return bool
+     */
+    private function offers_terms( array $field, $value ) {
+        $taxonomy = isset( $field['name'] ) ? (string) $field['name'] : '';
+        $ids      = array_filter(
+            array_map( 'strval', (array) $value ),
+            function ( $id ) {
+                return '' !== $id && '-1' !== $id && '0' !== $id;
+            }
+        );
+
+        if ( ! $ids || ! taxonomy_exists( $taxonomy ) ) {
+            return true;
+        }
+
+        foreach ( $ids as $id ) {
+            if ( ! ctype_digit( $id ) ) {
+                return false;
+            }
+        }
+
+        /** This filter is documented in includes/Fields/Form_Field_Post_Taxonomy.php */
+        $args    = apply_filters(
+            'wpuf_taxonomy_checklist_args',
+            Form_Schema::term_exclusion_args(
+                $field, [
+                    'taxonomy'   => $taxonomy,
+                    'hide_empty' => false,
+                ]
+            )
+        );
+        $args['fields'] = 'ids';
+        $offered        = get_terms( $args );
+
+        if ( is_wp_error( $offered ) ) {
+            return true;
+        }
+
+        return ! array_diff( array_map( 'intval', $ids ), array_map( 'intval', $offered ) );
     }
 
     /**

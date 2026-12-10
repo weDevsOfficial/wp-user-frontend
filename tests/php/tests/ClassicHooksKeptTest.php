@@ -129,8 +129,13 @@ class ClassicHooksKeptTest extends WP_UnitTestCase {
         $response = rest_do_request( $request );
 
         $this->assertTrue( $response->get_data()['success'] );
-        $this->assertSame( 'kept <b>bold</b>x', $posted, 'save_post listeners read the field from $_POST' );
-        $this->assertSame( 'kept <b>bold</b>x', $packed['qa_extra'], 'wpuf_update_subscription_pack gets the posted fields' );
+        // wp_kses_post() keeps the markup it allows and drops the script; WordPress 7.2 also drops
+        // the script's text ('x'), older versions keep it: either way no script is stored.
+        $kept = wp_kses_post( 'kept <b>bold</b><script>x</script>' );
+        $this->assertSame( $kept, $posted, 'save_post listeners read the field from $_POST' );
+        $this->assertSame( $kept, $packed['qa_extra'], 'wpuf_update_subscription_pack gets the posted fields' );
+        $this->assertStringStartsWith( 'kept <b>bold</b>', $posted );
+        $this->assertStringNotContainsString( '<script', $posted );
         $this->assertArrayNotHasKey( 'qa_extra', $_POST, '$_POST is restored' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
     }
 

@@ -218,6 +218,20 @@ class Post_Form_Handler {
 
         $is_update = false;
         // $default_post_author = wpuf_get_option( 'default_post_owner', 'wpuf_frontend_posting', 1 );
+        // A guest's new post is checked before a guest account is made (security pass 2026-12-10):
+        // a submission with wrong fields created the user and sent its welcome mail anyway.
+        $validated_early = false;
+
+        if ( ! is_user_logged_in() && empty( $_POST['post_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked above.
+            $error = ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->validate( $this->form_fields, wp_unslash( $_POST ), $form_id, [] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked above; values only compared, never stored.
+
+            if ( '' !== $error ) {
+                wpuf()->ajax->send_error( $error );
+            }
+
+            $validated_early = true;
+        }
+
         $post_author = $this->wpuf_get_post_user();
 
         $allowed_tags = wp_kses_allowed_html( 'post' );
@@ -248,29 +262,31 @@ class Post_Form_Handler {
         } elseif ( 'guest_post' === $guest_mode && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() ) {
             $postarr['post_status'] = 'draft';
         }
-        //if date is set and assigned as publish date
-        if ( isset( $_POST['wpuf_is_publish_time'] ) ) {
-            if ( ! empty( $_POST[ $_POST['wpuf_is_publish_time'] ] ) ) {
-                // $postarr['post_date'] = date( 'Y-m-d H:i:s', strtotime( str_replace( array( ':', '/' ), '-', $_POST[$_POST['wpuf_is_publish_time']] ) ) );
-                $date_time = explode( ' ', sanitize_text_field( wp_unslash( ( $_POST[ $_POST['wpuf_is_publish_time'] ] ) ) ) );
+        // The publish date comes from the form's own publish-time date field (security pass
+        // 2026-12-10): the client used to name any posted key, and an array value was a fatal error.
+        $publish_time = $this->publish_time_value();
 
-                if ( ! empty( $date_time[0] ) ) {
-                    $timestamp = strtotime( str_replace( [ '/' ], '-', $date_time[0] ) );
-                }
+        if ( '' !== $publish_time ) {
+            $date_time = explode( ' ', $publish_time );
+            $timestamp = ! empty( $date_time[0] ) ? strtotime( str_replace( [ '/' ], '-', $date_time[0] ) ) : false;
 
-                if ( ! empty( $date_time[1] ) ) {
-                    $time       = explode( ':', $date_time[1] );
-                    $seconds    = ( $time[0] * 60 * 60 ) + ( $time[1] * 60 );
-                    $timestamp  = $timestamp + $seconds;
-                }
+            if ( $timestamp && ! empty( $date_time[1] ) ) {
+                $time       = array_map( 'intval', explode( ':', $date_time[1] ) + [ 0, 0 ] );
+                $timestamp += ( $time[0] * HOUR_IN_SECONDS ) + ( $time[1] * MINUTE_IN_SECONDS );
+            }
+
+            if ( $timestamp ) {
                 $postarr['post_date'] = gmdate( 'Y-m-d H:i:s', $timestamp );
             }
         }
 
-        if ( isset( $_POST['category'] ) && is_array( $_POST['category'] ) ) {
-            $category = isset( $_POST['category'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['category'] ) ) : [];
-        } else {
-            $category = isset( $_POST['category'] ) ? sanitize_text_field( wp_unslash( $_POST['category'] ) ) : '';
+        // Category and tags only through the form's own fields (security pass 2026-12-10).
+        $category = '';
+
+        if ( $this->has_post_field( 'category' ) && isset( $_POST['category'] ) && is_array( $_POST['category'] ) ) {
+            $category = array_map( 'sanitize_text_field', wp_unslash( $_POST['category'] ) );
+        } elseif ( $this->has_post_field( 'category' ) && isset( $_POST['category'] ) ) {
+            $category = sanitize_text_field( wp_unslash( $_POST['category'] ) );
         }
 
         if ( $category !== '' && $category !== '0' && $category[0] !== '-1' ) {
@@ -287,7 +303,7 @@ class Post_Form_Handler {
             }
         }
 
-        if ( isset( $_POST['tags'] ) ) {
+        if ( $this->has_post_field( 'tags' ) && isset( $_POST['tags'] ) && is_string( $_POST['tags'] ) ) {
             $postarr['tags_input'] = explode( ',', sanitize_text_field( wp_unslash( $_POST['tags'] ) ) );
         }
 
@@ -318,8 +334,9 @@ class Post_Form_Handler {
 
             $is_update                 = true;
             $postarr['ID']             = $post_id;
-            $postarr['post_date']      = isset( $_POST['post_date'] ) ? sanitize_text_field( wp_unslash( $_POST['post_date'] ) ) : '';
-            $postarr['comment_status'] = isset( $_POST['comment_status'] ) ? sanitize_text_field( wp_unslash( $_POST['comment_status'] ) ) : '';
+            // An edit keeps the post's own date and comment status (both forms sent the stored values back).
+            $postarr['post_date']      = $post->post_date;
+            $postarr['comment_status'] = $post->comment_status;
             $postarr['post_author']    = $post_author_id;
             $postarr['post_parent']    = get_post_field( 'post_parent', $post_id );
 
@@ -346,7 +363,8 @@ class Post_Form_Handler {
         // in that case, it already has the post_id field
         // so, WPUF's add post action/filters won't work for new posts
         $wpuf_form_status = isset( $_POST['wpuf_form_status'] ) ? sanitize_text_field( wp_unslash( $_POST['wpuf_form_status'] ) ) : '';
-        if ( $wpuf_form_status === 'new' ) {
+        // Only the author's own draft is still new: a published post sent with 'new' re-fired the new-post mail and hooks.
+        if ( $wpuf_form_status === 'new' && ( empty( $postarr['ID'] ) || ( 'draft' === get_post_status( $postarr['ID'] ) && get_current_user_id() === (int) get_post_field( 'post_author', $postarr['ID'] ) ) ) ) {
             $is_update = false;
         }
 
@@ -374,7 +392,7 @@ class Post_Form_Handler {
         }
 
         // The browser's checks (required, e-mail, URL, number) again on the server.
-        $error = ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->validate( $this->form_fields, wp_unslash( $_POST ), $form_id, empty( $postarr['ID'] ) ? [] : [ 'post_id' => (int) $postarr['ID'] ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked above; values only compared, never stored.
+        $error = $validated_early ? '' : ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->validate( $this->form_fields, wp_unslash( $_POST ), $form_id, empty( $postarr['ID'] ) ? [] : [ 'post_id' => (int) $postarr['ID'] ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked above; values only compared, never stored.
 
         if ( '' !== $error ) {
             wpuf()->ajax->send_error( $error );
@@ -761,6 +779,77 @@ class Post_Form_Handler {
 
         // Fallback for backward compatibility
         return 'tribe_events' === $post_type;
+    }
+
+    /**
+     * The first field of the form (columns and repeats included) that $match accepts.
+     *
+     * @param callable $match Gets a field array, returns bool
+     *
+     * @return array|null
+     */
+    private function find_form_field( callable $match ) {
+        $walk = function ( $fields ) use ( &$walk, $match ) {
+            foreach ( (array) $fields as $field ) {
+                if ( ! is_array( $field ) ) {
+                    continue;
+                }
+
+                if ( $match( $field ) ) {
+                    return $field;
+                }
+
+                foreach ( [ 'inner_fields', 'inner_columns' ] as $key ) {
+                    if ( ! empty( $field[ $key ] ) && is_array( $field[ $key ] ) ) {
+                        foreach ( $field[ $key ] as $column ) {
+                            $found = $walk( $column );
+
+                            if ( $found ) {
+                                return $found;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return null;
+        };
+
+        return $walk( $this->form_fields );
+    }
+
+    /**
+     * The value the client sent for the form's publish-time date field (a Pro
+     * date field with "is_publish_time"), '' when the form has none. The field
+     * comes from the form, never from a key named in the request.
+     *
+     * @return string
+     */
+    private function publish_time_value() {
+        $field = $this->find_form_field(
+            function ( $field ) {
+                return isset( $field['is_publish_time'] ) && 'yes' === $field['is_publish_time'] && ! empty( $field['name'] );
+            }
+        );
+        $value = $field && isset( $_POST[ $field['name'] ] ) ? wp_unslash( $_POST[ $field['name'] ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked by the caller; sanitized below.
+
+        return is_string( $value ) ? sanitize_text_field( $value ) : '';
+    }
+
+    /**
+     * Whether the form has a field for a built-in post value: the Category
+     * taxonomy field (`category`) or the Tags field (`tags`).
+     *
+     * @param string $name `category` or `tags`
+     *
+     * @return bool
+     */
+    private function has_post_field( $name ) {
+        return null !== $this->find_form_field(
+            function ( $field ) use ( $name ) {
+                return isset( $field['name'] ) && $name === $field['name'];
+            }
+        );
     }
 
     /**

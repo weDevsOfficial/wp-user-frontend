@@ -210,7 +210,8 @@ class UploadsController extends RestController {
             return $this->error( 'no_file', __( 'No file was uploaded.', 'wp-user-frontend' ), 400 );
         }
 
-        if ( ! $this->limiter->allow_guest( 'upload' ) ) {
+        // Guests per visitor and hour, signed-in users per minute (no unlimited uploads for anyone).
+        if ( ! $this->limiter->allow_guest( 'upload' ) || ( is_user_logged_in() && ! $this->limiter->allow( 'upload', 60, MINUTE_IN_SECONDS ) ) ) {
             return $this->error( 'too_many', __( 'Too many uploads. Please wait a few minutes and try again.', 'wp-user-frontend' ), 429 );
         }
 

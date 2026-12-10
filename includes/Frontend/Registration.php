@@ -119,7 +119,8 @@ class Registration {
                 'role' => '',
             ], $atts
         );
-        $userrole = $atts['role'];
+        // Honoured only for posts by users who may promote users (wpuf-pro security pass 2026-12-10).
+        $userrole = wpuf_registration_shortcode_role( $atts['role'] );
         $user_nonce  = base64_encode( random_bytes( Encryption_Helper::get_encryption_nonce_length() ) );
         $roleencoded = wpuf_encryption( $userrole, $user_nonce );
         $reg_page = $this->get_registration_url();

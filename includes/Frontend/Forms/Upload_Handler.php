@@ -27,6 +27,13 @@ class Upload_Handler {
             die( 'error' );
         }
 
+        // The same per-visitor limits as the REST upload route.
+        $limiter = wpuf()->platform()->get( \WeDevs\Wpuf\Platform\REST\Rate_Limit::class );
+
+        if ( ! $limiter->allow_guest( 'upload' ) || ( is_user_logged_in() && ! $limiter->allow( 'upload', 60, MINUTE_IN_SECONDS ) ) ) {
+            wp_send_json_error( __( 'Too many uploads. Please wait a few minutes and try again.', 'wp-user-frontend' ), 200 );
+        }
+
         header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
 
         $result = $service->upload( $wpuf_file, $form_id, $field_type, (bool) $image_only );

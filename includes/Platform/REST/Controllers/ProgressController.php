@@ -99,6 +99,13 @@ class ProgressController extends RestController {
             return $this->error( 'progress_off', __( 'This form does not save progress.', 'wp-user-frontend' ), 404 );
         }
 
+        // Only who may fill the form in (guests on guest forms, the form's roles).
+        $access = $this->progress->can_access( $form_id );
+
+        if ( is_wp_error( $access ) ) {
+            return $access;
+        }
+
         if ( ! wp_verify_nonce( sanitize_key( (string) $request['wpuf_nonce'] ), 'wpuf_progress_' . $form_id ) ) {
             return $this->error( 'expired', __( 'Your session has expired. Please reload the page and try again.', 'wp-user-frontend' ), 403 );
         }
@@ -137,6 +144,11 @@ class ProgressController extends RestController {
      * @return \WP_REST_Response|WP_Error
      */
     public function save( WP_REST_Request $request ) {
+        // A guest without an entry starts a new one: a few per hour per visitor, so saves cannot fill the database.
+        if ( $this->progress->is_new_guest_entry( (int) $request['id'] ) && ! $this->limiter->allow_guest( 'progress' ) ) {
+            return $this->error( 'too_many', __( 'Too many saves. Please wait a moment.', 'wp-user-frontend' ), 429 );
+        }
+
         $values = $request['values'];
         $result = $this->progress->save( (int) $request['id'], is_array( $values ) ? $values : [], (int) $request['step'] );
 

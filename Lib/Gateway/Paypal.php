@@ -1795,6 +1795,9 @@ class Paypal {
                 // a free checkout may only grant a real subscription pack, never an id sent as another type
                 if ( 'pack' === $data['type'] && 'wpuf_subscription' === get_post_type( $data['item_number'] ) ) {
                     wpuf_get_user( $user_id )->subscription()->add_pack( $data['item_number'], null, false, 'Free' );
+
+                    // A 100% coupon is a use like any other: count it, or its usage limit never bites.
+                    $this->update_coupon_usage( $coupon_id );
                 }
                 wp_safe_redirect( $return_url );
                 exit();

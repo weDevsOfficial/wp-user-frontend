@@ -379,7 +379,9 @@ class Form_Builder {
      * @return array
      */
     public static function save_form( $data ) {
-        $saved_wpuf_inputs = [];
+        // Changed in develop's copy: Custom HTML keeps raw markup only for users with unfiltered_html.
+        $data['form_fields'] = wpuf_kses_custom_html_fields( isset( $data['form_fields'] ) ? $data['form_fields'] : [] );
+        $saved_wpuf_inputs   = [];
         wp_update_post(
             [
 				'ID' => $data['form_id'],

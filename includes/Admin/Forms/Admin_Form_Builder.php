@@ -504,7 +504,7 @@ class Admin_Form_Builder {
             isset( $data['form_id'] ) ? $data['form_id'] : 0,
             [
                 'post_title'        => isset( $data['post_title'] ) ? $data['post_title'] : '',
-                'form_fields'       => isset( $data['form_fields'] ) ? $data['form_fields'] : [],
+                'form_fields'       => wpuf_kses_custom_html_fields( isset( $data['form_fields'] ) ? $data['form_fields'] : [] ),
                 'form_settings'     => isset( $data['form_settings'] ) ? $data['form_settings'] : [],
                 'form_settings_key' => isset( $data['form_settings_key'] ) ? $data['form_settings_key'] : 'wpuf_form_settings',
                 'notifications'     => isset( $data['notifications'] ) ? $data['notifications'] : [],

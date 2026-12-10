@@ -86,6 +86,22 @@ class Upload_Ajax {
             'error'    => $wpuf_file['error'],
             'size'     => $wpuf_file['size'],
         ];
+        // Changed in develop's copy: the field's own size and file type limits (only checked in the
+        // browser before) and "Insert Photo" taking images only, as the new UI's upload service.
+        if ( $image_only ) {
+            $check = wp_check_filetype( (string) $upload['name'] );
+
+            if ( empty( $check['type'] ) || 0 !== strpos( $check['type'], 'image/' ) ) {
+                wp_send_json_error( __( 'File extension not allowed.', 'wp-user-frontend' ), 200 );
+            }
+        } else {
+            $limit_error = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Forms\Upload_Service::class )->check_field_limits( $upload, $form_id, $field_type );
+
+            if ( is_wp_error( $limit_error ) ) {
+                wp_send_json_error( $limit_error->get_error_message(), 200 );
+            }
+        }
+
         header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
         $attach = $this->handle_upload( $upload );
         if ( $attach['success'] ) {

@@ -202,6 +202,11 @@ class UserDirectoryMembersController extends RestController {
      * @return \WP_REST_Response|WP_Error
      */
     public function get_member( WP_REST_Request $request ) {
+        // Profiles carry contact details: no walking every member id (security pass 2026-12-10).
+        if ( ! $this->limiter->allow( 'ud_profile', 60 ) ) {
+            return $this->error( 'too_many', __( 'Too many requests. Please wait a moment.', 'wp-user-frontend' ), 429 );
+        }
+
         $id       = (int) $request['id'];
         $settings = $this->members->settings( $id );
         $user     = $this->member( $settings, $request );
@@ -219,6 +224,10 @@ class UserDirectoryMembersController extends RestController {
      * @return \WP_REST_Response|WP_Error
      */
     public function get_tab( WP_REST_Request $request ) {
+        if ( ! $this->limiter->allow( 'ud_profile', 60 ) ) {
+            return $this->error( 'too_many', __( 'Too many requests. Please wait a moment.', 'wp-user-frontend' ), 429 );
+        }
+
         $settings = $this->members->settings( (int) $request['id'] );
         $user     = $this->member( $settings, $request );
         $tab      = (string) $request['tab'];

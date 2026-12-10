@@ -1620,3 +1620,40 @@ function wpuf_captcha_hostname_matches( $answer ) {
 
     return '' !== $hostname && in_array( $hostname, $allowed, true );
 }
+
+/**
+ * Custom HTML fields keep raw markup only for users who may post unfiltered
+ * HTML (single-site admins); for others (a multisite sub-site admin, or a
+ * lower role given the WPUF admin role) the markup goes through
+ * wp_kses_post(), as WordPress treats their post content.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $fields Form fields (columns and repeats included)
+ *
+ * @return array
+ */
+function wpuf_kses_custom_html_fields( $fields ) {
+    if ( ! is_array( $fields ) || current_user_can( 'unfiltered_html' ) ) {
+        return $fields;
+    }
+
+    foreach ( $fields as $key => $field ) {
+        if ( ! is_array( $field ) ) {
+            continue;
+        }
+
+        if ( isset( $field['template'], $field['html'] ) && 'custom_html' === $field['template'] && is_string( $field['html'] ) ) {
+            $fields[ $key ]['html'] = wp_kses_post( $field['html'] );
+        }
+
+        if ( ! empty( $field['inner_fields'] ) && is_array( $field['inner_fields'] ) ) {
+            $inner = $field['inner_fields'];
+
+            // A column field keeps its fields per column; a repeat field keeps one list.
+            $fields[ $key ]['inner_fields'] = wp_is_numeric_array( $inner ) ? wpuf_kses_custom_html_fields( $inner ) : array_map( 'wpuf_kses_custom_html_fields', $inner );
+        }
+    }
+
+    return $fields;
+}

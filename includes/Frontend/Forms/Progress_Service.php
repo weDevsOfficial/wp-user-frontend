@@ -91,6 +91,49 @@ class Progress_Service {
     }
 
     /**
+     * Whether the current visitor may use the form at all: the same rule as
+     * filling it in. A post form takes guests only with guest posting on and
+     * logged-in users only in its roles; a registration form is open to all.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $form_id Form id
+     *
+     * @return true|\WP_Error
+     */
+    public function can_access( $form_id ) {
+        if ( 'wpuf_forms' !== get_post_type( (int) $form_id ) ) {
+            return true;
+        }
+
+        $settings   = wpuf_get_form_settings( (int) $form_id );
+        $permission = isset( $settings['post_permission'] ) ? $settings['post_permission'] : '';
+
+        if ( ! is_user_logged_in() ) {
+            return 'guest_post' === $permission ? true : new \WP_Error( 'wpuf_rest_unauthorized', __( 'You must be logged in.', 'wp-user-frontend' ), [ 'status' => 401 ] );
+        }
+
+        if ( 'role_base' === $permission && ! empty( $settings['roles'] ) && ! wpuf_user_has_roles( (array) $settings['roles'] ) ) {
+            return new \WP_Error( 'wpuf_rest_forbidden', __( 'You are not allowed to use this form.', 'wp-user-frontend' ), [ 'status' => 403 ] );
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether this save would start a new entry for a guest (no entry yet).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $form_id Form id
+     *
+     * @return bool
+     */
+    public function is_new_guest_entry( $form_id ) {
+        return ! is_user_logged_in() && null === $this->entry( $form_id );
+    }
+
+    /**
      * How many days a form keeps progress (1-90, default 7).
      *
      * @since WPUF_SINCE

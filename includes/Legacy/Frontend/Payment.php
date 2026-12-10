@@ -163,7 +163,10 @@ class Payment {
             if ( $pack_id && $is_free ) {
                 $wpuf_subscription = wpuf()->subscription;
                 $wpuf_user         = new WPUF_User( $current_user->ID );
-                if ( ! $wpuf_user->subscription()->used_free_pack( $pack_id ) ) {
+                if ( ! wpuf_free_pack_switch_allowed( $pack_id ) ) {
+                    // Changed in develop's copy: a link alone does not replace a member's active pack.
+                    $message = __( 'You already have an active subscription. Choose this free plan from the plans page to switch to it.', 'wp-user-frontend' );
+                } elseif ( ! $wpuf_user->subscription()->used_free_pack( $pack_id ) ) {
                     wpuf_get_user( $current_user->ID )->subscription()->add_pack( $pack_id, null, false, 'Free' );
                     $wpuf_user->subscription()->add_free_pack( $current_user->ID, $pack_id );
                     $message = apply_filters(

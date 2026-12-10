@@ -243,11 +243,12 @@ class Subscription_Shortcodes {
         $query_url = wp_registration_url();
 
         if ( $coupon_status === false && is_user_logged_in() ) {
+            // Changed in develop's copy: the nonce lets a member with another active pack switch to a free one from here.
             $query_args = [
                 'action'  => 'wpuf_pay',
                 'type'    => 'pack',
                 'pack_id' => $pack->ID,
-            ];
+            ] + wpuf_free_pack_link_args( $pack->ID );
             $query_url = $details_meta['payment_page'];
         }
 

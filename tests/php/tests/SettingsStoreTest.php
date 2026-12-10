@@ -244,8 +244,11 @@ class SettingsStoreTest extends WP_UnitTestCase {
         $stored = $store->save_section( 'wpuf_test_wysiwyg_default', [ 'edited' => 'x' ], $fields );
         delete_option( 'wpuf_test_wysiwyg_default' );
 
-        $this->assertSame( "Hi {username},\r\n\r\nYour post has been approved.\r\n\r\nThanks", $stored['body'] );
-        $this->assertSame( "Dear Subscriber,\r\n\r\nYour pack is expiring!", $stored['tail'] );
+        // The lines are trimmed as the legacy editor posted them. The breaks are \r\n, as then, except
+        // that WordPress 7.2's wp_kses_post() turns \r\n into \n (the classic screen gets the same).
+        $breaks = wp_kses_post( "a\r\nb" ) === "a\r\nb" ? "\r\n" : "\n";
+        $this->assertSame( str_replace( "\n", $breaks, "Hi {username},\n\nYour post has been approved.\n\nThanks" ), $stored['body'] );
+        $this->assertSame( str_replace( "\n", $breaks, "Dear Subscriber,\n\nYour pack is expiring!" ), $stored['tail'] );
         $this->assertSame( "  keep\n  as is", $stored['plain'], 'only wysiwyg defaults are normalized' );
     }
 

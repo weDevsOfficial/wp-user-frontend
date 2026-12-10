@@ -1506,3 +1506,52 @@ function wpuf_log_outgoing_webhook( $service, $event, $response, $reference = ''
 
     wpuf_log_webhook( $service, $event, 'failed', sprintf( 'The service answered HTTP %d', $code ), $reference, 'out' );
 }
+
+/**
+ * Whether the pay page may activate a free pack for the current user now.
+ *
+ * A user with no active pack (or this one) gets it from the link, as before.
+ * A user who holds another active pack switches only from the plans list,
+ * whose button carries a nonce: a link sent by someone else cannot replace
+ * their pack.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int $pack_id Free pack id
+ *
+ * @return bool
+ */
+function wpuf_free_pack_switch_allowed( $pack_id ) {
+    $pack_id = (int) $pack_id;
+    $current = wpuf_get_user( get_current_user_id() )->subscription()->current_pack();
+    $allowed = is_wp_error( $current ) || empty( $current['pack_id'] ) || (int) $current['pack_id'] === $pack_id;
+
+    if ( ! $allowed ) {
+        $nonce   = isset( $_GET['_wpuf_free'] ) ? sanitize_key( wp_unslash( $_GET['_wpuf_free'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- this is the nonce check.
+        $allowed = (bool) wp_verify_nonce( $nonce, 'wpuf_free_pack_' . $pack_id );
+    }
+
+    /**
+     * Filters whether the pay page may activate a free pack for the current user.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param bool $allowed Whether the switch is allowed
+     * @param int  $pack_id Free pack id
+     */
+    return (bool) apply_filters( 'wpuf_free_pack_switch_allowed', $allowed, $pack_id );
+}
+
+/**
+ * The query args a plans-list button adds to the pay page link (the nonce
+ * wpuf_free_pack_switch_allowed() checks).
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int $pack_id Pack id
+ *
+ * @return array
+ */
+function wpuf_free_pack_link_args( $pack_id ) {
+    return is_user_logged_in() ? [ '_wpuf_free' => wp_create_nonce( 'wpuf_free_pack_' . (int) $pack_id ) ] : [];
+}

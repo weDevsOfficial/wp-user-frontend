@@ -219,7 +219,8 @@ class Submission_Service {
             $postarr['post_category'] = is_array( $this->form_settings['default_cat'] ) ? $this->form_settings['default_cat'] : [ $this->form_settings['default_cat'] ];
         }
 
-        if ( isset( $input['tags'] ) ) {
+        // Tags only through the form's own Tags field (security pass 2026-12-10).
+        if ( isset( $input['tags'] ) && is_string( $input['tags'] ) && in_array( 'tags', wp_list_pluck( (array) $this->form_fields, 'name' ), true ) ) {
             $postarr['tags_input'] = explode( ',', sanitize_text_field( $input['tags'] ) );
         }
 

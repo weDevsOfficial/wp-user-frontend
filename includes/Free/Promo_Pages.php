@@ -91,7 +91,7 @@ class Promo_Pages extends Pro_Prompt {
     }
 
     public function admin_menu() {
-        if ( 'on' === wpuf_get_option( 'enable_payment', 'wpuf_payment', 'on' ) ) {
+        if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_payment', 'wpuf_payment', 'on' ) ) ) {
             $capability  = wpuf_admin_role();
             $coupon_hook = add_submenu_page(
                 wpuf()->admin->menu->parent_slug,

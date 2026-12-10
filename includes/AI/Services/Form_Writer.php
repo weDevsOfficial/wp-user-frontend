@@ -871,7 +871,7 @@ class Form_Writer {
             // CRITICAL FIX: Ensure 'show_in_post' is set for ALL meta fields
             // This is a safety net in case Field_Templates didn't set it (shouldn't happen but ensures consistency)
             // Matches WPUF default behavior where all meta fields show data in posts by default
-            if ( isset( $field['is_meta'] ) && $field['is_meta'] === 'yes' ) {
+            if ( isset( $field['is_meta'] ) && wpuf_is_checkbox_or_toggle_on( $field['is_meta'] ) ) {
                 if ( ! isset( $field['show_in_post'] ) || empty( $field['show_in_post'] ) || $field['show_in_post'] === null ) {
                     $field['show_in_post'] = 'yes';
                 }

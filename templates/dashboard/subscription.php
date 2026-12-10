@@ -188,7 +188,7 @@ endif;
                     // Get expiry or next payment info
                     $expire_info = '';
                     $next_payment = '';
-                    if ( 'yes' !== $user_sub['recurring'] ) {
+                    if ( ! wpuf_is_checkbox_or_toggle_on( $user_sub['recurring'] ) ) {
                         if ( ! empty( $user_sub['expire'] ) ) {
                             $expiry_date = ( 'unlimited' === $user_sub['expire'] ) ? __( 'Unlimited', 'wp-user-frontend' ) : wpuf_get_date( wpuf_date2mysql( $user_sub['expire'] ) );
                             /* translators: %s: expiry date */
@@ -461,7 +461,7 @@ endif;
 </div>
 
 <!-- Cancel Subscription Section (if recurring) -->
-<?php if ( ! is_wp_error( $user_sub ) && ! empty( $user_sub['recurring'] ) && 'yes' === $user_sub['recurring'] ) : ?>
+<?php if ( ! is_wp_error( $user_sub ) && ! empty( $user_sub['recurring'] ) && wpuf_is_checkbox_or_toggle_on( $user_sub['recurring'] ) ) : ?>
     <?php
     $subscription_data = wpuf_dashboard_get_subscription_data( $user_sub );
     if ( ! empty( $subscription_data ) ) :

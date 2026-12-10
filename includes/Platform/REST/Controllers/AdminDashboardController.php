@@ -55,7 +55,7 @@ class AdminDashboardController extends RestController {
      */
     public function get_summary() {
         $is_pro   = wpuf_is_pro_active();
-        $payments = 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' );
+        $payments = wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) );
         $types    = $is_pro ? [ 'wpuf_forms', 'wpuf_profile' ] : [ 'wpuf_forms' ];
         $forms    = $this->form_counts( $types );
         $posts    = $this->submission_counts();

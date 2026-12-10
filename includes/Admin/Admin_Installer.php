@@ -169,7 +169,7 @@ class Admin_Installer {
             $post_form = $this->create_form();
         }
 
-        if ( 'on' === wpuf_get_option( 'enable_payment', 'wpuf_payment', 'on' ) ) {
+        if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_payment', 'wpuf_payment', 'on' ) ) ) {
             // payment page
             $subscr_page  = $this->get_or_create_page(
                 __( 'Subscription', 'wp-user-frontend' ),
@@ -236,7 +236,7 @@ class Admin_Installer {
 
         Stores::settings()->write_section( 'wpuf_profile', $profile_options );
 
-        if ( 'on' === wpuf_get_option( 'enable_payment', 'wpuf_payment', 'on' ) ) {
+        if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_payment', 'wpuf_payment', 'on' ) ) ) {
             // payment pages
             $payment_options['subscription_page'] = $subscr_page;
             $payment_options['payment_page']      = $payment_page;

@@ -106,7 +106,7 @@ class Simple_Login {
     public function is_override_enabled() {
         $override = wpuf_get_option( 'register_link_override', 'wpuf_profile', 'off' );
 
-        if ( $override !== 'on' ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( $override ) ) {
             return false;
         }
 
@@ -121,7 +121,7 @@ class Simple_Login {
     public function add_custom_fields() {
         $recaptcha = wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' );
 
-        if ( $recaptcha === 'on' ) {
+        if ( wpuf_is_checkbox_or_toggle_on( $recaptcha ) ) {
             echo wp_kses(
                 recaptcha_get_html( wpuf_get_option( 'recaptcha_public', 'wpuf_general' ), true, null, is_ssl() ), [
                     'div' => [
@@ -188,7 +188,7 @@ class Simple_Login {
 
         $recaptcha = wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' );
 
-        if ( $recaptcha === 'on' ) { ?>
+        if ( wpuf_is_checkbox_or_toggle_on( $recaptcha ) ) { ?>
             <style type="text/css">
                 body #login {
                     width: 350px;
@@ -237,7 +237,7 @@ class Simple_Login {
 
         $private_key = (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general', '' );
 
-        if ( 'on' !== wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' )
+        if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' ) )
             || '' === (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general', '' )
             || '' === $private_key ) {
             return $user;
@@ -574,7 +574,7 @@ class Simple_Login {
                     $enable_turnstile     = wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' );
                     $login_form_turnstile = wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' );
 
-                    if ( 'on' === $enable_turnstile && 'on' === $login_form_turnstile ) {
+                    if ( wpuf_is_checkbox_or_toggle_on( $enable_turnstile ) && wpuf_is_checkbox_or_toggle_on( $login_form_turnstile ) ) {
                         wp_enqueue_script( 'wpuf-turnstile' );
                     }
 
@@ -811,7 +811,7 @@ class Simple_Login {
         $enable_turnstile     = wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' );
         $login_form_turnstile = wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' );
 
-        if ( 'on' !== $enable_turnstile || 'on' !== $login_form_turnstile ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( $enable_turnstile ) || ! wpuf_is_checkbox_or_toggle_on( $login_form_turnstile ) ) {
             return true;
         }
 
@@ -981,7 +981,7 @@ class Simple_Login {
 
         // The login forms print reCAPTCHA when it is on, so a request without
         // the token skipped it (the REST route makes that a plain JSON POST).
-        $recaptcha_on = 'on' === wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' )
+        $recaptcha_on = wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' ) )
             && '' !== (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general', '' )
             && '' !== (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general', '' );
 
@@ -1111,7 +1111,7 @@ class Simple_Login {
 
         $link = get_permalink( $redirect_to );
 
-        if ( $override !== 'on' || 'previous_page' === $redirect_to || empty( $link ) ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( $override ) || 'previous_page' === $redirect_to || empty( $link ) ) {
             return $redirect;
         }
 
@@ -1533,7 +1533,7 @@ class Simple_Login {
 
         // A user still waiting for admin approval (or denied) must not get a session here, and a
         // browser already logged in keeps its own session (the account is activated above).
-        if ( $autologin_after_registration === 'on' && ! is_user_logged_in()
+        if ( wpuf_is_checkbox_or_toggle_on( $autologin_after_registration ) && ! is_user_logged_in()
              && in_array( $wpuf_user_status, [ '', 'approved' ], true )
              && $pack_id !== null && is_integer( (int) $pack_id ) ) {
             wp_set_current_user( $user_id );
@@ -1572,7 +1572,7 @@ class Simple_Login {
         global $pagenow;
 
         if ( ! is_admin() && $pagenow === 'wp-login.php' && isset( $_GET['action'] ) && $_GET['action'] === 'register' ) {
-            if ( wpuf_get_option( 'register_link_override', 'wpuf_profile' ) !== 'on' ) {
+            if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'register_link_override', 'wpuf_profile' ) ) ) {
                 return;
             }
 
@@ -1791,12 +1791,12 @@ class Simple_Login {
      */
     private function wp_login_post_skips_wpuf_captcha() {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        if ( 'on' === wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' ) && empty( $_POST['g-recaptcha-response'] ) ) {
+        if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' ) ) && empty( $_POST['g-recaptcha-response'] ) ) {
             return true;
         }
 
-        return 'on' === wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' )
-            && 'on' === wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' );
+        return wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' ) )
+            && wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' ) );
     }
 
     /**
@@ -1811,7 +1811,7 @@ class Simple_Login {
         // Pro's Settings > E-Mails > Account Activated Email applies whenever Pro is active and it is
         // switched on (the HTML Email Templates module still wraps it through the filters below).
         // The setting stores 'on' / 'off', and 'off' is a truthy string, so compare with 'on'.
-        $custom_subject = wpuf()->is_pro() && 'on' === wpuf_get_option( 'account_activated_user_email_notification', 'wpuf_mails', 'on' ) ? (string) wpuf_get_option( 'account_activated_user_email_subject', 'wpuf_mails', '' ) : '';
+        $custom_subject = wpuf()->is_pro() && wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'account_activated_user_email_notification', 'wpuf_mails', 'on' ) ) ? (string) wpuf_get_option( 'account_activated_user_email_subject', 'wpuf_mails', '' ) : '';
         $custom_body    = '' !== trim( $custom_subject ) ? (string) wpuf_get_option( 'account_activated_user_email_body', 'wpuf_mails', '' ) : '';
 
         if ( '' !== trim( $custom_subject ) && '' !== trim( $custom_body ) ) {
@@ -1876,7 +1876,7 @@ class Simple_Login {
      * @return string The same output.
      */
     public static function detect_login_message( $html ) {
-        if ( self::$login_message_printed || ! is_string( $html ) || is_user_logged_in() || 'on' !== wpuf_get_option( 'login_popup', 'wpuf_profile', 'off' ) ) {
+        if ( self::$login_message_printed || ! is_string( $html ) || is_user_logged_in() || ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'login_popup', 'wpuf_profile', 'off' ) ) ) {
             return $html;
         }
 
@@ -1906,7 +1906,7 @@ class Simple_Login {
         $login_page = wpuf_get_option( 'login_page', 'wpuf_profile', false );
 
         // Only on requests that printed a login-required message, so other pages load nothing.
-        if ( ! self::$login_message_printed || is_user_logged_in() || ! $login_page || is_page( $login_page ) || 'on' !== wpuf_get_option( 'login_popup', 'wpuf_profile', 'off' ) ) {
+        if ( ! self::$login_message_printed || is_user_logged_in() || ! $login_page || is_page( $login_page ) || ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'login_popup', 'wpuf_profile', 'off' ) ) ) {
             return;
         }
 
@@ -1914,7 +1914,7 @@ class Simple_Login {
         wpuf()->frontend->enqueue_form_assets();
 
         // Only when the login form shows Turnstile, as on the login page.
-        if ( 'on' === wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' ) && 'on' === wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' ) ) {
+        if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' ) ) && wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' ) ) ) {
             wp_enqueue_script( 'wpuf-turnstile' );
         }
 

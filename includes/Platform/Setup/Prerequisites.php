@@ -231,7 +231,7 @@ class Prerequisites {
         $plans_page = absint( $settings->get( 'wpuf_payment', 'subscription_page', 0 ) );
         $plans      = $this->page_status( 'subscription_page', $plans_page );
         // "Subscription at registration" sends every new user to this page.
-        $at_signup = 'on' === $settings->get( 'wpuf_payment', 'register_subscription', 'off' );
+        $at_signup = wpuf_is_checkbox_or_toggle_on( $settings->get( 'wpuf_payment', 'register_subscription', 'off' ) );
 
         $checks[] = [
             'id'          => 'subscription_page',

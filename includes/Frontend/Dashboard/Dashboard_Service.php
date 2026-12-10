@@ -218,7 +218,7 @@ class Dashboard_Service {
             ),
             'post_types' => $type_names,
             'labels'     => $labels,
-            'show_count' => 'on' === Stores::settings()->get( 'wpuf_dashboard', 'show_post_count', 'on' ),
+            'show_count' => wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_dashboard', 'show_post_count', 'on' ) ),
             'columns'    => $columns,
             'items'      => $items,
             'total'      => (int) $query->found_posts,
@@ -247,7 +247,7 @@ class Dashboard_Service {
             return new WP_Error( 'wpuf_dashboard_post_not_found', __( 'Post not found.', 'wp-user-frontend' ), [ 'status' => 404 ] );
         }
 
-        if ( 'yes' !== Stores::settings()->get( 'wpuf_dashboard', 'enable_post_del', 'yes' ) ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_dashboard', 'enable_post_del', 'yes' ) ) ) {
             return new WP_Error( 'wpuf_dashboard_delete_disabled', __( 'Deleting posts is turned off.', 'wp-user-frontend' ), [ 'status' => 403 ] );
         }
 
@@ -412,11 +412,11 @@ class Dashboard_Service {
         }
 
         return [
-            'thumbnail' => 'on' === $thumbnail,
-            'category'  => 'on' === $atts['category'],
-            'excerpt'   => 'on' === $atts['excerpt'],
+            'thumbnail' => wpuf_is_checkbox_or_toggle_on( $thumbnail ),
+            'category'  => wpuf_is_checkbox_or_toggle_on( $atts['category'] ),
+            'excerpt'   => wpuf_is_checkbox_or_toggle_on( $atts['excerpt'] ),
             'meta'      => $this->meta_columns( $atts['meta'] ),
-            'payment'   => 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) && 'off' !== $atts['payment_column'],
+            'payment'   => wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) ) && 'off' !== $atts['payment_column'],
         ];
     }
 
@@ -449,7 +449,7 @@ class Dashboard_Service {
 
         foreach ( $forms as $form_id ) {
             foreach ( (array) wpuf_get_form_fields( $form_id ) as $field ) {
-                if ( isset( $field['is_meta'], $field['name'], $field['label'] ) && 'yes' === $field['is_meta'] && ! isset( $labels[ $field['name'] ] ) ) {
+                if ( isset( $field['is_meta'], $field['name'], $field['label'] ) && wpuf_is_checkbox_or_toggle_on( $field['is_meta'] ) && ! isset( $labels[ $field['name'] ] ) ) {
                     $labels[ $field['name'] ] = (string) $field['label'];
                 }
             }

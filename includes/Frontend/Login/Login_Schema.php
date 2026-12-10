@@ -179,8 +179,8 @@ class Login_Schema {
      * @return string
      */
     private function captcha() {
-        $recaptcha = 'on' === Stores::settings()->get( 'wpuf_profile', 'login_form_recaptcha', 'off' );
-        $turnstile = 'on' === Stores::settings()->get( 'wpuf_profile', 'login_form_turnstile', 'off' );
+        $recaptcha = wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_profile', 'login_form_recaptcha', 'off' ) );
+        $turnstile = wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_profile', 'login_form_turnstile', 'off' ) );
         $captcha   = '';
 
         if ( $recaptcha && function_exists( 'recaptcha_get_html' ) ) {

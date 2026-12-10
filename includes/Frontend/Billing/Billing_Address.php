@@ -40,7 +40,7 @@ class Billing_Address {
 
         $pay_page = intval( wpuf_get_option( 'payment_page', 'wpuf_payment' ) );
 
-        if ( 'on' === wpuf_get_option( 'load_script', 'wpuf_general', 'on' ) || ( isset( $post->ID ) && $pay_page === (int) $post->ID ) ) {
+        if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'load_script', 'wpuf_general', 'on' ) ) || ( isset( $post->ID ) && $pay_page === (int) $post->ID ) ) {
             $this->plugin_scripts();
         }
     }

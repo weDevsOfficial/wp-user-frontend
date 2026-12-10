@@ -113,7 +113,7 @@ class Frontend_Form extends Frontend_Render_Form {
         $edit_post_lock      = Stores::submissions()->lock( $post_id );
         $edit_post_lock_time = Stores::submissions()->lock_time( $post_id );
 
-        if ( $edit_post_lock === 'yes' ) {
+        if ( wpuf_is_checkbox_or_toggle_on( $edit_post_lock ) ) {
             return '<div class="wpuf-info">' . apply_filters( 'wpuf_edit_post_lock_user_notice', __( 'Your edit access for this post has been locked by an administrator.', 'wp-user-frontend' ) ) . '</div>';
         }
 
@@ -130,7 +130,7 @@ class Frontend_Form extends Frontend_Render_Form {
         }
 
         //is editing enabled?
-        if ( wpuf_get_option( 'enable_post_edit', 'wpuf_dashboard', 'yes' ) !== 'yes' ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_edit', 'wpuf_dashboard', 'yes' ) ) ) {
             return '<div class="wpuf-info">' . __( 'Post Editing is disabled', 'wp-user-frontend' ) . '</div>';
         }
 
@@ -164,7 +164,7 @@ class Frontend_Form extends Frontend_Render_Form {
         $disable_pending_edit = wpuf_get_option( 'disable_pending_edit', 'wpuf_dashboard', 'on' );
         $disable_publish_edit = wpuf_get_option( 'disable_publish_edit', 'wpuf_dashboard', 'off' );
 
-        if ( 'pending' === $curpost->post_status && 'on' === $disable_pending_edit ) {
+        if ( 'pending' === $curpost->post_status && wpuf_is_checkbox_or_toggle_on( $disable_pending_edit ) ) {
             return '<div class="wpuf-info">' . __( 'You can\'t edit a post while in pending mode.', 'wp-user-frontend' ) . '</div>';
         }
 

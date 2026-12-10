@@ -56,7 +56,7 @@ class Frontend_Account {
         if ( ! is_array( $sections ) ) {
             $sections = (array) $sections;
         }
-        if ( $allow_post_submission === 'on' ) {
+        if ( wpuf_is_checkbox_or_toggle_on( $allow_post_submission ) ) {
             $sections = array_merge(
                 $sections, [
 					'submit-post' => $submission_label,
@@ -80,7 +80,7 @@ class Frontend_Account {
      */
     public function submit_post_section( $sections, $current_section ) {
         $allow_post_submission = wpuf_get_option( 'allow_post_submission', 'wpuf_my_account', 'on' );
-        if ( $allow_post_submission !== 'on' ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( $allow_post_submission ) ) {
             return;
         }
         wpuf_load_template(

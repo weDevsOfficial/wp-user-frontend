@@ -60,7 +60,7 @@ class Account_Service {
      */
     public function sections() {
         $default_tab = $this->saved_default_tab();
-        $payments    = 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' );
+        $payments    = wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) );
         $cpts        = $this->allowed_post_types();
         $out         = [];
 
@@ -386,11 +386,11 @@ class Account_Service {
             ];
         }
 
-        if ( 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) && 'off' !== Stores::settings()->get( 'wpuf_my_account', 'show_subscriptions', 'on' ) ) {
+        if ( wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) ) && 'off' !== Stores::settings()->get( 'wpuf_my_account', 'show_subscriptions', 'on' ) ) {
             $stats[] = $this->subscription_stat();
         }
 
-        if ( 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) && 'off' !== Stores::settings()->get( 'wpuf_my_account', 'show_billing_address', 'on' ) ) {
+        if ( wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) ) && 'off' !== Stores::settings()->get( 'wpuf_my_account', 'show_billing_address', 'on' ) ) {
             $address = $this->readable_address( wpuf_get_user()->get_billing_address( true ) );
 
             $stats[] = [
@@ -593,7 +593,7 @@ class Account_Service {
             $items[] = $this->post_row( $post );
         }
 
-        $payments = 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) && 'off' !== Stores::settings()->get( 'wpuf_dashboard', 'show_payment_column', 'on' );
+        $payments = wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) ) && 'off' !== Stores::settings()->get( 'wpuf_dashboard', 'show_payment_column', 'on' );
 
         return [
             'items'     => $items,
@@ -694,7 +694,7 @@ class Account_Service {
      * @return bool
      */
     private function deletion_allowed() {
-        return 'yes' === Stores::settings()->get( 'wpuf_dashboard', 'enable_post_del', 'yes' );
+        return wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_dashboard', 'enable_post_del', 'yes' ) );
     }
 
     /**

@@ -29,7 +29,7 @@ if ( ! class_exists( 'WeDevs\Wpuf\Integrations\WPUF_Dokan_Integration' ) ) {
          */
         public function add_wpuf_posts_page( $urls ) {
             $access = dokan_get_option( 'allow_wpuf_post', 'dokan_general' );
-            if ( $access === 'on' ) {
+            if ( wpuf_is_checkbox_or_toggle_on( $access ) ) {
                 $urls['posts'] = [
                     'title' => __( 'Posts', 'wp-user-frontend' ),
                     'icon'  => '<i class="fab fa-wordpress"></i>',

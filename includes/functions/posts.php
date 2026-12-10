@@ -137,10 +137,10 @@ function wpuf_override_admin_edit_link( $url, $post_id ) {
 
     $override = wpuf_get_option( 'override_editlink', 'wpuf_general', 'no' );
 
-    if ( $override === 'yes' ) {
+    if ( wpuf_is_checkbox_or_toggle_on( $override ) ) {
         $url = '';
 
-        if ( 'yes' === wpuf_get_option( 'enable_post_edit', 'wpuf_dashboard', 'yes' ) ) {
+        if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_edit', 'wpuf_dashboard', 'yes' ) ) ) {
             $edit_page = (int) wpuf_get_option( 'edit_page_id', 'wpuf_frontend_posting' );
             $url       = get_permalink( $edit_page );
 
@@ -291,7 +291,7 @@ function wpuf_addpost_notice( $text ) {
     $user = wp_get_current_user();
 
     if ( is_user_logged_in() ) {
-        $lock = ( 'yes' === $user->wpuf_postlock ) ? 'yes' : 'no';
+        $lock = ( wpuf_is_checkbox_or_toggle_on( $user->wpuf_postlock ) ) ? 'yes' : 'no';
 
         if ( 'yes' === $lock ) {
             return $user->wpuf_lock_cause;
@@ -361,7 +361,7 @@ function wpuf_show_custom_fields( $content ) {
 
     $show_custom = wpuf_get_option( 'cf_show_front', 'wpuf_frontend_posting' );
 
-    if ( 'on' !== $show_custom ) {
+    if ( ! wpuf_is_checkbox_or_toggle_on( $show_custom ) ) {
         return $content;
     }
 
@@ -435,7 +435,7 @@ function wpuf_show_custom_fields( $content ) {
 
             $return_for_no_cond = 0;
 
-            if ( isset( $attr['wpuf_cond']['condition_status'] ) && 'yes' === $attr['wpuf_cond']['condition_status'] ) {
+            if ( isset( $attr['wpuf_cond']['condition_status'] ) && wpuf_is_checkbox_or_toggle_on( $attr['wpuf_cond']['condition_status'] ) ) {
                 foreach ( $attr['wpuf_cond']['cond_field'] as $field_key => $cond_field_name ) {
 
                     //check if the conditional field is a taxonomy
@@ -531,7 +531,7 @@ function wpuf_show_custom_fields( $content ) {
                                     $allowed_audio_extensions, $allowed_video_extensions
                                 );
 
-                                if ( 'yes' === $playable && in_array( $extension, $allowed_extensions, true ) ) {
+                                if ( wpuf_is_checkbox_or_toggle_on( $playable ) && in_array( $extension, $allowed_extensions, true ) ) {
                                     $is_video = in_array( $extension, $allowed_video_extensions, true );
                                     $is_audio = in_array( $extension, $allowed_audio_extensions, true );
                                     $preview_width  = isset( $attr['preview_width'] ) ? $attr['preview_width'] : '123';
@@ -552,7 +552,7 @@ function wpuf_show_custom_fields( $content ) {
                                     $image_html .= sprintf( '<a href="%s">%s</a> ', esc_url( $full_size ), $thumb );
                                 }
 
-                                if ( 'on' === $show_caption ) {
+                                if ( wpuf_is_checkbox_or_toggle_on( $show_caption ) ) {
                                     $post_detail = get_post( $attachment_id );
 
                                     if ( ! empty( $post_detail->post_title ) ) {
@@ -1525,7 +1525,7 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
     if ( $check_settings && ! current_user_can( 'edit_others_posts' ) ) {
 
         // Check if post editing is globally enabled
-        if ( wpuf_get_option( 'enable_post_edit', 'wpuf_dashboard', 'yes' ) !== 'yes' ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_edit', 'wpuf_dashboard', 'yes' ) ) ) {
             return new WP_Error(
                 'wpuf_post_edit_disabled',
                 __( 'Post editing is disabled.', 'wp-user-frontend' )
@@ -1545,7 +1545,7 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
         // Check post-specific lock (admin can lock individual posts)
         $post_lock = Stores::submissions()->lock( $post_id );
 
-        if ( 'yes' === $post_lock ) {
+        if ( wpuf_is_checkbox_or_toggle_on( $post_lock ) ) {
             return new WP_Error(
                 'wpuf_post_locked',
                 apply_filters(
@@ -1572,7 +1572,7 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
         $disable_pending_edit = wpuf_get_option( 'disable_pending_edit', 'wpuf_dashboard', 'on' );
         $disable_publish_edit = wpuf_get_option( 'disable_publish_edit', 'wpuf_dashboard', 'off' );
 
-        if ( 'pending' === $post->post_status && 'on' === $disable_pending_edit ) {
+        if ( 'pending' === $post->post_status && wpuf_is_checkbox_or_toggle_on( $disable_pending_edit ) ) {
             return new WP_Error(
                 'wpuf_pending_edit_disabled',
                 __( 'You can\'t edit a post while in pending mode.', 'wp-user-frontend' )

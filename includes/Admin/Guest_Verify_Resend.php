@@ -147,7 +147,7 @@ class Guest_Verify_Resend {
             wp_die( esc_html__( 'You do not have permission to do this.', 'wp-user-frontend' ) );
         }
 
-        if ( 'on' !== wpuf_get_option( 'enable_guest_email_notification', 'wpuf_mails', 'on' ) ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_guest_email_notification', 'wpuf_mails', 'on' ) ) ) {
             wp_die( esc_html__( 'Guest e-mail notification is turned off in the WP User Frontend e-mail settings, so no e-mail can be sent.', 'wp-user-frontend' ) );
         }
 

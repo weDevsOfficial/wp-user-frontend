@@ -44,7 +44,7 @@ class Form_Field_Radio extends Form_Field_Checkbox {
                         $selected = is_array( $selected ) ? '' : $selected;
                         ?>
 
-                        <label <?php echo $field_settings['inline'] == 'yes' ? 'class="wpuf-radio-inline"' : 'class="wpuf-radio-block"'; ?>>
+                        <label <?php echo wpuf_is_checkbox_or_toggle_on( $field_settings['inline'] ) ? 'class="wpuf-radio-inline"' : 'class="wpuf-radio-block"'; ?>>
                             <input
                                 name="<?php echo esc_attr( $field_settings['name'] ); ?>"
                                 id="<?php echo esc_attr( $field_settings['name'] ); ?>"

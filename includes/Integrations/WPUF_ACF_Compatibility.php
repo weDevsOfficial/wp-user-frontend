@@ -129,7 +129,7 @@ class WPUF_ACF_Compatibility {
                 foreach ( $form_vars as $attr ) {
                     $field_type = $attr['input_type'];
                     $meta       = $attr['is_meta'];
-                    if ( $meta == 'yes' && ( $field_type == 'checkbox' || $field_type == 'multiselect' ) ) {
+                    if ( wpuf_is_checkbox_or_toggle_on( $meta ) && ( $field_type == 'checkbox' || $field_type == 'multiselect' ) ) {
                         $meta_key = $attr['name'];
                         $args  = [
                             'post_type' => $post_type,

@@ -26,7 +26,7 @@ class Form_Field_Email extends Form_Field_Text {
     public function render( $field_settings, $form_id, $type = 'post', $post_id = null ) {
 
         // let's not show the email field if user choose to auto populate for logged users
-        if ( isset( $field_settings['auto_populate'] ) && $field_settings['auto_populate'] == 'yes' && is_user_logged_in() ) {
+        if ( isset( $field_settings['auto_populate'] ) && wpuf_is_checkbox_or_toggle_on( $field_settings['auto_populate'] ) && is_user_logged_in() ) {
             return;
         }
 
@@ -82,7 +82,7 @@ class Form_Field_Email extends Form_Field_Text {
     public function prepare_entry( $field ) {
         check_ajax_referer( 'wpuf_form_add' );
 
-        if ( isset( $field['auto_populate'] ) && $field['auto_populate'] == 'yes' && is_user_logged_in() ) {
+        if ( isset( $field['auto_populate'] ) && wpuf_is_checkbox_or_toggle_on( $field['auto_populate'] ) && is_user_logged_in() ) {
             $user = wp_get_current_user();
 
             if ( !empty( $user->user_email ) ) {

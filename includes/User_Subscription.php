@@ -359,7 +359,7 @@ class User_Subscription {
                 ?>
             </div>
             <?php
-            if ( $this->pack['recurring'] == 'yes' ) {
+            if ( wpuf_is_checkbox_or_toggle_on( $this->pack['recurring'] ) ) {
                 ?>
                 <form action="" method="post">
                     <?php wp_nonce_field( 'wpuf_cancel_pay', 'wpuf_payment_cancel' ); ?>
@@ -434,7 +434,7 @@ class User_Subscription {
         $form_post_type        = isset( $form_settings['post_type'] ) ? $form_settings['post_type'] : 'post';
         $post_count            = isset( $user_sub_meta['posts'][ $form_post_type ] ) ? $user_sub_meta['posts'][ $form_post_type ] : 0;
 
-        if ( isset( $user_sub_meta['recurring'] ) && $user_sub_meta['recurring'] == 'yes' ) {
+        if ( isset( $user_sub_meta['recurring'] ) && wpuf_is_checkbox_or_toggle_on( $user_sub_meta['recurring'] ) ) {
 
             // user has recurring subscription
             if ( $post_count > 0 || $post_count == '-1' ) {

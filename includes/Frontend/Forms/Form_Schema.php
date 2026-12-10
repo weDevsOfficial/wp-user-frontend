@@ -776,7 +776,7 @@ class Form_Schema implements Form_Schema_Provider {
     private function registration_login_url() {
         $default = site_url( 'wp-login.php', 'login' );
 
-        if ( 'on' !== Stores::settings()->get( 'wpuf_profile', 'register_link_override', 'off' ) ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_profile', 'register_link_override', 'off' ) ) ) {
             return $default;
         }
 
@@ -803,7 +803,7 @@ class Form_Schema implements Form_Schema_Provider {
             ];
         };
 
-        if ( 'yes' === Stores::submissions()->lock( $post_id ) ) {
+        if ( wpuf_is_checkbox_or_toggle_on( Stores::submissions()->lock( $post_id ) ) ) {
             return $closed( 'locked', apply_filters( 'wpuf_edit_post_lock_user_notice', __( 'Your edit access for this post has been locked by an administrator.', 'wp-user-frontend' ) ) );
         }
 
@@ -821,13 +821,13 @@ class Form_Schema implements Form_Schema_Provider {
             return $closed( 'user_locked', $reason ? $reason : apply_filters( 'wpuf_user_edit_post_lock_notice', __( 'Your post edit access has been locked by an administrator.', 'wp-user-frontend' ) ) );
         }
 
-        if ( 'yes' !== Stores::settings()->get( 'wpuf_dashboard', 'enable_post_edit', 'yes' ) ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_dashboard', 'enable_post_edit', 'yes' ) ) ) {
             return $closed( 'disabled', __( 'Post Editing is disabled', 'wp-user-frontend' ) );
         }
 
         $status = get_post_status( $post_id );
 
-        if ( 'pending' === $status && 'on' === Stores::settings()->get( 'wpuf_dashboard', 'disable_pending_edit', 'on' ) ) {
+        if ( 'pending' === $status && wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_dashboard', 'disable_pending_edit', 'on' ) ) ) {
             return $closed( 'pending', __( "You can't edit a post while in pending mode.", 'wp-user-frontend' ) );
         }
 
@@ -1082,7 +1082,7 @@ class Form_Schema implements Form_Schema_Provider {
                 $field['choices'] = $this->term_choices( $field );
 
                 // "Most Used Terms" under a Text Input or Multi Select taxonomy field (#1798).
-                if ( isset( $field['show_term_list'] ) && 'yes' === $field['show_term_list'] && in_array( isset( $field['type'] ) ? $field['type'] : '', [ 'text', 'multiselect' ], true ) ) {
+                if ( isset( $field['show_term_list'] ) && wpuf_is_checkbox_or_toggle_on( $field['show_term_list'] ) && in_array( isset( $field['type'] ) ? $field['type'] : '', [ 'text', 'multiselect' ], true ) ) {
                     $field['most_used'] = $this->most_used_terms( $field );
                 }
             }

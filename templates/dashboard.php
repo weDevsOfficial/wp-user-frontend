@@ -7,7 +7,7 @@
         ); ?></span>
     </h2>
 
-    <?php if ( 'on' === wpuf_get_option( 'show_post_count', 'wpuf_dashboard', 'on' ) ) { ?>
+    <?php if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'show_post_count', 'wpuf_dashboard', 'on' ) ) ) { ?>
         <?php if ( ! empty( $post_type_obj ) ) { ?>
             <div class="post_count">
                 <?php
@@ -68,7 +68,7 @@
 
             foreach ( $data['meta_data']['fields'] as $fields ) {
                 foreach ( $fields as $key => $field_value ) {
-                    if ( 'is_meta' === $key && 'yes' === $field_value ) {
+                    if ( 'is_meta' === $key && wpuf_is_checkbox_or_toggle_on( $field_value ) ) {
                         $meta_label[] = $fields['label'];
                         $meta_name[] = $fields['name'];
                         $meta_id[]   = $fields['id'];

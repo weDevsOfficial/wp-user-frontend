@@ -45,7 +45,7 @@ class Form_Field_Checkbox extends Field_Contract {
             if ( $field_settings['options'] && count( $field_settings['options'] ) > 0 ) {
                 foreach ( $field_settings['options'] as $value => $option ) {
                     ?>
-                    <label <?php echo esc_attr( $field_settings['inline'] ) == 'yes' ? 'class="wpuf-checkbox-inline"' : 'class="wpuf-checkbox-block"'; ?>>
+                    <label <?php echo wpuf_is_checkbox_or_toggle_on( esc_attr( $field_settings['inline'] ) ) ? 'class="wpuf-checkbox-inline"' : 'class="wpuf-checkbox-block"'; ?>>
                         <input
                             type="checkbox"
                             class="<?php echo esc_attr( sprintf( 'wpuf_%s_%d', $field_settings['name'], $form_id ) ); ?>"

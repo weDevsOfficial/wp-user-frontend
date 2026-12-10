@@ -98,7 +98,7 @@ class Promotion {
 
         // check if it has already been dismissed
         // and don't show notice in 15 days of installation, 1296000 = 15 Days in seconds
-        if ( 'yes' === $dismiss_notice ) {
+        if ( wpuf_is_checkbox_or_toggle_on( $dismiss_notice ) ) {
             return;
         }
 

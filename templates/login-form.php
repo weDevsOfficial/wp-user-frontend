@@ -76,11 +76,11 @@ $button_text          = isset( $button_text ) ? (string) $button_text : __( 'Log
 
         <?php
             $recaptcha = wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' );
-            $turnstile = 'on' === wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' ) ? wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' ) : 'off';
+            $turnstile = wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' ) ) ? wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' ) : 'off';
 
             $turnstile_site_key = wpuf_get_option( 'turnstile_site_key', 'wpuf_general', '' );
         ?>
-        <?php if ( $recaptcha === 'on' ) { ?>
+        <?php if ( wpuf_is_checkbox_or_toggle_on( $recaptcha ) ) { ?>
             <p>
                 <div class="wpuf-fields">
                     <?php
@@ -121,7 +121,7 @@ $button_text          = isset( $button_text ) ? (string) $button_text : __( 'Log
             </p>
         <?php } ?>
 
-        <?php if ( $turnstile === 'on' ) { ?>
+        <?php if ( wpuf_is_checkbox_or_toggle_on( $turnstile ) ) { ?>
             <div
                 id="wpuf-turnstile"
                 class="wpuf-turnstile"

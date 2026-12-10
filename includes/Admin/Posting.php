@@ -266,7 +266,7 @@ class Posting {
             $is_locked = false;
         }
 
-        if ( ( !empty( $edit_post_lock_time ) && $edit_post_lock_time < time() ) || $edit_post_lock == 'yes' ) {
+        if ( ( !empty( $edit_post_lock_time ) && $edit_post_lock_time < time() ) || wpuf_is_checkbox_or_toggle_on( $edit_post_lock ) ) {
             $is_locked = true;
             $msg       = sprintf(
                     // translators: %s is the post ID.
@@ -403,7 +403,7 @@ class Posting {
         $hide_with_acf = class_exists( 'acf' ) ? apply_filters( 'wpuf_hide_meta_when_acf_active', true ) : false;
         $acf_enable    = wpuf_get_option( 'wpuf_compatibility_acf', 'wpuf_general', 'yes' );
 
-        if ( 'yes' === $acf_enable && $hide_with_acf ) {
+        if ( wpuf_is_checkbox_or_toggle_on( $acf_enable ) && $hide_with_acf ) {
             $hide_with_acf = false;
         }
 
@@ -970,7 +970,7 @@ class Posting {
                             }
 
                             //separate the post and custom fields
-                            if ( isset( $column_field['is_meta'] ) && $column_field['is_meta'] == 'yes' ) {
+                            if ( isset( $column_field['is_meta'] ) && wpuf_is_checkbox_or_toggle_on( $column_field['is_meta'] ) ) {
                                 $meta_vars[] = $column_field;
                                 continue;
                             }
@@ -998,7 +998,7 @@ class Posting {
             }
 
             //separate the post and custom fields
-            if ( isset( $value['is_meta'] ) && $value['is_meta'] == 'yes' ) {
+            if ( isset( $value['is_meta'] ) && wpuf_is_checkbox_or_toggle_on( $value['is_meta'] ) ) {
                 $meta_vars[] = $value;
                 continue;
             }

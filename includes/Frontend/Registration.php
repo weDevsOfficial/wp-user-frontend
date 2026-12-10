@@ -36,7 +36,7 @@ class Registration {
      */
     public function is_override_enabled() {
         $override = wpuf_get_option( 'register_link_override', 'wpuf_profile', 'off' );
-        if ( $override !== 'on' ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( $override ) ) {
             return false;
         }
 
@@ -399,7 +399,7 @@ class Registration {
             // not get an authentication cookie.
             //
             // CVE-2026-17564, reported by Yaswanth Reddy Sunkara.
-            if ( $autologin_after_registration === 'on' && wpuf_is_same_origin_request() ) {
+            if ( wpuf_is_checkbox_or_toggle_on( $autologin_after_registration ) && wpuf_is_same_origin_request() ) {
                 wp_clear_auth_cookie();
                 wp_set_current_user( $user );
                 wp_set_auth_cookie( $user );
@@ -429,7 +429,7 @@ class Registration {
         global $pagenow;
         $action = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : '';
         if ( ! is_admin() && $pagenow === 'wp-login.php' && $action === 'register' ) {
-            if ( wpuf_get_option( 'register_link_override', 'wpuf_profile' ) !== 'on' ) {
+            if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'register_link_override', 'wpuf_profile' ) ) ) {
                 return;
             }
             $reg_page = get_permalink( wpuf_get_option( 'reg_override_page', 'wpuf_profile', false ) );

@@ -168,7 +168,7 @@ class Dashboard_Overview {
 
         unset( $profile['logout_url'] );
 
-        $profile['bio']          = 'on' === Stores::settings()->get( 'wpuf_dashboard', 'show_user_bio', 'on' ) ? $profile['bio'] : '';
+        $profile['bio']          = wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_dashboard', 'show_user_bio', 'on' ) ) ? $profile['bio'] : '';
         $profile['member_since'] = $user->user_registered ? date_i18n( get_option( 'date_format' ), strtotime( $user->user_registered ) ) : '';
         $profile['author_url']   = (string) get_author_posts_url( $user->ID );
         $profile['plan']         = $plan && ! empty( $plan['pack']['title'] ) && 'active' === $plan['state'] ? (string) $plan['pack']['title'] : '';
@@ -220,7 +220,7 @@ class Dashboard_Overview {
         $new_url = $new ? (string) get_permalink( $new ) : '';
 
         // No page chosen: the account page's Submit Post section, when it has one.
-        if ( ! $new_url && $account && 'on' === Stores::settings()->get( 'wpuf_my_account', 'allow_post_submission', 'on' ) ) {
+        if ( ! $new_url && $account && wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_my_account', 'allow_post_submission', 'on' ) ) ) {
             $new_url = add_query_arg( 'section', 'submit-post', $account );
         }
 
@@ -689,7 +689,7 @@ class Dashboard_Overview {
      * @return bool
      */
     private function payments_enabled() {
-        return 'on' === Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' );
+        return wpuf_is_checkbox_or_toggle_on( Stores::settings()->get( 'wpuf_payment', 'enable_payment', 'on' ) );
     }
 
     /**

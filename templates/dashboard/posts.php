@@ -24,7 +24,7 @@ if ( $action == 'del' ) {
     }
 
     // The link obeys the "allow delete" setting the list obeys (wpuf-pro#2028).
-    $delete_on = 'yes' === wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' );
+    $delete_on = wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) );
 
     //check, if the requested user is the post author
     $pid  = isset( $_REQUEST['pid'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['pid'] ) ) : '';
@@ -177,7 +177,7 @@ if ( $action == 'del' ) {
                                     ?>
                                 </td>
                             <?php } ?>
-                            <td data-label="<?php esc_attr_e( 'Title: ', 'wp-user-frontend' ); ?>" class="wpuf-px-6 wpuf-py-4 <?php echo 'on' === $featured_img ? 'data-column' : '' ; ?>" style="border-bottom: 1px solid #E5E7EB;">
+                            <td data-label="<?php esc_attr_e( 'Title: ', 'wp-user-frontend' ); ?>" class="wpuf-px-6 wpuf-py-4 <?php echo wpuf_is_checkbox_or_toggle_on( $featured_img ) ? 'data-column' : '' ; ?>" style="border-bottom: 1px solid #E5E7EB;">
                                 <?php if ( ! $show_link ) { ?>
 
                                     <?php echo esc_html( $title ); ?>
@@ -244,7 +244,7 @@ if ( $action == 'del' ) {
                                                 <?php
                                             }
 
-                                            if ( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) == 'yes' ) {
+                                            if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) ) ) {
                                                 $del_url = add_query_arg( ['action' => 'del', 'pid' => $post->ID] );
                                                 $message = __( 'Are you sure to delete?', 'wp-user-frontend' );
                                                 ?>

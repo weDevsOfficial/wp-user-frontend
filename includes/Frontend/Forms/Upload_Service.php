@@ -92,7 +92,7 @@ class Upload_Service {
     public static function can_pick_media( array $field ) {
         return isset( $field['template'], $field['media_library'] )
             && 'image_upload' === $field['template']
-            && 'yes' === $field['media_library']
+            && wpuf_is_checkbox_or_toggle_on( $field['media_library'] )
             && is_user_logged_in();
     }
 
@@ -614,7 +614,7 @@ class Upload_Service {
                 continue;
             }
 
-            if ( isset( $field['insert_image'] ) && 'yes' === $field['insert_image'] ) {
+            if ( isset( $field['insert_image'] ) && wpuf_is_checkbox_or_toggle_on( $field['insert_image'] ) ) {
                 return true;
             }
 

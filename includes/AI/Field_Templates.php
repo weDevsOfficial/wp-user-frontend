@@ -164,7 +164,7 @@ class Field_Templates {
             // Follows WPUF default behavior where get_field_props() returns 'show_in_post' => 'yes'
             // and Field_Contract settings have default => 'yes' (see Field_Contract.php:445)
             // Without this, AI-generated fields may not display data causing user confusion
-            if ( isset( $field['is_meta'] ) && 'yes' === $field['is_meta'] ) {
+            if ( isset( $field['is_meta'] ) && wpuf_is_checkbox_or_toggle_on( $field['is_meta'] ) ) {
                 $field['show_in_post'] = 'yes';
             }
 

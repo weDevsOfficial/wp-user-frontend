@@ -268,7 +268,7 @@ trait FieldableTrait {
                             }
 
                             //separate the post and custom fields
-                            if ( isset( $column_field['is_meta'] ) && $column_field['is_meta'] == 'yes' ) {
+                            if ( isset( $column_field['is_meta'] ) && wpuf_is_checkbox_or_toggle_on( $column_field['is_meta'] ) ) {
                                 $meta_vars[] = $column_field;
                                 continue;
                             }
@@ -302,7 +302,7 @@ trait FieldableTrait {
             }
 
             //separate the post and custom fields
-            if ( isset( $value['is_meta'] ) && $value['is_meta'] == 'yes' ) {
+            if ( isset( $value['is_meta'] ) && wpuf_is_checkbox_or_toggle_on( $value['is_meta'] ) ) {
                 $meta_vars[] = $value;
                 continue;
             }
@@ -1056,14 +1056,14 @@ trait FieldableTrait {
                         wp_set_object_terms( $post_id, $taxonomy_name, $taxonomy['name'] );
 
                         // woocommerce check
-                        if ( isset( $taxonomy['woo_attr'] ) && $taxonomy['woo_attr'] == 'yes' && ! empty( $taxonomy_name ) ) {
+                        if ( isset( $taxonomy['woo_attr'] ) && wpuf_is_checkbox_or_toggle_on( $taxonomy['woo_attr'] ) && ! empty( $taxonomy_name ) ) {
                             $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy, $post_id );
                         }
                     } elseif ( is_taxonomy_hierarchical( $taxonomy['name'] ) ) {
                             wp_set_post_terms( $post_id, $taxonomy_name, $taxonomy['name'] );
 
                             // woocommerce check
-                        if ( isset( $taxonomy['woo_attr'] ) && $taxonomy['woo_attr'] == 'yes' && ! empty( $taxonomy_name ) ) {
+                        if ( isset( $taxonomy['woo_attr'] ) && wpuf_is_checkbox_or_toggle_on( $taxonomy['woo_attr'] ) && ! empty( $taxonomy_name ) ) {
                             $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy, $post_id );
                         }
                     } elseif ( $tax ) {
@@ -1080,7 +1080,7 @@ trait FieldableTrait {
                             wp_set_post_terms( $post_id, $non_hierarchical, $taxonomy['name'] );
 
                             // woocommerce check
-                        if ( isset( $taxonomy['woo_attr'] ) && $taxonomy['woo_attr'] == 'yes' && ! empty( $_POST[ $taxonomy['name'] ] ) ) {
+                        if ( isset( $taxonomy['woo_attr'] ) && wpuf_is_checkbox_or_toggle_on( $taxonomy['woo_attr'] ) && ! empty( $_POST[ $taxonomy['name'] ] ) ) {
                             $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy, $post_id );
                         }
                     } // hierarchical / is text
@@ -1277,7 +1277,7 @@ trait FieldableTrait {
 
                         if ( $value['input_type'] == 'address' ) {
                             $meta_key_value[ $value['name'] ] = $value_name;
-                        } elseif ( ! empty( $acf_compatibility ) && $acf_compatibility == 'yes' ) {
+                        } elseif ( ! empty( $acf_compatibility ) && wpuf_is_checkbox_or_toggle_on( $acf_compatibility ) ) {
                             $meta_key_value[ $value['name'] ] = $value_name;
                         } else {
                             $meta_key_value[ $value['name'] ] = implode( self::$separator, $value_name );
@@ -1338,7 +1338,7 @@ trait FieldableTrait {
         $attribute = [
             'name'         => ! empty( $taxonomy['name'] ) ? $taxonomy['name'] : '',
             'value'        => $taxonomy_name,
-            'is_visible'   => ! empty( $taxonomy['woo_attr_vis'] ) && ( 'yes' === $taxonomy['woo_attr_vis'] ) ? 1 : 0,
+            'is_visible'   => ! empty( $taxonomy['woo_attr_vis'] ) && ( wpuf_is_checkbox_or_toggle_on( $taxonomy['woo_attr_vis'] ) ) ? 1 : 0,
             'is_variation' => 0,
             'is_taxonomy'  => 1,
         ];

@@ -157,7 +157,7 @@ class Frontend_Dashboard {
      */
     public function user_info() {
         global $userdata;
-        if ( wpuf_get_option( 'show_user_bio', 'wpuf_dashboard', 'on' ) === 'on' ) {
+        if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'show_user_bio', 'wpuf_dashboard', 'on' ) ) ) {
             ?>
             <div class="wpuf-author">
                 <h3><?php esc_html_e( 'Author Info', 'wp-user-frontend' ); ?></h3>
@@ -193,7 +193,7 @@ class Frontend_Dashboard {
             return;
         }
         // The list hides Delete when deleting is turned off; the link obeys the same setting.
-        if ( 'yes' !== wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) ) ) {
             echo wp_kses_post( '<div class="error">' . __( 'Deleting posts is turned off.', 'wp-user-frontend' ) . '</div>' );
 
             return;

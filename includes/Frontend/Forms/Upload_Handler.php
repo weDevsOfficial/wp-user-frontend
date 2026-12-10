@@ -216,7 +216,7 @@ class Upload_Handler {
         $html .= sprintf(
             '<span class="wpuf-attach-title">%s</span>', esc_html( $attachment->post_title )
         );
-        if ( wpuf_get_option( 'image_caption', 'wpuf_frontend_posting', 'off' ) == 'on' ) {
+        if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'image_caption', 'wpuf_frontend_posting', 'off' ) ) ) {
             $html .= '<div class="wpuf-file-input-wrap">';
             $html .= sprintf(
                 '<input type="text" name="wpuf_files_data[%d][title]" value="%s" placeholder="%s">', $attach_id,

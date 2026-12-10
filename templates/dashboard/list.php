@@ -3,13 +3,13 @@
         <thead>
             <tr class="items-list-header">
                 <?php
-                if ( 'on' === $featured_img ) {
+                if ( wpuf_is_checkbox_or_toggle_on( $featured_img ) ) {
                     echo wp_kses_post( '<th>' . __( 'Featured Image', 'wp-user-frontend' ) . '</th>' );
                 }
                 ?>
                 <th><?php esc_html_e( 'Title', 'wp-user-frontend' ); ?></th>
 
-                <?php if ( isset( $category ) && 'on' === $category ) { ?>
+                <?php if ( isset( $category ) && wpuf_is_checkbox_or_toggle_on( $category ) ) { ?>
                     <th><?php esc_html_e( 'Category', 'wp-user-frontend' ); ?></th>
                 <?php } ?>
 
@@ -17,7 +17,7 @@
                     <th><?php echo esc_html( $meta_label ); ?></th>
                 <?php } ?>
 
-                <?php if ( isset( $excerpt ) && 'on' === $excerpt ) { ?>
+                <?php if ( isset( $excerpt ) && wpuf_is_checkbox_or_toggle_on( $excerpt ) ) { ?>
                     <th><?php esc_html_e( 'Excerpt', 'wp-user-frontend' ); ?></th>
                 <?php } ?>
 
@@ -26,7 +26,7 @@
                 <?php do_action( 'wpuf_dashboard_head_col', $args ); ?>
                 <?php do_action( 'wpuf_account_posts_head_col', $args ); ?>
 
-                <?php if ( 'on' === $enable_payment && 'off' !== $payment_column ) { ?>
+                <?php if ( wpuf_is_checkbox_or_toggle_on( $enable_payment ) && 'off' !== $payment_column ) { ?>
                     <th><?php esc_html_e( 'Payment', 'wp-user-frontend' ); ?></th>
                 <?php } ?>
 
@@ -43,7 +43,7 @@
 				$payment_status   = \WeDevs\Wpuf\Platform\Stores\Stores::submissions()->payment_status( $post->ID );
 				?>
             <tr>
-                <?php if ( 'on' === $featured_img ) { ?>
+                <?php if ( wpuf_is_checkbox_or_toggle_on( $featured_img ) ) { ?>
                     <td data-label="<?php esc_attr_e( 'Featured Image: ', 'wp-user-frontend' ); ?>">
                     <?php
                         echo $show_link ? wp_kses_post( '<a href="' . get_permalink( $post->ID ) . '">' ) : '';
@@ -61,7 +61,7 @@
                         </span>
                     </td>
                 <?php } ?>
-                <td data-label="<?php esc_attr_e( 'Title: ', 'wp-user-frontend' ); ?>" class="<?php echo 'on' === $featured_img ? 'data-column' : ''; ?>">
+                <td data-label="<?php esc_attr_e( 'Title: ', 'wp-user-frontend' ); ?>" class="<?php echo wpuf_is_checkbox_or_toggle_on( $featured_img ) ? 'data-column' : ''; ?>">
                     <?php if ( ! $show_link ) { ?>
 
                         <?php echo esc_html( wp_trim_words( get_the_title(), 5 ) ); ?>
@@ -78,13 +78,13 @@
                             " rel="bookmark"><?php echo esc_html( wp_trim_words( get_the_title(), 5 ) ); ?></a>
 
                     <?php } ?>
-                    <?php if ( 'on' !== $featured_img ) { ?>
+                    <?php if ( ! wpuf_is_checkbox_or_toggle_on( $featured_img ) ) { ?>
                         <span class="post-edit-icon">
                             &#x25BE;
                         </span>
                     <?php } ?>
                 </td>
-                <?php if ( isset( $category ) && 'on' === $category ) { ?>
+                <?php if ( isset( $category ) && wpuf_is_checkbox_or_toggle_on( $category ) ) { ?>
                     <td data-label="<?php esc_attr_e( 'Category: ', 'wp-user-frontend' ); ?>" class="data-column">
                         <?php
                         $post_tax_terms = [];
@@ -116,7 +116,7 @@
                     </td>
                 <?php } ?>
 
-                <?php if ( isset( $excerpt ) && 'on' === $excerpt ) { ?>
+                <?php if ( isset( $excerpt ) && wpuf_is_checkbox_or_toggle_on( $excerpt ) ) { ?>
                     <td data-label="<?php esc_attr_e( 'Excerpt: ', 'wp-user-frontend' ); ?>" class="data-column">
                         <?php the_excerpt(); ?>
                     </td>
@@ -130,7 +130,7 @@
                 do_action( 'wpuf_dashboard_row_col', $args, $post );
                 do_action( 'wpuf_account_posts_row_col', $args, $post );
 
-                if ( 'on' === $enable_payment && 'off' !== $payment_column ) {
+                if ( wpuf_is_checkbox_or_toggle_on( $enable_payment ) && 'off' !== $payment_column ) {
                     echo '<td data-label="' . esc_attr( 'Payment: ' ) . '" class="data-column">';
 
                     if ( empty( $payment_status ) ) {
@@ -188,7 +188,7 @@
 						?>
 
                             <?php
-                            if ( 'yes' === wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) ) {
+                            if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) ) ) {
                                 $del_url = add_query_arg(
                                     [
 										'action' => 'del',

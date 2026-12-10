@@ -174,7 +174,7 @@ class Form_Builder {
         $template = $field['template'] ?? '';
 
         // Extract 'required' if it's 'yes'
-        if ( ! empty( $field['required'] ) && 'yes' === $field['required'] ) {
+        if ( ! empty( $field['required'] ) && wpuf_is_checkbox_or_toggle_on( $field['required'] ) ) {
             $custom_props['required'] = 'yes';
         }
 

@@ -257,7 +257,7 @@ class Post_Form_Handler {
             $charging_enabled = 'yes';
         }
 
-        if ( 'guest_post' === $guest_mode && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() && 'yes' === $charging_enabled ) {
+        if ( 'guest_post' === $guest_mode && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() && wpuf_is_checkbox_or_toggle_on( $charging_enabled ) ) {
             $postarr['post_status'] = wpuf_get_draft_post_status( $this->form_settings );
         } elseif ( 'guest_post' === $guest_mode && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() ) {
             $postarr['post_status'] = 'draft';
@@ -562,7 +562,7 @@ class Post_Form_Handler {
             $redirect_to = get_permalink( $post_id );
         }
 
-        if ( $charging_enabled === 'yes' && isset( $this->form_settings['payment_options'] )
+        if ( wpuf_is_checkbox_or_toggle_on( $charging_enabled ) && isset( $this->form_settings['payment_options'] )
             && 'enable_pay_per_post' === $this->form_settings['payment_options']
             && ! $is_update
         ) {
@@ -587,7 +587,7 @@ class Post_Form_Handler {
         $guest_mode     = isset( $this->form_settings['post_permission'] ) && 'guest_post' === $this->form_settings['post_permission'] ? $this->form_settings['post_permission'] : '';
         $guest_verify   = isset( $this->form_settings['guest_email_verify'] ) ? $this->form_settings['guest_email_verify'] : '';
 
-        if ( 'guest_post' === $guest_mode && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() && 'yes' === $charging_enabled ) {
+        if ( 'guest_post' === $guest_mode && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() && wpuf_is_checkbox_or_toggle_on( $charging_enabled ) ) {
             $post_id_encoded          = wpuf_encryption( $post_id );
             $form_id_encoded          = wpuf_encryption( $form_id );
 
@@ -828,7 +828,7 @@ class Post_Form_Handler {
     private function publish_time_value() {
         $field = $this->find_form_field(
             function ( $field ) {
-                return isset( $field['is_publish_time'] ) && 'yes' === $field['is_publish_time'] && ! empty( $field['name'] );
+                return isset( $field['is_publish_time'] ) && wpuf_is_checkbox_or_toggle_on( $field['is_publish_time'] ) && ! empty( $field['name'] );
             }
         );
         $value = $field && isset( $_POST[ $field['name'] ] ) ? wp_unslash( $_POST[ $field['name'] ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked by the caller; sanitized below.

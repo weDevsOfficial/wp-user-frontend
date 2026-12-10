@@ -473,7 +473,7 @@ class FormSave {
                 }
             }
 
-            if ( ! isset( $field['is_meta'] ) || 'yes' !== $field['is_meta'] || in_array( $template, [ 'recaptcha', 'cloudflare_turnstile', 'really_simple_captcha', 'math_captcha' ], true ) ) {
+            if ( ! isset( $field['is_meta'] ) || ! wpuf_is_checkbox_or_toggle_on( $field['is_meta'] ) || in_array( $template, [ 'recaptcha', 'cloudflare_turnstile', 'really_simple_captcha', 'math_captcha' ], true ) ) {
                 continue;
             }
 

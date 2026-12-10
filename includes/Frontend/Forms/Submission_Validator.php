@@ -223,7 +223,7 @@ class Submission_Validator {
             }
 
             // An image picked from the Media Library skipped the upload checks: type and size are checked here.
-            if ( 'image_upload' === $template && isset( $field['media_library'] ) && 'yes' === $field['media_library'] ) {
+            if ( 'image_upload' === $template && isset( $field['media_library'] ) && wpuf_is_checkbox_or_toggle_on( $field['media_library'] ) ) {
                 $limit_error = $this->check_picked_images( $files, $field, $label );
 
                 if ( '' !== $limit_error ) {
@@ -524,7 +524,7 @@ class Submission_Validator {
      * @return bool
      */
     private function is_required( array $field ) {
-        return isset( $field['required'] ) && 'yes' === $field['required'];
+        return isset( $field['required'] ) && wpuf_is_checkbox_or_toggle_on( $field['required'] );
     }
 
     /**
@@ -535,7 +535,7 @@ class Submission_Validator {
      * @return bool
      */
     private function is_conditional( array $field ) {
-        return isset( $field['wpuf_cond']['condition_status'] ) && 'yes' === $field['wpuf_cond']['condition_status'];
+        return isset( $field['wpuf_cond']['condition_status'] ) && wpuf_is_checkbox_or_toggle_on( $field['wpuf_cond']['condition_status'] );
     }
 
     /**

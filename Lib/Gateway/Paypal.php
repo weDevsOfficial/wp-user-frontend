@@ -1094,7 +1094,7 @@ class Paypal {
             $subscription_id = Stores::user_packs()->paypal_subscription_id( $user_id );
 
             // If we have a profile ID and subscription is recurring
-            if ( ! empty( $subscription_id ) && $subscription['recurring'] === 'yes' ) {
+            if ( ! empty( $subscription_id ) && wpuf_is_checkbox_or_toggle_on( $subscription['recurring'] ) ) {
                 try {
                     // Get access token
                     $access_token = $this->get_access_token();

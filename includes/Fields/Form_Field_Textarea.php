@@ -32,7 +32,7 @@ class Form_Field_Textarea extends Field_Contract {
             $value = $field_settings['default'];
         }
 
-        $req_class   = ( 'yes' === $field_settings['required'] ) ? 'required' : 'rich-editor';
+        $req_class   = ( wpuf_is_checkbox_or_toggle_on( $field_settings['required'] ) ) ? 'required' : 'rich-editor';
         $textarea_id = $field_settings['name'] ? $field_settings['name'] . '_' . $form_id : 'textarea_';
 
         $this->field_print_label( $field_settings, $form_id ); ?>

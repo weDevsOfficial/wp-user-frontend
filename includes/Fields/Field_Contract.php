@@ -143,7 +143,7 @@ abstract class Field_Contract {
      * @return bool
      */
     public function is_meta( $field_settings ) {
-        if ( isset( $field_settings['is_meta'] ) && $field_settings['is_meta'] === 'yes' ) {
+        if ( isset( $field_settings['is_meta'] ) && wpuf_is_checkbox_or_toggle_on( $field_settings['is_meta'] ) ) {
             return true;
         }
 
@@ -859,7 +859,7 @@ abstract class Field_Contract {
             <label for="<?php echo isset( $field['name'] ) ? esc_attr( $field['name'] ) . '_' . esc_attr( $form_id ) : 'cls'; ?>">
                 <?php
                 // Render icon before label if position is left
-                if ( ! empty( $field['show_icon'] ) && $field['show_icon'] === 'yes' && ! empty( $field['field_icon'] ) && ! empty( $field['icon_position'] ) && $field['icon_position'] === 'left_label' ) {
+                if ( ! empty( $field['show_icon'] ) && wpuf_is_checkbox_or_toggle_on( $field['show_icon'] ) && ! empty( $field['field_icon'] ) && ! empty( $field['icon_position'] ) && $field['icon_position'] === 'left_label' ) {
                     $icon_val = $field['field_icon'];
 
                     if ( filter_var( $icon_val, FILTER_VALIDATE_URL ) || strpos( $icon_val, '/' ) === 0 ) {
@@ -872,7 +872,7 @@ abstract class Field_Contract {
                 echo wp_kses_post( $field['label'] . $this->required_mark( $field ) );
 
                 // Render icon after label if position is right
-                if ( ! empty( $field['show_icon'] ) && $field['show_icon'] === 'yes' && ! empty( $field['field_icon'] ) && ! empty( $field['icon_position'] ) && $field['icon_position'] === 'right_label' ) {
+                if ( ! empty( $field['show_icon'] ) && wpuf_is_checkbox_or_toggle_on( $field['show_icon'] ) && ! empty( $field['field_icon'] ) && ! empty( $field['icon_position'] ) && $field['icon_position'] === 'right_label' ) {
                     $icon_val = $field['field_icon'];
 
                     if ( filter_var( $icon_val, FILTER_VALIDATE_URL ) || strpos( $icon_val, '/' ) === 0 ) {
@@ -895,7 +895,7 @@ abstract class Field_Contract {
      * @return bool
      */
     public function is_required( $field ) {
-        if ( isset( $field['required'] ) && $field['required'] === 'yes' ) {
+        if ( isset( $field['required'] ) && wpuf_is_checkbox_or_toggle_on( $field['required'] ) ) {
             return true;
         }
 
@@ -939,15 +939,14 @@ abstract class Field_Contract {
      * @return void
      */
     public function conditional_logic( $form_field, $form_id ) {
-        if ( ! isset( $form_field['wpuf_cond']['condition_status'] ) || $form_field['wpuf_cond']['condition_status']
-            !== 'yes' ) {
+        if ( ! isset( $form_field['wpuf_cond']['condition_status'] ) || ! wpuf_is_checkbox_or_toggle_on( $form_field['wpuf_cond']['condition_status'] ) ) {
             return;
         }
 
         $cond_inputs                     = $form_field['wpuf_cond'];
         $cond_inputs['condition_status'] = isset( $cond_inputs['condition_status'] ) ? $cond_inputs['condition_status'] : '';
 
-        if ( $cond_inputs['condition_status'] === 'yes' ) {
+        if ( wpuf_is_checkbox_or_toggle_on( $cond_inputs['condition_status'] ) ) {
             $cond_inputs['type']    = isset( $form_field['input_type'] ) ? $form_field['input_type'] : '';
             $cond_inputs['name']    = isset( $form_field['name'] ) ? $form_field['name'] : $form_field['template'] . '_' . $form_field['id'];
             $cond_inputs['form_id'] = $form_id;

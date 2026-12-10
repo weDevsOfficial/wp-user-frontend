@@ -381,7 +381,7 @@ class Payment {
         </div>
         <?php if ( 'pack' === $billing_data['type'] ) { ?>
         <div class="wpuf-order-subtitle">
-            <?php echo ( 'yes' === $recurring_pay || 'on' === $recurring_pay ) ? esc_html__( 'Recurring payment', 'wp-user-frontend' ) : esc_html__( 'One time payment', 'wp-user-frontend' ); ?>
+            <?php echo wpuf_is_checkbox_or_toggle_on( $recurring_pay ) ? esc_html__( 'Recurring payment', 'wp-user-frontend' ) : esc_html__( 'One time payment', 'wp-user-frontend' ); ?>
         </div>
             <?php
         }

@@ -234,7 +234,7 @@ class Subscription_Schema {
             'title'       => self::text( (string) $pack->post_title ),
             'description' => wp_kses_post( wpautop( (string) $pack->post_content ) ),
             // The pack's "Highlight this plan" setting (or a `featured` flag a filter set).
-            'featured'    => ! empty( $pack->featured ) || ( isset( $pack->meta_value['_wpuf_highlight'] ) && 'on' === $pack->meta_value['_wpuf_highlight'] ),
+            'featured'    => ! empty( $pack->featured ) || ( isset( $pack->meta_value['_wpuf_highlight'] ) && wpuf_is_checkbox_or_toggle_on( $pack->meta_value['_wpuf_highlight'] ) ),
             'badge'       => isset( $pack->meta_value['_wpuf_highlight_label'] ) ? self::text( (string) $pack->meta_value['_wpuf_highlight_label'] ) : '',
             'free'        => $free,
             // Plain text for React: wpuf_format_price() writes the symbol as an entity (&#36;).
@@ -405,7 +405,7 @@ class Subscription_Schema {
         $facts['limits'] = $this->limits( $user_sub );
 
         // As the classic section: a recurring pack can be cancelled (a one-time pack runs out).
-        if ( 'completed' === $user_sub['status'] && isset( $user_sub['recurring'] ) && 'yes' === $user_sub['recurring'] ) {
+        if ( 'completed' === $user_sub['status'] && isset( $user_sub['recurring'] ) && wpuf_is_checkbox_or_toggle_on( $user_sub['recurring'] ) ) {
             $facts['cancel'] = $this->cancel_fields( get_current_user_id() );
         }
 
@@ -459,7 +459,7 @@ class Subscription_Schema {
     private function dates( array $user_sub, $recurring, array $meta = [] ) {
         $dates = [];
 
-        if ( ! $recurring || ( isset( $user_sub['recurring'] ) && 'yes' !== $user_sub['recurring'] ) ) {
+        if ( ! $recurring || ( isset( $user_sub['recurring'] ) && ! wpuf_is_checkbox_or_toggle_on( $user_sub['recurring'] ) ) ) {
             if ( ! empty( $user_sub['expire'] ) ) {
                 $dates[] = [
                     'label' => __( 'Expires', 'wp-user-frontend' ),

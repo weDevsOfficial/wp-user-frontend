@@ -512,7 +512,7 @@ function wpuf_get_account_sections_list( $post_type = 'page' ) {
  * @return void
  */
 function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_enabled, $flag, $token = '', $to = '' ) {
-    if ( 'on' !== wpuf_get_option( 'enable_guest_email_notification', 'wpuf_mails', 'on' ) ) {
+    if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_guest_email_notification', 'wpuf_mails', 'on' ) ) ) {
         return;
     }
 
@@ -1050,7 +1050,7 @@ function wpuf_get_login_layout_options() {
 function wpuf_get_logout_url( $redirect_to = '' ) {
     $override = wpuf_get_option( 'register_link_override', 'wpuf_profile', 'off' );
 
-    if ( 'on' === $override ) {
+    if ( wpuf_is_checkbox_or_toggle_on( $override ) ) {
         $login_page_id = wpuf_get_option( 'login_page', 'wpuf_profile', false );
 
         if ( $login_page_id ) {

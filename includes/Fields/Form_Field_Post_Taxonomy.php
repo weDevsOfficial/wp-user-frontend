@@ -174,7 +174,7 @@ class Form_Field_Post_Taxonomy extends Field_Contract {
                 break;
         }
 
-        if ( in_array( $this->field_settings['type'], [ 'text', 'multiselect' ], true ) && isset( $this->field_settings['show_term_list'] ) && 'yes' === $this->field_settings['show_term_list'] ) {
+        if ( in_array( $this->field_settings['type'], [ 'text', 'multiselect' ], true ) && isset( $this->field_settings['show_term_list'] ) && wpuf_is_checkbox_or_toggle_on( $this->field_settings['show_term_list'] ) ) {
             $this->most_used_terms();
         }
         ?>

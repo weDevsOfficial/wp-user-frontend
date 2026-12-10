@@ -90,7 +90,7 @@ if ( ! class_exists( 'WeDevs\Wpuf\Integrations\WPUF_WC_Vendors_Integration' ) ) 
          */
         public function add_wpuf_posts_page() {
             $allow_wpuf_post = get_option( 'allow_wcvendors_wpuf_post', 'no' );
-            if ( $allow_wpuf_post === 'yes' ) {
+            if ( wpuf_is_checkbox_or_toggle_on( $allow_wpuf_post ) ) {
                 $dashboard_url = get_permalink( get_option( 'wcvendors_vendor_dashboard_page_id' ) );
                 $post_page_url = add_query_arg(
                     [

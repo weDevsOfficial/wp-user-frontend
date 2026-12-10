@@ -866,7 +866,7 @@ class Login_Controller {
     }
 
     private function is_2fa_enabled_globally(): bool {
-        if ( wpuf_get_option( 'enable_2fa', 'wpuf_2fa', 'off' ) !== 'on' ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_2fa', 'wpuf_2fa', 'off' ) ) ) {
             return false;
         }
 

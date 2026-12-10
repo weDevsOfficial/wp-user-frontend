@@ -114,7 +114,7 @@ class ToolsService {
         $out   = [];
 
         foreach ( self::UNINSTALL_KEYS as $key ) {
-            $out[ $key ] = isset( $saved[ $key ] ) && 'on' === $saved[ $key ];
+            $out[ $key ] = isset( $saved[ $key ] ) && wpuf_is_checkbox_or_toggle_on( $saved[ $key ] );
         }
 
         return $out;

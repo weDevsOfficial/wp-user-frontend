@@ -67,4 +67,36 @@ class AdminBarRolesTest extends WP_UnitTestCase {
             $this->assertFalse( $handler->show_admin_bar( true ) );
         }
     }
+
+    /**
+     * Same bug class in Pro's User Directory: a profile field's role rules use
+     * every role of the viewer and of the profile owner, and a signed-in user
+     * without a role is no guest.
+     */
+    public function test_directory_field_roles_use_every_role() {
+        $file = defined( 'WPUF_PRO_ROOT' ) ? WPUF_PRO_ROOT . '/modules/user-directory/includes/ShortCode.php' : '';
+
+        if ( ! class_exists( '\WPUF\UserDirectory\ShortCode' ) && $file && file_exists( $file ) ) {
+            require_once $file;
+        }
+
+        if ( ! class_exists( '\WPUF\UserDirectory\ShortCode' ) ) {
+            $this->markTestSkipped( 'Pro User Directory not available.' );
+        }
+
+        $see = [ '\WPUF\UserDirectory\ShortCode', 'can_user_see_field' ];
+
+        $editors_only = [ 'viewer_role' => [ 'editor' ] ];
+        $this->assertTrue( $see( '', $editors_only, [ 'subscriber', 'editor' ] ), 'second role allowed' );
+        $this->assertFalse( $see( '', $editors_only, [ 'subscriber' ] ) );
+        $this->assertTrue( $see( '', $editors_only, 'editor' ), 'one role string still works' );
+
+        $logged_in = [ 'viewer_role' => [ 'logged_in' ] ];
+        $this->assertTrue( $see( '', $logged_in, [] ), 'signed in without a role' );
+        $this->assertFalse( $see( '', $logged_in, 'guest' ) );
+
+        $vendor_profiles = [ 'profile_user_role' => [ 'author' ] ];
+        $this->assertTrue( $see( [ 'subscriber', 'author' ], $vendor_profiles, 'guest' ) );
+        $this->assertFalse( $see( [ 'subscriber' ], $vendor_profiles, 'guest' ) );
+    }
 }

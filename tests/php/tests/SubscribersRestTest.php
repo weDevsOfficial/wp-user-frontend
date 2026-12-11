@@ -304,4 +304,50 @@ class SubscribersRestTest extends WP_UnitTestCase {
         $this->assertStringEndsWith( '/v1/billing/subscriptions/I-MEMBER1/cancel', end( $paypal_calls ) );
         $this->assertEmpty( get_user_meta( $member, '_wpuf_subscription_pack', true ) );
     }
+
+    /**
+     * Deleting a member who pays a recurring pack by PayPal cancels their
+     * subscription at PayPal (it went on charging a member the site no longer
+     * has); a member with a one-time pack causes no PayPal call.
+     */
+    public function test_deleting_a_member_cancels_their_recurring_paypal_subscription() {
+        require_once ABSPATH . 'wp-admin/includes/user.php';
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+
+        $paypal_calls = [];
+        add_filter(
+            'pre_http_request',
+            function ( $pre, $args, $url ) use ( &$paypal_calls ) {
+                $paypal_calls[] = $url;
+                $token          = false !== strpos( $url, '/oauth2/token' );
+
+                return [
+                    'headers'  => [],
+                    'body'     => $token ? wp_json_encode( [ 'access_token' => 'tok' ] ) : '',
+                    'response' => $token ? [ 'code' => 200, 'message' => 'OK' ] : [ 'code' => 204, 'message' => 'No Content' ],
+                    'cookies'  => [],
+                    'filename' => null,
+                ];
+            },
+            10,
+            3
+        );
+
+        $recurring = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        update_user_meta( $recurring, '_wpuf_subscription_pack', [ 'pack_id' => $this->pack, 'posts' => [], 'recurring' => 'yes', 'expire' => '' ] );
+        update_user_meta( $recurring, '_wpuf_paypal_subscription_id', 'I-LEAVING' );
+
+        wp_delete_user( $recurring );
+
+        $this->assertNotEmpty( preg_grep( '#/billing/subscriptions/I-LEAVING/cancel$#', $paypal_calls ), 'cancelled at PayPal' );
+
+        $paypal_calls = [];
+        $one_time     = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        update_user_meta( $one_time, '_wpuf_subscription_pack', [ 'pack_id' => $this->pack, 'posts' => [], 'recurring' => 'no', 'expire' => 'unlimited' ] );
+        update_user_meta( $one_time, '_wpuf_paypal_subscription_id', 'I-OLD' );
+
+        wp_delete_user( $one_time );
+
+        $this->assertSame( [], $paypal_calls, 'nothing to cancel' );
+    }
 }

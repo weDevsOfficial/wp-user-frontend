@@ -236,6 +236,23 @@ class Payment_Flow {
                 $profile_id = isset( $info['user_id'] ) ? $info['user_id'] : null;
             }
 
+            // A renewal of a subscription the member replaced by another pack is recorded
+            // (the gateway took the money) but never puts the old pack back over the new one.
+            if ( $recurring && $profile_id && wpuf_get_user( $info['user_id'] )->subscription()->is_superseded_subscription( $profile_id ) ) {
+                wpuf_log( sprintf( 'Renewal of replaced subscription %s for user %d recorded; the current pack is kept', $profile_id, (int) $info['user_id'] ), 'warning' );
+
+                /**
+                 * A payment arrived for a subscription the member had replaced.
+                 *
+                 * @since WPUF_SINCE
+                 *
+                 * @param array $info Payment info
+                 */
+                do_action( 'wpuf_superseded_subscription_payment', $info );
+
+                return;
+            }
+
             wpuf_get_user( $info['user_id'] )->subscription()->add_pack( $info['pack_id'], $profile_id, $recurring, $info['status'] );
 
             if ( false === $recurring ) {

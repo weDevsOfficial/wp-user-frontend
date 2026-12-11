@@ -13,6 +13,13 @@ use WP_Error;/**
 class User_Subscription {
 
     /**
+     * User meta: gateway ids of recurring subscriptions the member replaced by another pack.
+     *
+     * @since WPUF_SINCE
+     */
+    const SUPERSEDED = '_wpuf_superseded_subscriptions';
+
+    /**
      * The user object
      *
      * @var WPUF_User
@@ -221,6 +228,7 @@ class User_Subscription {
                 $user_meta['_post_expiration_message']   = $subscription->_post_expiration_message;
             }
 
+            $this->remember_superseded_subscription( $user_meta );
             $this->update_meta( $user_meta );
 
             if ( ! $this->is_free_pack( $pack_id ) ) {
@@ -541,4 +549,59 @@ class User_Subscription {
         return $sub_info;
     }
 
+
+    /**
+     * A recurring pack replaced by a pack of another subscription (or a
+     * one-time pack): the old subscription id is remembered as superseded,
+     * so its later renewals never put the old pack back
+     * (Payment_Flow::payment_received()).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $new_meta The pack about to be stored
+     *
+     * @return void
+     */
+    private function remember_superseded_subscription( array $new_meta ) {
+        $old = Stores::user_packs()->read( $this->user->id );
+
+        if ( ! is_array( $old ) || empty( $old['profile_id'] ) || ! isset( $old['recurring'] ) || ! wpuf_is_checkbox_or_toggle_on( $old['recurring'] ) ) {
+            return;
+        }
+
+        $old_id = (string) $old['profile_id'];
+
+        if ( isset( $new_meta['profile_id'] ) && $old_id === (string) $new_meta['profile_id'] ) {
+            return;
+        }
+
+        $superseded   = (array) get_user_meta( $this->user->id, self::SUPERSEDED, true );
+        $superseded[] = $old_id;
+
+        update_user_meta( $this->user->id, self::SUPERSEDED, array_slice( array_values( array_unique( array_filter( $superseded ) ) ), -20 ) );
+
+        /**
+         * A member's recurring subscription was replaced by another pack.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param int    $user_id         Member
+         * @param string $subscription_id Gateway id of the replaced subscription
+         * @param array  $old_pack        The replaced user pack
+         */
+        do_action( 'wpuf_subscription_superseded', $this->user->id, $old_id, $old );
+    }
+
+    /**
+     * Whether a gateway subscription id belongs to a pack the member replaced.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $subscription_id Gateway subscription id
+     *
+     * @return bool
+     */
+    public function is_superseded_subscription( $subscription_id ) {
+        return '' !== (string) $subscription_id && in_array( (string) $subscription_id, (array) get_user_meta( $this->user->id, self::SUPERSEDED, true ), true );
+    }
 }

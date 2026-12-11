@@ -45,6 +45,9 @@ class Subscription {
         add_action( 'wpuf_add_post_after_insert', [ $this, 'reset_user_subscription_data' ], 10, 4 );
         add_action( 'wpuf_draft_post_after_insert', [ $this, 'monitor_new_draft_post' ], 10, 3 );
         add_action( 'wpuf_payment_received', [ $this, 'payment_received' ], 10, 2 );
+        // A deleted member's recurring subscription is cancelled at the gateway (it kept charging).
+        add_action( 'delete_user', [ $this, 'cancel_subscription_of_deleted_user' ] );
+        add_action( 'wpmu_delete_user', [ $this, 'cancel_subscription_of_deleted_user' ] );
 
         add_action( 'admin_enqueue_scripts', [ $this, 'subscription_script' ] );
 
@@ -650,5 +653,46 @@ class Subscription {
         }
 
         return $this->pack_display;
+    }
+
+    /**
+     * Cancel the recurring subscription of a user who is being deleted, at the
+     * gateway that bills it (PayPal, Stripe, Razorpay through their
+     * `wpuf_cancel_subscription_{gateway}` listeners). Without this the
+     * gateway kept charging a member the site no longer has. A failing
+     * gateway call never stops the deletion.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $user_id User being deleted
+     *
+     * @return void
+     */
+    public function cancel_subscription_of_deleted_user( $user_id ) {
+        $user_id = (int) $user_id;
+        $pack    = Stores::user_packs()->read( $user_id );
+
+        if ( ! is_array( $pack ) || empty( $pack['pack_id'] ) || ! isset( $pack['recurring'] ) || ! wpuf_is_checkbox_or_toggle_on( $pack['recurring'] ) ) {
+            return;
+        }
+
+        // The gateway is told by the subscription id it stored on the user.
+        $gateways = [
+            'paypal'   => Stores::user_packs()->paypal_subscription_id( $user_id ),
+            'stripe'   => get_user_meta( $user_id, '_wpuf_stripe_customer_id', true ),
+            'razorpay' => get_user_meta( $user_id, '_wpuf_razorpay_subscription_id', true ),
+        ];
+
+        foreach ( $gateways as $gateway => $reference ) {
+            if ( empty( $reference ) ) {
+                continue;
+            }
+
+            try {
+                do_action( "wpuf_cancel_subscription_{$gateway}", [ 'user_id' => $user_id ] );
+            } catch ( \Throwable $e ) {
+                wpuf_log( sprintf( 'Cancelling the %s subscription of deleted user %d failed: %s', $gateway, $user_id, $e->getMessage() ), 'error' );
+            }
+        }
     }
 }

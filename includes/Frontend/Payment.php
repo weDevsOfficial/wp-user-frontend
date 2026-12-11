@@ -4,6 +4,7 @@ namespace WeDevs\Wpuf\Frontend;
 
 use stdClass;
 use WeDevs\Wpuf\Admin;
+use WeDevs\Wpuf\Platform\Stores\Stores;
 use WP_Post;
 
 /**
@@ -502,7 +503,7 @@ class Payment {
 
         // A recurring pack only through a gateway that bills subscriptions, as the checkout offers
         // it (ADR 0054): a crafted request paid one by Bank, which then never expired.
-        $paid_pack = 'pack' === $type && $pack_id ? \WeDevs\Wpuf\Platform\Stores\Stores::subscriptions()->read( $pack_id ) : null;
+        $paid_pack = 'pack' === $type && $pack_id ? Stores::subscriptions()->read( $pack_id ) : null;
 
         if ( $paid_pack && isset( $paid_pack['meta']['_recurring_pay'] ) && wpuf_is_checkbox_or_toggle_on( $paid_pack['meta']['_recurring_pay'] ) ) {
             $offered = $this->checkout()->recurring_gateways( $offered );
@@ -617,6 +618,63 @@ class Payment {
          */
         $payment_vars = apply_filters( 'wpuf_payment_vars', $payment_vars );
         do_action( 'wpuf_gateway_' . $gateway, $payment_vars );
+    }
+
+    /**
+     * Record a refund the gateway reported (a verified webhook).
+     *
+     * A full refund marks the payment row `refunded`, so it leaves the
+     * revenue totals; the member's pack is left as it is (owner decision
+     * 2026-12-11: a refund is bookkeeping, the admin decides about access).
+     * A partial refund changes nothing stored. Both fire
+     * `wpuf_payment_refunded`, so a site can end the pack or notify someone.
+     * Repeated events for a refunded row do nothing.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string     $transaction_id The gateway id stored on the row (capture, sale, payment intent, invoice)
+     * @param string     $gateway        Gateway name, e.g. `paypal`, `stripe`
+     * @param float      $refunded       Amount refunded so far (the gateway's running total when it sends one)
+     * @param bool|null  $full           Whether the gateway says the payment is fully refunded (null: compare with the row's total)
+     *
+     * @return string `refunded`, `partial`, `already` or `unknown`
+     */
+    public static function record_refund( $transaction_id, $gateway, $refunded, $full = null ) {
+        $row = Stores::transactions()->find_by_transaction_id( (string) $transaction_id );
+
+        if ( ! $row ) {
+            wpuf_log( sprintf( '%s refund for %s ignored: no payment row carries this id', $gateway, $transaction_id ), 'info' );
+
+            return 'unknown';
+        }
+
+        if ( 'refunded' === $row->status ) {
+            return 'already';
+        }
+
+        $total = (float) $row->cost + (float) $row->tax;
+        $full  = null === $full ? (float) $refunded >= $total - 0.005 : (bool) $full;
+
+        if ( $full ) {
+            Stores::transactions()->set_status( $row->id, 'refunded' );
+        }
+
+        /**
+         * A payment was refunded at the gateway (fully or partly).
+         *
+         * The row is already `refunded` for a full refund. The member's pack is
+         * not touched by WP User Frontend; listeners may end it.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param object $row      The payment row (before the status change)
+         * @param string $gateway  Gateway name
+         * @param float  $refunded Amount refunded so far
+         * @param bool   $full     Whether the payment is fully refunded
+         */
+        do_action( 'wpuf_payment_refunded', $row, $gateway, (float) $refunded, $full );
+
+        return $full ? 'refunded' : 'partial';
     }
 
     /**

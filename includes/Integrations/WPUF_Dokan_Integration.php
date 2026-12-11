@@ -142,10 +142,12 @@ if ( ! class_exists( 'WeDevs\Wpuf\Integrations\WPUF_Dokan_Integration' ) ) {
             $posts_page_url = dokan_get_navigation_url( 'posts' );
             $dashboard      = (int) dokan_get_option( 'dashboard', 'dokan_pages' );
             if ( is_page( $dashboard ) ) {
-                $url = add_query_arg( [
-                    'action' => 'edit-post',
-                    'pid'    => $post->ID,
-                ], $posts_page_url );
+                $url = add_query_arg(
+                    [
+						'action' => 'edit-post',
+						'pid'    => $post->ID,
+					], $posts_page_url
+                );
             }
 
             return $url;

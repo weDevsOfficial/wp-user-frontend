@@ -9,11 +9,13 @@ import { Badge } from '@wpuf/components';
 const TONE = {
     completed: 'success',
     pending: 'warning',
+    refunded: 'danger',
 };
 
 const LABEL = {
     completed: __( 'Completed', 'wp-user-frontend' ),
     pending: __( 'Pending', 'wp-user-frontend' ),
+    refunded: __( 'Refunded', 'wp-user-frontend' ),
 };
 
 /**

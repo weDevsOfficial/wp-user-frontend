@@ -957,3 +957,46 @@ This document contains all the action hooks available in the WP User Frontend pl
 **Category**: Payment & Subscriptions
 
 **Description**: Fires before updating subscription pack meta data. This hook allows developers to perform additional actions before subscription pack meta is updated. 
+## wpuf_payment_refunded
+
+**Type**: Action
+
+**Parameters**:
+- `$payment` *(object)*: The payment row, as it was before the refund (`wpuf_transaction`). (required)
+- `$gateway` *(string)*: `paypal` or `stripe`.
+- `$refunded` *(float)*: Amount refunded so far.
+- `$full` *(bool)*: Whether the payment is fully refunded.
+
+**Return Value**: None
+
+**Category**: Payment & Subscriptions
+
+**Description**: Fires when a refund made in PayPal or Stripe reaches the site through the gateway's verified webhook. For a full refund the payment row is already marked `refunded` (it leaves the revenue totals). WP User Frontend does not change the member's pack; a site that wants to end it, notify someone or reverse a coupon use does it here. Fires once per refund state: a resent event for a refunded row does nothing.
+
+## wpuf_subscription_superseded
+
+**Type**: Action
+
+**Parameters**:
+- `$user_id` *(int)*: The member. (required)
+- `$subscription_id` *(string)*: Gateway id of the replaced subscription.
+- `$old_pack` *(array)*: The replaced user pack.
+
+**Return Value**: None
+
+**Category**: Payment & Subscriptions
+
+**Description**: Fires when a member's recurring subscription is replaced by another pack. The old id is remembered, so its later renewals never put the old pack back.
+
+## wpuf_superseded_subscription_payment
+
+**Type**: Action
+
+**Parameters**:
+- `$info` *(array)*: The payment info (user, pack, gateway, profile id).
+
+**Return Value**: None
+
+**Category**: Payment & Subscriptions
+
+**Description**: Fires when a payment arrives for a subscription the member had replaced. The payment is recorded and the current pack is kept. PayPal cancels that subscription by its own id here; other gateways may do the same.

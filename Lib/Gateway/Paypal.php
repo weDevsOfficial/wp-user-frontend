@@ -48,6 +48,7 @@ class Paypal {
         add_filter( 'wpuf_options_payment', [ $this, 'payment_options' ] );
         add_action( 'wpuf_cancel_payment_paypal', [ $this, 'cancel_subscription' ] );
         add_action( 'wpuf_cancel_subscription_paypal', [ $this, 'cancel_subscription' ] );
+        add_action( 'wpuf_superseded_subscription_payment', [ $this, 'cancel_superseded_subscription' ] );
         add_action( 'wpuf_paypal_webhook', [ $this, 'process_webhook' ] );
         add_action( 'template_redirect', [ $this, 'handle_webhook_request' ] );
 
@@ -263,6 +264,14 @@ class Paypal {
                         $this->process_payment_capture( $event['resource'] );
                     }
                     break;
+
+                // Refunds made in PayPal (one-time captures and subscription sales).
+                case 'PAYMENT.CAPTURE.REFUNDED':
+                case 'PAYMENT.SALE.REFUNDED':
+                    if ( isset( $event['resource'] ) && is_array( $event['resource'] ) ) {
+                        $this->process_refund( $event['resource'], $event['event_type'] );
+                    }
+                    break;
             }
 
             wpuf_log_webhook( 'paypal', $event_type, 'processed', '', $reference );
@@ -369,6 +378,11 @@ class Paypal {
                 wpuf_log( sprintf( 'PayPal capture %s refused: currency %s, order currency %s', isset( $payment['id'] ) ? $payment['id'] : '', $currency, $expected_currency ), 'error' );
 
                 throw new \Exception( 'Payment currency does not match the site currency' );
+            }
+
+            // Whole-unit currencies (JPY, HUF, TWD) were sent rounded: compare at that precision.
+            if ( false !== $expected && $this->is_zero_decimal( $currency ) ) {
+                $expected = round( floatval( $expected ) );
             }
 
             if ( false !== $expected && abs( floatval( $expected ) - floatval( $payment['amount']['value'] ) ) >= 0.01 ) {
@@ -1506,7 +1520,7 @@ class Paypal {
             'readonly' => true,
             'desc' => sprintf(
                 /* translators: %s: webhook URL */
-                __( 'Copy this URL and add it to your PayPal webhook configuration in your PayPal developer dashboard. This URL is: <code>%s</code>', 'wp-user-frontend' ),
+                __( 'Copy this URL and add it to your PayPal webhook configuration in your PayPal developer dashboard. This URL is: <code>%s</code>. Include the payment refunded events (Payment capture refunded, Payment sale refunded) so refunds show on the Transactions screen.', 'wp-user-frontend' ),
                 esc_html( $webhook_url )
             ),
             'css' => 'background-color: #f9f9f9; color: #666;',
@@ -1724,7 +1738,7 @@ class Paypal {
                 $original_amount = floatval( $billing_amount );
                 $discounted      = wpuf_pro()->coupon->discount( $billing_amount, $coupon_id, $data['item_number'] );
                 // discount() formats the price for the site (space before or after, comma decimals): make it a plain number.
-                $discounted      = str_replace( [ '&nbsp;', "\xC2\xA0", ' ', wpuf_get_price_decimal_separator() ], [ '', '', '', '.' ], (string) $discounted );
+                $discounted = str_replace( [ '&nbsp;', "\xC2\xA0", ' ', wpuf_get_price_decimal_separator() ], [ '', '', '', '.' ], (string) $discounted );
 
                 // A refused coupon returns a message instead of an amount: keep the full price and drop the coupon.
                 if ( is_numeric( $discounted ) ) {
@@ -2111,7 +2125,7 @@ class Paypal {
      *
      * @return bool
      */
-    private function plan_matches_pack( $plan, $amount, $period, $interval ) {
+    private function plan_matches_pack( $plan, $amount, $period, $interval, $cycles = 0 ) {
         if ( empty( $plan['billing_cycles'] ) || ! is_array( $plan['billing_cycles'] ) ) {
             return false;
         }
@@ -2142,11 +2156,14 @@ class Paypal {
             ? strtoupper( $regular['frequency']['interval_unit'] ) : '';
         $plan_count    = isset( $regular['frequency']['interval_count'] )
             ? intval( $regular['frequency']['interval_count'] ) : 0;
+        // The number of payments too: a plan made before the pack had a billing limit bills forever.
+        $plan_cycles = isset( $regular['total_cycles'] ) ? intval( $regular['total_cycles'] ) : 0;
 
         return $plan_value === $expected_value
             && $plan_currency === $expected_currency
             && $plan_unit === $expected_unit
-            && $plan_count === $expected_count;
+            && $plan_count === $expected_count
+            && $plan_cycles === (int) $cycles;
     }
 
     /**
@@ -2189,7 +2206,7 @@ class Paypal {
                     // ACTIVE plan. On any mismatch fall through and mint a fresh
                     // plan bound to the current settings.
                     if ( isset( $body['status'] ) && 'ACTIVE' === $body['status']
-                        && $this->plan_matches_pack( $body, $amount, $period, $interval ) ) {
+                        && $this->plan_matches_pack( $body, $amount, $period, $interval, $this->billing_cycles( $pack ) ) ) {
                         return $plan_id;
                     }
                 }
@@ -2212,10 +2229,11 @@ class Paypal {
 						],
 						'tenure_type' => 'REGULAR',
 						'sequence' => 1,
-						'total_cycles' => 0, // Unlimited
+						// The pack's billing limit ("for N installments"), 0 = until cancelled.
+						'total_cycles' => $this->billing_cycles( $pack ),
 						'pricing_scheme' => [
 							'fixed_price' => [
-								'value' => number_format( $amount, 2, '.', '' ),
+								'value' => $this->money( $amount, wpuf_get_option( 'currency', 'wpuf_payment', 'USD' ) ),
 								'currency_code' => wpuf_get_option( 'currency', 'wpuf_payment', 'USD' ),
 							],
 						],
@@ -2931,7 +2949,7 @@ class Paypal {
     private function build_paypal_amount( $payment_data ) {
         $amount = [
             'currency_code' => $payment_data['currency'],
-            'value'         => number_format( $payment_data['total'], 2, '.', '' ),
+            'value'         => $this->money( $payment_data['total'], $payment_data['currency'] ),
         ];
 
         // Add breakdown if provided by extensions
@@ -2941,6 +2959,18 @@ class Paypal {
             // Only add breakdown if it has items
             if ( ! empty( $breakdown ) ) {
                 $amount['breakdown'] = $breakdown;
+
+                // Whole-unit currencies: each part is rounded, so the total is their sum
+                // (PayPal refuses an order whose total and breakdown differ).
+                if ( $this->is_zero_decimal( $payment_data['currency'] ) ) {
+                    $sum = 0;
+
+                    foreach ( $breakdown as $key => $part ) {
+                        $sum += in_array( $key, [ 'discount', 'shipping_discount' ], true ) ? - (int) $part['value'] : (int) $part['value'];
+                    }
+
+                    $amount['value'] = (string) max( 0, $sum );
+                }
             }
         }
 
@@ -2978,7 +3008,7 @@ class Paypal {
             if ( isset( $breakdown[ $wpuf_key ] ) && $breakdown[ $wpuf_key ] > 0 ) {
                 $paypal_breakdown[ $paypal_key ] = [
                     'currency_code' => $currency,
-                    'value'         => number_format( $breakdown[ $wpuf_key ], 2, '.', '' ),
+                    'value'         => $this->money( $breakdown[ $wpuf_key ], $currency ),
                 ];
             }
         }
@@ -2992,21 +3022,104 @@ class Paypal {
                 if ( ! isset( $paypal_breakdown['item_total'] ) ) {
                     $paypal_breakdown['item_total'] = [
                         'currency_code' => $currency,
-                        'value'         => '0.00',
+                        'value'         => $this->money( 0, $currency ),
                     ];
                 }
 
                 $current_item_total = (float) $paypal_breakdown['item_total']['value'];
-                $paypal_breakdown['item_total']['value'] = number_format(
-                    $current_item_total + (float) $value,
-                    2,
-                    '.',
-                    ''
-                );
+                $paypal_breakdown['item_total']['value'] = $this->money( $current_item_total + (float) $value, $currency );
             }
         }
 
         return $paypal_breakdown;
+    }
+
+    /**
+     * How many payments a recurring pack takes: its billing limit when one is
+     * set (the plans page says "for N installments"), else 0 (until cancelled).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_Post $pack Pack
+     *
+     * @return int
+     */
+    private function billing_cycles( $pack ) {
+        $pack_id = isset( $pack->ID ) ? (int) $pack->ID : 0;
+        $enabled = $pack_id ? get_post_meta( $pack_id, '_enable_billing_limit', true ) : '';
+        $limit   = $pack_id ? (int) get_post_meta( $pack_id, '_billing_limit', true ) : 0;
+
+        return wpuf_is_checkbox_or_toggle_on( $enabled ) && $limit > 0 ? $limit : 0;
+    }
+
+    /**
+     * A renewal of a PayPal subscription the member replaced by another pack:
+     * cancel that subscription at PayPal by its own id, so it stops billing.
+     * The member's current subscription is never touched.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $info Payment info (Payment_Flow::payment_received())
+     *
+     * @return void
+     */
+    public function cancel_superseded_subscription( $info ) {
+        $subscription_id = isset( $info['profile_id'] ) ? (string) $info['profile_id'] : '';
+
+        if ( '' === $subscription_id || 'paypal' !== strtolower( (string) ( $info['payment_type'] ?? '' ) ) ) {
+            return;
+        }
+
+        $access_token = $this->get_access_token();
+
+        if ( ! $access_token ) {
+            return;
+        }
+
+        $response = wp_remote_post(
+            ( $this->test_mode ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com' ) . '/v1/billing/subscriptions/' . rawurlencode( $subscription_id ) . '/cancel',
+            [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $access_token,
+                    'Content-Type'  => 'application/json',
+                ],
+                'body'    => wp_json_encode( [ 'reason' => 'Replaced by another plan' ] ),
+            ]
+        );
+
+        $code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+
+        wpuf_log( sprintf( 'Replaced PayPal subscription %s cancel: %s', $subscription_id, 204 === $code ? 'done' : 'failed (' . $code . ')' ), 204 === $code ? 'info' : 'error' );
+    }
+
+    /**
+     * Currencies PayPal takes in whole units only (a decimal amount is refused).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $currency Currency code
+     *
+     * @return bool
+     */
+    private function is_zero_decimal( $currency ) {
+        return in_array( strtoupper( (string) $currency ), [ 'HUF', 'JPY', 'TWD' ], true );
+    }
+
+    /**
+     * An amount as PayPal expects it: two decimals, or whole units for HUF,
+     * JPY and TWD.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param float|string $value    Amount
+     * @param string       $currency Currency code
+     *
+     * @return string
+     */
+    private function money( $value, $currency ) {
+        $decimals = $this->is_zero_decimal( $currency ) ? 0 : 2;
+
+        return number_format( round( (float) $value, $decimals ), $decimals, '.', '' );
     }
 
     /**
@@ -3022,6 +3135,52 @@ class Paypal {
      *
      * @return bool
      */
+    /**
+     * A refund made in PayPal: the payment row of this site with the refunded
+     * capture (one-time payment) or sale (subscription payment) is marked
+     * `refunded` once fully refunded (Payment::record_refund()). Only a
+     * completed refund counts; an id no row carries (another site on the same
+     * PayPal account) is ignored.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array  $refund     Webhook resource (a refund)
+     * @param string $event_type PAYMENT.CAPTURE.REFUNDED or PAYMENT.SALE.REFUNDED
+     *
+     * @return void
+     */
+    private function process_refund( array $refund, $event_type ) {
+        $state = strtoupper( (string) ( $refund['status'] ?? ( $refund['state'] ?? '' ) ) );
+
+        if ( 'COMPLETED' !== $state ) {
+            return;
+        }
+
+        if ( 'PAYMENT.SALE.REFUNDED' === $event_type ) {
+            $paid_id  = (string) ( $refund['sale_id'] ?? '' );
+            $refunded = $refund['total_refunded_amount']['value'] ?? ( $refund['amount']['total'] ?? 0 );
+        } else {
+            $paid_id = '';
+
+            // The refunded capture is the refund's "up" link (.../v2/payments/captures/{id}).
+            foreach ( (array) ( $refund['links'] ?? [] ) as $link ) {
+                if ( isset( $link['rel'], $link['href'] ) && 'up' === $link['rel'] && preg_match( '#/captures/([A-Za-z0-9-]+)#', $link['href'], $match ) ) {
+                    $paid_id = $match[1];
+                }
+            }
+
+            $refunded = $refund['seller_payable_breakdown']['total_refunded_amount']['value'] ?? ( $refund['amount']['value'] ?? 0 );
+        }
+
+        if ( '' === $paid_id ) {
+            wpuf_log( 'PayPal refund skipped: the refunded payment id is missing', 'warning' );
+
+            return;
+        }
+
+        Payment::record_refund( $paid_id, 'paypal', (float) $refunded );
+    }
+
     private function is_current_subscription( $user_id, $subscription_id ) {
         $pack = Stores::user_packs()->read( $user_id );
 

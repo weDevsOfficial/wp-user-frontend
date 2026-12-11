@@ -241,6 +241,22 @@ class TransactionStore implements DataStore {
     }
 
     /**
+     * Change the status of a payment row (e.g. `refunded`).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int    $id     Row ID
+     * @param string $status New status
+     *
+     * @return bool Whether the row changed
+     */
+    public function set_status( $id, $status ) {
+        global $wpdb;
+
+        return (bool) $wpdb->update( $wpdb->prefix . 'wpuf_transaction', [ 'status' => sanitize_key( $status ) ], [ 'id' => absint( $id ) ], [ '%s' ], [ '%d' ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+    }
+
+    /**
      * The newest payment row of a user for a pack (null when none).
      *
      * @since WPUF_SINCE

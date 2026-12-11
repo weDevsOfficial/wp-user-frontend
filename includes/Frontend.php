@@ -580,14 +580,20 @@ class Frontend {
             return false;
         }
 
-        $roles        = wpuf_get_option( 'show_admin_bar', 'wpuf_general', [ 'administrator', 'editor', 'author', 'contributor', 'subscriber' ] );
-        $roles        = $roles && is_string( $roles ) ? [ strtolower( $roles ) ] : $roles;
+        // The fallback matches the setting's default (the settings screen shows Subscriber unticked).
+        $roles        = wpuf_get_option( 'show_admin_bar', 'wpuf_general', [ 'administrator', 'editor', 'author', 'contributor' ] );
+        $roles        = is_string( $roles ) && '' !== $roles ? [ strtolower( $roles ) ] : (array) $roles;
         $current_user = wp_get_current_user();
 
-        if ( ! empty( $current_user->roles ) && ! empty( $current_user->roles[0] ) ) {
-            if ( ! in_array( $current_user->roles[0], $roles, true ) ) {
-                return false;
-            }
+        // A super admin often has no role on a sub-site: WordPress decides for them, as before.
+        if ( is_multisite() && is_super_admin( $current_user->ID ) ) {
+            return $val;
+        }
+
+        // Shown only when one of the user's roles is selected: a user with no role, or whose
+        // selected role is not their first, was decided by roles[0] alone (wp-user-frontend#2087).
+        if ( ! array_intersect( (array) $current_user->roles, $roles ) ) {
+            return false;
         }
 
         return $val;

@@ -26,7 +26,7 @@ class Form_Field_Email extends Form_Field_Text {
     public function render( $field_settings, $form_id, $type = 'post', $post_id = null ) {
 
         // let's not show the email field if user choose to auto populate for logged users
-        if ( isset( $field_settings['auto_populate'] ) && $field_settings['auto_populate'] == 'yes' && is_user_logged_in() ) {
+        if ( isset( $field_settings['auto_populate'] ) && wpuf_is_checkbox_or_toggle_on( $field_settings['auto_populate'] ) && is_user_logged_in() ) {
             return;
         }
 
@@ -57,7 +57,8 @@ class Form_Field_Email extends Form_Field_Text {
                 <?php $this->help_text( $field_settings ); ?>
             </div>
 
-        <?php $this->after_field_print_label();
+        <?php
+        $this->after_field_print_label();
     }
 
     /**
@@ -82,14 +83,14 @@ class Form_Field_Email extends Form_Field_Text {
     public function prepare_entry( $field ) {
         check_ajax_referer( 'wpuf_form_add' );
 
-        if ( isset( $field['auto_populate'] ) && $field['auto_populate'] == 'yes' && is_user_logged_in() ) {
+        if ( isset( $field['auto_populate'] ) && wpuf_is_checkbox_or_toggle_on( $field['auto_populate'] ) && is_user_logged_in() ) {
             $user = wp_get_current_user();
 
-            if ( !empty( $user->user_email ) ) {
+            if ( ! empty( $user->user_email ) ) {
                 return $user->user_email;
             }
         }
-        $value = !empty( $_POST[$field['name']] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $_POST[$field['name']] ) ) ) : '';
+        $value = ! empty( $_POST[ $field['name'] ] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $_POST[ $field['name'] ] ) ) ) : '';
 
         return sanitize_text_field( trim( $value ) );
     }
@@ -102,7 +103,7 @@ class Form_Field_Email extends Form_Field_Text {
     public function get_field_props() {
         $defaults = $this->default_attributes();
 
-        $props=[
+        $props = [
             'input_type'        => 'email',
             'size'              => 40,
             'id'                => 0,
@@ -125,7 +126,7 @@ class Form_Field_Email extends Form_Field_Text {
      * @return string
      */
     public function render_field_data( $data, $field ) {
-        $data       = implode( ',' , $data );
+        $data       = implode( ',', $data );
         $hide_label = isset( $field['hide_field_label'] )
             ? wpuf_validate_boolean( $field['hide_field_label'] )
             : false;
@@ -138,16 +139,18 @@ class Form_Field_Email extends Form_Field_Text {
 
         ob_start();
         ?>
-            <li class="<?php echo esc_attr( implode( ' ' , $container_classnames ) );  ?>">
-                <?php if ( ! $hide_label ): ?>
+            <li class="<?php echo esc_attr( implode( ' ', $container_classnames ) ); ?>">
+                <?php if ( ! $hide_label ) : ?>
                     <label><?php echo esc_html( $field['label'] ); ?>:</label>
                 <?php endif; ?>
                 <?php
-                    echo wp_kses( make_clickable( sanitize_email( $data ) ), [
-                        'a' => [
-                            'href' => [],
-                        ],
-                    ] );
+                    echo wp_kses(
+                        make_clickable( sanitize_email( $data ) ), [
+							'a' => [
+								'href' => [],
+							],
+						]
+                    );
                 ?>
             </li>
         <?php

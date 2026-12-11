@@ -1,0 +1,1739 @@
+{
+  "version": "5.0.0",
+  "as_of": "free 6f5b6dec",
+  "entry": "README.md",
+  "documents": [
+    {
+      "id": "wpuf-adr-0001",
+      "file": "0001-every-admin-screen-is-one-react-app-and-old-admin-urls-redirect-to-its-routes.md",
+      "title": "Every admin screen is one React app and old admin URLs redirect to its routes",
+      "status": "Accepted (amended 2026-12-07 for the classic UI)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "admin",
+        "routing",
+        "screens"
+      ],
+      "related": [
+        "wpuf-adr-0002",
+        "wpuf-adr-0010",
+        "wpuf-adr-0012"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Admin/App/AppPage.php",
+        "wp-user-frontend/includes/Admin/Screens/",
+        "wp-user-frontend/src/admin/app/"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0002",
+      "file": "0002-free-publishes-one-shared-admin-layer-on-window-wpuf-and-add-ons-build-against-it.md",
+      "title": "Free publishes one shared admin layer on window.wpuf and add-ons build against it",
+      "status": "Accepted",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "admin",
+        "javascript",
+        "build"
+      ],
+      "related": [
+        "wpuf-adr-0001",
+        "wpuf-adr-0006",
+        "wpuf-adr-0008",
+        "wpuf-adr-0014"
+      ],
+      "code_paths": [
+        "wp-user-frontend/webpack.admin.config.js",
+        "wp-user-frontend/webpack.wpuf-externals.js",
+        "wp-user-frontend/src/admin/shared/"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0003",
+      "file": "0003-stored-data-keeps-its-4-x-shape-and-an-untouched-save-writes-nothing-new.md",
+      "title": "Stored data keeps its 4.x shape and an untouched save writes nothing new",
+      "status": "Accepted (amended 2026-12-09 for the week's changes)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "storage",
+        "forms",
+        "settings",
+        "subscriptions"
+      ],
+      "related": [
+        "wpuf-adr-0004",
+        "wpuf-adr-0010",
+        "wpuf-adr-0011"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/Stores/FieldStore.php",
+        "wp-user-frontend/includes/Platform/Stores/FormStore.php",
+        "wp-user-frontend/includes/Platform/Stores/SettingsStore.php"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0004",
+      "file": "0004-old-builder-php-hooks-keep-firing-inside-react-and-vue-only-hooks-are-deprecated.md",
+      "title": "Old builder PHP hooks keep firing inside React and Vue-only hooks are deprecated",
+      "status": "Accepted",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "form-builder",
+        "hooks",
+        "extensibility"
+      ],
+      "related": [
+        "wpuf-adr-0003",
+        "wpuf-adr-0005",
+        "wpuf-adr-0014"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Builder/HookBridge.php",
+        "wp-user-frontend/includes/Builder/HookDeprecations.php",
+        "wp-user-frontend/includes/Platform/Classic/Hook_Fields.php",
+        "wp-user-frontend/src/admin/apps/form-builder/"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0005",
+      "file": "0005-wpuf-scripts-use-wpuf-v1-rest-on-the-new-ui-and-admin-ajax-only-on-the-classic-ui.md",
+      "title": "WPUF scripts use wpuf/v1 REST on the new UI and admin-ajax only on the classic UI",
+      "status": "Accepted (amended 2026-12-07 for the classic UI and the pre-release fixes)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "rest",
+        "ajax",
+        "security"
+      ],
+      "related": [
+        "wpuf-adr-0004",
+        "wpuf-adr-0009",
+        "wpuf-adr-0010",
+        "wpuf-adr-0012"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Ajax.php",
+        "wp-user-frontend/wpuf.php",
+        "wp-user-frontend/includes/Platform/Http/JsonOutputGuard.php",
+        "wp-user-frontend/includes/Legacy/Frontend/Ajax.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0006",
+      "file": "0006-free-runs-a-pro-add-on-only-when-its-platform-version-matches-and-offers-a-one-click-update.md",
+      "title": "Free runs a Pro add-on only when its platform version matches and offers a one-click update",
+      "status": "Accepted (amended 2026-12-03)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "boot",
+        "compatibility",
+        "updates"
+      ],
+      "related": [
+        "wpuf-adr-0002",
+        "wpuf-adr-0016"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/VersionGuard.php",
+        "wp-user-frontend/wpuf.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0007",
+      "file": "0007-the-new-ui-has-one-save-path-per-data-type.md",
+      "title": "The new UI has one save path per data type",
+      "status": "Superseded in part by ADR 0010 (governs the new UI only)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "settings",
+        "subscriptions",
+        "admin"
+      ],
+      "related": [
+        "wpuf-adr-0001",
+        "wpuf-adr-0003",
+        "wpuf-adr-0004",
+        "wpuf-adr-0010"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/REST/Controllers/SettingsController.php",
+        "wp-user-frontend/includes/Admin/Subscriptions/Pack_Post_Type.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0008",
+      "file": "0008-admin-css-is-tailwind-4-scoped-to-the-wpuf-screens.md",
+      "title": "Admin CSS is Tailwind 4 scoped to the WPUF screens",
+      "status": "Accepted (amended 2026-12-07)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "admin",
+        "css",
+        "build"
+      ],
+      "related": [
+        "wpuf-adr-0002",
+        "wpuf-adr-0013"
+      ],
+      "code_paths": [
+        "wp-user-frontend/tools/admin-css/",
+        "wp-user-frontend/package.json"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0009",
+      "file": "0009-shortcodes-render-react-on-the-new-ui-except-theme-overrides-blocks-and-elementor.md",
+      "title": "Shortcodes render React on the new UI except theme overrides blocks and Elementor",
+      "status": "Accepted (amended 2026-12-07 for the classic UI)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "frontend",
+        "shortcodes",
+        "forms",
+        "account",
+        "login",
+        "checkout",
+        "user-directory"
+      ],
+      "related": [
+        "wpuf-adr-0005",
+        "wpuf-adr-0010",
+        "wpuf-adr-0013",
+        "wpuf-adr-0015"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Renderer.php",
+        "wp-user-frontend/includes/Platform/Http/Submission_Context.php",
+        "wp-user-frontend/src/frontend/",
+        "wp-user-frontend/includes/Legacy/Frontend/"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0010",
+      "file": "0010-one-site-wide-switch-picks-the-new-ui-or-the-frozen-classic-ui.md",
+      "title": "One site-wide switch picks the new UI or the frozen classic UI",
+      "status": "Accepted (supersedes ADR 0007 for the admin)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "admin",
+        "frontend",
+        "classic-ui",
+        "settings"
+      ],
+      "related": [
+        "wpuf-adr-0001",
+        "wpuf-adr-0003",
+        "wpuf-adr-0005",
+        "wpuf-adr-0007",
+        "wpuf-adr-0009"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Admin/Ui_Switch.php",
+        "wp-user-frontend/includes/Legacy/",
+        "wp-user-frontend/assets/legacy/",
+        "wp-user-frontend/bin/build.sh"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0011",
+      "file": "0011-services-come-from-one-container-and-data-goes-only-through-stores.md",
+      "title": "Services come from one container and data goes only through stores",
+      "status": "Accepted",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "architecture",
+        "container",
+        "storage",
+        "performance"
+      ],
+      "related": [
+        "wpuf-adr-0003",
+        "wpuf-adr-0006",
+        "wpuf-adr-0012",
+        "wpuf-adr-0015"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/Container.php",
+        "wp-user-frontend/includes/Platform/Bootstrap.php",
+        "wp-user-frontend/includes/Platform/Providers/",
+        "wp-user-frontend/includes/Platform/Stores/"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0012",
+      "file": "0012-every-rest-route-uses-one-base-controller-caps-and-rate-limits-on-public-auth-routes.md",
+      "title": "Every REST route uses one base controller Caps and rate limits on public auth routes",
+      "status": "Accepted (amended 2026-12-09 for the week's changes)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "rest",
+        "security",
+        "permissions"
+      ],
+      "related": [
+        "wpuf-adr-0005",
+        "wpuf-adr-0011",
+        "wpuf-adr-0015"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/REST/",
+        "wp-user-frontend/includes/Platform/Caps.php",
+        "wp-user-frontend/includes/AI/RestController.php"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0013",
+      "file": "0013-the-react-frontend-uses-scoped-tailwind-4-on-kit-ui-primitives.md",
+      "title": "The React frontend uses scoped Tailwind 4 on kit ui primitives",
+      "status": "Accepted",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "frontend",
+        "css",
+        "design"
+      ],
+      "related": [
+        "wpuf-adr-0008",
+        "wpuf-adr-0009"
+      ],
+      "code_paths": [
+        "wp-user-frontend/tools/admin-css/frontend.mjs",
+        "wp-user-frontend/src/frontend/kit/ui/",
+        "wp-user-frontend/includes/Frontend/Bundles.php",
+        "wp-user-frontend/includes/Frontend.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0014",
+      "file": "0014-every-4-x-hook-keeps-firing-and-is-only-retired-through-deprecation.md",
+      "title": "Every 4.x hook keeps firing and is only retired through deprecation",
+      "status": "Accepted",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "hooks",
+        "extensibility",
+        "testing"
+      ],
+      "related": [
+        "wpuf-adr-0002",
+        "wpuf-adr-0004",
+        "wpuf-adr-0005"
+      ],
+      "code_paths": [
+        "wp-user-frontend/tests/contracts/",
+        "wp-user-frontend/docs/hooks/",
+        "wp-user-frontend/src/admin/shared/filters.js"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0015",
+      "file": "0015-the-user-directory-runs-on-free-services-and-add-ons-extend-it-through-wpuf-ud-filters.md",
+      "title": "The user directory runs on free services and add-ons extend it through wpuf_ud filters",
+      "status": "Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "user-directory",
+        "frontend",
+        "rest",
+        "performance"
+      ],
+      "related": [
+        "wpuf-adr-0009",
+        "wpuf-adr-0011",
+        "wpuf-adr-0012"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/UserDirectory/",
+        "wp-user-frontend/includes/Platform/Stores/UserDirectoryStore.php",
+        "wp-user-frontend/includes/Platform/REST/Controllers/UserDirectoriesController.php",
+        "wp-user-frontend/includes/Platform/REST/Controllers/UserDirectoryMembersController.php",
+        "wp-user-frontend/src/admin/apps/user-directories/",
+        "wp-user-frontend/src/frontend/user-directory/",
+        "wp-user-frontend/modules/user-directory/"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0016",
+      "file": "0016-the-plugin-stops-before-loading-on-php-below-8-0-or-wordpress-below-6-6.md",
+      "title": "The plugin stops before loading on PHP below 8.0 or WordPress below 6.6",
+      "status": "Accepted",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "boot",
+        "compatibility",
+        "requirements"
+      ],
+      "related": [
+        "wpuf-adr-0006"
+      ],
+      "code_paths": [
+        "wp-user-frontend/wpuf.php"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0017",
+      "file": "0017-releases-build-with-pnpm-in-ci-and-free-ships-to-wordpress-org-by-tag.md",
+      "title": "Releases build with pnpm in CI and free ships to wordpress.org by tag",
+      "status": "Accepted (amended 2026-12-09 for the fork dry run and the e2e workflow)",
+      "kind": "architecture",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "build",
+        "release",
+        "ci",
+        "i18n"
+      ],
+      "related": [
+        "wpuf-adr-0008",
+        "wpuf-adr-0010",
+        "wpuf-adr-0013"
+      ],
+      "code_paths": [
+        "wp-user-frontend/package.json",
+        "wp-user-frontend/bin/",
+        "wp-user-frontend/.github/workflows/deploy-org.yml",
+        "wp-user-frontend/.distignore"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0018",
+      "file": "0018-a-new-post-gets-the-form-post-status-and-an-edit-gets-the-form-edit-status.md",
+      "title": "A new post gets the form post status and an edit gets the form edit status",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "post-submission",
+        "moderation"
+      ],
+      "related": [
+        "wpuf-adr-0019",
+        "wpuf-adr-0022",
+        "wpuf-adr-0032"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
+        "wp-user-frontend/includes/Legacy/Frontend/Frontend_Form_Ajax.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0019",
+      "file": "0019-only-the-author-or-an-editor-may-edit-a-post-from-the-frontend-and-edit-locks-apply-to-authors.md",
+      "title": "Only the author or an editor may edit a post from the frontend and edit locks apply to authors",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "post-submission",
+        "permissions",
+        "edit"
+      ],
+      "related": [
+        "wpuf-adr-0018",
+        "wpuf-adr-0020"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/functions/posts.php",
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
+        "wp-user-frontend/includes/Platform/Stores/SubmissionStore.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0020",
+      "file": "0020-deleting-a-post-from-the-frontend-dashboard-moves-it-to-the-trash-and-obeys-the-delete-setting.md",
+      "title": "Deleting a post from the frontend dashboard moves it to the trash and obeys the delete setting",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "dashboard",
+        "post-submission",
+        "permissions"
+      ],
+      "related": [
+        "wpuf-adr-0019"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Dashboard/Dashboard_Service.php",
+        "wp-user-frontend/includes/Frontend/Frontend_Dashboard.php",
+        "wp-user-frontend/includes/Legacy/Frontend/Frontend_Dashboard.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0021",
+      "file": "0021-a-form-entry-limit-counts-the-published-posts-of-the-form-and-refuses-new-submissions-at-the-limit.md",
+      "title": "A form entry limit counts the form's published, pending, scheduled and private posts and refuses new submissions at the limit",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "post-submission",
+        "limits"
+      ],
+      "related": [
+        "wpuf-adr-0022",
+        "wpuf-adr-0030"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
+        "wp-user-frontend/includes/functions/posts.php",
+        "wp-user-frontend/includes/Frontend/Forms/Form_Schema.php"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0022",
+      "file": "0022-a-saved-draft-counts-as-a-new-submission-until-its-first-submit.md",
+      "title": "A saved draft counts as a new submission until its first submit",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "post-submission",
+        "drafts"
+      ],
+      "related": [
+        "wpuf-adr-0018",
+        "wpuf-adr-0021",
+        "wpuf-adr-0031"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
+        "wp-user-frontend/includes/functions/posts.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0023",
+      "file": "0023-guests-may-post-only-on-guest-forms-and-get-an-account-when-the-form-asks-for-their-details.md",
+      "title": "Guests may post only on guest forms and get an account when the form asks for their details",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "guest-posting",
+        "post-submission",
+        "users"
+      ],
+      "related": [
+        "wpuf-adr-0024",
+        "wpuf-adr-0031"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
+        "wp-user-frontend/includes/Admin/Forms/Form.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0024",
+      "file": "0024-guest-e-mail-verification-keeps-the-post-as-a-draft-until-the-link-is-opened.md",
+      "title": "Guest e-mail verification keeps the post as a draft until the link is opened",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-09 for the week's changes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "guest-posting",
+        "verification",
+        "email"
+      ],
+      "related": [
+        "wpuf-adr-0023",
+        "wpuf-adr-0032"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
+        "wp-user-frontend/includes/Frontend/Frontend_Form.php",
+        "wp-user-frontend/includes/functions/posts.php"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0025",
+      "file": "0025-the-wpuf-login-page-replaces-wp-login-links-only-when-the-override-is-on-and-redirects-follow-a-fixed-order.md",
+      "title": "The WPUF login page replaces wp-login links only when the override is on and redirects follow a fixed order",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "login",
+        "redirects"
+      ],
+      "related": [
+        "wpuf-adr-0026",
+        "wpuf-adr-0027"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Free/Simple_Login.php",
+        "wp-user-frontend/includes/Legacy/Frontend/Simple_Login.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0026",
+      "file": "0026-an-account-that-has-not-been-activated-by-e-mail-cannot-log-in.md",
+      "title": "An account that has not been activated by e-mail cannot log in",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-09 for the activated mail text)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "login",
+        "registration",
+        "verification"
+      ],
+      "related": [
+        "wpuf-adr-0025",
+        "wpuf-adr-0041"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Free/Simple_Login.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0027",
+      "file": "0027-lost-and-reset-password-run-on-the-wpuf-login-page-and-are-rate-limited-on-the-new-ui.md",
+      "title": "Lost and reset password run on the WPUF login page and are rate limited on the new UI",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "login",
+        "password",
+        "security"
+      ],
+      "related": [
+        "wpuf-adr-0025",
+        "wpuf-adr-0012"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/REST/Controllers/LoginController.php",
+        "wp-user-frontend/includes/Free/Simple_Login.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0028",
+      "file": "0028-two-factor-sign-in-is-off-by-default-and-applies-only-to-users-who-enrolled.md",
+      "title": "Two-factor sign-in is off by default and applies only to users who enrolled",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "login",
+        "two-factor",
+        "security"
+      ],
+      "related": [
+        "wpuf-adr-0025",
+        "wpuf-adr-0012"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/TwoFactor/"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0029",
+      "file": "0029-the-account-page-shows-the-dashboard-and-post-type-sections-first-and-hides-the-subscription-section-when-payments-are-off.md",
+      "title": "The account page shows the dashboard and post type sections first and hides the subscription section when payments are off",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "account",
+        "frontend"
+      ],
+      "related": [
+        "wpuf-adr-0020"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/functions/users.php",
+        "wp-user-frontend/includes/Frontend/Account/Account_Service.php",
+        "wp-user-frontend/includes/Legacy/Frontend/Frontend_Account.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0030",
+      "file": "0030-subscription-post-limits-are-counted-per-post-type-and-a-post-uses-up-one-count-only-once.md",
+      "title": "Subscription post limits are counted per post type and a post uses up one count only once",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "subscriptions",
+        "limits"
+      ],
+      "related": [
+        "wpuf-adr-0031",
+        "wpuf-adr-0034"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/User_Subscription.php",
+        "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0031",
+      "file": "0031-a-charged-form-decides-between-pack-pay-per-post-and-fallback-cost-before-it-accepts-a-post.md",
+      "title": "A charged form decides between pack pay-per-post and fallback cost before it accepts a post",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "subscriptions",
+        "payments",
+        "post-submission"
+      ],
+      "related": [
+        "wpuf-adr-0030",
+        "wpuf-adr-0032",
+        "wpuf-adr-0023"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Admin/Forms/Form.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0032",
+      "file": "0032-a-pay-per-post-post-stays-pending-until-its-payment-completes-and-then-gets-the-form-status.md",
+      "title": "A pay-per-post post stays pending until its payment completes and then gets the form status",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "payments",
+        "post-submission"
+      ],
+      "related": [
+        "wpuf-adr-0018",
+        "wpuf-adr-0031",
+        "wpuf-adr-0038"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php",
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0033",
+      "file": "0033-a-non-recurring-pack-is-cancelled-by-a-daily-job-after-its-expiry-day.md",
+      "title": "A non-recurring pack is cancelled by a daily job after its expiry day",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "subscriptions",
+        "expiry",
+        "cron"
+      ],
+      "related": [
+        "wpuf-adr-0030",
+        "wpuf-adr-0035"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php",
+        "wp-user-frontend/includes/User_Subscription.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0034",
+      "file": "0034-free-stores-post-expiration-dates-from-the-pack-and-leaves-applying-them-to-an-add-on.md",
+      "title": "Free stores post expiration dates from the pack and leaves applying them to an add-on",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "subscriptions",
+        "post-expiration"
+      ],
+      "related": [
+        "wpuf-adr-0030",
+        "wpuf-adr-0033"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
+        "wp-user-frontend/includes/Installer.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0035",
+      "file": "0035-featured-items-are-sticky-posts-counted-against-the-pack.md",
+      "title": "Featured items are sticky posts counted against the pack",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "subscriptions",
+        "featured"
+      ],
+      "related": [
+        "wpuf-adr-0030",
+        "wpuf-adr-0033"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/User_Subscription.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0036",
+      "file": "0036-cancelling-a-subscription-ends-a-bank-pack-at-once-and-asks-the-gateway-for-other-packs.md",
+      "title": "Cancelling a subscription ends a bank pack at once and asks the gateway for other packs",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "subscriptions",
+        "cancel",
+        "payments"
+      ],
+      "related": [
+        "wpuf-adr-0033",
+        "wpuf-adr-0038"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php",
+        "wp-user-frontend/Lib/Gateway/Paypal.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0037",
+      "file": "0037-a-pack-trial-is-offered-only-once-per-user.md",
+      "title": "A pack trial is offered only once per user",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "subscriptions",
+        "trial"
+      ],
+      "related": [
+        "wpuf-adr-0030"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php",
+        "wp-user-frontend/includes/Platform/Stores/UserPackStore.php"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0038",
+      "file": "0038-free-offers-paypal-and-bank-transfer-and-a-bank-order-completes-only-when-an-admin-accepts-it.md",
+      "title": "Free offers PayPal and bank transfer and a bank order completes only when an admin accepts it",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "payments",
+        "gateways",
+        "transactions"
+      ],
+      "related": [
+        "wpuf-adr-0032",
+        "wpuf-adr-0039"
+      ],
+      "code_paths": [
+        "wp-user-frontend/Lib/Gateway/",
+        "wp-user-frontend/includes/Frontend/Payment.php",
+        "wp-user-frontend/includes/Platform/Transactions/TransactionService.php"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0039",
+      "file": "0039-gateways-store-transaction-cost-before-tax-with-tax-in-its-own-column.md",
+      "title": "Gateways store transaction cost before tax with tax in its own column",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "payments",
+        "transactions",
+        "tax"
+      ],
+      "related": [
+        "wpuf-adr-0038",
+        "wpuf-adr-0040"
+      ],
+      "code_paths": [
+        "wp-user-frontend/Lib/Gateway/Paypal.php",
+        "wp-user-frontend/includes/Platform/Transactions/TransactionService.php",
+        "wp-user-frontend/includes/functions/payments.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0040",
+      "file": "0040-free-checkout-has-no-tax-or-coupon-logic-of-its-own-and-shows-them-only-when-an-add-on-provides-them.md",
+      "title": "Free checkout has no tax or coupon logic of its own and shows them only when an add-on provides them",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "payments",
+        "tax",
+        "coupons",
+        "checkout"
+      ],
+      "related": [
+        "wpuf-adr-0039"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Checkout/Checkout_Service.php",
+        "wp-user-frontend/includes/Frontend/Payment.php",
+        "wp-user-frontend/includes/Free/Settings_Preview.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0041",
+      "file": "0041-the-free-registration-shortcode-honours-the-site-registration-setting-and-never-grants-a-site-control-role.md",
+      "title": "The free registration shortcode honours the site registration setting and never grants a site-control role",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "registration",
+        "roles",
+        "security"
+      ],
+      "related": [
+        "wpuf-adr-0026",
+        "wpuf-adr-0025"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Registration.php",
+        "wp-user-frontend/includes/functions/users.php",
+        "wp-user-frontend/includes/Legacy/Frontend/Registration.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0042",
+      "file": "0042-post-notification-mails-replace-fixed-placeholders-and-custom-field-placeholders.md",
+      "title": "Post notification mails replace fixed placeholders and custom field placeholders",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "notifications",
+        "email"
+      ],
+      "related": [
+        "wpuf-adr-0018"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
+        "wp-user-frontend/includes/functions/"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0043",
+      "file": "0043-only-administrators-and-editors-may-use-the-ai-form-builder-and-ai-may-change-a-form-only-for-users-who-can-edit-it.md",
+      "title": "Only administrators and editors may use the AI form builder and AI may change a form only for users who can edit it",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "ai",
+        "forms",
+        "permissions"
+      ],
+      "related": [
+        "wpuf-adr-0012"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/AI/RestController.php",
+        "wp-user-frontend/includes/AI/Config.php"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0044",
+      "file": "0044-the-onboarding-wizard-opens-only-on-the-first-install-and-a-first-install-starts-on-the-new-ui.md",
+      "title": "The onboarding wizard opens only on the first install and a first install starts on the new UI",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "onboarding",
+        "install"
+      ],
+      "related": [
+        "wpuf-adr-0010"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Installer.php",
+        "wp-user-frontend/includes/Platform/Onboarding/"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0045",
+      "file": "0045-pro-shortcodes-left-on-a-page-show-a-members-only-notice-when-the-pro-add-on-is-off.md",
+      "title": "Pro shortcodes left on a page show a members-only notice when the Pro add-on is off",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "content-restriction",
+        "shortcodes"
+      ],
+      "related": [
+        "wpuf-adr-0006"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Shortcode.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0046",
+      "file": "0046-a-locked-user-cannot-submit-any-post-and-the-wpuf-can-post-filter-has-the-last-word-on-posting.md",
+      "title": "A locked user cannot submit any post and the wpuf_can_post filter has the last word on posting",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "post-submission",
+        "permissions",
+        "subscriptions"
+      ],
+      "related": [
+        "wpuf-adr-0031"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Admin/Subscriptions/Pack_Display.php",
+        "wp-user-frontend/includes/WPUF_User.php",
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0047",
+      "file": "0047-authors-cannot-edit-pending-posts-by-default-and-can-edit-published-posts-unless-the-site-turns-it-off.md",
+      "title": "Authors cannot edit pending posts by default and can edit published posts unless the site turns it off",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "post-submission",
+        "edit",
+        "settings"
+      ],
+      "related": [
+        "wpuf-adr-0019"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/functions/posts.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0048",
+      "file": "0048-a-free-pack-is-activated-once-per-user-and-a-paid-pack-picked-at-registration-sends-the-user-to-payment.md",
+      "title": "A free pack is activated once per user and a paid pack picked at registration sends the user to payment",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "subscriptions",
+        "registration"
+      ],
+      "related": [
+        "wpuf-adr-0030"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Checkout/Checkout_Service.php",
+        "wp-user-frontend/includes/Admin/Subscriptions/Pack_Post_Type.php",
+        "wp-user-frontend/includes/User_Subscription.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0049",
+      "file": "0049-free-keeps-pack-expiry-reminder-flags-and-clears-them-on-a-new-purchase-while-an-add-on-sends-the-reminders.md",
+      "title": "Free keeps pack expiry reminder flags and clears them on a new purchase while an add-on sends the reminders",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "subscriptions",
+        "email"
+      ],
+      "related": [
+        "wpuf-adr-0033"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/Stores/UserPackStore.php",
+        "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0050",
+      "file": "0050-restricted-posts-stay-hidden-from-visitors-while-an-outdated-add-on-is-stopped.md",
+      "title": "Restricted posts stay hidden from visitors while an outdated add-on is stopped",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "content-restriction",
+        "compatibility"
+      ],
+      "related": [
+        "wpuf-adr-0006",
+        "wpuf-adr-0045"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/VersionGuard.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0051",
+      "file": "0051-users-without-the-admin-area-access-capability-are-sent-to-the-home-page-from-wp-admin.md",
+      "title": "Users without the admin area access capability are sent to the home page from wp-admin",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "admin",
+        "permissions"
+      ],
+      "related": [
+        "wpuf-adr-0012"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Admin.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0052",
+      "file": "0052-form-import-accepts-only-a-json-export-of-post-or-registration-forms-and-imports-them-as-publish-draft-or-pending.md",
+      "title": "Form import accepts only a JSON export of post or registration forms and imports them as publish draft or pending",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "tools",
+        "import-export"
+      ],
+      "related": [
+        "wpuf-adr-0003"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/Tools/ToolsService.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0053",
+      "file": "0053-usage-tracking-is-sent-only-after-the-site-admin-opts-in.md",
+      "title": "Usage tracking is sent only after the site admin opts in",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "privacy",
+        "telemetry"
+      ],
+      "related": [],
+      "code_paths": [
+        "wp-user-frontend/Lib/WeDevs_Insights.php",
+        "wp-user-frontend/Lib/Appsero/Insights.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0054",
+      "file": "0054-recurring-packs-offer-only-gateways-that-support-subscriptions-on-the-new-ui-while-the-classic-ui-still-offers-bank.md",
+      "title": "Recurring packs offer only gateways that support subscriptions on the new UI while the classic UI still offers Bank",
+      "status": "Accepted (retroactive: documents existing code)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "payments",
+        "gateways",
+        "subscriptions"
+      ],
+      "related": [
+        "wpuf-adr-0038"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Checkout/Checkout_Service.php",
+        "wp-user-frontend/includes/Abstracts/Payment_Gateway.php"
+      ],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0055",
+      "file": "0055-captcha-fields-are-checked-on-the-server-for-the-forms-that-show-them.md",
+      "title": "Captcha fields are checked on the server for the forms that show them",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "security",
+        "forms",
+        "login"
+      ],
+      "related": [
+        "wpuf-adr-0022",
+        "wpuf-adr-0025"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Fields/Form_Field_reCaptcha.php",
+        "wp-user-frontend/includes/Fields/Form_Field_Cloudflare_Turnstile.php",
+        "wp-user-frontend/includes/Free/Simple_Login.php",
+        "wp-user-frontend/includes/functions/forms.php",
+        "wp-user-frontend/includes/Traits/FieldableTrait.php",
+        "wp-user-frontend/Lib/recaptchalib_noCaptcha.php",
+        "wp-user-frontend/Lib/invisible_recaptcha.php"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-readme",
+      "file": "README.md",
+      "title": "Architecture decision records: WP User Frontend 5.0.0 (free plugin)",
+      "status": "Accepted",
+      "kind": "index",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "index"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-decisions-index",
+      "file": "decisions-index.md",
+      "title": "Architecture decisions index (WP User Frontend 5.0.0, free plugin)",
+      "status": "Accepted",
+      "kind": "index",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "index"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-ref-readme",
+      "file": "reference/README.md",
+      "title": "Reference documents: revisions and citation rules",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "index"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-ref-overview",
+      "file": "reference/overview.md",
+      "title": "WP User Frontend 5.0.0 architecture (free plugin)",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "overview"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-ref-bootstrap-and-container",
+      "file": "reference/bootstrap-and-container.md",
+      "title": "Bootstrap, PHP gate, container and providers",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "boot",
+        "container"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-ref-admin-app-and-screens",
+      "file": "reference/admin-app-and-screens.md",
+      "title": "Admin app, screens and the classic admin pages",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "admin"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-ref-rest-api-and-permissions",
+      "file": "reference/rest-api-and-permissions.md",
+      "title": "REST API, Caps and rate limits",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "rest",
+        "permissions"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-ref-data-stores-and-database",
+      "file": "reference/data-stores-and-database.md",
+      "title": "Stores, post types, options and tables",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "storage"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-ref-frontend-render-and-styling",
+      "file": "reference/frontend-render-and-styling.md",
+      "title": "Frontend Renderer, React apps and Tailwind",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "frontend",
+        "css"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-ref-form-builder-and-fields",
+      "file": "reference/form-builder-and-fields.md",
+      "title": "Form builder and field types",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "form-builder",
+        "fields"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-ref-post-forms-and-submission",
+      "file": "reference/post-forms-and-submission.md",
+      "title": "Post forms, submission, guests, edit and delete",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "post-submission"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-ref-registration-login-and-profile",
+      "file": "reference/registration-login-and-profile.md",
+      "title": "Registration, login, password, two-factor and account",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "login",
+        "registration",
+        "account"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-ref-subscriptions-payments-and-transactions",
+      "file": "reference/subscriptions-payments-and-transactions.md",
+      "title": "Subscriptions, payments, gateways and transactions",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "subscriptions",
+        "payments"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-ref-user-directory",
+      "file": "reference/user-directory.md",
+      "title": "User directory",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "user-directory"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-ref-settings",
+      "file": "reference/settings.md",
+      "title": "Settings, every field, both UIs (free plugin)",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "settings"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-ref-classic-ui-copy",
+      "file": "reference/classic-ui-copy.md",
+      "title": "The classic UI copy",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "classic-ui"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-ref-integrations",
+      "file": "reference/integrations.md",
+      "title": "Third-party integrations",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "integrations"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-ref-hooks-slots-and-extension-seams",
+      "file": "reference/hooks-slots-and-extension-seams.md",
+      "title": "Hooks, slots and extension seams",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "hooks",
+        "extensibility"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-ref-security-model",
+      "file": "reference/security-model.md",
+      "title": "Security model",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "security"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-ref-build-release-and-testing",
+      "file": "reference/build-release-and-testing.md",
+      "title": "Build, release and testing",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "build",
+        "release",
+        "testing"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-ref-upgrades-and-version-guards",
+      "file": "reference/upgrades-and-version-guards.md",
+      "title": "Upgrades, version guard and PHP gate",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "upgrades",
+        "compatibility"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-ref-verification",
+      "file": "reference/verification-5.0.0.md",
+      "title": "Verification ledger for 5.0.0 (free plugin)",
+      "status": "Accepted",
+      "kind": "reference",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "verification"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-eval",
+      "file": "eval/business-questions.md",
+      "title": "Business-rule questions (WP User Frontend 5.0.0, free plugin)",
+      "status": "Accepted",
+      "kind": "eval",
+      "scope": "free",
+      "ui": "both",
+      "areas": [
+        "eval"
+      ],
+      "related": [],
+      "code_paths": [],
+      "last_verified": "2026-12-07"
+    },
+    {
+      "id": "wpuf-adr-0056",
+      "file": "0056-a-form-saved-as-a-template-is-a-private-copy-and-new-forms-start-from-a-copy-of-it.md",
+      "title": "A form saved as a template is a private copy and new forms start from a copy of it",
+      "status": "Accepted",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "forms",
+        "templates",
+        "admin"
+      ],
+      "related": [
+        "wpuf-adr-0003",
+        "wpuf-adr-0011",
+        "wpuf-adr-0012"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Platform/Stores/FormStore.php",
+        "wp-user-frontend/includes/Platform/REST/Controllers/FormsController.php",
+        "wp-user-frontend/includes/Admin/Forms/Admin_Form.php",
+        "wp-user-frontend/src/admin/apps/forms-list/components/TemplatePicker.jsx"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0057",
+      "file": "0057-a-half-filled-form-is-saved-only-for-its-own-visitor-and-never-keeps-secrets.md",
+      "title": "A half-filled form is saved only for its own visitor and never keeps secrets",
+      "status": "Accepted",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "forms",
+        "registration",
+        "privacy",
+        "security"
+      ],
+      "related": [
+        "wpuf-adr-0011",
+        "wpuf-adr-0012",
+        "wpuf-adr-0022",
+        "wpuf-adr-0055"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Progress_Service.php",
+        "wp-user-frontend/includes/Platform/Stores/PartialEntryStore.php",
+        "wp-user-frontend/includes/Platform/REST/Controllers/ProgressController.php",
+        "wp-user-frontend/includes/Platform/REST/Controllers/FormsController.php",
+        "wp-user-frontend/src/frontend/kit/form/progress.js",
+        "wp-user-frontend/src/admin/apps/form-builder/components/PartialEntries.jsx"
+      ],
+      "last_verified": "2026-12-09"
+    },
+    {
+      "id": "wpuf-adr-0058",
+      "file": "0058-an-image-field-picker-lists-only-the-users-own-images-and-a-reused-image-stays-on-its-first-post.md",
+      "title": "An image field picker lists only the user's own images and a reused image stays on its first post",
+      "status": "Accepted",
+      "kind": "business-rule",
+      "scope": "free",
+      "ui": "new",
+      "areas": [
+        "forms",
+        "uploads",
+        "security",
+        "privacy"
+      ],
+      "related": [
+        "wpuf-adr-0011",
+        "wpuf-adr-0012",
+        "wpuf-adr-0057"
+      ],
+      "code_paths": [
+        "wp-user-frontend/includes/Frontend/Forms/Upload_Service.php",
+        "wp-user-frontend/includes/Platform/REST/Controllers/UploadsController.php",
+        "wp-user-frontend/includes/Traits/FieldableTrait.php",
+        "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
+        "wp-user-frontend/src/frontend/kit/fields/ImagePicker.jsx",
+        "wp-user-frontend/src/frontend/kit/fields/Upload.jsx"
+      ],
+      "last_verified": "2026-12-10"
+    }
+  ]
+}

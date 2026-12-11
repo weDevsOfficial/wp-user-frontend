@@ -29,7 +29,7 @@ class Form_Preview {
     private $form_id;
 
     /**
-     * is_preview
+     * Whether this is a preview
      *
      * @var string
      */
@@ -48,7 +48,6 @@ class Form_Preview {
         // Security: Validate and sanitize form_id parameter
         $this->form_id = isset( $_GET['form_id'] ) ? absint( $_GET['form_id'] ) : 0;
         add_action( 'pre_get_posts', [ $this, 'pre_get_posts' ] );
-        // add_filter( 'template_include', [ $this, 'template_include' ] );
         add_filter( 'the_title', [ $this, 'the_title' ] );
         add_filter( 'the_content', [ $this, 'the_content' ] );
         add_filter( 'get_the_excerpt', [ $this, 'the_content' ] );
@@ -95,7 +94,18 @@ class Form_Preview {
             return __( 'Invalid form ID.', 'wp-user-frontend' );
         }
 
-        return do_shortcode( sprintf( '[wpuf_form id="%d"]', $form_id ) );
+        $note = '';
+
+        if ( 'wpuf_profile' === get_post_type( $form_id ) ) {
+            // The frontend kit's notice (kit.css), as the other notices on the React forms.
+            $note = '<div class="wpuf-frontend"><div class="wpuf-notice wpuf-preview-note" role="status">'
+                . '<svg class="wpuf-preview-note__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>'
+                . '<div class="wpuf-notice__body"><strong>' . esc_html__( 'Preview', 'wp-user-frontend' ) . '</strong> '
+                . esc_html__( 'This is the form your visitors see. You are logged in, so it can not be submitted here.', 'wp-user-frontend' )
+                . '</div></div></div>';
+        }
+
+        return $note . do_shortcode( sprintf( '[wpuf_form id="%d"]', $form_id ) );
     }
 
     /**
@@ -109,14 +119,5 @@ class Form_Preview {
         if ( $query->is_main_query() ) {
             $query->set( 'posts_per_page', 1 );
         }
-    }
-
-    /**
-     * Limit the page templates to singular pages only
-     *
-     * @return string
-     */
-    public function template_include() {
-        return locate_template( [ 'page.php', 'single.php', 'index.php' ] );
     }
 }

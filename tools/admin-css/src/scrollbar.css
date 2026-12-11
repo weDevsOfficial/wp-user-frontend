@@ -1,0 +1,26 @@
+/*
+ * Thin scrollbars on every User Frontend admin screen (owner 2026-12-08):
+ * the page itself, panels, lists, dialogs and the body-level portals of
+ * dropdowns and popovers. Firefox, Chrome 121+, Edge and Safari 18.2+ read
+ * scrollbar-width; older WebKit gets the ::-webkit-scrollbar fallback.
+ */
+html:has( > body.wpuf-admin-screen ),
+body.wpuf-admin-screen,
+body.wpuf-admin-screen * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+
+body.wpuf-admin-screen ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+body.wpuf-admin-screen ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: #cbd5e1;
+}
+
+body.wpuf-admin-screen ::-webkit-scrollbar-track {
+    background: transparent;
+}

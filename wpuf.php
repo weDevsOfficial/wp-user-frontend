@@ -6,8 +6,8 @@ Description: Create, edit, delete, manages your post, pages or custom post types
 Author: weDevs
 Version: 4.3.15
 Author URI: https://wedevs.com/?utm_source=WPUF_Author_URI
-Requires at least: 5.0
-Requires PHP: 7.4
+Requires at least: 6.6
+Requires PHP: 8.0
 License: GPL2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: wp-user-frontend
@@ -17,6 +17,74 @@ Domain Path: /languages
 // don't call the file directly
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
+}
+
+// The environment check must run before anything loads, so this file holds a
+// function as well as the plugin class.
+// phpcs:disable Universal.Files.SeparateFunctionsFromOO.Mixed
+
+define( 'WPUF_MIN_PHP', '8.0' );
+define( 'WPUF_MIN_WP', '6.6' );
+
+/**
+ * Verify the runtime meets the plugin's minimum PHP and WordPress versions.
+ *
+ * Runs before anything else loads and fails closed: on an unsupported
+ * environment it queues an admin notice, switches the plugin off and returns
+ * false, so the site never reaches code (or Composer's platform check) that
+ * would fatal there.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return bool
+ */
+function wpuf_check_environment() {
+    global $wp_version;
+
+    $php_ok = version_compare( PHP_VERSION, WPUF_MIN_PHP, '>=' );
+    $wp_ok  = version_compare( $wp_version, WPUF_MIN_WP, '>=' );
+
+    if ( $php_ok && $wp_ok ) {
+        return true;
+    }
+
+    add_action(
+        'admin_notices',
+        function () use ( $php_ok ) {
+            if ( ! current_user_can( 'activate_plugins' ) ) {
+                return;
+            }
+
+            $message = $php_ok
+                ? sprintf(
+                    /* translators: %s: minimum WordPress version */
+                    __( '<strong>WP User Frontend</strong> needs WordPress %s or newer. It has been switched off so the rest of your site keeps working. Update WordPress, then activate it again.', 'wp-user-frontend' ),
+                    WPUF_MIN_WP
+                )
+                : sprintf(
+                    /* translators: 1: required PHP version, 2: current PHP version, 3: required PHP version */
+                    __( '<strong>WP User Frontend</strong> needs PHP %1$s or newer, and this site runs PHP %2$s. It has been switched off so the rest of your site keeps working. Ask your host to update PHP to %3$s or newer, then activate WP User Frontend again.', 'wp-user-frontend' ),
+                    WPUF_MIN_PHP,
+                    PHP_VERSION,
+                    WPUF_MIN_PHP
+                );
+
+            printf( '<div class="notice notice-error"><p>%s</p></div>', wp_kses( $message, [ 'strong' => [] ] ) );
+        }
+    );
+
+    add_action(
+        'admin_init',
+        function () {
+            deactivate_plugins( plugin_basename( __FILE__ ) );
+        }
+    );
+
+    return false;
+}
+
+if ( ! wpuf_check_environment() ) {
+    return;
 }
 
 $autoload = __DIR__ . '/vendor/autoload.php';
@@ -32,6 +100,8 @@ if ( $wpuf_autoload_loaded ) {
 }
 
 define( 'WPUF_VERSION', '4.3.15' );
+// Platform API version (container, REST manager, React admin runtime); Pro checks it (D10).
+define( 'WPUF_PLATFORM_VERSION', '1.0' );
 define( 'WPUF_FILE', __FILE__ );
 define( 'WPUF_ROOT', __DIR__ );
 define( 'WPUF_ROOT_URI', plugins_url( '', __FILE__ ) );
@@ -91,7 +161,7 @@ final class WP_User_Frontend {
      *
      * @var string
      */
-    private $min_php = '5.6';
+    private $min_php = '8.0';
 
     /**
      * Holds various class instances
@@ -101,6 +171,25 @@ final class WP_User_Frontend {
      * @var array
      */
     public $container = [];
+
+    /**
+     * Platform service container (task 2.1), next to the legacy `$container`
+     * array whose keys stay as they are.
+     *
+     * @since WPUF_SINCE
+     *
+     * @var WeDevs\Wpuf\Platform\Container|null
+     */
+    private $platform = null;
+
+    /**
+     * Platform bootstrap.
+     *
+     * @since WPUF_SINCE
+     *
+     * @var WeDevs\Wpuf\Platform\Bootstrap|null
+     */
+    private $platform_bootstrap = null;
 
     /**
      * Fire up the plugin
@@ -129,7 +218,7 @@ final class WP_User_Frontend {
     public function is_supported_php( $min_php = null ) {
         $min_php = $min_php ? $min_php : $this->min_php;
 
-        if ( version_compare( PHP_VERSION, $min_php, '<=' ) ) {
+        if ( version_compare( PHP_VERSION, $min_php, '<' ) ) {
             return false;
         }
 
@@ -149,7 +238,7 @@ final class WP_User_Frontend {
         $error = __( 'Your installed PHP Version is: ', 'wp-user-frontend' ) . PHP_VERSION . '. ';
         $error .= __( 'The <strong>WP User Frontend</strong> plugin requires PHP version <strong>', 'wp-user-frontend' ) . $this->min_php . __( '</strong> or greater.', 'wp-user-frontend' ); ?>
         <div class="error">
-            <p><?php printf( esc_html( $error ) ); ?></p>
+            <p><?php echo wp_kses( $error, [ 'strong' => [] ] ); ?></p>
         </div>
         <?php
     }
@@ -162,6 +251,8 @@ final class WP_User_Frontend {
      * @return void
      */
     public function init_hooks() {
+        // Stop an older Pro before any plugin's plugins_loaded boot (also when its folder loads before free's).
+        add_action( 'plugins_loaded', [ \WeDevs\Wpuf\Platform\VersionGuard::class, 'stop_outdated_pro' ], 1 );
         add_action( 'plugins_loaded', [ $this, 'init_insights' ], 8 );
         add_action( 'plugins_loaded', [ $this, 'wpuf_loader' ] );
         add_action( 'plugins_loaded', [ $this, 'process_wpuf_pro_version' ] );
@@ -169,6 +260,7 @@ final class WP_User_Frontend {
         add_action( 'plugins_loaded', [ $this, 'instantiate' ] );
 
         add_action( 'init', [ $this, 'load_textdomain' ] );
+        add_action( 'init', [ $this, 'schedule_log_cleanup' ] );
 
         // do plugin upgrades
         add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), [ $this, 'plugin_action_links' ] );
@@ -176,9 +268,30 @@ final class WP_User_Frontend {
         add_action( 'widgets_init', [ $this, 'register_widgets' ] );
     }
 
+    /**
+     * Schedule log cleanup cron event if not already scheduled.
+     *
+     * Ensures existing installs that didn't go through activation
+     * still get the cleanup cron registered.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function schedule_log_cleanup() {
+        if ( ! wp_next_scheduled( 'wpuf_cleanup_logs' ) ) {
+            wp_schedule_event( time() + ( 3 * HOUR_IN_SECONDS ), 'daily', 'wpuf_cleanup_logs' );
+        }
+
+        // Expired save-progress entries (wpuf-pro#2057) on sites updated without a re-activation.
+        if ( ! wp_next_scheduled( 'wpuf_progress_cleanup' ) ) {
+            wp_schedule_event( time() + ( 4 * HOUR_IN_SECONDS ), 'daily', 'wpuf_progress_cleanup' );
+        }
+    }
+
     public function init_insights() {
         // Insight class instantiate
-        $this->container['tracker'] = new WeDevs\Wpuf\Lib\WeDevs_Insights( __FILE__ );
+        $this->legacy( 'tracker' );
     }
 
     /**
@@ -188,7 +301,8 @@ final class WP_User_Frontend {
      */
     public function includes() {
         require_once __DIR__ . '/wpuf-functions.php';
-        require_once __DIR__ . '/includes/class-frontend-render-form.php';
+
+        include_once WPUF_ROOT . '/includes/Log/class-wpuf-file-logger.php';
 
         // add reCaptcha library if not found
         if ( ! function_exists( 'recaptcha_get_html' ) ) {
@@ -201,6 +315,16 @@ final class WP_User_Frontend {
 
         // Gateway helper functions
         require_once __DIR__ . '/Lib/Gateway/gateway-functions.php';
+
+        // Old global class names (develop loaded them on every request) resolve
+        // to their namespaced classes when outside code asks for them.
+        spl_autoload_register(
+            function ( $class_name ) {
+                if ( 'WPUF_Frontend_Render_Form' === $class_name ) {
+                    class_alias( \WeDevs\Wpuf\Frontend_Render_Form::class, 'WPUF_Frontend_Render_Form' );
+                }
+            }
+        );
     }
 
     /**
@@ -209,28 +333,32 @@ final class WP_User_Frontend {
      * @return void
      */
     public function instantiate() {
-        $this->container['assets']       = new WeDevs\Wpuf\Assets();
-        $this->container['subscription'] = new WeDevs\Wpuf\Admin\Subscription();
-        $this->container['fields']       = new WeDevs\Wpuf\Admin\Forms\Field_Manager();
-        $this->container['customize']    = new WeDevs\Wpuf\Admin\Customizer_Options();
+        // Core services come from the platform container (one instance for
+        // wpuf()->key and the container), built eagerly in this order because
+        // their constructors add hooks.
+        foreach ( [ 'assets', 'subscription', 'fields', 'customize' ] as $key ) {
+            $this->legacy( $key );
+        }
 
         // Initialize legacy gateway classes for backward compatibility
-        $this->container['bank']         = new WeDevs\Wpuf\Lib\Gateway\Bank();
-        $this->container['paypal']       = new WeDevs\Wpuf\Lib\Gateway\Paypal();
+        $this->legacy( 'bank' );
+        $this->legacy( 'paypal' );
 
         // Initialize new gateway manager inside init hook for translation issue
         add_action( 'init', [ $this, 'init_gateway_manager' ] );
 
-        $this->container['api']          = new WeDevs\Wpuf\API();
-        $this->container['integrations'] = new WeDevs\Wpuf\Integrations();
-        $this->container['ai_manager']   = new WeDevs\Wpuf\AI_Manager();
-        $this->container['post_form_block'] = new WeDevs\Wpuf\Blocks\PostForm();
+        foreach ( [ 'api', 'integrations', 'ai_manager', 'post_form_block' ] as $key ) {
+            $this->legacy( $key );
+        }
+
+        // Added in 4.3.16: two-factor sign-in and the Subscription Packs block.
+        $this->container['two_factor']               = new WeDevs\Wpuf\TwoFactor\Two_Factor_Manager();
+        $this->container['subscription_packs_block'] = new WeDevs\Wpuf\Blocks\SubscriptionPacks();
 
         if ( is_admin() ) {
-            $this->container['admin']        = new WeDevs\Wpuf\Admin();
-            $this->container['setup_wizard'] = new WeDevs\Wpuf\Setup_Wizard();
-            $this->container['pro_upgrades'] = new WeDevs\Wpuf\Pro_Upgrades();
-            $this->container['privacy']      = new WeDevs\Wpuf\WPUF_Privacy();
+            foreach ( [ 'admin', 'setup_wizard', 'pro_upgrades', 'privacy' ] as $key ) {
+                $this->legacy( $key );
+            }
 
             // Load Frontend when in Elementor editor or Elementor AJAX so shortcodes
             // like wpuf_form and wpuf_account are registered and do_shortcode() works.
@@ -243,16 +371,97 @@ final class WP_User_Frontend {
                 || ( ( defined( 'DOING_AJAX' ) && DOING_AJAX ) && $request_act === 'elementor_ajax' );
 
             if ( $is_elementor ) {
-                $this->container['frontend'] = new WeDevs\Wpuf\Frontend();
+                $this->frontend();
             }
         } else {
-            $this->container['frontend'] = new WeDevs\Wpuf\Frontend();
+            $this->frontend();
         }
 
         if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
             // Initialize the ajax class inside init hook for translation issue
             add_action( 'init', [ $this, 'init_ajax' ] );
         }
+
+        // Platform services boot after every legacy key is filled, so they can
+        // rely on wpuf()->x; fires `wpuf_platform_loaded` once.
+        $this->platform_bootstrap()->boot();
+    }
+
+    /**
+     * The platform service container.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return WeDevs\Wpuf\Platform\Container
+     */
+    public function platform() {
+        if ( null === $this->platform ) {
+            $this->platform = new WeDevs\Wpuf\Platform\Container();
+        }
+
+        return $this->platform;
+    }
+
+    /**
+     * The platform bootstrap (Pro registers its providers through it on
+     * `wpuf_platform_loaded`).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return WeDevs\Wpuf\Platform\Bootstrap
+     */
+    public function platform_bootstrap() {
+        if ( null === $this->platform_bootstrap ) {
+            $this->platform_bootstrap = new WeDevs\Wpuf\Platform\Bootstrap( $this->platform() );
+        }
+
+        return $this->platform_bootstrap;
+    }
+
+    /**
+     * Build a legacy service from the platform container and keep it under its
+     * legacy key (`wpuf()->key`): one instance for both.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $key Service key (see Platform\Providers\PluginServiceProvider::SERVICES)
+     *
+     * @return object
+     */
+    private function legacy( $key ) {
+        $this->platform_bootstrap()->register();
+
+        $this->container[ $key ] = $this->platform()->get( WeDevs\Wpuf\Platform\Providers\PluginServiceProvider::class_of( $key ) );
+
+        return $this->container[ $key ];
+    }
+
+    /**
+     * The services a classic submission gets from the admin layer (admin-ajax is an admin
+     * request), for the React form routes, which run outside wp-admin: the post form
+     * templates' after-insert / after-update hooks, then `wpuf_frontend_submission_hooks`
+     * for add-ons (Pro builds its user approval, notifications, content filter and
+     * registration templates on it). Once per request; nothing to do in wp-admin.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function boot_submission_hooks() {
+        if ( is_admin() || did_action( 'wpuf_frontend_submission_hooks' ) ) {
+            return;
+        }
+
+        $this->platform_bootstrap()->register();
+        $this->platform()->get( WeDevs\Wpuf\Platform\Providers\AdminServiceProvider::class_of( 'form_template' ) );
+
+        /**
+         * Fires once before a React form route submits, so code that hooks the
+         * submission from the admin layer can build itself, as on admin-ajax.
+         *
+         * @since WPUF_SINCE
+         */
+        do_action( 'wpuf_frontend_submission_hooks' );
     }
 
     /**
@@ -263,7 +472,30 @@ final class WP_User_Frontend {
      * @return void
      */
     public function init_ajax() {
-        $this->container['ajax'] = new WeDevs\Wpuf\Ajax();
+        if ( WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() ) {
+            $this->container['ajax'] = WeDevs\Wpuf\Legacy\Bootstrap::ajax();
+
+            return;
+        }
+
+        $this->legacy( 'ajax' );
+    }
+
+    /**
+     * Build the frontend: develop's frontend when the site runs the classic UI (ADR 0010), else the new one.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    private function frontend() {
+        if ( WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() ) {
+            $this->container['frontend'] = WeDevs\Wpuf\Legacy\Bootstrap::frontend();
+
+            return;
+        }
+
+        $this->legacy( 'frontend' );
     }
 
     /**
@@ -274,7 +506,7 @@ final class WP_User_Frontend {
      * @return void
      */
     public function init_gateway_manager() {
-        $this->container['gateway_manager'] = new WeDevs\Wpuf\Lib\Gateway\Gateway_Manager();
+        $this->legacy( 'gateway_manager' );
     }
 
     /**
@@ -295,11 +527,14 @@ final class WP_User_Frontend {
      * @return void
      */
     public function plugin_upgrades() {
+        // The tables follow the plugin version on every request (webhooks and REST too), like WooCommerce.
+        add_action( 'init', [ WeDevs\Wpuf\Admin\Upgrades::class, 'maybe_sync_schema' ], 5 );
+
         if ( ! is_admin() && ! current_user_can( 'manage_options' ) ) {
             return;
         }
 
-        $this->container['upgrades'] = new WeDevs\Wpuf\Admin\Upgrades();
+        $this->legacy( 'upgrades' );
     }
 
     /**
@@ -349,12 +584,15 @@ final class WP_User_Frontend {
      * @since 2.5.4
      */
     public function wpuf_loader() {
-        $has_pro = class_exists( 'WP_User_Frontend_Pro' );
+        // An older Pro is not started (VersionGuard); free then runs as the free plugin.
+        \WeDevs\Wpuf\Platform\VersionGuard::stop_outdated_pro();
+
+        $has_pro = wpuf_is_pro_active();
 
         if ( $has_pro ) {
             $this->is_pro = true;
         } else {
-            $this->container['free_loader'] = new WeDevs\Wpuf\Free\Free_Loader();
+            $this->legacy( 'free_loader' );
 
             $this->container['free_loader']->includes();
             $this->container['free_loader']->instantiate();
@@ -373,6 +611,8 @@ final class WP_User_Frontend {
      */
     public static function uninstall() {
         wp_clear_scheduled_hook( 'wpuf_remove_expired_post_hook' );
+        wp_clear_scheduled_hook( 'wpuf_cleanup_logs' );
+        wp_clear_scheduled_hook( 'wpuf_progress_cleanup' );
     }
 
     /**
@@ -439,11 +679,11 @@ final class WP_User_Frontend {
      * @return void
      */
     public function register_widgets() {
-        $this->container['widgets'] = new WeDevs\Wpuf\Widgets\Manager();
+        $this->legacy( 'widgets' );
     }
     public function license_expired() {
         echo '<div class="error">';
-        echo '<p>Your <strong>WP User Frontend Pro</strong> License has been expired. Please <a href="https://wedevs.com/account/" target="_blank">renew your license</a>.</p>';
+        echo '<p>Your <strong>WP User Frontend Pro</strong> License has been expired. Please <a href="https://my.wedevs.com/licenses" target="_blank">renew your license</a>.</p>';
         echo '</div>';
     }
 
@@ -459,6 +699,20 @@ final class WP_User_Frontend {
     }
 
     /**
+     * Answer isset( wpuf()->x ): true for a legacy service or a shared platform service.
+     * (Without this, isset() on a magic property is always false.)
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $prop Service key
+     *
+     * @return bool
+     */
+    public function __isset( $prop ) {
+        return array_key_exists( $prop, $this->container ) || ( null !== $this->platform && $this->platform->is_shared( $prop ) );
+    }
+
+    /**
      * Magic getter to bypass referencing objects
      *
      * @since 4.0.9
@@ -471,6 +725,14 @@ final class WP_User_Frontend {
         if ( array_key_exists( $prop, $this->container ) ) {
             return $this->container[ $prop ];
         }
+
+        // New services live in the platform container; only shared ones are
+        // reachable here, anything else (unknown ids included) stays null.
+        if ( null !== $this->platform && $this->platform->is_shared( $prop ) ) {
+            return $this->platform->get( $prop );
+        }
+
+        return null;
     }
 
     /**

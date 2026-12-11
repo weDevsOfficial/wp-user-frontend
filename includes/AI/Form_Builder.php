@@ -64,7 +64,7 @@ class Form_Builder {
             foreach ( $raw_custom_props as $key => $value ) {
                 // Only keep meaningful values (not null, not empty string, not empty array)
                 if ( $value !== null && $value !== '' && $value !== [] ) {
-                    $custom_props[$key] = $value;
+                    $custom_props[ $key ] = $value;
                 }
             }
 
@@ -72,6 +72,13 @@ class Form_Builder {
             $complete_field = Field_Templates::get_field_structure( $template, $label, $field_id, $custom_props );
 
             if ( ! empty( $complete_field ) ) {
+                // AI output: the builder renders label and help text as HTML.
+                foreach ( [ 'label', 'help' ] as $text ) {
+                    if ( isset( $complete_field[ $text ] ) && is_string( $complete_field[ $text ] ) ) {
+                        $complete_field[ $text ] = wp_kses_post( $complete_field[ $text ] );
+                    }
+                }
+
                 $complete_fields[] = $complete_field;
                 ++$field_counter;
             }
@@ -167,7 +174,7 @@ class Form_Builder {
         $template = $field['template'] ?? '';
 
         // Extract 'required' if it's 'yes'
-        if ( ! empty( $field['required'] ) && 'yes' === $field['required'] ) {
+        if ( ! empty( $field['required'] ) && wpuf_is_checkbox_or_toggle_on( $field['required'] ) ) {
             $custom_props['required'] = 'yes';
         }
 
@@ -471,4 +478,3 @@ class Form_Builder {
         return $custom_props;
     }
 }
-

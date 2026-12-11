@@ -9,6 +9,7 @@ use WeDevs\Wpuf\Fields\Form_Field_Post_Excerpt;
 use WeDevs\Wpuf\Fields\Form_Field_Post_Tags;
 use WeDevs\Wpuf\Fields\Form_Field_Post_Taxonomy;
 use WeDevs\Wpuf\Fields\Form_Field_Post_Title;
+use WeDevs\Wpuf\Frontend\Forms\Submission_Validator;
 
 trait FieldableTrait {
     /**
@@ -30,7 +31,10 @@ trait FieldableTrait {
      * @param array $field_settings
      */
     public function add_field_settings( $field_settings ) {
-        $this->set_wp_post_types();
+        // Field objects only need taxonomy names, not terms. Keep the terms if the builder already loaded them.
+        if ( empty( $this->wp_post_types ) ) {
+            $this->set_wp_post_types( false );
+        }
 
         if ( class_exists( 'WeDevs\Wpuf\Fields\Field_Contract' ) ) {
             $field_settings['post_title']     = new Form_Field_Post_Title();
@@ -63,10 +67,13 @@ trait FieldableTrait {
      * Populate available wp post types
      *
      * @since 2.5
+     * @since WPUF_SINCE Added `$with_terms` so callers that only need taxonomy names skip loading every term
+     *
+     * @param bool $with_terms Load the terms of each taxonomy (the form builder needs them).
      *
      * @return void
      */
-    public function set_wp_post_types() {
+    public function set_wp_post_types( $with_terms = true ) {
         $args = [ '_builtin' => true ];
         $wpuf_post_types = wpuf_get_post_types( $args );
 
@@ -99,6 +106,11 @@ trait FieldableTrait {
                         'title'        => $taxonomy->label,
                         'hierarchical' => $taxonomy->hierarchical,
                     ];
+
+                    if ( ! $with_terms ) {
+                        continue;
+                    }
+
                     $tax_terms = get_terms(
                         [
                             'taxonomy'   => $tax_name,
@@ -167,6 +179,63 @@ trait FieldableTrait {
     }
 
     /**
+     * On edit, the post columns a read-only field shows keep their stored
+     * value: the field's input is disabled, so the form posts nothing for it
+     * and an empty title, content or term list would overwrite the post.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $postarr Post arguments for wp_insert_post() (with `ID`)
+     *
+     * @return array
+     */
+    public function without_read_only_columns( array $postarr ) {
+        if ( empty( $postarr['ID'] ) ) {
+            return $postarr;
+        }
+
+        $columns = [
+            'post_title'     => 'post_title',
+            'post_content'   => 'post_content',
+            'post_excerpt'   => 'post_excerpt',
+            'tags'           => 'tags_input',
+            'category'       => 'post_category',
+            'featured_image' => '_thumbnail_id',
+        ];
+        $fields  = [];
+
+        foreach ( (array) $this->form_fields as $field ) {
+            if ( isset( $field['template'] ) && 'column_field' === $field['template'] && ! empty( $field['inner_fields'] ) ) {
+                foreach ( (array) $field['inner_fields'] as $column ) {
+                    $fields = array_merge( $fields, (array) $column );
+                }
+
+                continue;
+            }
+
+            $fields[] = $field;
+        }
+
+        foreach ( $fields as $field ) {
+            if ( ! is_array( $field ) || ! isset( $field['name'], $columns[ $field['name'] ] ) || ! Submission_Validator::is_read_only( $field ) ) {
+                continue;
+            }
+
+            $column = $columns[ $field['name'] ];
+
+            // wp_insert_post() fills a missing title / content / excerpt with '', so those
+            // are set to the stored text; missing terms and thumbnail are left as they are.
+            if ( 0 === strpos( $column, 'post_' ) && 'post_category' !== $column ) {
+                $postarr[ $column ] = get_post_field( $column, (int) $postarr['ID'], 'raw' );
+            } else {
+                unset( $postarr[ $column ] );
+            }
+        }
+
+        return $postarr;
+    }
+
+    /**
      * Get input fields
      *
      * @param array $form_vars
@@ -192,8 +261,14 @@ trait FieldableTrait {
                                 continue;
                             }
 
+                            // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
+                            // So is a read-only one: its input is disabled, so the form never posts it.
+                            if ( ! wpuf()->fields->check_field_visibility( $column_field ) || Submission_Validator::is_read_only( $column_field ) ) {
+                                continue;
+                            }
+
                             //separate the post and custom fields
-                            if ( isset( $column_field['is_meta'] ) && $column_field['is_meta'] == 'yes' ) {
+                            if ( isset( $column_field['is_meta'] ) && wpuf_is_checkbox_or_toggle_on( $column_field['is_meta'] ) ) {
                                 $meta_vars[] = $column_field;
                                 continue;
                             }
@@ -220,8 +295,14 @@ trait FieldableTrait {
                 continue;
             }
 
+            // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
+            // So is a read-only one: its input is disabled, so the form never posts it.
+            if ( ! wpuf()->fields->check_field_visibility( $value ) || Submission_Validator::is_read_only( $value ) ) {
+                continue;
+            }
+
             //separate the post and custom fields
-            if ( isset( $value['is_meta'] ) && $value['is_meta'] == 'yes' ) {
+            if ( isset( $value['is_meta'] ) && wpuf_is_checkbox_or_toggle_on( $value['is_meta'] ) ) {
                 $meta_vars[] = $value;
                 continue;
             }
@@ -266,29 +347,52 @@ trait FieldableTrait {
         $no_captcha = '';
         $invisible_captcha = '';
         $recaptcha_type = '';
-        $check_recaptcha = $this->search( $post_vars, 'input_type', 'recaptcha' );
+        // Look in every field: a reCAPTCHA stored with is_meta "yes" sits in the meta
+        // fields, not in $post_vars, and was never checked (wpuf-pro#2008). Field_Manager
+        // treats a captcha as visible to everyone, so a visibility rule never skips it.
+        $check_recaptcha = $this->search( ! empty( $this->form_fields ) ? $this->form_fields : $post_vars, 'input_type', 'recaptcha' );
+        $check_recaptcha = array_values(
+            array_filter(
+                $check_recaptcha,
+                function ( $field ) {
+                    return wpuf()->fields->check_field_visibility( $field );
+                }
+            )
+        );
 
         if ( ! empty( $check_recaptcha ) ) {
-            $recaptcha_type = $check_recaptcha[0]['recaptcha_type'];
+            $recaptcha_type = isset( $check_recaptcha[0]['recaptcha_type'] ) ? $check_recaptcha[0]['recaptcha_type'] : '';
         }
-        // check recaptcha
-        if ( $check_recaptcha ) {
-            if ( isset( $_POST['g-recaptcha-response'] ) ) {
-                if ( empty( $_POST['g-recaptcha-response'] ) && $check_recaptcha[0]['recaptcha_type'] !== 'invisible_recaptcha' ) {
-                    wpuf()->ajax->send_error( __( 'Empty reCaptcha Field', 'wp-user-frontend' ) );
-                }
 
-                if ( $recaptcha_type == 'enable_no_captcha' ) {
-                    $no_captcha        = 1;
-                    $invisible_captcha = 0;
-                } elseif ( $recaptcha_type == 'invisible_recaptcha' ) {
-                    $invisible_captcha = 1;
-                    $no_captcha        = 0;
-                } else {
-                    $invisible_captcha = 0;
-                    $no_captcha        = 0;
-                }
+        // Without the keys the field prints only "API key is missing": there is
+        // nothing to solve, so it guards nothing (as for logins). Checking it
+        // anyway ended in the legacy library's die() and a broken submit.
+        $recaptcha_ready = '' !== (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general' )
+            && '' !== (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general' );
+
+        // check recaptcha
+        if ( $check_recaptcha && $recaptcha_ready ) {
+            // The type decides the check, sent token or not: a request without the token
+            // must fail, not skip every branch of validate_re_captcha() ('' == 0 is false on PHP 8).
+            $token = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
+
+            // v2 checkbox: no token, no check. Invisible fails in verifyResponse(); the legacy
+            // type posts its own challenge fields.
+            if ( '' === $token && 'enable_no_captcha' === $recaptcha_type ) {
+                $this->captcha_error( __( 'Empty reCaptcha Field', 'wp-user-frontend' ) );
             }
+
+            if ( 'enable_no_captcha' === $recaptcha_type ) {
+                $no_captcha        = 1;
+                $invisible_captcha = 0;
+            } elseif ( 'invisible_recaptcha' === $recaptcha_type ) {
+                $invisible_captcha = 1;
+                $no_captcha        = 0;
+            } else {
+                $invisible_captcha = 0;
+                $no_captcha        = 0;
+            }
+
             $this->validate_re_captcha( $no_captcha, $invisible_captcha );
         }
     }
@@ -335,8 +439,16 @@ trait FieldableTrait {
 
         $body = json_decode( wp_remote_retrieve_body( $response ), true );
 
+        // A token solved on another host is refused (wpuf-pro#2008).
+        if ( ! empty( $body['success'] ) && ! wpuf_captcha_hostname_matches( $body ) ) {
+            $body = [
+                'success'     => false,
+                'error-codes' => [ 'hostname-mismatch' ],
+            ];
+        }
+
         if ( empty( $body['success'] ) ) {
-            $errors = ! empty( $body['error-codes'] ) ? implode( ', ', $body['error-codes'] ) : '';
+            $errors = ! empty( $body['error-codes'] ) ? implode( ', ', (array) $body['error-codes'] ) : '';
 
             wpuf()->ajax->send_error(
                 sprintf(
@@ -356,8 +468,11 @@ trait FieldableTrait {
     public function validate_rs_captcha() {
         $nonce = isset( $_REQUEST['wpuf-login-nonce'] ) ? sanitize_key( wp_unslash( $_REQUEST['wpuf-login-nonce'] ) ) : '';
 
-        if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, 'wpuf_login_action' ) ) {
-            return;
+        // The login form posts its nonce; a post form has none (it is checked by
+        // check_ajax_referer() before this), so the captcha is checked there too.
+        // A wrong login nonce is refused, never a way around the captcha.
+        if ( '' !== $nonce && ! wp_verify_nonce( $nonce, 'wpuf_login_action' ) ) {
+            wpuf()->ajax->send_error( __( 'Really Simple Captcha validation failed', 'wp-user-frontend' ) );
         }
 
         $rs_captcha_input = isset( $_POST['rs_captcha'] ) ? sanitize_text_field( wp_unslash( $_POST['rs_captcha'] ) ) : '';
@@ -390,7 +505,7 @@ trait FieldableTrait {
         $remote_addr          = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
         $g_recaptcha_response = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
 
-        if ( $no_captcha == 1 && 0 == $invisible ) {
+        if ( 1 === (int) $no_captcha && 0 === (int) $invisible ) {
             if ( ! class_exists( 'WPUF_ReCaptcha' ) ) {
                 require_once WPUF_ROOT . '/Lib/recaptchalib_noCaptcha.php';
             }
@@ -404,28 +519,46 @@ trait FieldableTrait {
             );
 
             if ( ! $resp->success ) {
-                $this->send_error( __( 'noCaptcha reCAPTCHA validation failed', 'wp-user-frontend' ) );
+                $this->captcha_error( __( 'noCaptcha reCAPTCHA validation failed', 'wp-user-frontend' ) );
             }
-        } elseif ( $no_captcha == 0 && 0 == $invisible ) {
+        } elseif ( 0 === (int) $no_captcha && 0 === (int) $invisible ) {
             $recap_challenge = isset( $_POST['recaptcha_challenge_field'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_challenge_field'] ) ) : '';
             $recap_response  = isset( $_POST['recaptcha_response_field'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_response_field'] ) ) : '';
 
             $resp = recaptcha_check_answer( $private_key, $remote_addr, $recap_challenge, $recap_response );
 
             if ( ! $resp->is_valid ) {
-                $this->send_error( __( 'reCAPTCHA validation failed', 'wp-user-frontend' ) );
+                $this->captcha_error( __( 'reCAPTCHA validation failed', 'wp-user-frontend' ) );
             }
-        } elseif ( $no_captcha == 0 && 1 == $invisible ) {
+        } elseif ( 0 === (int) $no_captcha && 1 === (int) $invisible ) {
             $response  = null;
             $recaptcha = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
             $object    = new Invisible_Recaptcha( $site_key, $private_key );
 
             $response = $object->verifyResponse( $recaptcha );
 
-            if ( isset( $response['success'] ) && $response['success'] != true ) {
-                $this->send_error( __( 'Invisible reCAPTCHA validation failed', 'wp-user-frontend' ) );
+            if ( empty( $response['success'] ) ) {
+                $this->captcha_error( __( 'Invisible reCAPTCHA validation failed', 'wp-user-frontend' ) );
             }
         }
+    }
+
+    /**
+     * Stop the submission with a captcha error: the class's own send_error()
+     * when it has one, otherwise the request handler's (Post_Form_Handler has none).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $message Error message
+     *
+     * @return void
+     */
+    protected function captcha_error( $message ) {
+        if ( method_exists( $this, 'send_error' ) ) {
+            $this->send_error( $message );
+        }
+
+        wpuf()->ajax->send_error( $message );
     }
 
     /**
@@ -499,7 +632,7 @@ trait FieldableTrait {
             // this post. Without this an attacker could point featured_image at
             // an arbitrary post id and overwrite its title/content/excerpt.
             if ( self::is_attachment_associable( $attachment_id, $post_id ) ) {
-                wpuf_associate_attachment( $attachment_id, $post_id );
+                self::associate_unless_reused( $attachment_id, $post_id );
                 set_post_thumbnail( $post_id, $attachment_id );
 
                 $file_data = self::get_sanitized_file_data( $attachment_id );
@@ -511,16 +644,16 @@ trait FieldableTrait {
                         'post_content' => $file_data['desc'],
                         'post_excerpt' => $file_data['caption'],
                     ];
-                    wpuf_update_post( $args );
+                    wpuf_update_post( wp_slash( $args ) );
 
                     update_post_meta( $attachment_id, '_wp_attachment_image_alt', $file_data['title'] );
                 }
             }
         }
 
-        // save all custom fields
+        // save all custom fields; the meta API unslashes, so slash to store exactly the sanitized value
         foreach ( $meta_key_value as $meta_key => $meta_value ) {
-            update_post_meta( $post_id, $meta_key, $meta_value );
+            update_post_meta( $post_id, $meta_key, wp_slash( $meta_value ) );
         }
 
         // save any multicolumn repeatable fields
@@ -530,9 +663,13 @@ trait FieldableTrait {
 
             // now add them
             foreach ( $repeat_value as $repeat_field ) {
-                add_post_meta( $post_id, $repeat_key, $repeat_field );
+                add_post_meta( $post_id, $repeat_key, wp_slash( $repeat_field ) );
             }
         }
+
+        // Media Library picks of this post (never deleted, only detached when removed).
+        $picked       = self::picked_attachments( $post_id );
+        $picked_count = count( $picked );
 
         // save any files attached
         foreach ( $files as $file_input ) {
@@ -551,6 +688,14 @@ trait FieldableTrait {
 
                 if ( self::is_attachment_associable( $attachment_id, $post_id ) ) {
                     $valid_ids[] = $attachment_id;
+
+                    // Picked from the library: not uploaded through a form (no WPUF upload marker) and
+                    // unattached, or one of the user's images on another of their posts (wpuf-pro#1990).
+                    $attachment_parent = (int) get_post_field( 'post_parent', $attachment_id );
+
+                    if ( ! in_array( $attachment_id, $picked, true ) && $attachment_parent !== (int) $post_id && ( $attachment_parent || ! get_post_meta( $attachment_id, '_wpuf_attachment', true ) ) ) {
+                        $picked[] = $attachment_id;
+                    }
                 }
             }
 
@@ -575,6 +720,11 @@ trait FieldableTrait {
 
                 //if file numbers are greated than allowed number, prevent it from being uploaded
                 if ( $file_numbers >= $file_input['count'] ) {
+                    // A Media Library pick over the limit is left out, never deleted.
+                    if ( in_array( $attachment_id, $picked, true ) ) {
+                        continue;
+                    }
+
                     // Only ever delete an over-limit file the requester actually
                     // owns (their own fresh upload) or can delete. A crafted
                     // wpuf_files value that repeats an attachment id past the
@@ -596,7 +746,7 @@ trait FieldableTrait {
                     continue;
                 }
 
-                wpuf_associate_attachment( $attachment_id, $post_id );
+                self::associate_unless_reused( $attachment_id, $post_id );
                 //add_post_meta( $post_id, $file_input['name'], $attachment_id );
 
                 // file title, caption, desc update
@@ -609,13 +759,33 @@ trait FieldableTrait {
                         'post_content' => $file_data['desc'],
                         'post_excerpt' => $file_data['caption'],
                     ];
-                    wpuf_update_post( $args );
+                    wpuf_update_post( wp_slash( $args ) );
 
                     update_post_meta( $attachment_id, '_wp_attachment_image_alt', $file_data['title'] );
                 }
-                $file_numbers++;
+                ++$file_numbers;
             }
         }
+
+        if ( count( $picked ) !== $picked_count ) {
+            update_post_meta( $post_id, '_wpuf_picked_attachments', $picked );
+        }
+    }
+
+    /**
+     * The attachments of a post that were picked from the Media Library (not
+     * uploaded through the form): removing one detaches it, never deletes it.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $post_id Post id
+     *
+     * @return int[]
+     */
+    public static function picked_attachments( $post_id ) {
+        $ids = $post_id ? get_post_meta( (int) $post_id, '_wpuf_picked_attachments', true ) : [];
+
+        return is_array( $ids ) ? array_values( array_filter( array_map( 'absint', $ids ) ) ) : [];
     }
 
     /**
@@ -654,14 +824,97 @@ trait FieldableTrait {
             return true;
         }
 
-        // Attached to a different post: never allow hijacking it.
+        // Attached to a different post: never allow hijacking it, except the
+        // requester's own image on another of their own posts (see below).
         if ( $parent ) {
-            return false;
+            return self::is_own_image_on_own_post( $attachment, $parent );
         }
 
         // Unattached: only the owner may associate it, otherwise an attacker
         // could target another user's freshly-uploaded or library media.
         return self::current_user_owns_attachment( $attachment );
+    }
+
+    /**
+     * The new UI's image picker may reuse one of the requester's own images
+     * that is attached to another of their own posts (wpuf-pro#1990): the
+     * image author and that post's author are both the logged-in user, the
+     * post is not trashed. The image stays attached to that post. Classic
+     * sites keep the old rule (never another post's attachment).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_Post $attachment Attachment post object
+     * @param int      $parent_id  Id of the post it is attached to
+     *
+     * @return bool
+     */
+    protected static function is_own_image_on_own_post( $attachment, $parent_id ) {
+        if ( \WeDevs\Wpuf\Admin\Ui_Switch::is_classic_site() || ! is_user_logged_in() ) {
+            return false;
+        }
+
+        $user_id = get_current_user_id();
+        $post    = get_post( (int) $parent_id );
+
+        return $user_id === (int) $attachment->post_author
+            && $post instanceof \WP_Post
+            && 'attachment' !== $post->post_type
+            && 'trash' !== $post->post_status
+            && $user_id === (int) $post->post_author
+            && wp_attachment_is_image( $attachment );
+    }
+
+    /**
+     * Attach an image to the post unless it already belongs to another post
+     * (a reused image keeps its first post).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $attachment_id Attachment id
+     * @param int $post_id       Post id
+     *
+     * @return void
+     */
+    protected static function associate_unless_reused( $attachment_id, $post_id ) {
+        $parent = (int) get_post_field( 'post_parent', $attachment_id );
+
+        if ( 0 === $parent || (int) $post_id === $parent ) {
+            wpuf_associate_attachment( $attachment_id, $post_id );
+        }
+    }
+
+    /**
+     * Whether another post picked this image (it is in that post's
+     * `_wpuf_picked_attachments`): it must not be deleted from here.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $attachment_id Attachment id
+     * @param int $post_id       The post being edited (left out)
+     *
+     * @return bool
+     */
+    public static function picked_elsewhere( $attachment_id, $post_id ) {
+        $others = get_posts(
+            [
+                'post_type'      => 'any',
+                'post_status'    => 'any',
+                'post__not_in'   => [ (int) $post_id ],
+                'fields'         => 'ids',
+                'posts_per_page' => 1,
+                'no_found_rows'  => true,
+                'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- only on removing a stored image.
+                    [
+                        'key'     => '_wpuf_picked_attachments',
+                        'value'   => 'i:' . (int) $attachment_id . ';',
+                        'compare' => 'LIKE',
+                    ],
+                ],
+            ]
+        );
+
+        return ! empty( $others );
     }
 
     /**
@@ -716,9 +969,9 @@ trait FieldableTrait {
         // @codingStandardsIgnoreEnd
 
         return [
-            'title'   => isset( $raw['title'] ) ? $raw['title'] : '',
-            'desc'    => isset( $raw['desc'] ) ? $raw['desc'] : '',
-            'caption' => isset( $raw['caption'] ) ? $raw['caption'] : '',
+            'title'   => isset( $raw['title'] ) ? wpuf_strip_shortcodes_fully( $raw['title'] ) : '',
+            'desc'    => isset( $raw['desc'] ) ? wpuf_strip_shortcodes_fully( $raw['desc'] ) : '',
+            'caption' => isset( $raw['caption'] ) ? wpuf_strip_shortcodes_fully( $raw['caption'] ) : '',
         ];
     }
 
@@ -734,6 +987,10 @@ trait FieldableTrait {
         $woo_attr = [];
 
         foreach ( $taxonomy_vars as $taxonomy ) {
+            // Each taxonomy reads its own input: one that posts nothing must not reuse
+            // the previous one's (a WooCommerce attribute nobody filled was added).
+            unset( $taxonomy_name );
+
             if ( isset( $_POST[ $taxonomy['name'] ] ) && is_array( $_POST[ $taxonomy['name'] ] ) ) {
                 $taxonomy_name = array_map( 'sanitize_text_field', wp_unslash( $_POST[ $taxonomy['name'] ] ) );
             }
@@ -745,11 +1002,15 @@ trait FieldableTrait {
                     $terms = explode( ',', $taxonomy_name );
                     $terms = array_map(
                         function ( $term_name ) use ( $taxonomy ) {
-                            $term = get_term_by( 'name', $term_name, $taxonomy['name'] );
+                            // Trimmed first: "a, , b" left a " " name that wp_insert_term() refused, and
+                            // reading term_id off its WP_Error was a fatal error.
+                            $term_name = trim( $term_name );
 
-                            if ( empty( $term_name ) ) {
+                            if ( '' === $term_name ) {
                                 return null;
                             }
+
+                            $term = get_term_by( 'name', $term_name, $taxonomy['name'] );
 
                             if ( $term instanceof \WP_Term ) {
                                 return $term->term_id;
@@ -757,7 +1018,7 @@ trait FieldableTrait {
 
                             $new_term = wp_insert_term( $term_name, $taxonomy['name'] );
 
-                            return $new_term['term_id'];
+                            return is_wp_error( $new_term ) ? null : $new_term['term_id'];
                         }, $terms
                     );
 
@@ -769,22 +1030,22 @@ trait FieldableTrait {
             if ( isset( $taxonomy_name ) && $taxonomy_name != 0 && $taxonomy_name != -1 ) {
                 // Auto-register post_tag taxonomy for tribe_events if not already registered
                 if ( 'tribe_events' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'post_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'], $taxonomy['name'] ) ) {
+                    'post_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( ( $this->form_settings['post_type'] ?? '' ), $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'post_tag', 'tribe_events' );
                 }
 
                 // Auto-register product_tag taxonomy for product if not already registered
                 if ( 'product' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'product_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
+                    'product_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'product_tag', 'product' );
                 }
 
                 // Auto-register download_tag taxonomy for download if not already registered
                 if ( 'download' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'download_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
+                    'download_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'download_tag', 'download' );
                 }
 
@@ -799,15 +1060,15 @@ trait FieldableTrait {
                         wp_set_object_terms( $post_id, $taxonomy_name, $taxonomy['name'] );
 
                         // woocommerce check
-                        if ( isset( $taxonomy['woo_attr'] ) && $taxonomy['woo_attr'] == 'yes' && ! empty( $taxonomy_name ) ) {
-                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy );
+                        if ( isset( $taxonomy['woo_attr'] ) && wpuf_is_checkbox_or_toggle_on( $taxonomy['woo_attr'] ) && ! empty( $taxonomy_name ) ) {
+                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy, $post_id );
                         }
                     } elseif ( is_taxonomy_hierarchical( $taxonomy['name'] ) ) {
                             wp_set_post_terms( $post_id, $taxonomy_name, $taxonomy['name'] );
 
                             // woocommerce check
-                        if ( isset( $taxonomy['woo_attr'] ) && $taxonomy['woo_attr'] == 'yes' && ! empty( $taxonomy_name ) ) {
-                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy );
+                        if ( isset( $taxonomy['woo_attr'] ) && wpuf_is_checkbox_or_toggle_on( $taxonomy['woo_attr'] ) && ! empty( $taxonomy_name ) ) {
+                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy, $post_id );
                         }
                     } elseif ( $tax ) {
                             $non_hierarchical = [];
@@ -823,15 +1084,16 @@ trait FieldableTrait {
                             wp_set_post_terms( $post_id, $non_hierarchical, $taxonomy['name'] );
 
                             // woocommerce check
-                        if ( isset( $taxonomy['woo_attr'] ) && $taxonomy['woo_attr'] == 'yes' && ! empty( $_POST[ $taxonomy['name'] ] ) ) {
-                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy );
+                        if ( isset( $taxonomy['woo_attr'] ) && wpuf_is_checkbox_or_toggle_on( $taxonomy['woo_attr'] ) && ! empty( $_POST[ $taxonomy['name'] ] ) ) {
+                            $woo_attr[ $taxonomy['name'] ] = $this->woo_attribute( $taxonomy, $post_id );
                         }
                     } // hierarchical / is text
                 } // is object tax
                 // isset tax
             } else {
-                if ( isset( $taxonomy_name ) && 0 === absint( $taxonomy_name ) ) {
-                    wp_set_post_terms( $post_id, $taxonomy_name, $taxonomy['name'] );
+                // "- Select -" posts -1 (absint() made it 1, so the old term stayed): both clear the field.
+                if ( isset( $taxonomy_name ) && ( 0 === absint( $taxonomy_name ) || '-1' === (string) $taxonomy_name ) ) {
+                    wp_set_post_terms( $post_id, [], $taxonomy['name'] );
                 }
 
                 if ( ! isset( $taxonomy['woo_attr'] ) ) {
@@ -880,11 +1142,11 @@ trait FieldableTrait {
             } elseif ( isset( $post_data[ $value['name'] ] ) && is_array( $post_data[ $value['name'] ] ) ) {
                 $value_name = isset( $post_data[ $value['name'] ] ) ? array_map(
                     function ( $item ) {
-                        return strip_shortcodes( sanitize_text_field( $item ) );
-                    }, wp_unslash( $post_data[ $value['name'] ] )
+                        return wpuf_strip_shortcodes_fully( sanitize_text_field( $item ) );
+                    }, $post_data[ $value['name'] ] // already unslashed above; a second pass drops real backslashes
                 ) : '';
             } else {
-                $value_name = isset( $post_data[ $value['name'] ] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $post_data[ $value['name'] ] ) ) ) : '';
+                $value_name = isset( $post_data[ $value['name'] ] ) ? wpuf_strip_shortcodes_fully( sanitize_text_field( $post_data[ $value['name'] ] ) ) : '';
             }
 
             if ( isset( $post_data['wpuf_files'][ $value['name'] ] ) ) {
@@ -931,16 +1193,16 @@ trait FieldableTrait {
                                         if ( is_array( $row[ $fname ] ) ) {
                                             $sanitized_row[ $fname ] = array_map(
                                                 function ( $item ) {
-                                                    return strip_shortcodes( sanitize_text_field( $item ) );
+                                                    return wpuf_strip_shortcodes_fully( sanitize_text_field( $item ) );
                                                 },
                                                 $row[ $fname ]
                                             );
                                         } else {
-                                            $sanitized_row[ $fname ] = strip_shortcodes( sanitize_text_field( $row[ $fname ] ) );
+                                            $sanitized_row[ $fname ] = wpuf_strip_shortcodes_fully( sanitize_text_field( $row[ $fname ] ) );
                                         }
                                     } else {
                                         // For other fields, sanitize as string
-                                        $sanitized_row[ $fname ] = strip_shortcodes( sanitize_text_field( $row[ $fname ] ) );
+                                        $sanitized_row[ $fname ] = wpuf_strip_shortcodes_fully( sanitize_text_field( $row[ $fname ] ) );
                                     }
                                 } else {
                                     $sanitized_row[ $fname ] = '';
@@ -955,7 +1217,7 @@ trait FieldableTrait {
                     } elseif ( is_array( $repeater_value ) ) {
                             $sanitized_repeater = array_map(
                                 function ( $item ) {
-                                    return strip_shortcodes( sanitize_text_field( $item ) );
+                                    return wpuf_strip_shortcodes_fully( sanitize_text_field( $item ) );
                                 },
                                 $repeater_value
                             );
@@ -1020,7 +1282,7 @@ trait FieldableTrait {
 
                         if ( $value['input_type'] == 'address' ) {
                             $meta_key_value[ $value['name'] ] = $value_name;
-                        } elseif ( ! empty( $acf_compatibility ) && $acf_compatibility == 'yes' ) {
+                        } elseif ( ! empty( $acf_compatibility ) && wpuf_is_checkbox_or_toggle_on( $acf_compatibility ) ) {
                             $meta_key_value[ $value['name'] ] = $value_name;
                         } else {
                             $meta_key_value[ $value['name'] ] = implode( self::$separator, $value_name );
@@ -1070,19 +1332,42 @@ trait FieldableTrait {
      * @since 4.0.6 moved from Render_Form.php to FieldableTrait.php
      *
      * @param array $taxonomy
+     * @param int   $post_id  Product the terms were saved to. Since WPUF_SINCE.
      *
      * @return array
      */
-    public function woo_attribute( $taxonomy ) {
+    public function woo_attribute( $taxonomy, $post_id = 0 ) {
         check_ajax_referer( 'wpuf_form_add' );
         $taxonomy_name = isset( $_POST[ $taxonomy['name'] ] ) ? sanitize_text_field( wp_unslash( $_POST[ $taxonomy['name'] ] ) ) : '';
 
-        return [
+        $attribute = [
             'name'         => ! empty( $taxonomy['name'] ) ? $taxonomy['name'] : '',
             'value'        => $taxonomy_name,
-            'is_visible'   => ! empty( $taxonomy['woo_attr_vis'] ) && ( 'yes' === $taxonomy['woo_attr_vis'] ) ? 1 : 0,
+            'is_visible'   => ! empty( $taxonomy['woo_attr_vis'] ) && ( wpuf_is_checkbox_or_toggle_on( $taxonomy['woo_attr_vis'] ) ) ? 1 : 0,
             'is_variation' => 0,
             'is_taxonomy'  => 1,
         ];
+
+        // WooCommerce reads the terms itself only for registered product attributes (pa_*).
+        // Any other taxonomy (product_cat, product_shipping_class, ...) is shown as a custom
+        // attribute, so store its label and term names instead of the submitted term ids.
+        if ( $post_id && 0 !== strpos( $attribute['name'], 'pa_' ) ) {
+            $term_names = wp_get_post_terms( $post_id, $attribute['name'], [ 'fields' => 'names' ] );
+
+            if ( ! is_wp_error( $term_names ) && ! empty( $term_names ) ) {
+                $tax_object = get_taxonomy( $attribute['name'] );
+
+                if ( ! empty( $taxonomy['label'] ) ) {
+                    $attribute['name'] = $taxonomy['label'];
+                } elseif ( $tax_object ) {
+                    $attribute['name'] = $tax_object->labels->singular_name;
+                }
+
+                $attribute['value']       = implode( ' | ', $term_names );
+                $attribute['is_taxonomy'] = 0;
+            }
+        }
+
+        return $attribute;
     }
 }

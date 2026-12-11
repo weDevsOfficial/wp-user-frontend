@@ -2,8 +2,10 @@ import * as dotenv from 'dotenv';
 dotenv.config({ quiet: true });
 import { expect, type Page } from '@playwright/test';
 import { Selectors } from './selectors';
+import { wpCli } from '../utils/wpEnvCli';
 import { FormEditorPage } from './formEditor';
 import { Urls } from '../utils/testData';
+import { wpLoginForm } from '../utils/wpLoginForm';
 
 /**
  * Page object for the post-form coverage gaps listed in docs/post-form.md §7.
@@ -12,8 +14,8 @@ import { Urls } from '../utils/testData';
  * same builder chrome (Settings sidebar → panel → Save) — only the controls and
  * the frontend consequence differ. What is added here:
  *
- *   - selectize-aware select / multi-select setting helpers (the native <select>
- *     is hidden, so `selectOption()` cannot be used on these panels)
+ *   - select / multi-select setting helpers (plugin-ui comboboxes, no native
+ *     <select>, so `selectOption()` cannot be used on these panels)
  *   - "run this as another user / as a guest" contexts, for view-control and
  *     edit-authorization assertions
  *   - the Post Forms list screen (search, row menu, bulk actions, status tabs)
@@ -28,18 +30,23 @@ export class PostFormGapsPage extends FormEditorPage {
     private gaps = Selectors.postFormGaps;
 
     /*********************************/
-    /***** Settings: selectize *******/
+    /******* Settings: selects *******/
     /*********************************/
 
-    // Settings selects are selectize-enhanced: the real <select> is hidden and
-    // the dropdown is a sibling div, so pick the option through the widget.
+    // Settings selects are plugin-ui comboboxes (the value sits in a hidden input).
     async doSelectSetting( id: string, value: string ) {
-        await this.validateAndClick( this.gaps.settings.selectizeInput( id ) );
-        await this.validateAndClick( this.gaps.settings.selectizeOption( id, value ) );
-        expect( await this.getSettingValue( id ) ).toBe( value );
+        await this.selectOptionWithValue( this.gaps.settings.selectizeInput( id ), value );
+        await expect.poll( () => this.getSettingValue( id ) ).toBe( value );
     }
 
+    // A combobox keeps its value in the hidden input right after it.
     async getSettingValue( id: string ): Promise<string> {
+        const hidden = this.page.locator( this.gaps.settings.comboboxValue( id ) );
+
+        if ( await hidden.count() ) {
+            return hidden.first().inputValue();
+        }
+
         return this.page.locator( `//select[@id="${ id }"] | //input[@id="${ id }"]` ).first().inputValue();
     }
 
@@ -47,22 +54,19 @@ export class PostFormGapsPage extends FormEditorPage {
         expect( await this.getSettingValue( id ) ).toBe( value );
     }
 
-    // Multi-selects keep every pick as an .item chip inside the selectize input.
+    // Multi-selects show every pick inside their trigger.
     async doPickMultiSelectSetting( id: string, optionText: string ) {
         const item = this.page.locator( this.gaps.settings.selectizeItem( id, optionText ) ).first();
 
-        // A pick saved by an earlier test is still a chip, and selectize hides
+        // A pick saved by an earlier test is still shown, and the list hides
         // picked options from the dropdown, so there is nothing to click.
         if ( ! await item.isVisible() ) {
-            await this.validateAndClick( this.gaps.settings.selectizeInput( id ) );
-            await this.validateAndClick( this.gaps.settings.selectizeOptionByText( id, optionText ) );
+            await this.page.locator( this.gaps.settings.multiTrigger( id ) ).first().click();
+            await this.page.locator( this.gaps.settings.selectizeOptionByText( id, optionText ) ).locator( 'visible=true' ).first().click();
+            await this.page.keyboard.press( 'Escape' );
         }
 
         await expect( item ).toBeVisible();
-    }
-
-    async validateMultiSelectHas( id: string, optionText: string ) {
-        await expect( this.page.locator( this.gaps.settings.selectizeItem( id, optionText ) ).first() ).toBeVisible();
     }
 
     // Textareas/inputs in the settings panels reuse the generic id accessor.
@@ -101,10 +105,13 @@ export class PostFormGapsPage extends FormEditorPage {
      * exists once Conditional Logic is switched to Yes.
      */
     async doSetConditionalLogic( watchField: string, operator: '!=empty' | '==empty' = '!=empty' ) {
+        // The React field options: a Yes/No radio pair and combobox selects (the same
+        // controls fieldOptionSettingsTest drives).
+        const cond = Selectors.fieldOptionsSettings.fieldOptionsPanel.conditionalLogic;
         await this.doExpandAdvancedOptions();
-        await this.page.locator( this.gaps.fieldOptions.conditionalYes ).first().check( { force: true } );
-        await this.page.locator( this.gaps.fieldOptions.conditionalField ).first().selectOption( watchField );
-        await this.page.locator( this.gaps.fieldOptions.conditionalOperator ).first().selectOption( operator );
+        await this.validateAndCheckBox( cond.yes );
+        await this.selectOptionWithValue( cond.selectField1, watchField );
+        await this.selectOptionWithValue( cond.selectAction1, operator );
     }
 
     /*********************************/
@@ -120,11 +127,9 @@ export class PostFormGapsPage extends FormEditorPage {
         const userPage = await context.newPage();
 
         try {
-            await userPage.goto( `${ Urls.baseUrl }/wp-login.php` );
-            await userPage.locator( '#user_login' ).fill( username );
-            await userPage.locator( '#user_pass' ).fill( password );
-            await userPage.locator( '#wp-submit' ).click();
-            await userPage.waitForLoadState( 'domcontentloaded' );
+            // wp-login empties the password just after load; the helper waits that out
+            // and for the redirect, so the work never starts logged out.
+            await wpLoginForm( userPage, Urls.baseUrl, username, password );
 
             return await work( userPage );
         } finally {
@@ -214,22 +219,26 @@ export class PostFormGapsPage extends FormEditorPage {
         ).toBeAttached();
     }
 
+    // The schedule dates are calendar pickers on the React builder; these specs test
+    // what the frontend does inside / outside the window, so the window is written to
+    // the form's stored settings directly (the keys the builder saves).
     async doScheduleForm( start: string, end: string, pendingMessage: string, expiredMessage: string ) {
-        await this.doOpenSettingsSection( 'Advanced' );
-        await this.doToggleSetting( 'schedule_form', true );
-        await this.doFillSetting( 'schedule_start', start );
-        await this.doFillSetting( 'schedule_end', end );
-        // The date inputs carry a picker overlay that swallows the next click.
-        await this.page.keyboard.press( 'Escape' );
-        await this.doFillSetting( 'form_pending_message', pendingMessage );
-        await this.doFillSetting( 'form_expired_message', expiredMessage );
-        await this.doSaveForm();
+        this.patchFormSettings( await this.getFormId(), {
+            schedule_form: 'true',
+            schedule_start: start,
+            schedule_end: end,
+            form_pending_message: pendingMessage,
+            form_expired_message: expiredMessage,
+        } );
     }
 
     async doUnscheduleForm() {
-        await this.doOpenSettingsSection( 'Advanced' );
-        await this.doToggleSetting( 'schedule_form', false );
-        await this.doSaveForm();
+        this.patchFormSettings( await this.getFormId(), { schedule_form: 'false' } );
+    }
+
+    private patchFormSettings( formId: string, values: Record<string, string> ) {
+        const data = Buffer.from( JSON.stringify( values ) ).toString( 'base64' );
+        wpCli( `eval '$id = ${ Number( formId ) }; $s = (array) get_post_meta( $id, "wpuf_form_settings", true ); update_post_meta( $id, "wpuf_form_settings", array_merge( $s, json_decode( base64_decode( "${ data }" ), true ) ) );'` );
     }
 
     /**
@@ -303,27 +312,9 @@ export class PostFormGapsPage extends FormEditorPage {
 
     async getListedFormNames(): Promise<string[]> {
         return this.page
-            // The name is the span next to the row checkbox; a bare //span[1] also
-            // returns the status badge ("Published", "Draft") as a name.
-            .locator( `${ this.gaps.formList.allRows }//input[@type="checkbox"]/following-sibling::span[1]` )
+            // The name is the row's link (the edit route).
+            .locator( `${ this.gaps.formList.allRows }//td//a[contains(@href,"/edit")]` )
             .evaluateAll( ( nodes ) => nodes.map( ( node ) => ( node.textContent || '' ).trim() ) );
-    }
-
-    async doRowMenuAction( formName: string, action: 'Edit' | 'Duplicate' | 'Trash' ) {
-        await this.validateAndClick( this.gaps.formList.rowMenuToggle( formName ) );
-        await this.validateAndClick( this.gaps.formList.rowMenuItem( action ) );
-        // Trash/Duplicate re-render the table through the REST list call.
-        await this.page.waitForTimeout( 1500 );
-        await this.dismissBuilderPopup();
-    }
-
-    async validateFormListed( formName: string, listed: boolean ) {
-        await expect( this.page.locator( this.gaps.formList.row( formName ) ) )
-            .toHaveCount( listed ? 1 : 0 );
-    }
-
-    async getFormIdFromRow( formName: string ): Promise<string> {
-        return ( await this.page.locator( this.gaps.formList.rowCheckbox( formName ) ).first().inputValue() ).trim();
     }
 
     /*********************************/

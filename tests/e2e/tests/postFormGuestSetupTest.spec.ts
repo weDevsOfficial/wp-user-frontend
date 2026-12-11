@@ -1,3 +1,4 @@
+import { fillPostContent } from '../pages/formEditor';
 import { Browser, BrowserContext, Page, test, expect, chromium } from '@playwright/test';
 import { BasicLoginPage } from '../pages/basicLogin';
 import { PostFormPage } from '../pages/postForm';
@@ -11,7 +12,6 @@ import {
     wpCli,
     getPostIdByTitle,
     getPostField,
-    wpufEncrypt,
 } from '../utils/wpEnvCli';
 import { Urls } from '../utils/testData';
 
@@ -97,7 +97,7 @@ test.describe( 'Post-Form-Guest-And-Setup', () => {
             if ( await contentArea.isVisible().catch( () => false ) ) {
                 await contentArea.fill( faker.lorem.paragraph() );
             } else {
-                await guestPage.frameLocator( 'form[class*="wpuf-form"] iframe[id$="_ifr"]' ).locator( 'body' ).fill( faker.lorem.paragraph() );
+                await fillPostContent( guestPage, faker.lorem.paragraph() );
             }
 
             await guestPage.locator( '//form[contains(@class,"wpuf-form")]//input[contains(@class,"wpuf-submit-button")]' ).click();
@@ -121,11 +121,14 @@ test.describe( 'Post-Form-Guest-And-Setup', () => {
     test( 'PFG0061 : The verification link publishes the post', { tag: [ '@Lite', '@Test_PFG0061' ] }, async () => {
         const editor = new PostFormGapsPage( page );
 
-        // WPUF mails `?post_msg=verified&p_id=<enc>&f_id=<enc>`; rebuilding it with
-        // the site's own wpuf_encryption() proves the flow without an SMTP stack.
-        const encodedPost = encodeURIComponent( wpufEncrypt( guestPostId ) );
-        const encodedForm = encodeURIComponent( wpufEncrypt( guestFormId ) );
-        const verifyUrl = `${ Urls.baseUrl }/?post_msg=verified&p_id=${ encodedPost }&f_id=${ encodedForm }`;
+        // Open the link WPUF actually mailed to the guest. It carries a single-use
+        // `t=` token that only the e-mail knows, so it can not be rebuilt from
+        // p_id / f_id. WP Mail Log keeps the sent message without an SMTP stack.
+        const mail = wpCli(
+            `db query "SELECT message FROM wp_wml_entries WHERE to_email = '${ guestEmail }' AND message LIKE '%post_msg=verified%' ORDER BY id DESC LIMIT 1" --skip-column-names`
+        );
+        const verifyUrl = ( mail.match( /https?:\/\/[^\s"'<>]*post_msg=verified[^\s"'<>]*/ ) || [ '' ] )[ 0 ].replace( /&(?:amp|#0*38);/g, '&' ); // esc_url's & entity: &#038; / &amp;, &#38; since WordPress 7.2
+        expect( verifyUrl, 'no verification link in the mail sent to the guest' ).toContain( 't=' );
 
         await editor.withGuest( async ( guestPage ) => {
             await guestPage.goto( verifyUrl );
@@ -136,15 +139,13 @@ test.describe( 'Post-Form-Guest-And-Setup', () => {
     } );
 
     test( 'PFG0062 : Admin notification fires after verification, not at submit', { tag: [ '@Lite', '@Test_PFG0062' ] }, async () => {
-        const editor = new PostFormGapsPage( page );
-
-        await page.goto( editor.wpMailLogPage ).catch( () => {} );
-        const hasMailLog = await page.locator( '//table' ).first().isVisible().catch( () => false );
-        // `wpuf_guest_post_email_verified` sends the admin mail; without a mail-log
-        // plugin there is nothing to read it back from.
-        test.skip( ! hasMailLog, 'No mail-log plugin on this site — guest notification cannot be read' );
-
-        await expect( page.locator( 'body' ) ).toContainText( guestPostTitle );
+        // WP Mail Log keeps every sent message: the admin's "new post" mail for the
+        // guest post must exist once, sent by the verification (PFG0061), and not
+        // a second time at submit.
+        const adminMails = Number( wpCli(
+            `db query "SELECT COUNT(*) FROM wp_wml_entries WHERE to_email <> '${ guestEmail }' AND message LIKE '%${ guestPostTitle }%'" --skip-column-names`
+        ).trim() );
+        expect( adminMails, 'admin mails about the guest post (1 = after verification only)' ).toBe( 1 );
     } );
 
     test( 'PFG0063 : A tampered verification link is rejected', { tag: [ '@Lite', '@Test_PFG0063' ] }, async () => {

@@ -1,0 +1,714 @@
+<?php
+/**
+ * The post form REST routes: schema, submit, update, draft, gates and hooks.
+ *
+ * @package WP_User_Frontend
+ */
+
+use WeDevs\Wpuf\Admin\Forms\Form;
+
+class FrontendFormRestTest extends WP_UnitTestCase {
+
+    private $server;
+
+    public function set_up() {
+        parent::set_up();
+
+        global $wp_rest_server;
+        $wp_rest_server = new WP_REST_Server();
+        $this->server   = $wp_rest_server;
+
+        do_action( 'rest_api_init' );
+    }
+
+    private function form( array $settings = [] ) {
+        $form_id = wpuf_create_sample_form( 'React Form', 'wpuf_forms' );
+
+        if ( $settings ) {
+            update_post_meta( $form_id, 'wpuf_form_settings', array_merge( (array) wpuf_get_form_settings( $form_id ), $settings ) );
+        }
+
+        return $form_id;
+    }
+
+    private function request( $method, $path, array $params = [] ) {
+        $request = new WP_REST_Request( $method, $path );
+
+        foreach ( $params as $key => $value ) {
+            $request->set_param( $key, $value );
+        }
+
+        return rest_do_request( $request );
+    }
+
+    private function submission( $form_id, array $extra = [] ) {
+        return array_merge(
+            [
+                'post_title'   => 'Posted through REST',
+                'post_content' => 'Body text',
+                'page_id'      => 0,
+                'wpuf_nonce'   => wp_create_nonce( 'wpuf_form_add' ),
+            ],
+            $extra
+        );
+    }
+
+    public function test_routes_are_registered() {
+        $routes = $this->server->get_routes();
+
+        foreach ( [ 'schema', 'submissions', 'submissions/(?P<post_id>\d+)', 'drafts', 'terms', 'embed', 'states' ] as $tail ) {
+            $this->assertArrayHasKey( '/wpuf/v1/forms/(?P<id>\d+)/' . $tail, $routes, $tail );
+        }
+    }
+
+    public function test_schema_describes_the_form() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $form_id  = $this->form();
+        $response = $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema' );
+
+        $this->assertSame( 200, $response->get_status() );
+
+        $data = $response->get_data();
+
+        $this->assertSame( $form_id, $data['id'] );
+        $this->assertSame( 'create', $data['mode'] );
+        $this->assertTrue( $data['state']['open'] );
+        $this->assertSame( [ 'post_title', 'post_content' ], wp_list_pluck( $data['fields'], 'name' ) );
+        $this->assertSame( 'post', $data['settings']['post_type'] );
+        $this->assertSame( 'Submit', $data['layout']['submit_text'] );
+        $this->assertSame( 'tiptap', $data['fields'][1]['editor']['engine'], 'the rich post content field gets the modern editor' );
+        $this->assertTrue( $data['needs']['editor_lite'], 'an empty TipTap field needs only the small editor script' );
+        $this->assertArrayNotHasKey( 'editor', $data['needs'], 'no TinyMCE for a new post' );
+        $this->assertSame( 1, wp_verify_nonce( $data['nonces']['submit'], 'wpuf_form_add' ) );
+        $this->assertArrayNotHasKey( 'notification', $data['settings'], 'admin-only settings stay server-side' );
+    }
+
+    public function test_schema_captures_the_printing_hooks_in_slots() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $form_id = $this->form();
+        $seen    = [];
+
+        add_action(
+            'wpuf_form_fields_top',
+            function ( $form, $fields ) use ( &$seen ) {
+                $seen = [ $form, $fields ];
+                echo '<li class="probe-top">top</li>';
+            },
+            10,
+            2
+        );
+        add_action(
+            'wpuf_add_post_form_bottom',
+            function ( $id, $settings ) {
+                echo '<li class="probe-bottom">' . (int) $id . '</li>';
+            },
+            10,
+            2
+        );
+
+        $data = $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema' )->get_data();
+
+        $this->assertStringContainsString( 'probe-top', $data['slots']['fields_top'] );
+        $this->assertStringContainsString( 'probe-bottom">' . $form_id, $data['slots']['form_bottom'] );
+        $this->assertInstanceOf( Form::class, $seen[0], 'the hook gets the Form object, as the classic renderer passes it' );
+        $this->assertSame( 'post_title', $seen[1][0]['name'] );
+    }
+
+    public function test_visitor_is_refused_on_a_login_only_form() {
+        wp_set_current_user( 0 );
+        $form_id = $this->form();
+
+        $this->assertSame( 401, $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema' )->get_status() );
+        $this->assertSame( 401, $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id ) )->get_status() );
+    }
+
+    public function test_closed_form_schema_has_no_fields() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $form_id = $this->form( [ 'post_permission' => 'role_base', 'roles' => [ 'editor' ] ] );
+        $ran     = false;
+
+        add_filter(
+            'wpuf_render_fields',
+            function ( $fields ) use ( &$ran ) {
+                $ran = true;
+
+                return $fields;
+            }
+        );
+
+        $data = $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema' )->get_data();
+
+        $this->assertFalse( $data['state']['open'] );
+        $this->assertSame( [], $data['fields'], 'a closed form shows only its message' );
+        $this->assertFalse( $ran, 'its fields (and their shortcode / hook output) are not built' );
+    }
+
+    public function test_third_party_field_types_render_their_own_markup() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $form_id = $this->form();
+        // A named class: on PHP 8 an anonymous one is named after its WPUF parent.
+        $field   = new Acme_Color_Field();
+
+        $manager = wpuf()->fields;
+        $prop    = new ReflectionProperty( $manager, 'fields' );
+        $prop->setAccessible( true );
+        $original              = (array) $manager->get_fields();
+        $fields                = $original;
+        $fields['acme_color']  = $field;
+        $prop->setValue( $manager, $fields );
+
+        add_filter(
+            'wpuf_render_fields',
+            function ( $form_fields ) {
+                $form_fields[] = [ 'template' => 'acme_color', 'input_type' => 'acme_color', 'name' => 'acme_color', 'label' => 'Colour', 'is_meta' => 'yes', 'wpuf_cond' => [ 'condition_status' => 'no' ] ];
+
+                return $form_fields;
+            }
+        );
+
+        $data  = $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema' )->get_data();
+        $color = wp_list_filter( $data['fields'], [ 'name' => 'acme_color' ] );
+        $color = reset( $color );
+
+        $this->assertTrue( $color['server_rendered'] );
+        $this->assertStringContainsString( 'acme-color-picker', $color['html'] );
+
+        $title = wp_list_filter( $data['fields'], [ 'name' => 'post_title' ] );
+        $this->assertArrayNotHasKey( 'server_rendered', reset( $title ), 'core fields stay React' );
+
+        $prop->setValue( $manager, $original );
+    }
+
+    public function test_visitor_reads_a_guest_form() {
+        wp_set_current_user( 0 );
+        $form_id = $this->form( [ 'post_permission' => 'guest_post' ] );
+
+        $this->assertSame( 200, $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema' )->get_status() );
+    }
+
+    public function test_submit_creates_the_post_and_fires_the_hooks() {
+        $user_id = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $user_id );
+        $form_id = $this->form();
+        $fired   = [];
+
+        add_action(
+            'wpuf_add_post_after_insert',
+            function ( $post_id, $fid, $settings, $meta_vars ) use ( &$fired ) {
+                $fired = [ $post_id, $fid, $settings['post_type'], $meta_vars ];
+            },
+            10,
+            4
+        );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id ) );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $data = $response->get_data();
+        $post = get_posts(
+            [
+                'author'      => $user_id,
+                'post_status' => 'any',
+                'numberposts' => 1,
+            ]
+        )[0];
+
+        $this->assertTrue( $data['success'] );
+        $this->assertSame( get_permalink( $post ), $data['redirect_to'], 'redirect_to = post (the sample form setting)' );
+        $this->assertFalse( $data['show_message'] );
+        $this->assertSame( 'Posted through REST', $post->post_title );
+        $this->assertSame( 'publish', $post->post_status );
+        $this->assertSame( (string) $form_id, get_post_meta( $post->ID, '_wpuf_form_id', true ) );
+        $this->assertSame( $post->ID, $fired[0] );
+        $this->assertSame( $form_id, $fired[1] );
+        $this->assertSame( 'post', $fired[2] );
+    }
+
+    public function test_submit_same_page_answers_the_message_instead_of_a_redirect() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $form_id = $this->form(
+            [
+                'redirect_to' => 'same',
+                'message'     => 'Thanks a lot',
+            ]
+        );
+
+        $data = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id ) )->get_data();
+
+        $this->assertTrue( $data['show_message'] );
+        $this->assertSame( 'Thanks a lot', $data['message'] );
+        $this->assertFalse( $data['redirect_to'] );
+    }
+
+    public function test_submit_with_a_stale_nonce_is_refused() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $form_id  = $this->form();
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id, [ 'wpuf_nonce' => 'nope' ] ) );
+
+        $this->assertSame( 403, $response->get_status() );
+        $this->assertSame( 'wpuf_submit_expired', $response->get_data()['code'] );
+        $this->assertSame( 0, (int) wp_count_posts()->publish );
+    }
+
+    public function test_a_validation_filter_becomes_a_rest_error_with_its_message() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $form_id = $this->form();
+
+        add_filter(
+            'wpuf_add_post_validate',
+            function () {
+                return 'Nope, not today';
+            }
+        );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id ) );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertSame( 'wpuf_submit_rejected', $response->get_data()['code'] );
+        $this->assertSame( 'Nope, not today', $response->get_data()['message'] );
+        $this->assertSame( 'Nope, not today', $response->get_data()['data']['error'], 'the AJAX payload shape travels along' );
+    }
+
+    public function test_draft_saves_a_pending_draft() {
+        $user_id = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $user_id );
+        $form_id  = $this->form();
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id, [ 'post_title' => 'Draft one' ] ) );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $data = $response->get_data();
+
+        $this->assertSame( 'Post Saved', $data['message'] );
+        $this->assertSame( 'draft', get_post_status( $data['post_id'] ) );
+        $this->assertSame( '1', get_post_meta( $data['post_id'], '_wpuf_draft_pending', true ) );
+        $this->assertSame( (string) $form_id, get_post_meta( $data['post_id'], '_wpuf_form_id', true ) );
+    }
+
+    public function test_draft_needs_a_logged_in_user() {
+        wp_set_current_user( 0 );
+        $form_id = $this->form( [ 'post_permission' => 'guest_post' ] );
+
+        $this->assertSame( 401, $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id ) )->get_status() );
+    }
+
+    public function test_update_is_refused_for_another_users_post() {
+        $owner = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $other = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $form  = $this->form();
+
+        wp_set_current_user( $owner );
+        $created = $this->request( 'POST', '/wpuf/v1/forms/' . $form . '/submissions', $this->submission( $form ) )->get_data();
+        $post_id = (int) url_to_postid( $created['redirect_to'] );
+
+        wp_set_current_user( $other );
+        $response = $this->request( 'PUT', '/wpuf/v1/forms/' . $form . '/submissions/' . $post_id, $this->submission( $form, [ 'post_title' => 'Hijacked' ] ) );
+
+        $this->assertGreaterThanOrEqual( 400, $response->get_status() );
+        $this->assertSame( 'Posted through REST', get_post( $post_id )->post_title );
+    }
+
+    public function test_edit_schema_carries_the_values_and_the_edit_gate() {
+        $owner = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $form  = $this->form();
+
+        wp_set_current_user( $owner );
+        $created = $this->request( 'POST', '/wpuf/v1/forms/' . $form . '/submissions', $this->submission( $form ) )->get_data();
+        $post_id = (int) url_to_postid( $created['redirect_to'] );
+
+        $data = $this->request( 'GET', '/wpuf/v1/forms/' . $form . '/schema', [ 'post_id' => $post_id ] )->get_data();
+
+        $this->assertSame( 'edit', $data['mode'] );
+        $this->assertSame( 'Posted through REST', $data['fields'][0]['value'] );
+        $this->assertSame( $post_id, $data['post']['id'] );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+
+        $this->assertSame( 403, $this->request( 'GET', '/wpuf/v1/forms/' . $form . '/schema', [ 'post_id' => $post_id ] )->get_status() );
+    }
+
+    public function test_edit_schema_shows_a_title_with_entities_as_text_and_a_resave_keeps_it() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $form    = $this->form();
+        $created = $this->request( 'POST', '/wpuf/v1/forms/' . $form . '/submissions', $this->submission( $form, [ 'post_title' => 'Tom & Jerry <3 "Q"' ] ) )->get_data();
+        $post_id = (int) url_to_postid( $created['redirect_to'] );
+        $stored  = get_post_field( 'post_title', $post_id );
+
+        $this->assertStringContainsString( '&amp;', $stored, 'WordPress keeps the title with entities' );
+
+        $data = $this->request( 'GET', '/wpuf/v1/forms/' . $form . '/schema', [ 'post_id' => $post_id ] )->get_data();
+        $this->assertSame( 'Tom & Jerry <3 "Q"', $data['fields'][0]['value'], 'the input shows the text, not the entities' );
+
+        $row = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Account\Account_Service::class )->post_row( get_post( $post_id ) );
+        $this->assertSame( 'Tom & Jerry <3 "Q"', $row['title'], 'the posts list shows the text, not the entities' );
+
+        $this->request( 'POST', '/wpuf/v1/forms/' . $form . '/submissions/' . $post_id, $this->submission( $form, [ 'post_title' => $data['fields'][0]['value'], 'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ) ] ) );
+        $this->assertSame( $stored, get_post_field( 'post_title', $post_id ), 'saving the shown value back changes nothing' );
+    }
+
+    public function test_edit_schema_closes_for_a_role_the_form_does_not_allow() {
+        $owner = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $form  = $this->form();
+
+        wp_set_current_user( $owner );
+        $created = $this->request( 'POST', '/wpuf/v1/forms/' . $form . '/submissions', $this->submission( $form ) )->get_data();
+        $post_id = (int) url_to_postid( $created['redirect_to'] );
+
+        update_post_meta( $form, 'wpuf_form_settings', array_merge( (array) wpuf_get_form_settings( $form ), [ 'post_permission' => 'role_base', 'roles' => [ 'editor' ] ] ) );
+
+        $data = $this->request( 'GET', '/wpuf/v1/forms/' . $form . '/schema', [ 'post_id' => $post_id ] )->get_data();
+
+        $this->assertFalse( $data['state']['open'], 'classic render_form() refused the edit page for this role too' );
+        $this->assertSame( 'role', $data['state']['reason'] );
+    }
+
+    public function test_the_legacy_ajax_payload_shape_is_unchanged_for_a_guest_email_error() {
+        // The two hard exits of wpuf_get_post_user() now go through Ajax_Abort; outside a collect they still answer the client.
+        $this->assertFalse( \WeDevs\Wpuf\Platform\Http\Ajax_Abort::collecting() );
+
+        $error = \WeDevs\Wpuf\Platform\Http\Ajax_Abort::collect(
+            function () {
+                \WeDevs\Wpuf\Platform\Http\Ajax_Abort::send(
+                    [
+                        'success' => false,
+                        'error'   => 'Invalid email address.',
+                    ]
+                );
+            }
+        );
+
+        $this->assertWPError( $error );
+        $this->assertSame( 'Invalid email address.', $error->get_error_message() );
+        $this->assertFalse( \WeDevs\Wpuf\Platform\Http\Ajax_Abort::collecting(), 'the collect depth is reset' );
+    }
+
+    public function test_submit_builds_the_admin_side_submission_hooks_once() {
+        // A classic submit runs on admin-ajax with the admin layer built; the REST submit
+        // builds its submission hooks (post templates, then add-ons on the action) itself.
+        $user_id = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $user_id );
+        $form_id = $this->form();
+
+        $this->assertSame( 0, did_action( 'wpuf_frontend_submission_hooks' ) );
+
+        $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id ) );
+        $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id ) );
+
+        $this->assertSame( 1, did_action( 'wpuf_frontend_submission_hooks' ), 'once per request' );
+        $this->assertTrue(
+            wpuf()->platform()->has( \WeDevs\Wpuf\Admin\Forms\Post\Templates\Post_Form_Templates::class ),
+            'the post form templates service is built for the submit'
+        );
+    }
+
+    public function test_embed_needs_a_user_who_may_write_posts() {
+        $form_id = $this->form();
+        $path    = '/wpuf/v1/forms/' . $form_id . '/embed';
+        $url     = [ 'url' => 'https://example.com/video' ];
+
+        wp_set_current_user( 0 );
+        $this->assertSame( 401, $this->request( 'POST', $path, $url )->get_status() );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $this->assertSame( 403, $this->request( 'POST', $path, $url )->get_status(), 'no server-side fetch for subscribers' );
+
+        add_filter( 'pre_oembed_result', $stub = function () {
+            return '<iframe src="https://example.com/embed"></iframe>';
+        } );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $response = $this->request( 'POST', $path, $url );
+        remove_filter( 'pre_oembed_result', $stub );
+
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertStringContainsString( 'iframe', $response->get_data()['html'] );
+    }
+
+    public function test_embed_skips_discovery_and_local_urls() {
+        $path = '/wpuf/v1/forms/' . $this->form() . '/embed';
+        $args = null;
+
+        add_filter( 'pre_oembed_result', $stub = function ( $result, $url, $oembed_args ) use ( &$args ) {
+            $args = $oembed_args;
+
+            return '<iframe src="https://example.com/embed"></iframe>';
+        }, 10, 3 );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+
+        $local  = $this->request( 'POST', $path, [ 'url' => 'http://127.0.0.1/video' ] );
+        $public = $this->request( 'POST', $path, [ 'url' => 'https://example.com/video' ] );
+        remove_filter( 'pre_oembed_result', $stub );
+
+        $this->assertSame( 400, $local->get_status() );
+        $this->assertSame( 200, $public->get_status() );
+        $this->assertFalse( $args['discover'] );
+    }
+
+    /**
+     * The newest post of a user.
+     *
+     * @param int $user_id User
+     *
+     * @return WP_Post
+     */
+    private function newest_post( $user_id ) {
+        return get_posts(
+            [
+                'author'      => $user_id,
+                'post_status' => 'any',
+                'numberposts' => 1,
+                'orderby'     => 'ID',
+            ]
+        )[0];
+    }
+
+    /**
+     * A Tags field typed as text (comma separated names).
+     *
+     * @return array
+     */
+    private function text_tags_field() {
+        return [
+            'input_type'   => 'taxonomy',
+            'template'     => 'taxonomy',
+            'type'         => 'text',
+            'name'         => 'post_tag',
+            'label'        => 'Tags',
+            'required'     => 'no',
+            'is_meta'      => 'no',
+            'exclude_type' => 'exclude',
+            'exclude'      => [],
+            'wpuf_cond'    => [ 'condition_status' => 'no' ],
+        ];
+    }
+
+    /**
+     * A post stores only what the form's own fields offer: a category, tags or
+     * a publish date sent for fields the form does not have are ignored.
+     */
+    public function test_submit_ignores_a_category_tags_and_publish_date_the_form_has_no_field_for() {
+        $user = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $user );
+        $form_id  = $this->form();
+        $featured = self::factory()->category->create( [ 'name' => 'Featured' ] );
+
+        $response = $this->request(
+            'POST',
+            '/wpuf/v1/forms/' . $form_id . '/submissions',
+            $this->submission(
+                $form_id,
+                [
+                    'category'             => [ $featured ],
+                    'tags'                 => 'spam1,spam2',
+                    'wpuf_is_publish_time' => [ 'x' ],
+                    'post_date'            => '2001-01-01 00:00:00',
+                ]
+            )
+        );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $post = $this->newest_post( $user );
+        $this->assertNotContains( $featured, wp_get_post_categories( $post->ID ) );
+        $this->assertSame( [], wp_get_post_tags( $post->ID, [ 'fields' => 'names' ] ) );
+        $this->assertEmpty( term_exists( 'spam1', 'post_tag' ), 'no junk tag is created' );
+        $this->assertNotSame( '2001-01-01 00:00:00', $post->post_date );
+    }
+
+    /**
+     * Editing a post keeps its date and comment setting whatever the request
+     * sends, and an edit is never handled as a new post (no "new post" mail).
+     */
+    public function test_editing_a_post_keeps_its_date_and_comment_setting_and_sends_no_new_post_mail() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $this->assertSame( 200, $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id ) )->get_status() );
+        $post = $this->newest_post( $user );
+
+        $subjects = [];
+        add_filter(
+            'pre_wp_mail',
+            function ( $result, $atts ) use ( &$subjects ) {
+                $subjects[] = $atts['subject'];
+
+                return true;
+            },
+            10,
+            2
+        );
+
+        $response = $this->request(
+            'POST',
+            '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post->ID,
+            $this->submission(
+                $form_id,
+                [
+                    'post_title'       => 'Edited',
+                    'post_id'          => $post->ID,
+                    'post_date'        => '2001-01-01 00:00:00',
+                    'comment_status'   => 'closed',
+                    'wpuf_form_status' => 'new',
+                ]
+            )
+        );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $edited = get_post( $post->ID );
+        $this->assertSame( 'Edited', $edited->post_title );
+        $this->assertSame( $post->post_date, $edited->post_date );
+        $this->assertSame( $post->comment_status, $edited->comment_status );
+        $this->assertNotContains( 'New post created', $subjects );
+    }
+
+    /**
+     * Editing a post keeps its post type when the form was switched to
+     * another post type after the post was written.
+     */
+    public function test_editing_a_post_keeps_its_post_type_after_the_form_changed_post_type() {
+        $user = self::factory()->user->create( [ 'role' => 'editor' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $post    = self::factory()->post->create( [ 'post_author' => $user ] );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+        update_post_meta( $form_id, 'wpuf_form_settings', array_merge( wpuf_get_form_settings( $form_id ), [ 'post_type' => 'page' ] ) );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post, $this->submission( $form_id, [ 'post_title' => 'Edited', 'post_id' => $post ] ) );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertSame( 'post', get_post_type( $post ) );
+        $this->assertSame( 'Edited', get_the_title( $post ) );
+    }
+
+    /**
+     * Save Draft on the edit page of a published post saves the changes and
+     * keeps the post published with its comment setting.
+     */
+    public function test_save_draft_on_a_published_post_keeps_it_published_with_its_comment_setting() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $post    = self::factory()->post->create(
+            [
+                'post_author'    => $user,
+                'post_status'    => 'publish',
+                'comment_status' => 'closed',
+            ]
+        );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id, [ 'post_title' => 'Changed', 'post_id' => $post ] ) );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $saved = get_post( $post );
+        $this->assertSame( 'Changed', $saved->post_title );
+        $this->assertSame( 'publish', $saved->post_status );
+        $this->assertSame( 'closed', $saved->comment_status );
+    }
+
+    /**
+     * The edit form fills a Text taxonomy field with the post's term names,
+     * as the visitor types them, never with term ids.
+     */
+    public function test_edit_form_fills_a_text_taxonomy_field_with_term_names() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        wpuf_insert_form_field( $form_id, $this->text_tags_field(), 0, 99 );
+        $post = self::factory()->post->create( [ 'post_author' => $user ] );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+        wp_set_post_terms( $post, [ 'Alpha', 'Beta' ], 'post_tag' );
+
+        $response = $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema', [ 'post_id' => $post ] );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $tags = wp_list_pluck( $response->get_data()['fields'], 'value', 'name' );
+        $this->assertSame( 'Alpha, Beta', $tags['post_tag'] );
+    }
+
+    /**
+     * A blank name between two commas in a Text taxonomy field is skipped;
+     * the other names become the post's terms.
+     */
+    public function test_a_blank_name_between_commas_in_a_text_taxonomy_field_is_skipped() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        wpuf_insert_form_field( $form_id, $this->text_tags_field(), 0, 99 );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id, [ 'post_tag' => 'alpha, , beta' ] ) );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertEqualsCanonicalizing( [ 'alpha', 'beta' ], wp_get_post_tags( $this->newest_post( $user )->ID, [ 'fields' => 'names' ] ) );
+    }
+
+    /**
+     * A form's Publish Time date field.
+     *
+     * @param string $format The field's date picker format
+     *
+     * @return int Form id
+     */
+    private function form_with_publish_time( $format ) {
+        $form_id = $this->form();
+        wpuf_insert_form_field(
+            $form_id,
+            [
+                'input_type'      => 'date',
+                'template'        => 'date_field',
+                'name'            => 'publish_on',
+                'label'           => 'Publish on',
+                'format'          => $format,
+                'time'            => 'yes',
+                'is_publish_time' => 'yes',
+                'is_meta'         => 'yes',
+                'required'        => 'no',
+                'wpuf_cond'       => [ 'condition_status' => 'no' ],
+            ],
+            0,
+            99
+        );
+
+        return $form_id;
+    }
+
+    /**
+     * The Publish Time date field dates the post, its value read in the
+     * field's own date format (month first or day first).
+     */
+    public function test_publish_time_field_dates_the_post_in_the_fields_own_format() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+
+        foreach ( [ [ 'mm/dd/yy', '08/20/2024 02:07' ], [ 'dd/mm/yy', '20/08/2024 02:07' ], [ '', '20-08-2024 02:07' ] ] as [ $format, $value ] ) {
+            $form_id  = $this->form_with_publish_time( $format );
+            $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id, [ 'publish_on' => $value ] ) );
+
+            $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+            $this->assertSame( '2024-08-20 02:07:00', $this->newest_post( $user )->post_date, $value );
+        }
+    }
+
+    /**
+     * Both UIs' submit handlers read a publish time with
+     * wpuf_publish_time_timestamp(): 12-hour times and month names count,
+     * and a value that is not a date gives no date (the post is dated now,
+     * never 1970). The Pro date field refuses these values before a REST
+     * submit, so the reader is checked on its own.
+     */
+    public function test_publish_time_reads_12_hour_times_and_month_names() {
+        $this->assertSame( '2024-08-20 14:07:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( '08/20/2024 2:07 pm', 'mm/dd/yy' ) ) );
+        $this->assertSame( '2024-08-20 00:07:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( '20/08/2024 12:07 am', 'dd/mm/yy' ) ) );
+        $this->assertSame( '2024-08-20 00:00:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( 'August 20, 2024', 'MM d, yy' ) ) );
+        $this->assertFalse( wpuf_publish_time_timestamp( 'not a date 02:07', 'mm/dd/yy' ) );
+    }
+}
+
+/**
+ * A field type another plugin adds (class outside WPUF).
+ */
+class Acme_Color_Field extends \WeDevs\Wpuf\Fields\Form_Field_Text {
+
+    public function render( $field_settings, $form_id, $type = 'post', $post_id = null ) {
+        echo '<li class="acme-color-picker"><input name="acme_color" type="color"></li>';
+    }
+}

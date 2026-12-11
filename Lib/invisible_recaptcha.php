@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.ValidVariableName -- third-party library, its property names are public.
 
 /**
 * Name:  Google Invisible reCAPTCHA
@@ -13,32 +14,33 @@
 * Created by Geordy James to make a easy version of google Invisible reCAPTCHA PHP Library
 *
 * Description:  This is an unofficial version of google Invisible reCAPTCHA PHP Library
-*
 */
 
 class Invisible_Recaptcha {
 
-	private static $_signupUrl = "https://www.google.com/recaptcha/admin";
+	private static $_signupUrl = 'https://www.google.com/recaptcha/admin';
 
-	public function __construct( $site_key, $secret_key ){
+	public function __construct( $site_key, $secret_key ) {
 
-		if ( $secret_key == null || $secret_key == "" ) {
-            die("To use reCAPTCHA you must get an API key from <a href='"
-                . esc_url( self::$_signupUrl ) . "'>" . esc_html( self::$_signupUrl ) . "</a>");
+		if ( $secret_key == null || $secret_key == '' ) {
+            die(
+                "To use reCAPTCHA you must get an API key from <a href='"
+                . esc_url( self::$_signupUrl ) . "'>" . esc_html( self::$_signupUrl ) . '</a>'
+            );
         }
         $this->config = array(
 			'client-key' => $site_key,
-			'secret-key' => $secret_key
+			'secret-key' => $secret_key,
 		);
     }
 
 
-	public function verifyResponse($recaptcha){
+	public function verifyResponse( $recaptcha ) {
 
 		$remoteIp = $this->getIPAddress();
 
 		// Discard empty solution submissions
-		if (empty($recaptcha)) {
+		if ( empty( $recaptcha ) ) {
 			return array(
 				'success' => false,
 				'error-codes' => 'missing-input',
@@ -54,46 +56,48 @@ class Invisible_Recaptcha {
 		);
 
 		// get reCAPTCHA server response
-		$responses = json_decode($getResponse, true);
+		$responses = json_decode( $getResponse, true );
 
-		if (isset($responses['success']) and $responses['success'] == true) {
+		// Changed for wpuf-pro#2008: a token solved on another host is refused.
+		if ( is_array( $responses ) && ! empty( $responses['success'] ) && ! ( function_exists( 'wpuf_captcha_hostname_matches' ) && wpuf_captcha_hostname_matches( $responses ) ) ) {
+			$responses = [
+				'success'     => false,
+				'error-codes' => 'hostname-mismatch',
+			];
+		}
+
+		if ( ! empty( $responses['success'] ) ) {
 			$status = true;
 		} else {
 			$status = false;
-			$error = (isset($responses['error-codes'])) ? $responses['error-codes']
+			$error = ( isset( $responses['error-codes'] ) ) ? $responses['error-codes']
 				: 'invalid-input-response';
 		}
 
 		return array(
 			'success' => $status,
-			'error-codes' => (isset($error)) ? $error : null,
+			'error-codes' => ( isset( $error ) ) ? $error : null,
 		);
 	}
 
 
-	private function getIPAddress(){
-		if (!empty($_SERVER['HTTP_CLIENT_IP']))
-		{
-		$ip = $_SERVER['HTTP_CLIENT_IP'];
-		}
-		elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR']))
-		{
-		 $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-		}
-		else
-		{
-		  $ip = $_SERVER['REMOTE_ADDR'];
+	private function getIPAddress() {
+		if ( ! empty( $_SERVER['HTTP_CLIENT_IP'] ) ) {
+			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
+		} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
+			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
+		} else {
+			$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 		}
 
 		return $ip;
 	}
 
-	private function getHTTP($data){
+	private function getHTTP( $data ) {
 
-		$url = 'https://www.google.com/recaptcha/api/siteverify?'.http_build_query($data);
-		$response = file_get_contents($url);
+		$url = 'https://www.google.com/recaptcha/api/siteverify?' . http_build_query( $data );
+		$response = file_get_contents( $url );
 
 		return $response;
 	}
 }
-

@@ -1,0 +1,159 @@
+<?php
+/**
+ * The classic submit handler runs the server-side field checks and edits a
+ * post only with the form that made it, as the new handler does.
+ *
+ * @package WP_User_Frontend
+ */
+
+use WeDevs\Wpuf\Legacy\Frontend\Frontend_Form_Ajax;
+
+class LegacySubmitChecksTest extends WP_Ajax_UnitTestCase {
+
+    private $container;
+
+    private $saved_ajax;
+
+    public function set_up() {
+        parent::set_up();
+
+        // A classic site answers through the classic Ajax service (init_ajax()).
+        $this->container = new ReflectionProperty( wpuf(), 'container' );
+        $this->container->setAccessible( true );
+        $services         = $this->container->getValue( wpuf() );
+        $this->saved_ajax = $services['ajax'] ?? null;
+        $services['ajax'] = \WeDevs\Wpuf\Legacy\Bootstrap::ajax();
+        $this->container->setValue( wpuf(), $services );
+    }
+
+    public function tear_down() {
+        $services = $this->container->getValue( wpuf() );
+
+        if ( null === $this->saved_ajax ) {
+            unset( $services['ajax'] );
+        } else {
+            $services['ajax'] = $this->saved_ajax;
+        }
+
+        $this->container->setValue( wpuf(), $services );
+        $_POST    = [];
+        $_REQUEST = [];
+        parent::tear_down();
+    }
+
+    private function form( array $fields = [] ) {
+        $form_id = wpuf_create_sample_form( 'Classic Form', 'wpuf_forms' );
+
+        update_post_meta( $form_id, 'wpuf_form_settings', array_merge( (array) wpuf_get_form_settings( $form_id ), [ 'post_status' => 'publish', 'edit_post_status' => '_nochange' ] ) );
+
+        foreach ( $fields as $order => $field ) {
+            wpuf_legacy_insert_form_field( $form_id, $field, null, 100 + $order );
+        }
+
+        return $form_id;
+    }
+
+    private function submit( array $post ) {
+        $_POST    = array_merge(
+            [
+                '_wpnonce'     => wp_create_nonce( 'wpuf_form_add' ),
+                'post_title'   => 'Classic post',
+                'post_content' => 'Body',
+                'page_id'      => 0,
+            ],
+            $post
+        );
+        $_REQUEST = $_POST;
+
+        $this->_last_response = '';
+        $level                = ob_get_level();
+
+        try {
+            // The test case's wp_die handler moves this buffer into _last_response.
+            ob_start();
+            ( new Frontend_Form_Ajax() )->submit_post();
+        } catch ( WPAjaxDieContinueException $e ) {
+            unset( $e );
+        } catch ( WPAjaxDieStopException $e ) {
+            unset( $e );
+        }
+
+        if ( ob_get_level() > $level ) {
+            $this->_last_response .= ob_get_clean();
+        }
+
+        return json_decode( $this->_last_response, true );
+    }
+
+    private function error( $response ) {
+        return isset( $response['data']['error'] ) ? $response['data']['error'] : ( $response['error'] ?? '' );
+    }
+
+    public function test_required_field_is_checked_on_the_server() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $form_id = $this->form(
+            [
+                [
+                    'input_type' => 'text',
+                    'template'   => 'text_field',
+                    'name'       => 'colour',
+                    'label'      => 'Colour',
+                    'is_meta'    => 'yes',
+                    'required'   => 'yes',
+                    'wpuf_cond'  => [ 'condition_status' => 'no' ],
+                ],
+            ]
+        );
+
+        $response = $this->submit( [ 'form_id' => $form_id ] );
+        $this->assertFalse( $response['success'] );
+        $this->assertSame( 'Colour is required.', $this->error( $response ) );
+        $this->assertSame( [], get_posts( [ 'title' => 'Classic post', 'post_status' => 'any' ] ) );
+
+        $response = $this->submit( [ 'form_id' => $form_id, 'colour' => 'Blue' ] );
+        $this->assertTrue( $response['success'], $this->_last_response );
+    }
+
+    public function test_edit_needs_the_form_that_made_the_post() {
+        $author  = self::factory()->user->create( [ 'role' => 'author' ] );
+        $form_a  = $this->form();
+        $form_b  = $this->form();
+        $post_id = self::factory()->post->create( [ 'post_author' => $author, 'post_title' => 'Mine' ] );
+        update_post_meta( $post_id, '_wpuf_form_id', $form_a );
+        wp_set_current_user( $author );
+
+        $response = $this->submit( [ 'form_id' => $form_b, 'post_id' => $post_id, 'post_title' => 'Changed' ] );
+        $this->assertFalse( $response['success'] );
+        $this->assertSame( 'Invalid form.', $this->error( $response ) );
+        $this->assertSame( 'Mine', get_the_title( $post_id ) );
+
+        $response = $this->submit( [ 'form_id' => $form_a, 'post_id' => $post_id, 'post_title' => 'Changed' ] );
+        $this->assertTrue( $response['success'], $this->_last_response );
+        $this->assertSame( 'Changed', get_the_title( $post_id ) );
+    }
+
+    public function test_negative_store_price_is_refused_before_saving() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $form_id = $this->form(
+            [
+                [
+                    'input_type' => 'numeric_text',
+                    'template'   => 'numeric_text_field',
+                    'name'       => 'edd_price',
+                    'label'      => 'Price',
+                    'is_meta'    => 'yes',
+                    'required'   => 'yes',
+                    'wpuf_cond'  => [ 'condition_status' => 'no' ],
+                ],
+            ]
+        );
+
+        $response = $this->submit( [ 'form_id' => $form_id, 'edd_price' => '-30' ] );
+        $this->assertFalse( $response['success'] );
+        $this->assertSame( 'Please enter a price of 0 or more.', $this->error( $response ) );
+        $this->assertSame( [], get_posts( [ 'title' => 'Classic post', 'post_status' => 'any' ] ) );
+
+        $response = $this->submit( [ 'form_id' => $form_id, 'edd_price' => '30' ] );
+        $this->assertTrue( $response['success'], $this->_last_response );
+    }
+}

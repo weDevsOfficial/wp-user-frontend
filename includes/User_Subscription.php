@@ -1,6 +1,9 @@
-<?php declare(strict_types=1); 
+<?php declare(strict_types=1);
 
 namespace WeDevs\Wpuf;
+
+use WeDevs\Wpuf\Platform\Stores\Stores;
+use WeDevs\Wpuf\Platform\Stores\UserPackStore;
 
 use WP_Error;/**
  * User Subscription Class
@@ -8,6 +11,13 @@ use WP_Error;/**
  * @since 2.6.0
  */
 class User_Subscription {
+
+    /**
+     * User meta: gateway ids of recurring subscriptions the member replaced by another pack.
+     *
+     * @since WPUF_SINCE
+     */
+    const SUPERSEDED = '_wpuf_superseded_subscriptions';
 
     /**
      * The user object
@@ -41,7 +51,7 @@ class User_Subscription {
      */
     public function populate_data() {
         if ( ! $this->pack ) {
-            $this->pack = get_user_meta( $this->user->id, '_wpuf_subscription_pack', true );
+            $this->pack = Stores::user_packs()->read( $this->user->id );
         }
     }
 
@@ -151,6 +161,12 @@ class User_Subscription {
      * @return string
      */
     public function update_meta( $user_meta, $key = '_wpuf_subscription_pack' ) {
+        if ( UserPackStore::PACK === $key ) {
+            Stores::user_packs()->write( $this->user->id, $user_meta );
+
+            return;
+        }
+
         update_user_meta( $this->user->id, $key, $user_meta );
     }
 
@@ -160,13 +176,7 @@ class User_Subscription {
      * @return int|false
      */
     public function current_pack_id() {
-        $pack = get_user_meta( $this->user->id, '_wpuf_subscription_pack', true );
-
-        if ( isset( $pack['pack_id'] ) ) {
-            return (int) $pack['pack_id'];
-        }
-
-        return false;
+        return Stores::user_packs()->pack_id( $this->user->id );
     }
 
     /**
@@ -178,7 +188,6 @@ class User_Subscription {
         if ( ! $profile_id ) {
             $profile_id = null;
         }
-        global $wpdb;
         $result       = '';
         $subscription = wpuf()->subscription->get_subscription( $pack_id );
 
@@ -195,22 +204,23 @@ class User_Subscription {
             ];
 
             if ( ! empty( $subscription->meta_value['recurring_pay'] ) && wpuf_is_checkbox_or_toggle_on( $subscription->meta_value['recurring_pay'] ) ) {
-                $totla_date              = date( 'd-m-Y', strtotime( '+' . $subscription->meta_value['billing_cycle_number'] . $subscription->meta_value['cycle_period'] . 's' ) ); // phpcs:ignore
                 $user_meta['expire']     = '';
                 $user_meta['profile_id'] = $profile_id;
                 $user_meta['recurring']  = 'yes';
             } else {
                 $period_type            = $subscription->meta_value['expiration_period'];
                 $period_number          = $subscription->meta_value['expiration_number'];
-                $date                   = date( 'd-m-Y', strtotime( '+' . $period_number . $period_type . 's' ) ); // phpcs:ignore
-                $expired                = ( empty( $period_number ) || ( 0 === $period_number || '-1' === $period_number ) ) ? 'unlimited' : wpuf_date2mysql( $date );
+                // The date only for a real duration: a pack with no expiry stores none, and
+                // date( 'd-m-Y', strtotime( '+s' ) ) was date( false ), a TypeError on PHP 8.
+                $expires_at             = ( empty( $period_number ) || '-1' === (string) $period_number ) ? false : strtotime( '+' . $period_number . $period_type . 's' );
+                $expired                = $expires_at ? wpuf_date2mysql( gmdate( 'd-m-Y', $expires_at ) ) : 'unlimited';
                 $user_meta['expire']    = $expired;
                 $user_meta['recurring'] = 'no';
             }
 
             $user_meta = apply_filters( 'wpuf_new_subscription', $user_meta, $this->user->id, $pack_id, $recurring );
 
-            if ( $subscription->_enable_post_expiration ) {
+            if ( wpuf_is_checkbox_or_toggle_on( $subscription->_enable_post_expiration ) ) {
                 $user_meta['_enable_post_expiration']    = $subscription->_enable_post_expiration;
                 $user_meta['_post_expiration_time']      = $subscription->_post_expiration_time;
                 $user_meta['_expired_post_status']       = $subscription->_expired_post_status;
@@ -218,13 +228,11 @@ class User_Subscription {
                 $user_meta['_post_expiration_message']   = $subscription->_post_expiration_message;
             }
 
+            $this->remember_superseded_subscription( $user_meta );
             $this->update_meta( $user_meta );
 
             if ( ! $this->is_free_pack( $pack_id ) ) {
-                $result = $wpdb->get_row( $wpdb->prepare(
-                    'SELECT * FROM ' . $wpdb->prefix . 'wpuf_transaction
-                WHERE user_id = %d AND pack_id = %d ORDER BY id DESC LIMIT 1', $this->user->id, $pack_id
-                ) );
+                $result = Stores::transactions()->latest_for_pack( $this->user->id, $pack_id );
             }
 
             if ( $result ) {
@@ -239,7 +247,7 @@ class User_Subscription {
                     'expire'                => $user_meta['expire'] == '' ? 'recurring' : $user_meta['expire'],
                 ];
 
-                $wpdb->insert( $wpdb->prefix . 'wpuf_subscribers', $table_data );
+                Stores::subscribers()->insert( $table_data );
             }
 
             if ( self::is_free_pack( $pack_id ) ) {
@@ -249,19 +257,17 @@ class User_Subscription {
     }
 
     /**
-     * Delete subscription pack from the user
+     * Delete the subscription pack of the user (a recurring PayPal pack is
+     * cancelled at PayPal too).
+     *
+     * @deprecated WPUF_SINCE Use \WeDevs\Wpuf\Admin\Subscriptions\User_Profile::remove_user_pack().
      *
      * @return void
      */
     public function delete_pack() {
+        _deprecated_function( __METHOD__, 'WPUF_SINCE', '\\WeDevs\\Wpuf\\Admin\\Subscriptions\\User_Profile::remove_user_pack()' );
 
-        // cancel is it's a recurring payment
-        if ( $this->recurring() ) {
-            $wpuf_paypal = new Lib\Gateway\Paypal();
-            $wpuf_paypal->recurring_change_status( $this->user->id, 'Cancel' );
-        }
-
-        delete_user_meta( $this->user->id, '_wpuf_subscription_pack' );
+        \WeDevs\Wpuf\Admin\Subscriptions\User_Profile::remove_user_pack( $this->user->id );
     }
 
     /**
@@ -272,17 +278,7 @@ class User_Subscription {
      * @return bool
      */
     public function used_free_pack( $pack_id ) {
-        $has_used = get_user_meta( $this->user->id, 'wpuf_fp_used', true );
-
-        if ( $has_used == '' ) {
-            return false;
-        }
-
-        if ( is_array( $has_used ) && isset( $has_used[ $pack_id ] ) ) {
-            return true;
-        }
-
-        return false;
+        return isset( Stores::user_packs()->free_packs_used( $this->user->id )[ $pack_id ] );
     }
 
     /**
@@ -291,12 +287,7 @@ class User_Subscription {
      * @param int $pack_id
      */
     public function add_free_pack( $user_id, $pack_id ) {
-        $has_used = get_user_meta( $this->user->id, 'wpuf_fp_used', true );
-        $has_used = is_array( $has_used ) ? $has_used : [];
-
-        $has_used[ $pack_id ] = $pack_id;
-
-        update_user_meta( $user_id, 'wpuf_fp_used', $has_used );
+        Stores::user_packs()->mark_free_pack_used( $user_id, $pack_id );
     }
 
     public function pack_info( $form_id ) {
@@ -319,7 +310,7 @@ class User_Subscription {
 
         $billing_amount = ( intval( $pack->meta_value['billing_amount'] ) > 0 ) ? $details_meta['symbol'] . $pack->meta_value['billing_amount'] : __( 'Free', 'wp-user-frontend' );
 
-        if ( $pack->meta_value['recurring_pay'] == 'yes' ) {
+        if ( isset( $pack->meta_value['recurring_pay'] ) && wpuf_is_checkbox_or_toggle_on( $pack->meta_value['recurring_pay'] ) ) {
             $recurring_des = sprintf( 'For each %s %s', $pack->meta_value['billing_cycle_number'], Admin\Subscription::get_cycle_label( $pack->meta_value['cycle_period'], $pack->meta_value['billing_cycle_number'] ), $pack->meta_value['trial_duration_type'] );
             $recurring_des .= ! empty( $pack->meta_value['billing_limit'] ) ? sprintf( ', for %s installments', $pack->meta_value['billing_limit'] ) : '';
             $recurring_des = $recurring_des;
@@ -377,10 +368,10 @@ class User_Subscription {
                 ?>
             </div>
             <?php
-            if ( $this->pack['recurring'] == 'yes' ) {
+            if ( wpuf_is_checkbox_or_toggle_on( $this->pack['recurring'] ) ) {
                 ?>
                 <form action="" method="post">
-                    <?php wp_nonce_field( '_wpnonce', 'wpuf_payment_cancel' ); ?>
+                    <?php wp_nonce_field( 'wpuf_cancel_pay', 'wpuf_payment_cancel' ); ?>
                     <input type="hidden" name="user_id" value="<?php echo esc_attr( $this->user->id ); ?>">
                     <input type="hidden" name="action" value="wpuf_cancel_pay">
                     <input type="hidden" name="gateway" value="paypal">
@@ -410,12 +401,17 @@ class User_Subscription {
     public function reset_subscription_data( $post_id, $form_id, $form_settings, $form_vars ) {
         global $userdata;
 
+        // Only a form that charges uses the pack: a free form neither checks nor uses it (wpuf-pro#2021).
+        if ( $form_id && ! ( new \WeDevs\Wpuf\Admin\Forms\Form( $form_id ) )->is_charging_enabled() ) {
+            return;
+        }
+
         $sub_info  = $this->pack;
         $post_type = isset( $form_settings['post_type'] ) ? $form_settings['post_type'] : 'post';
         $count     = isset( $sub_info['posts'][ $post_type ] ) ? intval( $sub_info['posts'][ $post_type ] ) : 0;
 
         // decrease the post count, if not umlimited
-        $wpuf_post_status = get_post_meta( $post_id, 'wpuf_post_status', true );
+        $wpuf_post_status = Stores::submissions()->quota_flag( $post_id );
 
         if ( $wpuf_post_status != 'published' && $wpuf_post_status != 'new_draft' ) {
             if ( $count > 0 ) {
@@ -426,7 +422,7 @@ class User_Subscription {
 
             $this->update_meta( $sub_info );
 
-            update_post_meta( $post_id, 'wpuf_post_status', 'new_draft' );
+            Stores::submissions()->set_quota_flag( $post_id, 'new_draft' );
         }
     }
 
@@ -447,7 +443,7 @@ class User_Subscription {
         $form_post_type        = isset( $form_settings['post_type'] ) ? $form_settings['post_type'] : 'post';
         $post_count            = isset( $user_sub_meta['posts'][ $form_post_type ] ) ? $user_sub_meta['posts'][ $form_post_type ] : 0;
 
-        if ( isset( $user_sub_meta['recurring'] ) && $user_sub_meta['recurring'] == 'yes' ) {
+        if ( isset( $user_sub_meta['recurring'] ) && wpuf_is_checkbox_or_toggle_on( $user_sub_meta['recurring'] ) ) {
 
             // user has recurring subscription
             if ( $post_count > 0 || $post_count == '-1' ) {
@@ -535,13 +531,17 @@ class User_Subscription {
         $featured_count = ! empty( $sub_info['total_feature_item'] ) ? intval( $sub_info['total_feature_item'] ) : 0;
         $stickies       = get_option( 'sticky_posts' );
         $is_featured    = in_array( intval( $post_id ), $stickies, true );
+        // Ticked only when the checkbox value is there: an empty value (a client
+        // that always sends the key) is "not ticked", like a missing key.
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the form submit checked the nonce before this runs.
+        $wants_featured = isset( $_POST['is_featured_item'] ) && '' !== sanitize_text_field( wp_unslash( $_POST['is_featured_item'] ) );
 
-        if ( $featured_count > 0 && array_key_exists( 'is_featured_item', $_POST ) && ! $is_featured ) {
+        if ( $featured_count > 0 && $wants_featured && ! $is_featured ) {
             stick_post( $post_id );
             $sub_info['total_feature_item'] = $featured_count - 1;
         }
 
-        if ( $featured_count > 0 && ! array_key_exists( 'is_featured_item', $_POST ) && $is_featured ) {
+        if ( $featured_count > 0 && ! $wants_featured && $is_featured ) {
             $sub_info['total_feature_item'] = $featured_count + 1;
             unstick_post( $post_id );
         }
@@ -549,4 +549,59 @@ class User_Subscription {
         return $sub_info;
     }
 
+
+    /**
+     * A recurring pack replaced by a pack of another subscription (or a
+     * one-time pack): the old subscription id is remembered as superseded,
+     * so its later renewals never put the old pack back
+     * (Payment_Flow::payment_received()).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $new_meta The pack about to be stored
+     *
+     * @return void
+     */
+    private function remember_superseded_subscription( array $new_meta ) {
+        $old = Stores::user_packs()->read( $this->user->id );
+
+        if ( ! is_array( $old ) || empty( $old['profile_id'] ) || ! isset( $old['recurring'] ) || ! wpuf_is_checkbox_or_toggle_on( $old['recurring'] ) ) {
+            return;
+        }
+
+        $old_id = (string) $old['profile_id'];
+
+        if ( isset( $new_meta['profile_id'] ) && $old_id === (string) $new_meta['profile_id'] ) {
+            return;
+        }
+
+        $superseded   = (array) get_user_meta( $this->user->id, self::SUPERSEDED, true );
+        $superseded[] = $old_id;
+
+        update_user_meta( $this->user->id, self::SUPERSEDED, array_slice( array_values( array_unique( array_filter( $superseded ) ) ), -20 ) );
+
+        /**
+         * A member's recurring subscription was replaced by another pack.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param int    $user_id         Member
+         * @param string $subscription_id Gateway id of the replaced subscription
+         * @param array  $old_pack        The replaced user pack
+         */
+        do_action( 'wpuf_subscription_superseded', $this->user->id, $old_id, $old );
+    }
+
+    /**
+     * Whether a gateway subscription id belongs to a pack the member replaced.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $subscription_id Gateway subscription id
+     *
+     * @return bool
+     */
+    public function is_superseded_subscription( $subscription_id ) {
+        return '' !== (string) $subscription_id && in_array( (string) $subscription_id, (array) get_user_meta( $this->user->id, self::SUPERSEDED, true ), true );
+    }
 }

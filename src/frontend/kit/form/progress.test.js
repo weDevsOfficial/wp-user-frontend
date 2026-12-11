@@ -1,0 +1,84 @@
+/**
+ * @jest-environment jsdom
+ */
+/**
+ * useSaveProgress (wpuf-pro#2057): opening a restored form saves nothing; a
+ * real change saves (a step change at once, typing after a pause).
+ */
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createElement } from '@wordpress/element';
+
+jest.mock( '../api', () => ( { saveProgress: jest.fn( () => Promise.resolve( {} ) ) } ) );
+
+import { saveProgress } from '../api';
+import useSaveProgress, { withProgress } from './progress';
+
+global.IS_REACT_ACT_ENVIRONMENT = true;
+
+const schema = { id: 7, save_progress: { enabled: true, nonce: 'n' } };
+const all = [ { name: 'title', template: 'post_title' }, { name: 'pass', template: 'password' } ];
+
+function Probe( { form, startStep } ) {
+    useSaveProgress( schema, form, true, startStep );
+
+    return null;
+}
+
+const mount = () => {
+    const root = createRoot( document.createElement( 'div' ) );
+
+    return ( form, startStep = 0 ) => act( () => root.render( createElement( Probe, { form: { all, ...form }, startStep } ) ) );
+};
+
+beforeEach( () => {
+    jest.useFakeTimers();
+    saveProgress.mockClear();
+} );
+
+test( 'a restored form (values and step) is not saved again', async () => {
+    const render = mount();
+
+    await render( { values: { title: 'Saved', pass: 'x' }, step: 0 }, 2 );
+    await render( { values: { title: 'Saved', pass: 'x' }, step: 2 }, 2 ); // the body restores the step
+    await act( () => jest.advanceTimersByTime( 5000 ) );
+
+    expect( saveProgress ).not.toHaveBeenCalled();
+} );
+
+test( 'typing saves after a pause, a step change at once, never the password', async () => {
+    const render = mount();
+
+    await render( { values: { title: '' }, step: 0 } );
+    await render( { values: { title: 'Hello', pass: 'secret' }, step: 0 } );
+    expect( saveProgress ).not.toHaveBeenCalled();
+    await act( () => jest.advanceTimersByTime( 3000 ) );
+    expect( saveProgress ).toHaveBeenCalledTimes( 1 );
+    expect( saveProgress.mock.calls[ 0 ][ 2 ] ).toEqual( { title: 'Hello' } );
+
+    await render( { values: { title: 'Hello', pass: 'secret' }, step: 1 } );
+    expect( saveProgress ).toHaveBeenCalledTimes( 2 );
+    expect( saveProgress.mock.calls[ 1 ][ 3 ] ).toBe( 1 );
+
+    // Nothing changed since: no more saves.
+    await act( () => jest.advanceTimersByTime( 5000 ) );
+    expect( saveProgress ).toHaveBeenCalledTimes( 2 );
+} );
+
+test( 'restored uploads come back as the field value, only the files the server returned', () => {
+    const schema2 = { fields: [
+        { name: 'photos', template: 'image_upload' },
+        { name: 'cover', template: 'featured_image' },
+        { name: 'title', template: 'post_title' },
+    ] };
+    const out = withProgress( schema2, {
+        values: { photos: [ 5, 9 ], cover: [ 7 ], title: 'Hi' },
+        attachments: { photos: [ { id: 5, url: 'a' } ], cover: [ { id: 7, url: 'c' } ] },
+        step: 0,
+    } );
+
+    expect( out.fields[ 0 ].value ).toEqual( [ '5' ] ); // 9 was not returned (not the visitor's)
+    expect( out.fields[ 0 ].restored_attachments ).toHaveLength( 1 );
+    expect( out.fields[ 1 ].value ).toBe( '7' );
+    expect( out.fields[ 2 ].value ).toBe( 'Hi' );
+} );

@@ -44,6 +44,57 @@ class Upgrades {
     }
 
     /**
+     * Bring the tables to the current schema once per plugin version, as WooCommerce does
+     *
+     * A file-replacement update never runs the activation hook, and a reinstall over old
+     * tables sets the version without running the upgrades, so the tables could miss
+     * columns (no transaction was written without 4.3.9's `discount` and `coupon_id`).
+     * dbDelta only adds what is missing. When no data upgrade is pending, the stored
+     * version moves to the current one.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public static function maybe_sync_schema() {
+        $synced = (string) get_option( 'wpuf_db_schema_version', '' );
+
+        if ( '' !== $synced && version_compare( $synced, WPUF_VERSION, '>=' ) ) {
+            return;
+        }
+
+        ( new \WeDevs\Wpuf\Installer() )->create_tables();
+        update_option( 'wpuf_db_schema_version', WPUF_VERSION );
+
+        $installed = (string) get_option( wpuf()->get_db_version_key(), '' );
+
+        if ( '' !== $installed && ! self::has_pending_upgrade( $installed ) ) {
+            update_option( wpuf()->get_db_version_key(), WPUF_VERSION );
+        }
+    }
+
+    /**
+     * Whether an upgrade above this installed version has not run yet
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $installed Installed version.
+     *
+     * @return bool
+     */
+    private static function has_pending_upgrade( $installed ) {
+        // A site that skipped releases (4.3.5 straight to 4.3.15) still runs the ones in between
+        // (before, only an upgrade keyed to the current version was offered, so 4.3.9 could be missed).
+        foreach ( array_keys( self::$upgrades ) as $version ) {
+            if ( version_compare( $installed, $version, '<' ) ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get the plugin version
      *
      * @return string
@@ -62,12 +113,7 @@ class Upgrades {
         if ( ! $this->get_version() ) {
             return false;
         }
-        // check if current version is greater than installed version and any update key is available
-        if ( version_compare( $this->get_version(), WPUF_VERSION, '<' ) && in_array( WPUF_VERSION, array_keys( self::$upgrades ), true ) ) {
-            return true;
-        }
-
-        return false;
+        return self::has_pending_upgrade( $this->get_version() );
     }
 
     /**

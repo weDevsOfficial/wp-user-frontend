@@ -14,7 +14,7 @@ class Post_Form_Template_WooCommerce extends Form_Template {
         $this->enabled     = class_exists( 'WooCommerce' );
         $this->title       = __( 'WooCommerce Product', 'wp-user-frontend' );
         $this->description = __( 'Create a simple product form for WooCommerce.', 'wp-user-frontend' );
-        $this->image       = WPUF_ASSET_URI . '/images/templates/woocommerce.svg';
+        $this->image       = WPUF_ASSET_URI . '/images/templates/woocommerce.webp';
         $this->form_fields = [
             [
                 'input_type'  => 'text',
@@ -318,12 +318,16 @@ Edit URL: {editlink}'
      * @return void
      */
     public function update_price( $post_id ) {
-        $regular_price = (float) get_post_meta( $post_id, '_regular_price', true );
-        $sale_price    = (float) get_post_meta( $post_id, '_sale_price', true );
-        if ( $sale_price && $regular_price > $sale_price ) {
-            update_post_meta( $post_id, '_price', $sale_price );
+        $regular_price = wpuf_clean_product_price( $post_id, '_regular_price' );
+        $sale_price    = wpuf_clean_product_price( $post_id, '_sale_price' );
+
+        if ( '' === $regular_price ) {
+            // No valid price: an empty _price keeps the product out of carts.
+            update_post_meta( $post_id, '_price', '' );
+        } elseif ( (float) $sale_price && (float) $regular_price > (float) $sale_price ) {
+            update_post_meta( $post_id, '_price', (float) $sale_price );
         } else {
-            update_post_meta( $post_id, '_price', $regular_price );
+            update_post_meta( $post_id, '_price', (float) $regular_price );
         }
     }
 

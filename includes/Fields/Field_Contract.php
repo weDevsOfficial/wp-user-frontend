@@ -41,7 +41,7 @@ abstract class Field_Contract {
                 'title' => __( 'Content restricted type', 'wp-user-frontend' ),
                 'type' => 'radio',
                 'options' => [
-                    'min' => __( 'Minimun', 'wp-user-frontend' ),
+                    'min' => __( 'Minimum', 'wp-user-frontend' ),
                     'max' => __( 'Maximum', 'wp-user-frontend' ),
                 ],
                 'section' => 'advanced',
@@ -143,7 +143,7 @@ abstract class Field_Contract {
      * @return bool
      */
     public function is_meta( $field_settings ) {
-        if ( isset( $field_settings['is_meta'] ) && $field_settings['is_meta'] === 'yes' ) {
+        if ( isset( $field_settings['is_meta'] ) && wpuf_is_checkbox_or_toggle_on( $field_settings['is_meta'] ) ) {
             return true;
         }
 
@@ -332,7 +332,7 @@ abstract class Field_Contract {
                 'default'   => 'fas fa-user',
                 'help_text' => __( 'Select an icon to display with this field', 'wp-user-frontend' ),
                 'dependencies' => [
-                    'show_icon' => 'yes'
+                    'show_icon' => 'yes',
                 ],
             ],
 
@@ -349,7 +349,7 @@ abstract class Field_Contract {
                 'default'   => 'left_label',
                 'help_text' => __( 'Choose where to display the icon', 'wp-user-frontend' ),
                 'dependencies' => [
-                    'show_icon' => 'yes'
+                    'show_icon' => 'yes',
                 ],
             ],
 
@@ -609,6 +609,14 @@ abstract class Field_Contract {
             ],
         ];
 
+        // The WooCommerce attribute options only mean something for a product taxonomy (not Category on posts).
+        $taxonomy = get_taxonomy( $tax_name );
+
+        if ( ! $taxonomy || ! in_array( 'product', (array) $taxonomy->object_type, true ) ) {
+            $properties = array_values( wp_list_filter( $properties, [ 'name' => 'woo_attr' ], 'NOT' ) );
+            $properties = array_values( wp_list_filter( $properties, [ 'name' => 'woo_attr_vis' ], 'NOT' ) );
+        }
+
         if ( $content_restriction ) {
             $properties = array_merge( $properties, self::common_field() );
         }
@@ -627,7 +635,7 @@ abstract class Field_Contract {
         $properties = [
             [
                 'name'      => 'placeholder',
-                'title'     => __( 'Placeholder text', 'wp-user-frontend' ),
+                'title'     => __( 'Placeholder Text', 'wp-user-frontend' ),
                 // 'type'      => 'text-with-tag',
                 'type'       => 'text',
                 'tag_filter' => 'no_fields', // we don't want to show any fields with merge tags, just basic tags
@@ -638,7 +646,7 @@ abstract class Field_Contract {
 
             [
                 'name'       => 'default',
-                'title'      => __( 'Default value', 'wp-user-frontend' ),
+                'title'      => __( 'Default Value', 'wp-user-frontend' ),
                 // 'type'       => 'text-with-tag',
                 'type'       => 'text',
                 'tag_filter' => 'no_fields',
@@ -713,7 +721,7 @@ abstract class Field_Contract {
 
             [
                 'name'         => 'placeholder',
-                'title'        => __( 'Placeholder text', 'wp-user-frontend' ),
+                'title'        => __( 'Placeholder Text', 'wp-user-frontend' ),
                 'type'         => 'text',
                 'section'      => 'advanced',
                 'priority'     => 12,
@@ -725,7 +733,7 @@ abstract class Field_Contract {
 
             [
                 'name'      => 'default',
-                'title'     => __( 'Default value', 'wp-user-frontend' ),
+                'title'     => __( 'Default Value', 'wp-user-frontend' ),
                 'type'      => 'text',
                 'section'   => 'advanced',
                 'priority'  => 13,
@@ -833,7 +841,8 @@ abstract class Field_Contract {
         $el_name    = ! empty( $field['name'] ) ? $field['name'] : '';
         $class_name = ! empty( $field['css'] ) ? ' ' . $field['css'] : '';
         $field_size = ! empty( $field['width'] ) ? ' field-size-' . $field['width'] : '';
-        $read_only  = ! empty( $field['read_only'] ) ? ' read-only ' : '';
+        // "no" is off too (Pro's secondary e-mail stores yes / no).
+        $read_only  = ! empty( $field['read_only'] ) && 'no' !== $field['read_only'] ? ' read-only ' : '';
 
         printf( 'class="wpuf-el %s%s%s%s" data-label="%s"', esc_attr( $el_name ), esc_attr( $class_name ), esc_attr( $field_size ), esc_attr( $read_only ), esc_attr( $label ) );
     }
@@ -850,7 +859,7 @@ abstract class Field_Contract {
             <label for="<?php echo isset( $field['name'] ) ? esc_attr( $field['name'] ) . '_' . esc_attr( $form_id ) : 'cls'; ?>">
                 <?php
                 // Render icon before label if position is left
-                if ( ! empty( $field['show_icon'] ) && $field['show_icon'] === 'yes' && ! empty( $field['field_icon'] ) && ! empty( $field['icon_position'] ) && $field['icon_position'] === 'left_label' ) {
+                if ( ! empty( $field['show_icon'] ) && wpuf_is_checkbox_or_toggle_on( $field['show_icon'] ) && ! empty( $field['field_icon'] ) && ! empty( $field['icon_position'] ) && $field['icon_position'] === 'left_label' ) {
                     $icon_val = $field['field_icon'];
 
                     if ( filter_var( $icon_val, FILTER_VALIDATE_URL ) || strpos( $icon_val, '/' ) === 0 ) {
@@ -863,7 +872,7 @@ abstract class Field_Contract {
                 echo wp_kses_post( $field['label'] . $this->required_mark( $field ) );
 
                 // Render icon after label if position is right
-                if ( ! empty( $field['show_icon'] ) && $field['show_icon'] === 'yes' && ! empty( $field['field_icon'] ) && ! empty( $field['icon_position'] ) && $field['icon_position'] === 'right_label' ) {
+                if ( ! empty( $field['show_icon'] ) && wpuf_is_checkbox_or_toggle_on( $field['show_icon'] ) && ! empty( $field['field_icon'] ) && ! empty( $field['icon_position'] ) && $field['icon_position'] === 'right_label' ) {
                     $icon_val = $field['field_icon'];
 
                     if ( filter_var( $icon_val, FILTER_VALIDATE_URL ) || strpos( $icon_val, '/' ) === 0 ) {
@@ -886,7 +895,7 @@ abstract class Field_Contract {
      * @return bool
      */
     public function is_required( $field ) {
-        if ( isset( $field['required'] ) && $field['required'] === 'yes' ) {
+        if ( isset( $field['required'] ) && wpuf_is_checkbox_or_toggle_on( $field['required'] ) ) {
             return true;
         }
 
@@ -917,7 +926,7 @@ abstract class Field_Contract {
             return;
         }
         ?>
-        <span class="wpuf-help"><?php echo stripslashes( $field['help'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+        <span class="wpuf-help"><?php echo wp_kses_post( stripslashes( $field['help'] ) ); ?></span>
         <?php
     }
 
@@ -930,15 +939,14 @@ abstract class Field_Contract {
      * @return void
      */
     public function conditional_logic( $form_field, $form_id ) {
-        if ( ! isset( $form_field['wpuf_cond']['condition_status'] ) || $form_field['wpuf_cond']['condition_status']
-            !== 'yes' ) {
+        if ( ! isset( $form_field['wpuf_cond']['condition_status'] ) || ! wpuf_is_checkbox_or_toggle_on( $form_field['wpuf_cond']['condition_status'] ) ) {
             return;
         }
 
         $cond_inputs                     = $form_field['wpuf_cond'];
         $cond_inputs['condition_status'] = isset( $cond_inputs['condition_status'] ) ? $cond_inputs['condition_status'] : '';
 
-        if ( $cond_inputs['condition_status'] === 'yes' ) {
+        if ( wpuf_is_checkbox_or_toggle_on( $cond_inputs['condition_status'] ) ) {
             $cond_inputs['type']    = isset( $form_field['input_type'] ) ? $form_field['input_type'] : '';
             $cond_inputs['name']    = isset( $form_field['name'] ) ? $form_field['name'] : $form_field['template'] . '_' . $form_field['id'];
             $cond_inputs['form_id'] = $form_id;
@@ -1025,9 +1033,9 @@ abstract class Field_Contract {
      * @return void
      */
     public function enqueue_file_upload_scripts() {
-        wp_enqueue_style( 'wpuf-sweetalert2' );
+        wp_enqueue_style( 'wpuf-dialog' );
 
-        wp_enqueue_script( 'wpuf-sweetalert2' );
+        wp_enqueue_script( 'wpuf-dialog' );
         wp_enqueue_script( 'wpuf-upload' );
 
         wp_localize_script(
@@ -1035,12 +1043,14 @@ abstract class Field_Contract {
                 'confirmMsg' => __( 'Are you sure?', 'wp-user-frontend' ),
                 'delete_it'  => __( 'Yes, delete it', 'wp-user-frontend' ),
                 'cancel_it'  => __( 'No, cancel it', 'wp-user-frontend' ),
+                'rest'        => wpuf_rest_script_data(),
+                'upload_nonce' => wp_create_nonce( 'wpuf-upload-nonce' ),
                 'ajaxurl'    => admin_url( 'admin-ajax.php' ),
                 'nonce'      => wp_create_nonce( 'wpuf_nonce' ),
                 'plupload'   => [
                     'url'              => admin_url( 'admin-ajax.php' ) . '?nonce=' . wp_create_nonce(
-                            'wpuf-upload-nonce'
-                        ),
+                        'wpuf-upload-nonce'
+                    ),
                     'flash_swf_url'    => includes_url( 'js/plupload/plupload.flash.swf' ),
                     'filters'          => [
                         [

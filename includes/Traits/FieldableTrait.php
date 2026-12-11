@@ -1002,11 +1002,15 @@ trait FieldableTrait {
                     $terms = explode( ',', $taxonomy_name );
                     $terms = array_map(
                         function ( $term_name ) use ( $taxonomy ) {
-                            $term = get_term_by( 'name', $term_name, $taxonomy['name'] );
+                            // Trimmed first: "a, , b" left a " " name that wp_insert_term() refused, and
+                            // reading term_id off its WP_Error was a fatal error.
+                            $term_name = trim( $term_name );
 
-                            if ( empty( $term_name ) ) {
+                            if ( '' === $term_name ) {
                                 return null;
                             }
+
+                            $term = get_term_by( 'name', $term_name, $taxonomy['name'] );
 
                             if ( $term instanceof \WP_Term ) {
                                 return $term->term_id;
@@ -1014,7 +1018,7 @@ trait FieldableTrait {
 
                             $new_term = wp_insert_term( $term_name, $taxonomy['name'] );
 
-                            return $new_term['term_id'];
+                            return is_wp_error( $new_term ) ? null : $new_term['term_id'];
                         }, $terms
                     );
 
@@ -1087,8 +1091,9 @@ trait FieldableTrait {
                 } // is object tax
                 // isset tax
             } else {
-                if ( isset( $taxonomy_name ) && 0 === absint( $taxonomy_name ) ) {
-                    wp_set_post_terms( $post_id, $taxonomy_name, $taxonomy['name'] );
+                // "- Select -" posts -1 (absint() made it 1, so the old term stayed): both clear the field.
+                if ( isset( $taxonomy_name ) && ( 0 === absint( $taxonomy_name ) || '-1' === (string) $taxonomy_name ) ) {
+                    wp_set_post_terms( $post_id, [], $taxonomy['name'] );
                 }
 
                 if ( ! isset( $taxonomy['woo_attr'] ) ) {

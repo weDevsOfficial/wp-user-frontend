@@ -74,10 +74,7 @@ function wpuf_get_user_roles() {
  * @return void
  */
 function wpuf_avatar_add_image_size() {
-    $avatar_size   = wpuf_get_option( 'avatar_size', 'wpuf_profile', '100x100' );
-    $avatar_size   = explode( 'x', $avatar_size );
-    $avatar_width  = $avatar_size[0];
-    $avatar_height = $avatar_size[1];
+    [ $avatar_width, $avatar_height ] = wpuf_avatar_dimensions();
 
     add_image_size( 'wpuf_avatar_image_size', $avatar_width, $avatar_height, true );
 }
@@ -306,10 +303,7 @@ function wpuf_update_avatar( $user_id, $attachment_id ) {
         $editor = wp_get_image_editor( $file_path );
 
         if ( ! is_wp_error( $editor ) ) {
-            $avatar_size    = wpuf_get_option( 'avatar_size', 'wpuf_profile', '100x100' );
-            $avatar_size    = explode( 'x', $avatar_size );
-            $avatar_width   = $avatar_size[0];
-            $avatar_height  = $avatar_size[1];
+            [ $avatar_width, $avatar_height ] = wpuf_avatar_dimensions();
 
             $editor->resize( $avatar_width, $avatar_height, true );
             $editor->save( $small_url );
@@ -849,11 +843,16 @@ function wpuf_user_has_roles( $roles, $user_id = 0 ) {
 
     $user = $user_id ? get_userdata( $user_id ) : wp_get_current_user();
 
-    if ( ! empty( array_intersect( $user->roles, $roles ) ) ) {
+    if ( ! $user || ! $user->exists() ) {
+        return false;
+    }
+
+    // A multisite super admin often has no role on a sub-site; they may use every form there.
+    if ( is_multisite() && is_super_admin( $user->ID ) ) {
         return true;
     }
 
-    return false;
+    return ! empty( array_intersect( (array) $user->roles, (array) $roles ) );
 }
 
 /**
@@ -1370,4 +1369,21 @@ function wpuf_2fa_login_controller() {
     $login   = $manager ? $manager->login : null;
 
     return $login instanceof \WeDevs\Wpuf\TwoFactor\Login_Controller ? $login : null;
+}
+
+/**
+ * Width and height of the custom avatar from the `avatar_size` setting
+ * ("100x100"). A value without an "x" ("150") is square; an empty or broken
+ * one is 100x100 (it gave "Undefined array key 1" and a null height).
+ *
+ * @since WPUF_SINCE
+ *
+ * @return int[] [ width, height ]
+ */
+function wpuf_avatar_dimensions() {
+    $parts  = array_map( 'absint', explode( 'x', strtolower( (string) wpuf_get_option( 'avatar_size', 'wpuf_profile', '100x100' ) ) ) );
+    $width  = ! empty( $parts[0] ) ? $parts[0] : 100;
+    $height = ! empty( $parts[1] ) ? $parts[1] : $width;
+
+    return [ $width, $height ];
 }

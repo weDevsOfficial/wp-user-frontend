@@ -246,6 +246,14 @@ class Submission_Service {
             $postarr['ID']             = $update_post_id;
             $postarr['post_author']    = (int) $existing_post->post_author;
             $postarr['comment_status'] = 'open';
+
+            // Save Draft on the edit page of a post that is already live (or pending, scheduled,
+            // private) saves the changes and keeps its status and comment setting (owner
+            // 2026-12-11): it used to unpublish the post and open its comments.
+            if ( ! in_array( $existing_post->post_status, [ 'draft', 'auto-draft' ], true ) ) {
+                $postarr['post_status']    = $existing_post->post_status;
+                $postarr['comment_status'] = $existing_post->comment_status;
+            }
         }
 
         $postarr = $this->without_read_only_columns( $this->adjust_thumbnail_id( $postarr ) );

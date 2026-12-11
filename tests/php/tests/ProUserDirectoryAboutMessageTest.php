@@ -1,7 +1,9 @@
 <?php
 /**
  * Pro About tab: a restricted field's custom message turns {login} into a
- * log in link on every path (#1933). Runs with WPUF_TESTS_WITH_PRO=1.
+ * log in link on every path (#1933); an item's role rules (who may see it,
+ * on whose profiles) use every role of the viewer and of the profile owner.
+ * Runs with WPUF_TESTS_WITH_PRO=1.
  *
  * @package WP_User_Frontend
  */
@@ -73,5 +75,64 @@ class ProUserDirectoryAboutMessageTest extends WP_UnitTestCase {
 
         $empty = $about->add( [], $user, [ 'about_tabs_content' => [ [ 'type' => 'image_file', 'meta_key' => 'empty_gallery', 'label' => 'Empty' ] ] ] );
         $this->assertEmpty( $empty['about']['items'] ?? [] );
+    }
+
+    /**
+     * The labels of the About items a viewer sees on a member's profile.
+     *
+     * @param int   $member Profile owner
+     * @param array $rules  Role rules of the Contact section
+     *
+     * @return string[]
+     */
+    private function about_labels( $member, array $rules ) {
+        $about   = new \WeDevs\Wpuf\Pro\Platform\UserDirectory\ProfileAbout( wpuf()->platform()->get( MemberContentStore::class ) );
+        $profile = $about->add( [], get_userdata( $member ), [ 'about_tabs_content' => [ [ 'type' => 'section', 'label' => 'Contact' ] + $rules ] ] );
+
+        return wp_list_pluck( $profile['about']['items'], 'label' );
+    }
+
+    /**
+     * An item for editors shows to a viewer whose second role is editor; an
+     * item for signed-in users shows to a signed-in user without a role, not
+     * to a visitor.
+     */
+    public function test_an_about_item_shows_to_a_viewer_allowed_by_any_of_their_roles() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+
+        $viewer = new WP_User( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $viewer->add_role( 'editor' );
+        wp_set_current_user( $viewer->ID );
+        $this->assertSame( [ 'Contact' ], $this->about_labels( $member, [ 'viewer_roles' => [ 'editor' ] ] ), 'second role allowed' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $this->assertSame( [], $this->about_labels( $member, [ 'viewer_roles' => [ 'editor' ] ] ) );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => '' ] ) );
+        $this->assertSame( [ 'Contact' ], $this->about_labels( $member, [ 'viewer_roles' => [ 'logged_in' ] ] ), 'signed in without a role' );
+
+        wp_set_current_user( 0 );
+        $this->assertSame( [], $this->about_labels( $member, [ 'viewer_roles' => [ 'logged_in' ] ] ), 'visitor' );
+    }
+
+    /**
+     * An item shown only on authors' profiles shows on the profile of a member
+     * whose second role is author.
+     */
+    public function test_an_about_item_for_some_profiles_follows_every_role_of_the_profile_owner() {
+        $author_too = new WP_User( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $author_too->add_role( 'author' );
+
+        $this->assertSame( [ 'Contact' ], $this->about_labels( $author_too->ID, [ 'profile_user_roles' => [ 'author' ] ] ) );
+        $this->assertSame( [], $this->about_labels( self::factory()->user->create( [ 'role' => 'subscriber' ] ), [ 'profile_user_roles' => [ 'author' ] ] ) );
+    }
+
+    /**
+     * A theme's copy of the classic About template passes the viewer's one
+     * role, as before: that still works.
+     */
+    public function test_a_classic_template_passing_one_role_still_works() {
+        $this->assertTrue( \WPUF\UserDirectory\ShortCode::can_user_see_field( 'subscriber', [ 'viewer_role' => [ 'editor' ] ], 'editor' ) );
+        $this->assertFalse( \WPUF\UserDirectory\ShortCode::can_user_see_field( 'subscriber', [ 'viewer_role' => [ 'editor' ] ], 'subscriber' ) );
     }
 }

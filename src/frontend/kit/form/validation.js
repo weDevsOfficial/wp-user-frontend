@@ -27,7 +27,8 @@ const isEmpty = ( value, field = {} ) => {
 };
 
 const words = ( text ) => String( text || '' ).trim().split( /\s+/ ).filter( Boolean ).length;
-const chars = ( text ) => String( text || '' ).trim().length;
+// Characters as the server counts them (mb_strlen): an emoji is one, not two UTF-16 units.
+const chars = ( text ) => [ ...String( text || '' ).trim() ].length;
 
 // frontend-form.js isValidEmail() / isValidURL(), as they are.
 // eslint-disable-next-line no-control-regex

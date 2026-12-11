@@ -232,4 +232,36 @@ class SubscriptionSchemaTest extends WP_UnitTestCase {
         $this->assertSame( [ [ 'label' => 'Next payment', 'value' => 'Jan 08, 2027' ] ], $info['dates'] );
         $this->assertNotEmpty( $info['cancel'] );
     }
+
+    /**
+     * A plan card lists recurring billing, the trial, post expiry and the
+     * expiry mail whether the pack editor saved those switches as 'on' (the
+     * React editor) or 'yes' (the classic one); 'off', 'no', 'false' or
+     * nothing lists none of them.
+     */
+    public function test_plan_card_lists_the_same_features_for_every_on_and_off_shape() {
+        update_post_meta( $this->pack, '_post_expiration_time', '7 day' );
+        update_post_meta( $this->pack, '_billing_cycle_number', '1' );
+        update_post_meta( $this->pack, '_cycle_period', 'month' );
+        update_post_meta( $this->pack, '_trial_duration', '3' );
+        update_post_meta( $this->pack, '_trial_duration_type', 'day' );
+
+        $features = function ( $value ) {
+            foreach ( [ '_enable_post_expiration', '_recurring_pay', '_trial_status', '_enable_mail_after_expired' ] as $key ) {
+                update_post_meta( $this->pack, $key, $value );
+            }
+
+            return $this->card( $this->schema()->packs() )['features'];
+        };
+
+        $off = $features( 'off' );
+        $on  = $features( 'yes' );
+
+        $this->assertGreaterThan( count( $off ), count( $on ) );
+        $this->assertSame( $on, $features( 'on' ) );
+
+        foreach ( [ 'no', 'false', '' ] as $value ) {
+            $this->assertSame( $off, $features( $value ), var_export( $value, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+        }
+    }
 }

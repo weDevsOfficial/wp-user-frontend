@@ -203,7 +203,7 @@ class AccountController extends RestController {
                 'settings' => [
                     'page_url'    => $this->account->page_url(),
                     'default_tab' => $this->account->default_tab(),
-                    'per_page'    => (int) Stores::settings()->get( 'wpuf_dashboard', 'per_page', 5 ),
+                    'per_page'    => (int) Stores::settings()->get( 'wpuf_dashboard', 'per_page', 10 ), // The setting's default.
                     'post_types'  => $this->account->allowed_post_types(),
                     'quick_links' => $this->account->quick_links(),
                 ],

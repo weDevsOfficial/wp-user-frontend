@@ -457,6 +457,7 @@ function wpuf_settings_fields() {
                     'desc'     => __( 'Select the post types you want to show on user dashboard.', 'wp-user-frontend' ),
                     'callback' => 'wpuf_settings_multiselect',
                     'options'  => $post_types,
+                    'default'  => [ 'post' ], // What the site uses until it is saved.
                 ],
                 [
                     'name'    => 'account_page_active_tab',
@@ -1016,6 +1017,7 @@ function wpuf_settings_fields() {
                     'desc'     => __( 'Post types users can export.', 'wp-user-frontend' ),
                     'callback' => 'wpuf_settings_multiselect',
                     'options'  => $post_types,
+                    'default'  => [ 'post' ], // What the site uses until it is saved.
                 ],
             ]
         ),

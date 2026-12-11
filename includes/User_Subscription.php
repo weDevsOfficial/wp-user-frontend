@@ -197,15 +197,16 @@ class User_Subscription {
             ];
 
             if ( ! empty( $subscription->meta_value['recurring_pay'] ) && wpuf_is_checkbox_or_toggle_on( $subscription->meta_value['recurring_pay'] ) ) {
-                $totla_date              = date( 'd-m-Y', strtotime( '+' . $subscription->meta_value['billing_cycle_number'] . $subscription->meta_value['cycle_period'] . 's' ) ); // phpcs:ignore
                 $user_meta['expire']     = '';
                 $user_meta['profile_id'] = $profile_id;
                 $user_meta['recurring']  = 'yes';
             } else {
                 $period_type            = $subscription->meta_value['expiration_period'];
                 $period_number          = $subscription->meta_value['expiration_number'];
-                $date                   = date( 'd-m-Y', strtotime( '+' . $period_number . $period_type . 's' ) ); // phpcs:ignore
-                $expired                = ( empty( $period_number ) || ( 0 === $period_number || '-1' === $period_number ) ) ? 'unlimited' : wpuf_date2mysql( $date );
+                // The date only for a real duration: a pack with no expiry stores none, and
+                // date( 'd-m-Y', strtotime( '+s' ) ) was date( false ), a TypeError on PHP 8.
+                $expires_at             = ( empty( $period_number ) || '-1' === (string) $period_number ) ? false : strtotime( '+' . $period_number . $period_type . 's' );
+                $expired                = $expires_at ? wpuf_date2mysql( gmdate( 'd-m-Y', $expires_at ) ) : 'unlimited';
                 $user_meta['expire']    = $expired;
                 $user_meta['recurring'] = 'no';
             }

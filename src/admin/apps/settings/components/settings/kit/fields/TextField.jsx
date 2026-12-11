@@ -18,7 +18,7 @@ export default function TextField( { field, name, value, onChange } ) {
         return (
             <>
                 <SettingLabel field={ field } htmlFor={ name } />
-                <CopyValue value={ value || field.default || '' } id={ name } />
+                <CopyValue value={ value !== undefined && value !== null ? value : ( field.default || '' ) } id={ name } />
                 <LongHelp html={ field.long_help } />
             </>
         );
@@ -30,7 +30,7 @@ export default function TextField( { field, name, value, onChange } ) {
             <TextInput
                 id={ name }
                 className={ CONTROL_SIZE }
-                value={ value || field.default || '' }
+                value={ value !== undefined && value !== null ? value : ( field.default || '' ) }
                 onChange={ ( next ) => onChange( name, next ) }
                 placeholder={ field.placeholder || '' }
             />

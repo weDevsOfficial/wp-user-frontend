@@ -401,7 +401,7 @@ class Posting {
          * you can override that by using the following filter.
          */
         $hide_with_acf = class_exists( 'acf' ) ? apply_filters( 'wpuf_hide_meta_when_acf_active', true ) : false;
-        $acf_enable    = wpuf_get_option( 'wpuf_compatibility_acf', 'wpuf_general', 'yes' );
+        $acf_enable    = wpuf_get_option( 'wpuf_compatibility_acf', 'wpuf_general', 'no' ); // The setting's default.
 
         if ( wpuf_is_checkbox_or_toggle_on( $acf_enable ) && $hide_with_acf ) {
             $hide_with_acf = false;

@@ -57,6 +57,9 @@ class Admin {
 
         // block admin access as per wpuf settings
         add_action( 'admin_init', [ $this, 'block_admin_access' ] );
+        // WordPress stops users without `read` (no role on the site) in menu.php, before admin_init:
+        // they get the same redirect instead of WordPress's 403 page.
+        add_action( 'admin_page_access_denied', [ $this, 'block_admin_access' ] );
     }
 
     /**

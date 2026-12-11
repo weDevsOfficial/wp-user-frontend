@@ -575,7 +575,7 @@ class Account_Service {
             return new WP_Error( 'wpuf_account_unknown_section', __( 'This section is not available.', 'wp-user-frontend' ), [ 'status' => 404 ] );
         }
 
-        $per_page = $per_page > 0 ? min( 100, (int) $per_page ) : (int) Stores::settings()->get( 'wpuf_dashboard', 'per_page', 5 );
+        $per_page = $per_page > 0 ? min( 100, (int) $per_page ) : (int) Stores::settings()->get( 'wpuf_dashboard', 'per_page', 10 ); // The setting's default.
         $args     = [
             'author'         => get_current_user_id(),
             'post_status'    => [ 'draft', 'future', 'pending', 'publish', 'private' ],

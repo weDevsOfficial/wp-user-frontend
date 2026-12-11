@@ -30,7 +30,7 @@ export default function WysiwygField( { field, name, value, onChange } ) {
             <div className="mt-1 wpuf-wysiwyg-wrap">
                 <RichEditor
                     id={ name }
-                    value={ value || field.default || '' }
+                    value={ value !== undefined && value !== null ? value : ( field.default || '' ) }
                     onChange={ ( content ) => onChange( name, content ) }
                     toolbar={ LEGACY_TEENY_TOOLBAR }
                     tinymce={ LEGACY_TINYMCE }

@@ -601,6 +601,14 @@ class TransactionService {
 
         $item = isset( $info['item_number'] ) ? $info['item_number'] : 0;
 
+        // A pack that was deleted since the order: accepting it recorded a completed payment
+        // (and a coupon use) while the payer got nothing. It stays pending for the admin.
+        if ( 'pack' === $info['type'] && 'wpuf_subscription' !== get_post_type( (int) $item ) ) {
+            return false;
+        }
+
+        $payer = isset( $info['user_info']['id'] ) ? (int) $info['user_info']['id'] : 0;
+
         $transaction = [
             'user_id'          => isset( $info['user_info']['id'] ) ? $info['user_info']['id'] : 0,
             'status'           => 'completed',
@@ -614,7 +622,8 @@ class TransactionService {
             'pack_id'          => 'pack' === $info['type'] ? $item : 0,
             'payer_first_name' => isset( $info['user_info']['first_name'] ) ? $info['user_info']['first_name'] : '',
             'payer_last_name'  => isset( $info['user_info']['last_name'] ) ? $info['user_info']['last_name'] : '',
-            'payer_address'    => Stores::settings()->get( 'wpuf_address_options', 'show_address', false ) ? wpuf_get_user_address() : '',
+            // The payer's address (the current user is the admin accepting the order).
+            'payer_address'    => $payer && Stores::settings()->get( 'wpuf_address_options', 'show_address', false ) ? wpuf_get_user_address( $payer ) : '',
             'payer_email'      => isset( $info['user_info']['email'] ) ? $info['user_info']['email'] : '',
             'payment_type'     => self::BANK_LABEL,
             'transaction_id'   => $order_id,

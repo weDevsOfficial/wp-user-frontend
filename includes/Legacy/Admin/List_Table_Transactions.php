@@ -412,6 +412,10 @@ class List_Table_Transactions extends WP_List_Table {
             }
             $id   = isset( $_REQUEST['id'] ) ? intval( wp_unslash( $_REQUEST['id'] ) ) : 0;
             $info = 'wpuf_order' === get_post_type( $id ) ? get_post_meta( $id, '_data', true ) : ''; // Changed in develop's copy: only bank orders.
+            // Changed in develop's copy: a pack deleted since the order is not accepted (nothing would be granted).
+            if ( $info && 'pack' === ( $info['type'] ?? '' ) && 'wpuf_subscription' !== get_post_type( (int) ( $info['item_number'] ?? 0 ) ) ) {
+                $info = '';
+            }
             if ( $info ) {
                 switch ( $info['type'] ) {
                     case 'post':
@@ -425,7 +429,7 @@ class List_Table_Transactions extends WP_List_Table {
                 }
                 $payer_address = '';
                 if ( wpuf_get_option( 'show_address', 'wpuf_address_options', false ) ) {
-                    $payer_address = wpuf_get_user_address();
+                    $payer_address = wpuf_get_user_address( (int) ( $info['user_info']['id'] ?? 0 ) ); // Changed in develop's copy: the payer's address, not the admin's.
                 }
                 $transaction = [
                     'user_id'          => $info['user_info']['id'],

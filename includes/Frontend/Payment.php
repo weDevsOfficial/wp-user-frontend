@@ -498,7 +498,17 @@ class Payment {
         }
 
         // Only a gateway the checkout offers takes the payment (payments on, ticked, set up).
-        if ( ! array_key_exists( $gateway, $this->checkout()->gateways() ) ) {
+        $offered = $this->checkout()->gateways();
+
+        // A recurring pack only through a gateway that bills subscriptions, as the checkout offers
+        // it (ADR 0054): a crafted request paid one by Bank, which then never expired.
+        $paid_pack = 'pack' === $type && $pack_id ? \WeDevs\Wpuf\Platform\Stores\Stores::subscriptions()->read( $pack_id ) : null;
+
+        if ( $paid_pack && isset( $paid_pack['meta']['_recurring_pay'] ) && wpuf_is_checkbox_or_toggle_on( $paid_pack['meta']['_recurring_pay'] ) ) {
+            $offered = $this->checkout()->recurring_gateways( $offered );
+        }
+
+        if ( ! array_key_exists( $gateway, $offered ) ) {
             wp_die( esc_html__( 'This payment method is not available.', 'wp-user-frontend' ) );
         }
 

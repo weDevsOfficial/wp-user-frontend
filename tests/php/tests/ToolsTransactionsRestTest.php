@@ -92,7 +92,9 @@ class ToolsTransactionsRestTest extends WP_UnitTestCase {
      * @return int Order post ID
      */
     private function order( $pack_id, $tax = 0 ) {
-        $order = self::factory()->post->create( [ 'post_type' => 'wpuf_order', 'post_status' => 'publish' ] );
+        // An order is always for a real pack: accepting one for a deleted pack is refused.
+        $pack_id = $pack_id ? $pack_id : self::factory()->post->create( [ 'post_type' => 'wpuf_subscription', 'post_status' => 'publish', 'post_title' => 'Order pack' ] );
+        $order   = self::factory()->post->create( [ 'post_type' => 'wpuf_order', 'post_status' => 'publish' ] );
 
         update_post_meta(
             $order,
@@ -308,5 +310,47 @@ class ToolsTransactionsRestTest extends WP_UnitTestCase {
 
         $this->assertSame( 403, $this->call( 'GET', 'admin/transactions' )->get_status() );
         $this->assertSame( 403, $this->call( 'POST', 'admin/transactions/delete', [ 'items' => [ [ 'kind' => 'transaction', 'id' => 1 ] ] ] )->get_status() );
+    }
+
+    /**
+     * Accepting a bank order for a pack that was deleted since grants nothing
+     * and records no payment: the order stays pending for the admin.
+     */
+    public function test_accepting_an_order_for_a_deleted_pack_leaves_it_pending() {
+        global $wpdb;
+
+        wp_set_current_user( $this->admin );
+        $pack  = self::factory()->post->create( [ 'post_type' => 'wpuf_subscription', 'post_status' => 'publish', 'post_title' => 'Retired pack' ] );
+        $order = $this->order( $pack );
+        wp_delete_post( $pack, true );
+
+        $data = $this->call( 'POST', 'admin/transactions/accept', [ 'items' => [ [ 'kind' => 'order', 'id' => $order ] ] ] )->get_data();
+
+        $this->assertSame( 0, $data['done'] );
+        $this->assertSame( 'wpuf_order', get_post_type( $order ), 'the order stays pending' );
+        $this->assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wpuf_transaction WHERE transaction_id = %s", (string) $order ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $this->assertEmpty( get_user_meta( $this->admin, '_wpuf_subscription_pack', true ) );
+    }
+
+    /**
+     * Accepting a bank order for a pack without an expiry gives the payer the
+     * pack with no end date ("unlimited").
+     */
+    public function test_accepting_an_order_for_a_pack_without_expiry_grants_it_unlimited() {
+        wp_set_current_user( $this->admin );
+        $pack = self::factory()->post->create( [ 'post_type' => 'wpuf_subscription', 'post_status' => 'publish', 'post_title' => 'Lifetime' ] );
+        update_post_meta( $pack, '_billing_amount', '15' );
+        update_post_meta( $pack, '_recurring_pay', 'no' );
+        update_post_meta( $pack, '_expiration_number', '' );
+        update_post_meta( $pack, '_expiration_period', '' );
+        $order = $this->order( $pack );
+
+        $data = $this->call( 'POST', 'admin/transactions/accept', [ 'items' => [ [ 'kind' => 'order', 'id' => $order ] ] ] )->get_data();
+
+        $this->assertSame( 1, $data['done'] );
+
+        $granted = get_user_meta( $this->admin, '_wpuf_subscription_pack', true );
+        $this->assertSame( $pack, (int) $granted['pack_id'] );
+        $this->assertSame( 'unlimited', $granted['expire'] );
     }
 }

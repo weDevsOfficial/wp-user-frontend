@@ -442,7 +442,8 @@ class Submission_Validator {
             return false;
         }
 
-        return '' === $value || ( '-1' === $value && in_array( $template, self::SELECTS, true ) );
+        // A checkbox taxonomy posts a hidden 0 when nothing is ticked: that is no term either.
+        return '' === $value || ( '-1' === $value && in_array( $template, self::SELECTS, true ) ) || ( '0' === $value && 'taxonomy' === $template );
     }
 
     /**

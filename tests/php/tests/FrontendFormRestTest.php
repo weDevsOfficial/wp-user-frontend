@@ -443,6 +443,264 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         $this->assertSame( 200, $public->get_status() );
         $this->assertFalse( $args['discover'] );
     }
+
+    /**
+     * The newest post of a user.
+     *
+     * @param int $user_id User
+     *
+     * @return WP_Post
+     */
+    private function newest_post( $user_id ) {
+        return get_posts(
+            [
+                'author'      => $user_id,
+                'post_status' => 'any',
+                'numberposts' => 1,
+                'orderby'     => 'ID',
+            ]
+        )[0];
+    }
+
+    /**
+     * A Tags field typed as text (comma separated names).
+     *
+     * @return array
+     */
+    private function text_tags_field() {
+        return [
+            'input_type'   => 'taxonomy',
+            'template'     => 'taxonomy',
+            'type'         => 'text',
+            'name'         => 'post_tag',
+            'label'        => 'Tags',
+            'required'     => 'no',
+            'is_meta'      => 'no',
+            'exclude_type' => 'exclude',
+            'exclude'      => [],
+            'wpuf_cond'    => [ 'condition_status' => 'no' ],
+        ];
+    }
+
+    /**
+     * A post stores only what the form's own fields offer: a category, tags or
+     * a publish date sent for fields the form does not have are ignored.
+     */
+    public function test_submit_ignores_a_category_tags_and_publish_date_the_form_has_no_field_for() {
+        $user = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $user );
+        $form_id  = $this->form();
+        $featured = self::factory()->category->create( [ 'name' => 'Featured' ] );
+
+        $response = $this->request(
+            'POST',
+            '/wpuf/v1/forms/' . $form_id . '/submissions',
+            $this->submission(
+                $form_id,
+                [
+                    'category'             => [ $featured ],
+                    'tags'                 => 'spam1,spam2',
+                    'wpuf_is_publish_time' => [ 'x' ],
+                    'post_date'            => '2001-01-01 00:00:00',
+                ]
+            )
+        );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $post = $this->newest_post( $user );
+        $this->assertNotContains( $featured, wp_get_post_categories( $post->ID ) );
+        $this->assertSame( [], wp_get_post_tags( $post->ID, [ 'fields' => 'names' ] ) );
+        $this->assertEmpty( term_exists( 'spam1', 'post_tag' ), 'no junk tag is created' );
+        $this->assertNotSame( '2001-01-01 00:00:00', $post->post_date );
+    }
+
+    /**
+     * Editing a post keeps its date and comment setting whatever the request
+     * sends, and an edit is never handled as a new post (no "new post" mail).
+     */
+    public function test_editing_a_post_keeps_its_date_and_comment_setting_and_sends_no_new_post_mail() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $this->assertSame( 200, $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id ) )->get_status() );
+        $post = $this->newest_post( $user );
+
+        $subjects = [];
+        add_filter(
+            'pre_wp_mail',
+            function ( $result, $atts ) use ( &$subjects ) {
+                $subjects[] = $atts['subject'];
+
+                return true;
+            },
+            10,
+            2
+        );
+
+        $response = $this->request(
+            'POST',
+            '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post->ID,
+            $this->submission(
+                $form_id,
+                [
+                    'post_title'       => 'Edited',
+                    'post_id'          => $post->ID,
+                    'post_date'        => '2001-01-01 00:00:00',
+                    'comment_status'   => 'closed',
+                    'wpuf_form_status' => 'new',
+                ]
+            )
+        );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $edited = get_post( $post->ID );
+        $this->assertSame( 'Edited', $edited->post_title );
+        $this->assertSame( $post->post_date, $edited->post_date );
+        $this->assertSame( $post->comment_status, $edited->comment_status );
+        $this->assertNotContains( 'New post created', $subjects );
+    }
+
+    /**
+     * Editing a post keeps its post type when the form was switched to
+     * another post type after the post was written.
+     */
+    public function test_editing_a_post_keeps_its_post_type_after_the_form_changed_post_type() {
+        $user = self::factory()->user->create( [ 'role' => 'editor' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $post    = self::factory()->post->create( [ 'post_author' => $user ] );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+        update_post_meta( $form_id, 'wpuf_form_settings', array_merge( wpuf_get_form_settings( $form_id ), [ 'post_type' => 'page' ] ) );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post, $this->submission( $form_id, [ 'post_title' => 'Edited', 'post_id' => $post ] ) );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertSame( 'post', get_post_type( $post ) );
+        $this->assertSame( 'Edited', get_the_title( $post ) );
+    }
+
+    /**
+     * Save Draft on the edit page of a published post saves the changes and
+     * keeps the post published with its comment setting.
+     */
+    public function test_save_draft_on_a_published_post_keeps_it_published_with_its_comment_setting() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $post    = self::factory()->post->create(
+            [
+                'post_author'    => $user,
+                'post_status'    => 'publish',
+                'comment_status' => 'closed',
+            ]
+        );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id, [ 'post_title' => 'Changed', 'post_id' => $post ] ) );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $saved = get_post( $post );
+        $this->assertSame( 'Changed', $saved->post_title );
+        $this->assertSame( 'publish', $saved->post_status );
+        $this->assertSame( 'closed', $saved->comment_status );
+    }
+
+    /**
+     * The edit form fills a Text taxonomy field with the post's term names,
+     * as the visitor types them, never with term ids.
+     */
+    public function test_edit_form_fills_a_text_taxonomy_field_with_term_names() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        wpuf_insert_form_field( $form_id, $this->text_tags_field(), 0, 99 );
+        $post = self::factory()->post->create( [ 'post_author' => $user ] );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+        wp_set_post_terms( $post, [ 'Alpha', 'Beta' ], 'post_tag' );
+
+        $response = $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema', [ 'post_id' => $post ] );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $tags = wp_list_pluck( $response->get_data()['fields'], 'value', 'name' );
+        $this->assertSame( 'Alpha, Beta', $tags['post_tag'] );
+    }
+
+    /**
+     * A blank name between two commas in a Text taxonomy field is skipped;
+     * the other names become the post's terms.
+     */
+    public function test_a_blank_name_between_commas_in_a_text_taxonomy_field_is_skipped() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        wpuf_insert_form_field( $form_id, $this->text_tags_field(), 0, 99 );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id, [ 'post_tag' => 'alpha, , beta' ] ) );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertEqualsCanonicalizing( [ 'alpha', 'beta' ], wp_get_post_tags( $this->newest_post( $user )->ID, [ 'fields' => 'names' ] ) );
+    }
+
+    /**
+     * A form's Publish Time date field.
+     *
+     * @param string $format The field's date picker format
+     *
+     * @return int Form id
+     */
+    private function form_with_publish_time( $format ) {
+        $form_id = $this->form();
+        wpuf_insert_form_field(
+            $form_id,
+            [
+                'input_type'      => 'date',
+                'template'        => 'date_field',
+                'name'            => 'publish_on',
+                'label'           => 'Publish on',
+                'format'          => $format,
+                'time'            => 'yes',
+                'is_publish_time' => 'yes',
+                'is_meta'         => 'yes',
+                'required'        => 'no',
+                'wpuf_cond'       => [ 'condition_status' => 'no' ],
+            ],
+            0,
+            99
+        );
+
+        return $form_id;
+    }
+
+    /**
+     * The Publish Time date field dates the post, its value read in the
+     * field's own date format (month first or day first).
+     */
+    public function test_publish_time_field_dates_the_post_in_the_fields_own_format() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+
+        foreach ( [ [ 'mm/dd/yy', '08/20/2024 02:07' ], [ 'dd/mm/yy', '20/08/2024 02:07' ], [ '', '20-08-2024 02:07' ] ] as [ $format, $value ] ) {
+            $form_id  = $this->form_with_publish_time( $format );
+            $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id, [ 'publish_on' => $value ] ) );
+
+            $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+            $this->assertSame( '2024-08-20 02:07:00', $this->newest_post( $user )->post_date, $value );
+        }
+    }
+
+    /**
+     * Both UIs' submit handlers read a publish time with
+     * wpuf_publish_time_timestamp(): 12-hour times and month names count,
+     * and a value that is not a date gives no date (the post is dated now,
+     * never 1970). The Pro date field refuses these values before a REST
+     * submit, so the reader is checked on its own.
+     */
+    public function test_publish_time_reads_12_hour_times_and_month_names() {
+        $this->assertSame( '2024-08-20 14:07:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( '08/20/2024 2:07 pm', 'mm/dd/yy' ) ) );
+        $this->assertSame( '2024-08-20 00:07:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( '20/08/2024 12:07 am', 'dd/mm/yy' ) ) );
+        $this->assertSame( '2024-08-20 00:00:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( 'August 20, 2024', 'MM d, yy' ) ) );
+        $this->assertFalse( wpuf_publish_time_timestamp( 'not a date 02:07', 'mm/dd/yy' ) );
+    }
 }
 
 /**

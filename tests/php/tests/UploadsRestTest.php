@@ -42,6 +42,26 @@ class UploadsRestTest extends WP_UnitTestCase {
         $this->assertSame( 'wpuf_upload_no_file', $response->get_data()['code'] );
     }
 
+    /**
+     * Files are uploaded only to a published form: a signed-in user is refused
+     * for a draft form or a post that is no form.
+     */
+    public function test_a_signed_in_user_cannot_upload_to_a_draft_form_or_a_post_that_is_no_form() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $form_id = wpuf_create_sample_form( 'Upload Form', 'wpuf_forms' );
+        $nonce   = wp_create_nonce( 'wpuf-upload-nonce' );
+
+        wp_update_post(
+            [
+                'ID'          => $form_id,
+                'post_status' => 'draft',
+            ]
+        );
+
+        $this->assertSame( 403, $this->request( 'POST', '/wpuf/v1/uploads', [ 'form_id' => $form_id, 'wpuf_nonce' => $nonce ] )->get_status(), 'draft form' );
+        $this->assertSame( 403, $this->request( 'POST', '/wpuf/v1/uploads', [ 'form_id' => self::factory()->post->create(), 'wpuf_nonce' => $nonce ] )->get_status(), 'not a form' );
+    }
+
     public function test_delete_needs_ownership() {
         $owner = self::factory()->user->create( [ 'role' => 'subscriber' ] );
         $other = self::factory()->user->create( [ 'role' => 'subscriber' ] );

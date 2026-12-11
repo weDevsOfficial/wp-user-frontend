@@ -102,4 +102,23 @@ class AccountPhotosTest extends WP_UnitTestCase {
 
         $this->assertSame( $this->user, (int) get_post_field( 'post_author', $attachment ), 'the photo belongs to the user' );
     }
+
+    /**
+     * A member's uploaded avatar is cut to the Avatar Size setting: "120x80"
+     * is 120 by 80, "150" is a 150 square, and an empty or unreadable value
+     * is the default 100 by 100.
+     */
+    public function test_uploaded_avatar_is_cut_to_the_avatar_size_setting() {
+        $attachment = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+        update_user_meta( $this->user, 'user_avatar', $attachment );
+
+        foreach ( [ '120x80' => [ 120, 80 ], '150' => [ 150, 150 ], '' => [ 100, 100 ], '100X100' => [ 100, 100 ], 'abc' => [ 100, 100 ] ] as $setting => $size ) {
+            update_option( 'wpuf_profile', [ 'avatar_size' => $setting ] );
+
+            $this->assertNotEmpty( get_avatar_url( $this->user ) );
+
+            $registered = wp_get_registered_image_subsizes()['wpuf_avatar_image_size'];
+            $this->assertSame( $size, [ $registered['width'], $registered['height'] ], var_export( $setting, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+        }
+    }
 }

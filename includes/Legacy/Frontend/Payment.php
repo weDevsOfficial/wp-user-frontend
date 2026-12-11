@@ -746,7 +746,7 @@ class Payment {
         set_transient( $notification_key, true, HOUR_IN_SECONDS );
 
         // Check if Pro is available and invoices are enabled
-        $enable_invoices = wpuf_get_option( 'enable_invoices', 'wpuf_payment_invoices', 'off' );
+        $enable_invoices = wpuf_get_option( 'enable_invoices', 'wpuf_payment_invoices', 'on' ); // Changed in develop's copy: the setting's default, as the new UI.
         $pro_available = class_exists( 'WeDevs\Wpuf\Pro\Admin\Invoice' );
 
         if ( $pro_available && wpuf_is_checkbox_or_toggle_on( $enable_invoices ) ) {
@@ -914,7 +914,7 @@ class Payment {
 
         // Get invoice settings
         $inv_logo = wpuf_get_option( 'set_logo', 'wpuf_payment_invoices' );
-        $inv_color = wpuf_get_option( 'set_color', 'wpuf_payment_invoices', '#e435226' );
+        $inv_color = wpuf_get_option( 'set_color', 'wpuf_payment_invoices', '#e43522' ); // Changed in develop's copy: 7-digit typo.
         $inv_from_addr = wpuf_get_option( 'set_from_address', 'wpuf_payment_invoices' );
         $inv_from_addr = explode( '<br>', $inv_from_addr );
         $inv_title = wpuf_get_option( 'set_title', 'wpuf_payment_invoices' );

@@ -298,5 +298,33 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $this->assertSame( 'Stored title', $postarr['post_title'] );
         $this->assertSame( [ 'post_title' => '' ], $splitter->without_read_only_columns( [ 'post_title' => '' ] ), 'a new post is left alone' );
     }
+
+    /**
+     * A taxonomy field takes only the terms it offers: a term the admin
+     * excluded is refused, alone or in a list; "- Select -" (-1) is no term.
+     */
+    public function test_a_taxonomy_field_takes_only_the_terms_it_offers() {
+        $shown     = self::factory()->category->create( [ 'name' => 'Shown' ] );
+        $hidden    = self::factory()->category->create( [ 'name' => 'Hidden' ] );
+        $field     = $this->field( 'category', 'taxonomy', [ 'input_type' => 'taxonomy', 'type' => 'select', 'required' => 'no', 'exclude_type' => 'exclude', 'exclude' => [ $hidden ] ] );
+        $validator = new Submission_Validator();
+
+        $this->assertSame( '', $validator->validate( [ $field ], [ 'category' => (string) $shown ] ) );
+        $this->assertNotSame( '', $validator->validate( [ $field ], [ 'category' => (string) $hidden ] ) );
+        $this->assertNotSame( '', $validator->validate( [ $field ], [ 'category' => [ (string) $shown, (string) $hidden ] ] ) );
+        $this->assertSame( '', $validator->validate( [ $field ], [ 'category' => '-1' ] ), 'none chosen' );
+    }
+
+    /**
+     * A required checkbox taxonomy with nothing ticked (the form posts a
+     * hidden 0) is refused; a ticked term passes.
+     */
+    public function test_a_required_checkbox_taxonomy_with_nothing_ticked_is_refused() {
+        $field     = $this->field( 'category', 'taxonomy', [ 'input_type' => 'taxonomy', 'type' => 'checkbox', 'exclude_type' => 'exclude', 'exclude' => [] ] );
+        $validator = new Submission_Validator();
+
+        $this->assertSame( 'Category is required.', $validator->validate( [ $field ], [ 'category' => '0' ] ) );
+        $this->assertSame( '', $validator->validate( [ $field ], [ 'category' => [ (string) self::factory()->category->create() ] ] ) );
+    }
 }
 

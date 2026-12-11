@@ -1094,7 +1094,8 @@ class Paypal {
             $subscription_id = Stores::user_packs()->paypal_subscription_id( $user_id );
 
             // If we have a profile ID and subscription is recurring
-            if ( ! empty( $subscription_id ) && wpuf_is_checkbox_or_toggle_on( $subscription['recurring'] ) ) {
+            // No pack left (or an old string value) means nothing recurring to cancel, not a TypeError.
+            if ( ! empty( $subscription_id ) && is_array( $subscription ) && isset( $subscription['recurring'] ) && wpuf_is_checkbox_or_toggle_on( $subscription['recurring'] ) ) {
                 try {
                     // Get access token
                     $access_token = $this->get_access_token();
@@ -2640,14 +2641,17 @@ class Paypal {
                 return;
             }
 
-            // Update subscription status in user meta
+            // Update subscription status in user meta, unless the user holds another pack now
+            // (an old subscription's cancel wiped the pack bought after it).
             $subscription_data = [
                 'profile_id' => $subscription_id,
                 'status' => 'cancel',
                 'updated' => gmdate( 'Y-m-d H:i:s' ),
             ];
 
-            Stores::user_packs()->write( $user_id, $subscription_data );
+            if ( $this->is_current_subscription( $user_id, $subscription_id ) ) {
+                Stores::user_packs()->write( $user_id, $subscription_data );
+            }
 
             // Update subscriber table
             global $wpdb;
@@ -2709,14 +2713,17 @@ class Paypal {
                 return;
             }
 
-            Stores::user_packs()->write(
-                $user_id,
-                [
-                    'profile_id' => $subscription_id,
-                    'status'     => $status,
-                    'updated'    => gmdate( 'Y-m-d H:i:s' ),
-				]
-            );
+            // Only the pack this subscription pays for (see is_current_subscription()).
+            if ( $this->is_current_subscription( $user_id, $subscription_id ) ) {
+                Stores::user_packs()->write(
+                    $user_id,
+                    [
+                        'profile_id' => $subscription_id,
+                        'status'     => $status,
+                        'updated'    => gmdate( 'Y-m-d H:i:s' ),
+				    ]
+                );
+            }
 
             global $wpdb;
             $wpdb->update(
@@ -3001,8 +3008,29 @@ class Paypal {
 
         return $paypal_breakdown;
     }
-}
 
-// Webhook endpoint registration and handling live in Paypal::register_webhook_endpoint() and
-// Paypal::handle_webhook_request(), both hooked in the constructor. The duplicate registration
-// that used to sit here bypassed the signature check performed by handle_webhook_request().
+    /**
+     * Whether a PayPal subscription is the one behind the user's current pack.
+     * A user who bought another pack since holds a different profile id: an
+     * event of the old subscription must not overwrite the new pack. With no
+     * pack left, the event applies, as before.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int    $user_id         User
+     * @param string $subscription_id PayPal subscription id of the event
+     *
+     * @return bool
+     */
+    private function is_current_subscription( $user_id, $subscription_id ) {
+        $pack = Stores::user_packs()->read( $user_id );
+
+        // No pack left: nothing to protect, the event applies as before.
+        if ( ! is_array( $pack ) || empty( $pack['pack_id'] ) ) {
+            return true;
+        }
+
+        // A pack bought another way (no profile id) or through another subscription is not this one's.
+        return ! empty( $pack['profile_id'] ) && (string) $subscription_id === (string) $pack['profile_id'];
+    }
+}

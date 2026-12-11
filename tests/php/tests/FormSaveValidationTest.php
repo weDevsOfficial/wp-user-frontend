@@ -120,4 +120,32 @@ class FormSaveValidationTest extends WP_UnitTestCase {
         // A post form without a title field still saves (the builder only warns).
         $this->assertSame( 'saved', $this->code( $this->save( $this->form(), [ $this->text( 'price' ) ] ) ) );
     }
+
+    /**
+     * A Custom HTML field keeps scripts only when the admin who saves the
+     * form may post unfiltered HTML; for anyone else (a multisite sub-site
+     * admin, a role given the WPUF admin role) the markup is cleaned as
+     * WordPress cleans their posts.
+     */
+    public function test_custom_html_keeps_scripts_only_for_users_who_may_post_unfiltered_html() {
+        $html  = [ 'template' => 'custom_html', 'input_type' => 'html', 'is_meta' => 'no', 'name' => 'intro', 'label' => 'Intro', 'html' => '<p>Hi</p><script>alert(1)</script>' ];
+        $saved = function () use ( $html ) {
+            $form_id = $this->form();
+            $this->assertSame( 'saved', $this->code( $this->save( $form_id, [ $html ] ) ) );
+
+            return wpuf_get_form_fields( $form_id )[0]['html'];
+        };
+
+        $this->assertStringContainsString( '<script>', $saved(), 'single-site admin' );
+
+        $deny = function ( $caps, $cap ) {
+            return 'unfiltered_html' === $cap ? [ 'do_not_allow' ] : $caps;
+        };
+        add_filter( 'map_meta_cap', $deny, 10, 2 );
+        $cleaned = $saved();
+        remove_filter( 'map_meta_cap', $deny, 10 );
+
+        $this->assertStringContainsString( '<p>Hi</p>', $cleaned );
+        $this->assertStringNotContainsString( '<script', $cleaned );
+    }
 }

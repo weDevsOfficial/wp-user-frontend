@@ -324,4 +324,41 @@ class CheckoutServiceTest extends WP_UnitTestCase {
         $this->assertTrue( $checks['gateway'], 'the gateways are set up, only the switch is off' );
         $this->assertArrayNotHasKey( 'paypal_credentials', $checks );
     }
+
+    /**
+     * A member who holds another active pack switches to a free pack only
+     * from the plans page's button; the pay page link alone (sent by someone
+     * else) keeps their pack. A member without a pack gets the free pack from
+     * the link.
+     */
+    public function test_a_link_alone_does_not_switch_a_member_with_another_pack_to_a_free_pack() {
+        $paid = $this->pack( 10 );
+        $free = $this->pack( 0 );
+        update_post_meta( $free, '_sort_order', 1 ); // Packs saved in the pack editor carry their place on the plans page.
+
+        $this->request( [ 'type' => 'pack', 'pack_id' => $free ] );
+        $this->assertSame( 'Your Free package has been activated. Enjoy!', $this->resolve()['message'], 'no active pack' );
+
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $member );
+        update_user_meta( $member, '_wpuf_subscription_pack', [ 'pack_id' => $paid, 'expire' => '' ] );
+
+        $this->request( [ 'type' => 'pack', 'pack_id' => $free ] );
+        $this->assertSame( 'You already have an active subscription. Choose this free plan from the plans page to switch to it.', $this->resolve()['message'] );
+        $this->assertSame( $paid, (int) get_user_meta( $member, '_wpuf_subscription_pack', true )['pack_id'], 'the link alone' );
+
+        // The plans page (not the pay page) lists the cards.
+        $_GET  = [];
+        $query = [];
+
+        foreach ( wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Subscriptions\Subscription_Schema::class )->packs()['cards'] as $card ) {
+            if ( $free === $card['id'] ) {
+                wp_parse_str( (string) wp_parse_url( $card['url'], PHP_URL_QUERY ), $query );
+            }
+        }
+
+        $this->request( $query );
+        $this->assertSame( 'Your Free package has been activated. Enjoy!', $this->resolve()['message'] );
+        $this->assertSame( $free, (int) get_user_meta( $member, '_wpuf_subscription_pack', true )['pack_id'], 'from the plans page button' );
+    }
 }

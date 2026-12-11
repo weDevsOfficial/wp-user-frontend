@@ -310,6 +310,9 @@ class Frontend_Form_Ajax {
 
             if ( $timestamp ) {
                 $postarr['post_date'] = gmdate( 'Y-m-d H:i:s', $timestamp );
+                // Changed in develop's copy: with its GMT date: without one WordPress resets a draft or pending post's
+                // date to "now" when it is published later (guest verification, payment, approval).
+                $postarr['post_date_gmt'] = get_gmt_from_date( $postarr['post_date'] );
             }
         }
 
@@ -343,6 +346,8 @@ class Frontend_Form_Ajax {
         // What the new-post path stores, kept for a saved draft that is being submitted for the first time.
         $new_post_status = $postarr['post_status'];
         $new_post_date   = $postarr['post_date'] ?? '';
+        $new_post_gmt    = $postarr['post_date_gmt'] ?? '';
+        $publish_date    = $postarr['post_date_gmt'] ?? ''; // Set only by the form's publish-time field.
 
         if ( isset( $_POST['post_id'] ) ) {
             $post_id = intval( wp_unslash( $_POST['post_id'] ) );
@@ -370,6 +375,16 @@ class Frontend_Form_Ajax {
             // // Changed in develop's copy: An edit keeps the post's own date and comment status (both forms sent the stored values back).
             $postarr['post_date']      = $post->post_date;
             $postarr['comment_status'] = $post->comment_status;
+            // Changed in develop's copy: an edit never converts the post when the form's post type was changed later.
+            $postarr['post_type']      = $post->post_type;
+
+            // Changed in develop's copy: The form's publish-time field, when filled in, sets the date on edit too (it could never reschedule).
+            if ( '' !== $publish_date ) {
+                $postarr['post_date']     = $new_post_date;
+                $postarr['post_date_gmt'] = $new_post_gmt;
+            } else {
+                unset( $postarr['post_date_gmt'] );
+            }
             $postarr['post_author']    = $post_author_id;
             $postarr['post_parent']    = get_post_field( 'post_parent', $post_id );
 
@@ -409,6 +424,10 @@ class Frontend_Form_Ajax {
             $is_update              = false;
             $postarr['post_status'] = $new_post_status;
             $postarr['post_date']   = $new_post_date;
+
+            if ( '' !== $new_post_gmt ) {
+                $postarr['post_date_gmt'] = $new_post_gmt;
+            }
 
             if ( isset( $this->form_settings['comment_status'] ) ) {
                 $postarr['comment_status'] = $this->form_settings['comment_status'];
@@ -585,7 +604,7 @@ class Frontend_Form_Ajax {
 
         if ( $is_update ) {
             if ( ( $this->form_settings['edit_redirect_to'] ?? '' ) === 'page' ) {
-                $redirect_to = get_permalink( $this->form_settings['edit_page_id'] ?? '' );
+                $redirect_to = 'publish' === get_post_status( (int) ( $this->form_settings['edit_page_id'] ?? 0 ) ) ? get_permalink( (int) $this->form_settings['edit_page_id'] ) : false; // Changed in develop's copy: a deleted or unpublished page shows the message.
             } elseif ( ( $this->form_settings['edit_redirect_to'] ?? '' ) === 'url' ) {
                 $redirect_to = $this->form_settings['edit_url'] ?? '';
             } elseif ( ( $this->form_settings['edit_redirect_to'] ?? '' ) === 'same' ) {
@@ -601,7 +620,7 @@ class Frontend_Form_Ajax {
                 $redirect_to = get_permalink( $post_id );
             }
         } elseif ( ( $this->form_settings['redirect_to'] ?? '' ) === 'page' ) {
-            $redirect_to = get_permalink( $this->form_settings['page_id'] ?? '' );
+            $redirect_to = 'publish' === get_post_status( (int) ( $this->form_settings['page_id'] ?? 0 ) ) ? get_permalink( (int) $this->form_settings['page_id'] ) : false; // Changed in develop's copy: a deleted or unpublished page shows the message.
         } elseif ( ( $this->form_settings['redirect_to'] ?? '' ) === 'url' ) {
             $redirect_to = $this->form_settings['url'] ?? '';
         } elseif ( ( $this->form_settings['redirect_to'] ?? '' ) === 'same' ) {
@@ -610,10 +629,19 @@ class Frontend_Form_Ajax {
             $redirect_to = get_permalink( $post_id );
         }
 
+        // Changed in develop's copy: no redirect target shows the message; the pay page must exist.
+        if ( ! $redirect_to ) {
+            $show_message = true;
+        }
+
+        $payment_page = (int) wpuf_get_option( 'payment_page', 'wpuf_payment' );
+
         if ( $charging_enabled === 'yes' && isset( $this->form_settings['payment_options'] )
             && 'enable_pay_per_post' === $this->form_settings['payment_options']
             && ! $is_update
+            && 'publish' === get_post_status( $payment_page )
         ) {
+            $show_message = false;
             $redirect_to = add_query_arg(
                 [
                     'action'  => 'wpuf_pay',
@@ -1182,8 +1210,6 @@ class Frontend_Form_Ajax {
                         } else {
                             $meta_val = $meta_val . ', ' . $resolved;
                         }
-
-                        $meta_val = $meta_val . ',' . $resolved;
                     }
                     $original_value = $original_value . $meta_val;
                 } else {
@@ -1192,7 +1218,11 @@ class Frontend_Form_Ajax {
                         $new_value = implode( ', ', $value );
                     }
 
-                    $original_value = $this->maybe_attachment_url( $new_value, $input_type );
+                    // Changed in develop's copy: one row holding several values (a multi-file upload): each one resolved,
+                    // not only the first; every value also used to be added twice above.
+                    $original_value = isset( $value[0] ) && is_array( $value[0] ) && 'address_field' !== $meta_key
+                        ? implode( '; ', array_map( function ( $one ) use ( $input_type ) { return $this->maybe_attachment_url( $one, $input_type ); }, $value[0] ) )
+                        : $this->maybe_attachment_url( $new_value, $input_type );
                 }
 
                 $content = str_replace( $search[ $index ], $original_value, $content );

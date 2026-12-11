@@ -391,11 +391,12 @@ function wpuf_modify_shortcodes( $content ) {
     $user_id = (int) get_post_meta( $post->ID, '_edit_last', true );
 
     if ( $user_id ) {
-        $roles = wpuf_get_single_user_roles( $user_id );
+        $last_editor = get_userdata( $user_id );
 
         // last modified by an admin (or by a user that no longer exists), returns
-        // the content as it is, as before
-        if ( empty( $roles ) || in_array( 'administrator', $roles, true ) ) {
+        // the content as it is, as before. A user who exists but has no role (a
+        // demoted author) is not trusted: an empty role list used to count as "gone".
+        if ( ! $last_editor || in_array( 'administrator', (array) $last_editor->roles, true ) ) {
             return $content;
         }
     } else {

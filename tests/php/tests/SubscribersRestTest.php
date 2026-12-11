@@ -256,4 +256,52 @@ class SubscribersRestTest extends WP_UnitTestCase {
         $this->assertSame( 25, $this->line( $row, 'post' )['remaining'] );
         $this->assertSame( 0, $row['usage']['featured']['used'] );
     }
+
+    /**
+     * Removing a member's pack from their profile cancels their recurring
+     * PayPal subscription at PayPal first, then takes the pack away.
+     */
+    public function test_removing_a_members_pack_cancels_their_paypal_subscription_first() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        update_user_meta(
+            $member,
+            '_wpuf_subscription_pack',
+            [
+                'pack_id'   => $this->pack,
+                'posts'     => [],
+                'recurring' => 'yes',
+                'expire'    => '',
+            ]
+        );
+        update_user_meta( $member, '_wpuf_paypal_subscription_id', 'I-MEMBER1' );
+
+        $paypal_calls = [];
+        add_filter(
+            'pre_http_request',
+            function ( $pre, $args, $url ) use ( &$paypal_calls ) {
+                $paypal_calls[] = $url;
+                $token          = false !== strpos( $url, '/oauth2/token' );
+
+                return [
+                    'headers'  => [],
+                    'body'     => $token ? wp_json_encode( [ 'access_token' => 'tok' ] ) : '',
+                    'response' => $token ? [ 'code' => 200, 'message' => 'OK' ] : [ 'code' => 204, 'message' => 'No Content' ],
+                    'cookies'  => [],
+                    'filename' => null,
+                ];
+            },
+            10,
+            3
+        );
+
+        wp_set_current_user( $this->admin );
+        $request = new WP_REST_Request( 'DELETE', '/wpuf/v1/admin/users/' . $member . '/pack' );
+        $request->set_param( 'pack_id', $this->pack );
+        $response = rest_do_request( $request );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertTrue( $response->get_data()['deleted'] );
+        $this->assertStringEndsWith( '/v1/billing/subscriptions/I-MEMBER1/cancel', end( $paypal_calls ) );
+        $this->assertEmpty( get_user_meta( $member, '_wpuf_subscription_pack', true ) );
+    }
 }

@@ -487,13 +487,14 @@ class User_Profile {
      * @return bool Whether the user pack was removed
      */
     public static function remove_user_pack( $user_id, $pack_id = 0 ) {
-        $deleted = (bool) Stores::user_packs()->delete( $user_id );
-
         // A recurring PayPal pack is cancelled at PayPal too (the old call here
         // named a method that no longer exists and fatalled before subscriber_cancel).
+        // Before the pack is deleted: the cancel reads it to know the pack is recurring.
         if ( Stores::user_packs()->paypal_subscription_id( $user_id ) ) {
             wpuf()->paypal->subscription_cancel( $user_id );
         }
+
+        $deleted = (bool) Stores::user_packs()->delete( $user_id );
 
         if ( $pack_id ) {
             wpuf()->subscription->subscriber_cancel( $user_id, $pack_id );

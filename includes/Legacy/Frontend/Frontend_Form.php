@@ -367,6 +367,13 @@ class Frontend_Form extends Frontend_Render_Form {
             $postarr['ID']             = $update_post_id;
             $postarr['post_author']    = (int) $existing_post->post_author; // Preserve original author
             $postarr['comment_status'] = 'open';
+
+            // Changed in develop's copy (owner 2026-12-11): Save Draft on a post that is already
+            // live keeps its status and comment setting instead of unpublishing it.
+            if ( ! in_array( $existing_post->post_status, [ 'draft', 'auto-draft' ], true ) ) {
+                $postarr['post_status']    = $existing_post->post_status;
+                $postarr['comment_status'] = $existing_post->comment_status;
+            }
         }
 
         $postarr = $this->adjust_thumbnail_id( $postarr );

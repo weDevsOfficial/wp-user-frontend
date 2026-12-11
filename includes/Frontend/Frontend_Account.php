@@ -424,7 +424,7 @@ class Frontend_Account {
             'settings' => [
                 'page_url'    => $account->page_url(),
                 'default_tab' => $account->default_tab(),
-                'per_page'    => (int) wpuf_get_option( 'per_page', 'wpuf_dashboard', 5 ),
+                'per_page'    => (int) wpuf_get_option( 'per_page', 'wpuf_dashboard', 10 ), // The setting's default.
                 'post_types'  => $account->allowed_post_types(),
                 'quick_links' => $account->quick_links(),
             ],

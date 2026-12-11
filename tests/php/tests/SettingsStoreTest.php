@@ -380,4 +380,34 @@ class SettingsStoreTest extends WP_UnitTestCase {
         // Same payload, except the store never sends a stored secret back in clear.
         $this->assertSame( $this->masked( $legacy->get_data() ), $current->get_data() );
     }
+
+    /**
+     * Before the site saves them, the settings screen shows Posts as the post
+     * types on the account page and in the personal data export, the post
+     * types the site uses until then.
+     */
+    public function test_screen_shows_posts_for_unsaved_account_page_and_export_post_types() {
+        delete_option( 'wpuf_my_account' );
+        delete_option( 'wpuf_privacy' );
+
+        $fields = ( new Settings_Api() )->get_items( new WP_REST_Request( 'GET', '/wpuf/v1/settings' ) )->get_data()['data']['fields'];
+
+        $this->assertSame( [ 'post' ], array_column( $fields['wpuf_my_account'], 'default', 'name' )['cp_on_acc_page'] );
+        $this->assertSame( [ 'post' ], array_column( $fields['wpuf_privacy'], 'default', 'name' )['export_post_types'] );
+    }
+
+    /**
+     * A switch reads the same in every shape a screen stored it in (classic
+     * settings 'on'/'off', the form and pack editors 'yes'/'no', REST and
+     * imports 'true'/'false', '1'/'0' or real booleans).
+     */
+    public function test_a_switch_reads_on_and_off_in_every_stored_shape() {
+        foreach ( [ 'on', 'yes', 'true', '1', true, 1 ] as $on ) {
+            $this->assertTrue( wpuf_is_checkbox_or_toggle_on( $on ), var_export( $on, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+        }
+
+        foreach ( [ 'off', 'no', 'false', '0', '', false, 0, null ] as $off ) {
+            $this->assertFalse( wpuf_is_checkbox_or_toggle_on( $off ), var_export( $off, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+        }
+    }
 }

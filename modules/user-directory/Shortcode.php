@@ -326,6 +326,11 @@ class Shortcode {
         $orderby_param = isset( $_GET['orderby'] ) ? sanitize_text_field( wp_unslash( $_GET['orderby'] ) ) : '';
         $orderby = ! empty( $orderby_param ) && in_array( $orderby_param, $allowed_orderby, true ) ? $orderby_param : $db_orderby;
 
+        // A visitor who may not see e-mails cannot sort by them either (wpuf-pro#2065).
+        if ( in_array( $orderby_param, [ 'user_email', 'email' ], true ) && $orderby === $orderby_param && ! ( function_exists( 'wpuf_ud_show_contact_info' ) ? wpuf_ud_show_contact_info() : is_user_logged_in() ) ) {
+            $orderby = $db_orderby;
+        }
+
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $order_param = isset( $_GET['order'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_GET['order'] ) ) ) : '';
         $order = ! empty( $order_param ) && in_array( $order_param, [ 'ASC', 'DESC' ], true ) ? $order_param : $db_order;
@@ -359,7 +364,8 @@ class Shortcode {
         // Search
         if ( $search ) {
             $args['search'] = '*' . $search . '*';
-            $args['search_columns'] = [ 'user_login', 'user_nicename', 'display_name', 'user_email' ];
+            // E-mail only for viewers allowed to see it (wpuf-pro#2065).
+            $args['search_columns'] = ( function_exists( 'wpuf_ud_show_contact_info' ) ? wpuf_ud_show_contact_info() : is_user_logged_in() ) ? [ 'user_login', 'user_nicename', 'display_name', 'user_email' ] : [ 'user_login', 'user_nicename', 'display_name' ];
         }
 
         /**

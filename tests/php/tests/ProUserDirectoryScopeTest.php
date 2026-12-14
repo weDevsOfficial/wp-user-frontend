@@ -39,6 +39,18 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
             require_once $ud . 'functions/users.php';
         }
 
+        if ( ! defined( 'WPUF_UD_TEMPLATES' ) ) {
+            define( 'WPUF_UD_TEMPLATES', $ud . 'templates' );
+        }
+
+        if ( ! function_exists( 'wpuf_get_block_wrapper_attributes' ) ) {
+            require_once $ud . 'functions/template-helpers.php';
+        }
+
+        if ( ! function_exists( 'wpuf_ud_show_contact_info' ) ) {
+            require_once $ud . 'includes/ProfileDataHelper.php';
+        }
+
         if ( ! class_exists( 'WPUF_User_Activity' ) ) {
             require_once WPUF_PRO_ROOT . '/modules/user-activity/user_activity.php';
 
@@ -240,5 +252,69 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
 
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
         $this->assertTrue( $profile->editor_permissions_check() );
+    }
+
+    /**
+     * The "User Contact Info" block shows a member's e-mail and phone only to
+     * viewers allowed to see contact details (logged in by default), like
+     * every other directory and profile path; the website stays public.
+     */
+    public function test_contact_info_block_hides_email_and_phone_from_visitors() {
+        $member = self::factory()->user->create(
+            [
+                'role'       => 'subscriber',
+                'user_email' => 'hidden-member@example.test',
+                'user_url'   => 'https://member.example.test',
+            ]
+        );
+        update_user_meta( $member, 'wpuf_profile_phone', '+1 555 0100' );
+
+        // The block's own template, as Blocks::render_user_contact_info_block() includes it.
+        $render = function () use ( $member ) {
+            $user       = get_userdata( $member );
+            $attributes = [ 'showFields' => [ 'all' ] ];
+            ob_start();
+            include WPUF_PRO_ROOT . '/modules/user-directory/templates/user-profile/blocks/user-contact-info.php';
+
+            return (string) ob_get_clean();
+        };
+
+        wp_set_current_user( 0 );
+        $visitor = $render();
+        $this->assertStringNotContainsString( 'hidden-member@example.test', $visitor );
+        $this->assertStringNotContainsString( '555 0100', $visitor );
+        $this->assertStringContainsString( 'member.example.test', $visitor, 'the website stays' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $this->assertStringContainsString( 'hidden-member@example.test', $render(), 'logged-in viewers still see it' );
+    }
+
+    /**
+     * A visitor cannot use a member's full e-mail address as a search key,
+     * whatever fields the request asks for, so the directory is no "is this
+     * address a member" lookup; a logged-in viewer still finds the member.
+     */
+    public function test_visitors_cannot_find_members_by_email() {
+        $member = self::factory()->user->create(
+            [
+                'role'         => 'subscriber',
+                'user_email'   => 'lookup-target@example.test',
+                'display_name' => 'Plain Name',
+            ]
+        );
+
+        $search = function ( array $how ) {
+            $found = wpuf_ud_get_users( array_merge( [ 'search' => 'lookup-target@example.test', 'roles' => 'all' ], $how ) );
+
+            return wp_list_pluck( (array) ( $found['users'] ?? [] ), 'ID' );
+        };
+
+        wp_set_current_user( 0 );
+        $this->assertNotContains( $member, $search( [ 'searchable_fields' => [ 'user_email' ] ] ), 'asked for the e-mail column' );
+        $this->assertNotContains( $member, $search( [ 'searchable_fields' => [ 'user_login', 'user_email', 'display_name' ] ] ), 'the default columns' );
+        $this->assertNotContains( $member, $search( [ 'search_meta_field' => 'user_email' ] ), 'as a meta key' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $this->assertContains( $member, $search( [ 'searchable_fields' => [ 'user_email' ] ] ) );
     }
 }

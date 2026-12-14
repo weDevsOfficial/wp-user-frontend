@@ -14,7 +14,6 @@ use WeDevs\Wpuf\Frontend\Payment;
  */
 class Paypal {
 
-    private $gateway_url;
     private $test_mode;
     private $webhook_id;
     private $api_version = '2.0';
@@ -31,7 +30,6 @@ class Paypal {
     private $verified_input = '';
 
     public function __construct() {
-        $this->gateway_url = 'https://www.paypal.com/webscr/?';
         $this->test_mode = 'test' === wpuf_get_option( 'paypal_test_mode', 'wpuf_payment' );
         $this->webhook_id = wpuf_get_option( 'paypal_webhook_id', 'wpuf_payment' );
 
@@ -752,8 +750,8 @@ class Paypal {
             }
 
             $verification_url = $this->test_mode ?
-                'https://api.sandbox.paypal.com/v1/notifications/verify-webhook-signature' :
-                'https://api.paypal.com/v1/notifications/verify-webhook-signature';
+                'https://api-m.sandbox.paypal.com/v1/notifications/verify-webhook-signature' :
+                'https://api-m.paypal.com/v1/notifications/verify-webhook-signature';
 
             $webhook_id = $this->webhook_id;
             if ( empty( $webhook_id ) ) {
@@ -1880,6 +1878,8 @@ class Paypal {
                 // Prepare subscription data
                 $subscription_data = [
                     'plan_id' => $plan_id,
+                    // Subscriptions v1 marks application_context deprecated but documents
+                    // no replacement yet, so it stays (return_url / cancel_url are required).
                     'application_context' => [
                         'brand_name' => get_bloginfo( 'name' ),
                         'shipping_preference' => 'NO_SHIPPING',
@@ -1970,14 +1970,7 @@ class Paypal {
                     HOUR_IN_SECONDS * 24 // Expire after 24 hours
                 );
 
-                // Find approval URL
-                $approval_url = '';
-                foreach ( $body['links'] as $link ) {
-                    if ( 'approve' === $link['rel'] ) {
-                        $approval_url = $link['href'];
-                        break;
-                    }
-                }
+                $approval_url = $this->approval_url( $body );
 
                 if ( empty( $approval_url ) ) {
                     throw new \Exception( 'Approval URL not found in PayPal response' );
@@ -2018,12 +2011,18 @@ class Paypal {
                             ),
 						],
 					],
-                    'application_context' => [
-                        'return_url' => $return_url,
-                        'cancel_url' => $cancel_url,
-                        'brand_name' => get_bloginfo( 'name' ),
-                        'user_action' => 'PAY_NOW',
-                        'shipping_preference' => 'NO_SHIPPING',
+                    // Orders v2 deprecated application_context: the buyer experience
+                    // lives in payment_source.paypal.experience_context.
+                    'payment_source' => [
+                        'paypal' => [
+                            'experience_context' => [
+                                'return_url'          => $return_url,
+                                'cancel_url'          => $cancel_url,
+                                'brand_name'          => get_bloginfo( 'name' ),
+                                'user_action'         => 'PAY_NOW',
+                                'shipping_preference' => 'NO_SHIPPING',
+                            ],
+                        ],
                     ],
                 ];
 
@@ -2041,6 +2040,16 @@ class Paypal {
                  * @since WPUF_PRO_SINCE
                  */
                 $paypal_order_data = apply_filters( 'wpuf_paypal_order_data', $paypal_order_data, $data );
+
+                // Back compat: a filter written for the old shape still edits application_context.
+                // Its values win, moved to experience_context, so PayPal never gets both objects.
+                if ( ! empty( $paypal_order_data['application_context'] ) && is_array( $paypal_order_data['application_context'] ) ) {
+                    $paypal_order_data['payment_source']['paypal']['experience_context'] = array_merge(
+                        (array) ( $paypal_order_data['payment_source']['paypal']['experience_context'] ?? [] ),
+                        $paypal_order_data['application_context']
+                    );
+                    unset( $paypal_order_data['application_context'] );
+                }
 
                 // Create order
                 $response = wp_remote_post(
@@ -2077,14 +2086,7 @@ class Paypal {
                     );
                 }
 
-                // Find approval URL
-                $approval_url = '';
-                foreach ( $body['links'] as $link ) {
-                    if ( 'approve' === $link['rel'] ) {
-                        $approval_url = $link['href'];
-                        break;
-                    }
-                }
+                $approval_url = $this->approval_url( $body );
 
                 if ( empty( $approval_url ) ) {
                     throw new \Exception( 'Approval URL not found in PayPal response' );
@@ -3090,6 +3092,29 @@ class Paypal {
         $code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
 
         wpuf_log( sprintf( 'Replaced PayPal subscription %s cancel: %s', $subscription_id, 204 === $code ? 'done' : 'failed (' . $code . ')' ), 204 === $code ? 'info' : 'error' );
+    }
+
+    /**
+     * The buyer approval link of a PayPal order or subscription response:
+     * "payer-action" when the order carries payment_source.paypal, "approve"
+     * otherwise.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $body Decoded PayPal response
+     *
+     * @return string
+     */
+    private function approval_url( $body ) {
+        foreach ( [ 'payer-action', 'approve' ] as $rel ) {
+            foreach ( (array) ( $body['links'] ?? [] ) as $link ) {
+                if ( isset( $link['rel'], $link['href'] ) && $rel === $link['rel'] ) {
+                    return (string) $link['href'];
+                }
+            }
+        }
+
+        return '';
     }
 
     /**

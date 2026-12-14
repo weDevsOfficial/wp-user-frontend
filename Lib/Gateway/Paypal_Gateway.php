@@ -15,13 +15,6 @@ use WeDevs\Wpuf\Frontend\Payment;
 class Paypal_Gateway extends Payment_Gateway {
 
     /**
-     * PayPal gateway URL
-     *
-     * @var string
-     */
-    private $gateway_url;
-
-    /**
      * Test mode flag
      *
      * @var bool
@@ -71,7 +64,6 @@ class Paypal_Gateway extends Payment_Gateway {
         $this->supports_subscription = true;
 
         // Initialize PayPal-specific properties
-        $this->gateway_url       = 'https://www.paypal.com/webscr/?';
         $this->test_mode         = 'test' === wpuf_get_option( 'paypal_test_mode', 'wpuf_payment' );
         $this->webhook_id        = wpuf_get_option( 'paypal_webhook_id', 'wpuf_payment' );
         $this->settings_url      = admin_url( 'admin.php?page=wpuf-settings#wpuf_payment' );

@@ -43,6 +43,11 @@ class PaypalOrderAmountsTest extends WP_UnitTestCase {
     public function fake_paypal( $pre, $args, $url ) {
         $this->sent[] = [ $url, isset( $args['body'] ) && is_string( $args['body'] ) ? json_decode( $args['body'], true ) : null ];
 
+        // A test's own earlier answer for this request wins.
+        if ( false !== $pre ) {
+            return $pre;
+        }
+
         $approve = [ [ 'rel' => 'approve', 'href' => 'https://www.sandbox.paypal.com/approve' ], [ 'rel' => 'payer-action', 'href' => 'https://www.sandbox.paypal.com/approve' ] ];
 
         if ( false !== strpos( $url, '/oauth2/token' ) ) {
@@ -140,5 +145,69 @@ class PaypalOrderAmountsTest extends WP_UnitTestCase {
         $this->assertTrue( $this->pay( $open, 20, 'USD', $recurring ) );
         $regular = wp_list_filter( $this->sent_to( '/billing/plans' )['billing_cycles'], [ 'tenure_type' => 'REGULAR' ] );
         $this->assertSame( 0, array_values( $regular )[0]['total_cycles'] );
+    }
+
+    /**
+     * A one-time order sends the buyer settings where Orders v2 reads them
+     * now (payment_source.paypal.experience_context, not the deprecated
+     * application_context), and the buyer goes to the "payer-action" link
+     * PayPal returns for such orders.
+     */
+    public function test_an_order_uses_the_current_paypal_buyer_settings() {
+        $pack = $this->pack( [ '_billing_amount' => '15' ] );
+        $to   = '';
+        remove_all_filters( 'wp_redirect' );
+        add_filter(
+            'wp_redirect', function ( $location ) use ( &$to ) {
+                $to = $location;
+                throw new Wpuf_Test_Paypal_Redirected( 'redirected to PayPal' );
+            }
+        );
+        add_filter(
+            'pre_http_request', function ( $pre, $args, $url ) {
+                if ( false === strpos( $url, '/checkout/orders' ) ) {
+                    return $pre;
+                }
+                $body = [ 'id' => 'ORDER2', 'status' => 'PAYER_ACTION_REQUIRED', 'links' => [ [ 'rel' => 'self', 'href' => 'https://api-m.sandbox.paypal.com/v2/checkout/orders/ORDER2' ], [ 'rel' => 'payer-action', 'href' => 'https://www.sandbox.paypal.com/checkoutnow?token=ORDER2' ] ] ];
+
+                return [ 'headers' => [], 'body' => wp_json_encode( $body ), 'response' => [ 'code' => 200, 'message' => 'OK' ], 'cookies' => [], 'filename' => null ];
+            }, 5, 3
+        );
+
+        $this->assertTrue( $this->pay( $pack, 15, 'USD' ) );
+        $order = $this->sent_to( '/checkout/orders' );
+
+        $this->assertArrayNotHasKey( 'application_context', $order );
+        $experience = $order['payment_source']['paypal']['experience_context'];
+        $this->assertSame( 'PAY_NOW', $experience['user_action'] );
+        $this->assertSame( 'NO_SHIPPING', $experience['shipping_preference'] );
+        $this->assertNotEmpty( $experience['return_url'] );
+        $this->assertNotEmpty( $experience['cancel_url'] );
+        $this->assertSame( 'https://www.sandbox.paypal.com/checkoutnow?token=ORDER2', $to );
+    }
+
+    /**
+     * A site snippet written for the old order shape (it sets
+     * application_context through wpuf_paypal_order_data) keeps working: its
+     * values reach PayPal in experience_context, and only one object is sent.
+     */
+    public function test_an_old_order_data_filter_still_applies() {
+        $pack = $this->pack( [ '_billing_amount' => '15' ] );
+        add_filter(
+            'wpuf_paypal_order_data', function ( $order ) {
+                $order['application_context'] = [ 'brand_name' => 'Old Snippet Brand', 'locale' => 'en-GB' ];
+
+                return $order;
+            }
+        );
+
+        $this->assertTrue( $this->pay( $pack, 15, 'USD' ) );
+        $order = $this->sent_to( '/checkout/orders' );
+
+        $this->assertArrayNotHasKey( 'application_context', $order );
+        $experience = $order['payment_source']['paypal']['experience_context'];
+        $this->assertSame( 'Old Snippet Brand', $experience['brand_name'] );
+        $this->assertSame( 'en-GB', $experience['locale'] );
+        $this->assertSame( 'PAY_NOW', $experience['user_action'], 'our own settings stay' );
     }
 }

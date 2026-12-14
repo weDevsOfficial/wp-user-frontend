@@ -173,6 +173,7 @@ class PaypalCancelAndCaptureTest extends WP_UnitTestCase {
         restore_error_handler();
 
         $this->assertStringContainsString( 'Webhook processed successfully', $answer );
+        $this->assertNotEmpty( preg_grep( '#^https://api-m\.(sandbox\.)?paypal\.com/v1/notifications/verify-webhook-signature$#', $this->requests ), 'verified on the api-m host' );
     }
 
     /**

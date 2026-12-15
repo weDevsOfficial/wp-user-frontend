@@ -1151,10 +1151,18 @@ class Payment {
         $action = isset( $_POST['action'] ) ? sanitize_text_field( wp_unslash( $_POST['action'] ) ) : '';
         if ( ! isset( $_POST['wpuf_payment_cancel_submit'] ) || $action !== 'wpuf_cancel_pay' || ! wp_verify_nonce(
             $nonce,
-            '_wpnonce'
+            'wpuf_cancel_pay'
         ) ) {
             return;
         }
+
+        // Only the owner or an admin may cancel.
+        $owner_id = isset( $_POST['user_id'] ) ? absint( wp_unslash( $_POST['user_id'] ) ) : 0;
+
+        if ( $owner_id && $owner_id !== get_current_user_id() && ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
         $gateway = isset( $_POST['gateway'] ) ? sanitize_text_field( wp_unslash( $_POST['gateway'] ) ) : '';
         do_action( "wpuf_cancel_payment_{$gateway}", $_POST );
     }

@@ -586,51 +586,71 @@ class Simple_Login {
             }
         }
 
-        if ( is_email( $log ) && apply_filters( 'wpuf_get_username_from_email', true ) ) {
-            $user = get_user_by( 'email', $log );
+        // The password is checked only by wp_signon(), so every `authenticate`
+        // filter (login limits, account status) runs for an e-mail login
+        // exactly as for a username. An unknown address goes to core unchanged.
+        $is_email_login = is_email( $log ) && apply_filters( 'wpuf_get_username_from_email', true );
+        $email_user     = $is_email_login ? get_user_by( 'email', $log ) : false;
 
-            if ( isset( $user->user_login ) ) {
-                $creds['user_login'] = $user->user_login;
-            } else {
-                $this->login_errors[] = '<strong>' . __( 'Error', 'wp-user-frontend' ) . ':</strong> ' . __( 'A user could not be found with this email address.', 'wp-user-frontend' );
-
-                return;
-            }
-        } else {
-            $creds['user_login'] = $log;
-        }
-
+        $creds['user_login']    = isset( $email_user->user_login ) ? $email_user->user_login : $log;
         $creds['user_password'] = $pwd;
         $creds['remember']      = isset( $_POST['rememberme'] ) ? sanitize_text_field( wp_unslash( $_POST['rememberme'] ) ) : '';
-
-        if ( isset( $user->user_login ) ) {
-            $validate = wp_authenticate_email_password( null, trim( $log ), $creds['user_password'] );
-
-            if ( is_wp_error( $validate ) ) {
-                $this->login_errors[] = $validate->get_error_message();
-                return;
-            }
-        }
 
         $secure_cookie = is_ssl() ? true : false;
         $user          = wp_signon( apply_filters( 'wpuf_login_credentials', $creds ), $secure_cookie );
 
         //try with old implementation, which is wrong but we must support that
-        if ( is_wp_error( $user ) ) {
+        // (#1238: the sanitized posted password). Only when that password differs
+        // from the one just tried: a repeat would count the same attempt twice in
+        // wp_login_failed.
+        $legacy_password = sanitize_text_field( wp_unslash( $_POST['pwd'] ) );
+
+        if ( is_wp_error( $user ) && $legacy_password !== $creds['user_password'] ) {
             $creds['user_login']    = sanitize_text_field( wp_unslash( $_POST['log'] ) );
-            $creds['user_password'] = sanitize_text_field( wp_unslash( $_POST['pwd'] ) );
+            $creds['user_password'] = $legacy_password;
 
             $user = wp_signon( apply_filters( 'wpuf_login_credentials', $creds ), $secure_cookie );
         }
 
         if ( is_wp_error( $user ) ) {
-            $this->login_errors[] = $user->get_error_message();
+            $this->login_errors[] = $is_email_login ? $this->email_login_error_message( $user, $log ) : $user->get_error_message();
 
             return;
         } else {
             $redirect = $this->login_redirect();
             wp_safe_redirect( apply_filters( 'wpuf_login_redirect', $redirect, $user ) );
             exit;
+        }
+    }
+
+    /**
+     * Error shown for a failed e-mail login
+     *
+     * The password is checked by wp_signon() against the username the address
+     * belongs to, so core words a wrong password for that username. Keep the
+     * texts an e-mail login has always shown (core's own e-mail wording).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_Error $error Error from wp_signon().
+     * @param string    $email Submitted e-mail address.
+     *
+     * @return string
+     */
+    private function email_login_error_message( $error, $email ) {
+        switch ( $error->get_error_code() ) {
+            case 'invalid_email':
+                return '<strong>' . __( 'Error', 'wp-user-frontend' ) . ':</strong> ' . __( 'A user could not be found with this email address.', 'wp-user-frontend' );
+
+            case 'incorrect_password':
+                return sprintf(
+                    /* translators: %s: Email address. */
+                    __( '<strong>Error:</strong> The password you entered for the email address %s is incorrect.', 'default' ), // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- core's own string, same text and translation as before.
+                    '<strong>' . esc_html( $email ) . '</strong>'
+                ) . ' <a href="' . esc_url( wp_lostpassword_url() ) . '">' . __( 'Lost your password?', 'default' ) . '</a>'; // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- core's own string.
+
+            default:
+                return $error->get_error_message();
         }
     }
 

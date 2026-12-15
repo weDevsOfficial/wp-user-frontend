@@ -6,7 +6,7 @@ Donate link: https://tareq.co/donate/
 Tags: frontend post, user directory, membership, user profile, user registration
 Requires at least: 5.0
 Tested up to: 7.2
-Stable tag: 4.3.15
+Stable tag: 4.3.16
 Requires PHP: 7.4
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -616,6 +616,21 @@ Please report security bugs found in the source code of the User Frontend plugin
 
 
 == Changelog ==
+
+= v4.3.16 (15 December, 2026) =
+* Fix – Security hardening for frontend post submission: category, tags and taxonomy terms come only from the frontend post form's own fields, and the post date and comment status are kept on edit.
+* Fix – Captcha (reCAPTCHA and Cloudflare Turnstile) is always checked on frontend post forms, saved drafts, user registration and login.
+* Fix – Email verification links for user registration and guest posts are random, single use and stored hashed.
+* Fix – The user registration shortcode can no longer hand out a higher role than allowed.
+* Fix – Membership subscription pack payments accept only purchasable packs and known gateways, and coupons must be applied by code.
+* Fix – A free membership pack link can no longer replace an active subscription without confirmation.
+* Fix – PayPal subscription returns, cancellations and webhooks are checked for the right user and site.
+* Fix – Output escaping for field help text, attachment details, map fields and upload previews in frontend post forms.
+* Fix – Admin-only checks for assigning membership packs on the user profile, transaction actions and form builder saves.
+* Fix – Read-only and hidden fields can no longer be set from a frontend post form request.
+* Fix – User directory profiles and file tabs show only listed members and published posts.
+* Fix – Media embeds, AI form builder changes and file uploads follow the form's permissions and file limits.
+
 
 = 4.3.15 (16 November, 2026) =
 * Security – Fixed an issue where a crafted page on another site could register an account and log the visitor's browser into it, ending their own session (reported by Yaswanth Reddy Sunkara, CVE-2026-17564).

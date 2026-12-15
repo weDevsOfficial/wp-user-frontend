@@ -451,8 +451,9 @@ class Insights
         //            return;
         //        }
 
-        $optin_url  = wp_nonce_url(add_query_arg($this->client->slug . '_tracker_optin', 'true'), '_wpnonce');
-        $optout_url = wp_nonce_url(add_query_arg($this->client->slug . '_tracker_optout', 'true'), '_wpnonce');
+        // Own nonce action, not the generic '_wpnonce' other screens print.
+        $optin_url  = wp_nonce_url(add_query_arg($this->client->slug . '_tracker_optin', 'true'), $this->client->slug . '_insights_optin');
+        $optout_url = wp_nonce_url(add_query_arg($this->client->slug . '_tracker_optout', 'true'), $this->client->slug . '_insights_optin');
 
         if (empty($this->notice)) {
             $notice = sprintf($this->client->__trans('Want to help make <strong>%1$s</strong> even more awesome? Allow %1$s to collect diagnostic data and usage information.'), $this->client->name);
@@ -492,7 +493,12 @@ class Insights
             return;
         }
 
-        if (!wp_verify_nonce(sanitize_key($_GET['_wpnonce']), '_wpnonce')) {
+        // Only a site admin, with the notice's own nonce, opts the site in or out.
+        if (!wp_verify_nonce(sanitize_key($_GET['_wpnonce']), $this->client->slug . '_insights_optin')) {
+            return;
+        }
+
+        if ( ! current_user_can( 'manage_options' ) ) {
             return;
         }
 
@@ -856,7 +862,8 @@ class Insights
             wp_send_json_error('You are not allowed for this task');
         }
 
-        $data                = $this->get_tracking_data();
+        // Without the site's opt-in only the reason is sent, no tracking data.
+        $data                = $this->tracking_allowed() ? $this->get_tracking_data() : [ 'hash' => $this->client->hash ];
         $data['reason_id']   = sanitize_text_field(wp_unslash($_POST['reason_id']));
         $data['reason_info'] = isset($_REQUEST['reason_info']) ? trim(sanitize_text_field(wp_unslash($_REQUEST['reason_info']))) : '';
 

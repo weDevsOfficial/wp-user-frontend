@@ -298,6 +298,11 @@ class Paypal {
                 throw new \Exception( 'Invalid custom data' );
             }
 
+            // An order of another site on a shared PayPal account carries that site's key.
+            if ( isset( $custom_data['s'] ) && ! hash_equals( $this->site_key(), (string) $custom_data['s'] ) ) {
+                return;
+            }
+
             // Verify payment amount
             // Payment amount verification is handled via breakdown calculation hook
             $payment_amount = number_format( $payment['amount']['value'], 2, '.', '' );
@@ -636,6 +641,79 @@ class Paypal {
     }
 
     /**
+     * Whether a subscription event belongs to this site
+     *
+     * Subscriptions carry this site's key in their custom_id. One started before
+     * the key existed is taken only when this site knows its subscription id, for
+     * the same user.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array  $custom_data     Decoded custom_id
+     * @param string $subscription_id PayPal subscription id
+     *
+     * @return bool
+     */
+    private function is_event_for_this_site( $custom_data, $subscription_id ) {
+        $custom_data = is_array( $custom_data ) ? $custom_data : [];
+
+        if ( isset( $custom_data['s'] ) ) {
+            return hash_equals( $this->site_key(), (string) $custom_data['s'] );
+        }
+
+        if ( '' === (string) $subscription_id ) {
+            return false;
+        }
+
+        $pending = get_transient( 'wpuf_paypal_pending_' . $subscription_id );
+        $known   = is_array( $pending ) && ! empty( $pending['user_id'] ) ? $pending['user_id'] : $this->get_user_id_by_subscription( $subscription_id );
+
+        return $known && ( ! isset( $custom_data['user_id'] ) || (int) $known === (int) $custom_data['user_id'] );
+    }
+
+    /**
+     * This site's PayPal key, made once and kept in the `wpuf_paypal_site_key` option
+     *
+     * @since WPUF_SINCE
+     *
+     * @return string
+     */
+    private function site_key() {
+        $key = (string) get_option( 'wpuf_paypal_site_key', '' );
+
+        if ( '' === $key ) {
+            global $wpdb;
+
+            // INSERT IGNORE, not add_option() (it upserts): two first checkouts at once keep one key.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- an atomic insert is the point.
+            $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES ('wpuf_paypal_site_key', %s, 'no')", wp_generate_password( 10, false, false ) ) );
+            wp_cache_delete( 'wpuf_paypal_site_key', 'options' );
+            wp_cache_delete( 'notoptions', 'options' );
+            $key = (string) get_option( 'wpuf_paypal_site_key', '' );
+        }
+
+        return $key;
+    }
+
+    /**
+     * The custom_id of a one-time order: its data plus this site's key
+     *
+     * PayPal takes at most 127 characters; when the key would not fit, the order
+     * goes without it and the capture is checked as before.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $data Order data.
+     *
+     * @return string JSON
+     */
+    private function one_time_custom_id( array $data ) {
+        $with_key = wp_json_encode( $data + [ 's' => $this->site_key() ] );
+
+        return strlen( (string) $with_key ) <= 127 ? $with_key : wp_json_encode( $data );
+    }
+
+    /**
      * Get PayPal access token
      */
     private function get_access_token() {
@@ -678,6 +756,11 @@ class Paypal {
 
             if ( ! $custom_data || ! isset( $custom_data['user_id'] ) ) {
                 throw new \Exception( 'Invalid custom data in subscription' );
+            }
+
+            // Another site's subscription on a shared PayPal account.
+            if ( ! $this->is_event_for_this_site( $custom_data, isset( $subscription['id'] ) ? $subscription['id'] : '' ) ) {
+                return;
             }
 
             // BILLING.SUBSCRIPTION.CREATED only means the merchant created the
@@ -1015,6 +1098,11 @@ class Paypal {
             // If JSON decode failed, initialize as empty array
             if ( ! is_array( $custom_data ) ) {
                 $custom_data = [];
+            }
+
+            // Another site's subscription on a shared PayPal account.
+            if ( ! $this->is_event_for_this_site( $custom_data, $subscription_id ) ) {
+                return;
             }
 
             // Check for pending subscription in transient
@@ -1656,6 +1744,8 @@ class Paypal {
 							'item_number' => $data['item_number'],
 							'coupon_id'   => $coupon_id,
 							'discount'    => $coupon_discount,
+							// This site's key: events of another site on the same PayPal account are ignored.
+							's'           => $this->site_key(),
 						]
                     ),
                 ];
@@ -1764,7 +1854,7 @@ class Paypal {
 						[
 							'amount' => $this->build_paypal_amount( $payment_data ),
 							'description' => isset( $data['custom']['post_title'] ) ? $data['custom']['post_title'] : $data['item_name'],
-							'custom_id' => wp_json_encode(
+							'custom_id' => $this->one_time_custom_id(
                                 [
 									'type'        => $payment_data['type'],
 									'user_id'     => $payment_data['user_id'],
@@ -2353,6 +2443,11 @@ class Paypal {
             $user_id = $custom_data['user_id'];
             $subscription_id = $subscription['id'];
 
+            // Another site's subscription on a shared PayPal account.
+            if ( ! $this->is_event_for_this_site( $custom_data, $subscription_id ) ) {
+                return;
+            }
+
             // Update subscription status in user meta
             $subscription_data = [
                 'profile_id' => $subscription_id,
@@ -2417,6 +2512,11 @@ class Paypal {
             $subscription_id = isset( $subscription['id'] ) ? $subscription['id'] : '';
             $status          = 'BILLING.SUBSCRIPTION.EXPIRED' === $event_type ? 'expired' : 'suspended';
 
+            // Another site's subscription on a shared PayPal account.
+            if ( ! $this->is_event_for_this_site( $custom_data, $subscription_id ) ) {
+                return;
+            }
+
             update_user_meta(
                 $user_id,
                 '_wpuf_subscription_pack',
@@ -2479,6 +2579,11 @@ class Paypal {
 
             if ( ! $pack_id ) {
                 throw new \Exception( 'No subscription pack ID found in custom_data' );
+            }
+
+            // Another site's subscription on a shared PayPal account.
+            if ( ! $this->is_event_for_this_site( $custom_data, $subscription_id ) ) {
+                return;
             }
 
             // Get the subscription pack directly by pack ID

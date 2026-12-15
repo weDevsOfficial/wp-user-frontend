@@ -217,7 +217,8 @@ class Frontend_Form_Ajax {
 
         [ $post_vars, $taxonomy_vars, $meta_vars ] = $this->get_input_fields( $this->form_fields );
 
-        if ( ! isset( $_POST['post_id'] ) ) {
+        // A saved draft's first Submit is new too: it shows the captcha, so it is checked (#1848).
+        if ( $is_new_submission ) {
             $has_limit = isset( $this->form_settings['limit_entries'] ) && ( 'true' === $this->form_settings['limit_entries'] || 'on' === $this->form_settings['limit_entries'] );
 
             if ( $has_limit ) {

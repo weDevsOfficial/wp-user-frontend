@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 } // Exit if accessed directly
 
 class Account_Widget extends Widget_Base {
+    use Per_User_Output;
 
     /**
      * Retrieve the widget name
@@ -166,8 +167,14 @@ class Account_Widget extends Widget_Base {
                 'type'       => Controls_Manager::SLIDER,
                 'size_units' => [ 'px', 'em', '%' ],
                 'range'      => [
-                    'px' => [ 'min' => 150, 'max' => 600 ],
-                    '%'  => [ 'min' => 10, 'max' => 60 ],
+                    'px' => [
+						'min' => 150,
+						'max' => 600,
+					],
+                    '%'  => [
+						'min' => 10,
+						'max' => 60,
+					],
                 ],
                 'default'    => [
                     'size' => 260,
@@ -350,7 +357,12 @@ class Account_Widget extends Widget_Base {
                 'label'      => __( 'Margin Bottom', 'wp-user-frontend' ),
                 'type'       => Controls_Manager::SLIDER,
                 'size_units' => [ 'px' ],
-                'range'      => [ 'px' => [ 'min' => 0, 'max' => 60 ] ],
+                'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 60,
+					],
+				],
                 'default'    => [
                     'size' => 16,
                     'unit' => 'px',
@@ -396,7 +408,12 @@ class Account_Widget extends Widget_Base {
                 'label'      => __( 'Margin Bottom', 'wp-user-frontend' ),
                 'type'       => Controls_Manager::SLIDER,
                 'size_units' => [ 'px' ],
-                'range'      => [ 'px' => [ 'min' => 0, 'max' => 40 ] ],
+                'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 40,
+					],
+				],
                 'default'    => [
                     'size' => 10,
                     'unit' => 'px',
@@ -741,9 +758,18 @@ class Account_Widget extends Widget_Base {
                 'type'       => Controls_Manager::SLIDER,
                 'size_units' => [ 'px', 'em', '%' ],
                 'range'      => [
-                    'px' => [ 'min' => 50, 'max' => 500 ],
-                    '%'  => [ 'min' => 10, 'max' => 100 ],
-                    'em' => [ 'min' => 3, 'max' => 30 ],
+                    'px' => [
+						'min' => 50,
+						'max' => 500,
+					],
+                    '%'  => [
+						'min' => 10,
+						'max' => 100,
+					],
+                    'em' => [
+						'min' => 3,
+						'max' => 30,
+					],
                 ],
                 'selectors'  => [
                     $item_selector => 'width: {{SIZE}}{{UNIT}};',

@@ -182,9 +182,12 @@ add_filter( 'media_upload_tabs', 'wpuf_unset_media_tab' );
  *
  * Inserting a zero-width space between the braces breaks the delimiter match
  * while keeping the visible text identical. This is display-only and never
- * touches the stored term/post data.
+ * touches the stored term/post data. Braces written as HTML entities are
+ * caught too, because the browser turns them into real braces before Vue
+ * reads the template.
  *
  * @since 4.3.14
+ * @since WPUF_SINCE Handles braces written as HTML entities.
  *
  * @param string $value
  *
@@ -194,6 +197,20 @@ function wpuf_neutralize_template_delimiters( $value ) {
     if ( ! is_string( $value ) || '' === $value ) {
         return $value;
     }
+
+    // Entities the browser decodes into a brace (&#123; &#x7b; &lbrace; ..., numeric
+    // ones even without the trailing ";") become literal braces first, so they are
+    // caught below. Nothing else is decoded: callers escape the result, and some
+    // print it through v-html, where decoding other entities would be unsafe.
+    $value = preg_replace_callback(
+        '/&(?:#0*(123|125)(?![0-9]);?|#x0*(7b|7d)(?![0-9a-f]);?|(lbrace|lcub|rbrace|rcub);)/i',
+        function ( $match ) {
+            $code = strtolower( $match[1] . ( isset( $match[2] ) ? $match[2] : '' ) . ( isset( $match[3] ) ? $match[3] : '' ) );
+
+            return in_array( $code, [ '123', '7b', 'lbrace', 'lcub' ], true ) ? '{' : '}';
+        },
+        $value
+    );
 
     // Zero-width space (U+200B) after every brace that is followed by the same
     // brace, so no "{{" or "}}" survives, also in runs of three or more.
@@ -1285,7 +1302,7 @@ function wpuf_show_custom_fields( $content ) {
                     $image_html = '<li style="list-style-type:none;">';
 
                     if ( 'no' === $hide_label ) {
-                        $image_html .= '<label>' . $attr['label'] . ':</label> ';
+                        $image_html .= '<label>' . esc_html( $attr['label'] ) . ':</label> ';
                     }
 
                     if ( $field_value ) {
@@ -1302,8 +1319,11 @@ function wpuf_show_custom_fields( $content ) {
                                 $image_size = wpuf_get_option( 'insert_photo_size', 'wpuf_frontend_posting', 'thumbnail' );
                                 $thumb      = wp_get_attachment_image( $attachment_id, $image_size );
                             } else {
-                                $thumb = get_post_field( 'post_title', $attachment_id );
+                                $thumb = esc_html( get_post_field( 'post_title', $attachment_id ) );
                             }
+
+                            // Attachment text comes from the submitter: keep its brackets from running as shortcodes in the_content.
+                            $thumb = wpuf_escape_shortcode_brackets( $thumb );
 
                             $full_size = wp_get_attachment_url( $attachment_id );
                             $path      = parse_url( $full_size, PHP_URL_PATH );
@@ -1342,22 +1362,22 @@ function wpuf_show_custom_fields( $content ) {
 
                                     $image_html .= '</div>';
                                 } else {
-                                    $image_html .= sprintf( '<a href="%s">%s</a> ', $full_size, $thumb );
+                                    $image_html .= sprintf( '<a href="%s">%s</a> ', esc_url( $full_size ), $thumb );
                                 }
 
                                 if ( 'on' === $show_caption ) {
                                     $post_detail = get_post( $attachment_id );
 
                                     if ( ! empty( $post_detail->post_title ) ) {
-                                        $image_html .= '<br /><label>' . __( 'Title', 'wp-user-frontend' ) . ':</label> <span class="image_title">' . esc_html( $post_detail->post_title ) . '</span>';
+                                        $image_html .= '<br /><label>' . __( 'Title', 'wp-user-frontend' ) . ':</label> <span class="image_title">' . wpuf_escape_shortcode_brackets( esc_html( $post_detail->post_title ) ) . '</span>';
                                     }
 
                                     if ( ! empty( $post_detail->post_excerpt ) ) {
-                                        $image_html .= '<br /><label>' . __( 'Caption', 'wp-user-frontend' ) . ':</label> <span class="image_caption">' . esc_html( $post_detail->post_excerpt ) . '</span>';
+                                        $image_html .= '<br /><label>' . __( 'Caption', 'wp-user-frontend' ) . ':</label> <span class="image_caption">' . wpuf_escape_shortcode_brackets( esc_html( $post_detail->post_excerpt ) ) . '</span>';
                                     }
 
                                     if ( ! empty( $post_detail->post_content ) ) {
-                                        $image_html .= '<br /><label>' . __( 'Description', 'wp-user-frontend' ) . ':</label> <span class="image_description">' . esc_html( $post_detail->post_content ) . '</span>';
+                                        $image_html .= '<br /><label>' . __( 'Description', 'wp-user-frontend' ) . ':</label> <span class="image_description">' . wpuf_escape_shortcode_brackets( esc_html( $post_detail->post_content ) ) . '</span>';
                                     }
                                 }
                             }
@@ -1679,6 +1699,14 @@ function wpuf_shortcode_map( $location, $post_id = null, $args = [], $meta_key =
         $def_lat                    = $def_lat ? $def_lat : 0;
         $def_long                   = $def_long ? $def_long : 0;
     }
+
+    // The values are printed into a script: anything but a number (stored by a post author
+    // or typed into the shortcode) would run as code there.
+    $def_lat        = is_numeric( $def_lat ) ? $def_lat : 0;
+    $def_long       = is_numeric( $def_long ) ? $def_long : 0;
+    $args['zoom']   = absint( $args['zoom'] );
+    $args['width']  = absint( $args['width'] );
+    $args['height'] = absint( $args['height'] );
     ?>
 
     <div class="google-map" style="margin: 10px 0; height: <?php echo esc_attr( $args['height'] ); ?>px; width: <?php echo esc_attr( $args['width'] ); ?>px;" id="wpuf-map-<?php echo esc_attr( $meta_key . $post->ID ); ?>"></div>
@@ -1780,11 +1808,11 @@ function wpuf_meta_shortcode( $atts ) {
                 if ( 'image' === $type ) {
                     $thumb = wp_get_attachment_image( $attachment_id, $size );
                 } else {
-                    $thumb = get_post_field( 'post_title', $attachment_id );
+                    $thumb = esc_html( get_post_field( 'post_title', $attachment_id ) );
                 }
 
                 $full_size = wp_get_attachment_url( $attachment_id );
-                $html      .= sprintf( '<a href="%s">%s</a> ', $full_size, $thumb );
+                $html      .= sprintf( '<a href="%s">%s</a> ', esc_url( $full_size ), $thumb );
             }
 
             return $html;
@@ -4110,44 +4138,54 @@ add_filter( 'display_post_states', 'wpuf_admin_page_states', 10, 2 );
 /**
  * Encryption function for various usage
  *
+ * Every token gets a fresh random nonce and carries it in the "v2." format.
+ * Reusing one nonce under the same key lets tokens be forged.
+ *
  * @since 2.5.8
  * @since 2.5.29 param $nonce added
+ * @since WPUF_SINCE $nonce is ignored: a fresh nonce is made for every token
  *
  * @param string $id
- * @param string $nonce
+ * @param string $nonce Kept for backward compatibility, not used.
  *
  * @return string|bool encoded string or false if encryption failed
  */
-function wpuf_encryption( $id, $nonce = null ) {
-    $auth_keys  = WeDevs\Wpuf\Encryption_Helper::get_encryption_auth_keys();
+function wpuf_encryption( $id, $nonce = null ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+    $auth_keys  = Encryption_Helper::get_encryption_auth_keys();
     $secret_key = $auth_keys['auth_key'];
-    $secret_iv  = ! empty( $nonce ) ? base64_decode( $nonce ) : $auth_keys['auth_salt'];
 
     if ( function_exists( 'sodium_crypto_secretbox' ) ) {
         try {
-            return base64_encode( sodium_crypto_secretbox( $id, $secret_iv, $secret_key ) );
+            $secret_iv = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+
+            return 'v2.' . base64_encode( $secret_iv . sodium_crypto_secretbox( (string) $id, $secret_iv, $secret_key ) );
         } catch ( Exception $e ) {
-            delete_option( 'wpuf_auth_keys' );
+            // Never reset the site keys here: that voids every outstanding link and stored value.
             return false;
         }
     }
 
+    $secret_iv      = random_bytes( openssl_cipher_iv_length( Encryption_Helper::get_encryption_method() ) );
     $ciphertext_raw = openssl_encrypt( $id, Encryption_Helper::get_encryption_method(), $secret_key, OPENSSL_RAW_DATA, $secret_iv );
     // Authenticate the IV together with the ciphertext so a tampered IV is
     // rejected on the way back in (see wpuf_decryption()).
-    $hmac           = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
+    $hmac = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
 
-    return base64_encode( $secret_iv.$hmac.$ciphertext_raw );
+    return base64_encode( $secret_iv . $hmac . $ciphertext_raw );
 }
 
 /**
  * Decryption function for various usage
  *
+ * Reads the "v2." format. The old format (one fixed nonce, or the nonce sent
+ * with the registration form) is accepted only during the grace window, see
+ * wpuf_legacy_tokens_allowed().
+ *
  * @since 2.5.8
  * @since 2.5.29 param $nonce added
  *
  * @param string $id
- * @param string $nonce
+ * @param string $nonce Nonce of an old-format token, if it had its own.
  *
  * @return string|bool decrypted string or false if decryption failed
  */
@@ -4158,15 +4196,36 @@ function wpuf_decryption( $id, $nonce = null ) {
         return false;
     }
 
+    // Both values can come straight from a request: reject anything that is not a string.
+    if ( ! is_string( $id ) || ( null !== $nonce && ! is_string( $nonce ) ) ) {
+        return false;
+    }
+
     $secret_key = $auth_keys['auth_key'];
-    $secret_iv  = ! empty( $nonce ) ? base64_decode( $nonce ) : $auth_keys['auth_salt'];
 
     // should we use sodium_crypto_secretbox_open
-    if ( function_exists( 'sodium_crypto_secretbox_open') ) {
+    if ( function_exists( 'sodium_crypto_secretbox_open' ) ) {
+        if ( 0 === strpos( $id, 'v2.' ) ) {
+            $raw        = base64_decode( substr( $id, 3 ) );
+            $secret_iv  = (string) substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+            $ciphertext = (string) substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+        } elseif ( wpuf_legacy_tokens_allowed() ) {
+            $secret_iv  = ! empty( $nonce ) ? base64_decode( $nonce ) : $auth_keys['auth_salt'];
+            $ciphertext = base64_decode( $id );
+        } else {
+            return false;
+        }
+
+        // Check the shape before Sodium sees it, so a malformed value is plain invalid input.
+        if ( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES !== strlen( $secret_iv ) || strlen( $ciphertext ) < SODIUM_CRYPTO_SECRETBOX_MACBYTES ) {
+            return false;
+        }
+
         try {
-            return sodium_crypto_secretbox_open( base64_decode( $id ), $secret_iv, $secret_key );
+            return sodium_crypto_secretbox_open( $ciphertext, $secret_iv, $secret_key );
         } catch ( Exception $e ) {
-            delete_option( 'wpuf_auth_keys' );
+            // A bad incoming value must not reset the site keys: that would void every
+            // outstanding link and stored value, and anyone can send one.
             return false;
         }
     }
@@ -4181,7 +4240,7 @@ function wpuf_decryption( $id, $nonce = null ) {
     // forge a different value under the unchanged ciphertext/HMAC (e.g. a higher
     // role in registration). Cover IV + ciphertext and verify BEFORE decrypting.
     // Reported by Murad Akhmedov (WPScan).
-    $calcmac        = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
+    $calcmac = hash_hmac( 'sha256', $secret_iv . $ciphertext_raw, $secret_key, true );
 
     // timing attack safe comparison
     if ( ! hash_equals( $hmac, $calcmac ) ) {
@@ -4192,15 +4251,54 @@ function wpuf_decryption( $id, $nonce = null ) {
 }
 
 /**
+ * Start of the grace window for old-format tokens: the first request after
+ * the update. Set once, never moved.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return int Unix time.
+ */
+function wpuf_legacy_token_window_start() {
+    $start = (int) get_option( 'wpuf_legacy_token_start', 0 );
+
+    if ( ! $start ) {
+        $start = time();
+        add_option( 'wpuf_legacy_token_start', $start ); // Autoloaded: read on every request, one row.
+    }
+
+    return $start;
+}
+
+add_action( 'init', 'wpuf_legacy_token_window_start' );
+
+/**
+ * Whether old-format tokens (links and forms issued before the update) are
+ * still accepted.
+ *
+ * @since WPUF_SINCE
+ *
+ * @return bool
+ */
+function wpuf_legacy_tokens_allowed() {
+    $days = (int) apply_filters( 'wpuf_legacy_token_grace_days', 30 );
+
+    return time() < wpuf_legacy_token_window_start() + $days * DAY_IN_SECONDS;
+}
+
+/**
  * Send guest verification mail
  *
  * @since 2.5.8
  *
+ * @since WPUF_SINCE params $token and $to added
+ *
  * @param string $post_id_encoded, $form_id_encoded, $charging_enabled, $flag
+ * @param string $token random verification token for the link
+ * @param string $to    recipient; defaults to the guest e-mail of the current submission
  *
  * @return void
  */
-function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_enabled, $flag ) {
+function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_enabled, $flag, $token = '', $to = '' ) {
     if ( 'on' !== wpuf_get_option( 'enable_guest_email_notification', 'wpuf_mails', 'on' ) ) {
         return;
     }
@@ -4218,6 +4316,7 @@ function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_
                 'f_id'     => urlencode( $form_id_encoded ),
                 'post_msg' => 'verified',
                 'f'        => 2,
+                't'        => $token,
             ], get_home_url()
         );
     } else {
@@ -4227,12 +4326,17 @@ function wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, $charging_
                 'f_id'     => urlencode( $form_id_encoded ),
                 'post_msg' => 'verified',
                 'f'        => 1,
+                't'        => $token,
             ], get_home_url()
         );
     }
 
     $default_body     = 'Hey There, <br> <br> We just received your guest post and now we want you to confirm your email so that we can verify the content and move on to the publishing process. <br> <br> Please click the link below to verify: <br> <br> <a href="' . esc_url( $encoded_guest_url ) . '">Publish Post</a> <br> <br> Regards, <br> <br>' . bloginfo( 'name' );
-    $to               = isset( $_POST['guest_email'] ) ? sanitize_email( wp_unslash( $_POST['guest_email'] ) ) : '';
+
+    if ( '' === $to ) {
+        $to = isset( $_POST['guest_email'] ) ? sanitize_email( wp_unslash( $_POST['guest_email'] ) ) : '';
+    }
+
     $guest_email_sub  = wpuf_get_option( 'guest_email_subject', 'wpuf_mails', 'Please Confirm Your Email to Get the Post Published!' );
     $subject          = $guest_email_sub;
     $guest_email_body = wpuf_get_option( 'guest_email_body', 'wpuf_mails', $default_body );
@@ -5673,6 +5777,79 @@ function wpuf_get_protected_shortcodes() {
     ];
 }
 
+if ( ! defined( 'WPUF_STRIP_SHORTCODE_PASSES' ) ) {
+    // Enough for any real nesting; deeper input is escaped instead of stripped.
+    define( 'WPUF_STRIP_SHORTCODE_PASSES', 5 );
+}
+
+/**
+ * Escape square brackets as HTML entities so do_shortcode() can not find a tag
+ *
+ * The browser shows the same text; WordPress never decodes the entities before
+ * it parses shortcodes.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $text
+ *
+ * @return string
+ */
+function wpuf_escape_shortcode_brackets( $text ) {
+    return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], (string) $text );
+}
+
+/**
+ * Remove every registered shortcode from user input, until none is left
+ *
+ * strip_shortcodes() makes a single pass, so a shortcode split by another one
+ * ("[gall[caption]ery]") comes back whole once the inner one is removed. The
+ * passes are capped so crafted nesting can not burn CPU; whatever still
+ * changes after the cap gets its brackets escaped instead. Brackets inside HTML
+ * tags are escaped too, because strip_shortcodes() skips attributes while
+ * do_shortcode() still runs shortcodes found there. HTML comments are left as
+ * they are: block markup keeps its JSON and do_shortcode() never runs inside them.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $content
+ *
+ * @return string
+ */
+function wpuf_strip_shortcodes_fully( $content ) {
+    if ( ! is_string( $content ) || '' === $content ) {
+        return $content;
+    }
+
+    $passes = 0;
+
+    do {
+        $previous = $content;
+        $content  = strip_shortcodes( $content );
+        ++$passes;
+    } while ( $content !== $previous && $passes < WPUF_STRIP_SHORTCODE_PASSES );
+
+    if ( $content !== $previous ) {
+        $content = str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $content );
+    }
+
+    if ( false !== strpos( $content, '<' ) ) {
+        $content = preg_replace_callback(
+            '/<!--.*?-->|<[^<>]*>/s',
+            function ( $tag ) {
+                // Keep HTML comments (block markup JSON); WordPress escapes shortcodes in comments at render.
+                if ( 0 === strpos( $tag[0], '<!--' ) ) {
+                    return $tag[0];
+                }
+
+                return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $tag[0] );
+            },
+            $content
+        );
+    }
+
+    return $content;
+}
+
 /**
  * Find the first protected shortcode present in the given values
  *
@@ -5694,11 +5871,33 @@ function wpuf_find_protected_shortcode( $values ) {
             continue;
         }
 
-        $value = wpuf_normalize_for_shortcode_check( $value );
+        // wp_insert_post() and update_post_meta() unslash once more before saving,
+        // so check the value both as submitted and as it would be stored.
+        $candidates = [
+            wpuf_normalize_for_shortcode_check( $value ),
+            wpuf_normalize_for_shortcode_check( wp_unslash( $value ) ),
+        ];
 
-        foreach ( $protected_shortcodes as $shortcode ) {
-            if ( false !== stripos( $value, '[' . $shortcode ) ) {
-                return $shortcode;
+        foreach ( $candidates as $text ) {
+            // strip_shortcodes() can join a tag that was split by another shortcode,
+            // so check the text after every pass too: the last pass would remove the
+            // joined tag itself. Nesting deeper than the cap is refused outright.
+            $passes = 0;
+
+            do {
+                foreach ( $protected_shortcodes as $shortcode ) {
+                    if ( false !== stripos( $text, '[' . $shortcode ) ) {
+                        return $shortcode;
+                    }
+                }
+
+                $previous = $text;
+                $text     = strip_shortcodes( $text );
+                ++$passes;
+            } while ( $text !== $previous && $passes <= WPUF_STRIP_SHORTCODE_PASSES );
+
+            if ( $text !== $previous && ! empty( $protected_shortcodes ) ) {
+                return reset( $protected_shortcodes );
             }
         }
     }
@@ -5721,7 +5920,7 @@ function wpuf_find_protected_shortcode( $values ) {
  * @return string the protected shortcode that was found, or an empty string
  */
 function wpuf_find_protected_shortcode_in_submission( $form_fields ) {
-    $names = [ 'post_title', 'post_content', 'post_excerpt' ];
+    $names = [ 'post_title', 'post_content', 'post_excerpt', 'wpuf_files_data' ];
 
     foreach ( (array) $form_fields as $field ) {
         $names[] = isset( $field['name'] ) ? $field['name'] : '';
@@ -5806,11 +6005,12 @@ function wpuf_modify_shortcodes( $content ) {
     $user_id = (int) get_post_meta( $post->ID, '_edit_last', true );
 
     if ( $user_id ) {
-        $roles = wpuf_get_single_user_roles( $user_id );
+        $last_editor = get_userdata( $user_id );
 
         // last modified by an admin (or by a user that no longer exists), returns
-        // the content as it is, as before
-        if ( empty( $roles ) || in_array( 'administrator', $roles, true ) ) {
+        // the content as it is, as before. A user who exists but has no role (a
+        // demoted author) is not trusted: an empty role list used to count as "gone".
+        if ( ! $last_editor || in_array( 'administrator', (array) $last_editor->roles, true ) ) {
             return $content;
         }
     } else {
@@ -5823,7 +6023,13 @@ function wpuf_modify_shortcodes( $content ) {
         // lack unfiltered_html on multisite.
         $author = get_userdata( (int) $post->post_author );
 
-        if ( ! $author || in_array( 'administrator', (array) $author->roles, true ) || user_can( $author, 'unfiltered_html' ) ) {
+        // A guest submission is stored under the default post owner, usually an
+        // administrator, so its author says nothing about who wrote it.
+        $form_id       = (int) get_post_meta( $post->ID, '_wpuf_form_id', true );
+        $form_settings = $form_id ? wpuf_get_form_settings( $form_id ) : [];
+        $is_guest_form = isset( $form_settings['post_permission'] ) && 'guest_post' === $form_settings['post_permission'];
+
+        if ( ! $is_guest_form && ( ! $author || in_array( 'administrator', (array) $author->roles, true ) || user_can( $author, 'unfiltered_html' ) ) ) {
             return $content;
         }
     }
@@ -7157,4 +7363,171 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
     }
 
     return true;
+}
+
+/**
+ * Whether a captcha verify answer (reCAPTCHA or Turnstile) was solved on this site
+ *
+ * Both services return the host the challenge was solved on. A token solved on
+ * another site that uses the same keys is refused.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $answer Decoded siteverify answer.
+ *
+ * @return bool
+ */
+function wpuf_captcha_hostname_matches( $answer ) {
+    $hostname = is_array( $answer ) && isset( $answer['hostname'] ) ? strtolower( (string) $answer['hostname'] ) : '';
+    $allowed  = [ wp_parse_url( home_url(), PHP_URL_HOST ), wp_parse_url( site_url(), PHP_URL_HOST ) ];
+
+    /**
+     * Hosts a captcha may be solved on (lower case), for sites served on more than one domain.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $allowed Host names.
+     */
+    $allowed = array_map( 'strtolower', array_filter( (array) apply_filters( 'wpuf_captcha_allowed_hostnames', $allowed ) ) );
+
+    return '' !== $hostname && in_array( $hostname, $allowed, true );
+}
+
+/**
+ * Whether a post is a draft saved with Save Draft and not submitted yet.
+ *
+ * Its first Submit is a new submission, so the captcha is shown and checked
+ * there. A published, scheduled or private post has a GMT date (drafts and
+ * pending posts do not), so a flag left over from an earlier Save Draft does
+ * not count.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int $post_id Post id
+ *
+ * @return bool
+ */
+function wpuf_is_draft_pending( $post_id ) {
+    return $post_id
+        && get_post_meta( $post_id, '_wpuf_draft_pending', true )
+        && '0000-00-00 00:00:00' === get_post_field( 'post_date_gmt', $post_id );
+}
+
+/**
+ * The role a `[wpuf-registration role="..."]` shortcode may hand out.
+ *
+ * Anyone who can publish a post can put the shortcode on it, so the role is
+ * honoured only when the post's author may give users roles themselves
+ * (`promote_users`); otherwise the site's default role applies. Output outside
+ * a post (theme templates, widgets) is set by the site admin and kept.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $role Role from the shortcode attribute
+ *
+ * @return string The role to use, '' for the default role
+ */
+function wpuf_registration_shortcode_role( $role ) {
+    $role = sanitize_key( (string) $role );
+    $post = get_post();
+
+    if ( '' !== $role && $post instanceof WP_Post && ! user_can( (int) $post->post_author, 'promote_users' ) ) {
+        $role = '';
+    }
+
+    /**
+     * Filters the role a registration shortcode may hand out.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string       $role The role ('' for the default role)
+     * @param WP_Post|null $post The post holding the shortcode
+     */
+    return (string) apply_filters( 'wpuf_registration_shortcode_role', $role, $post instanceof WP_Post ? $post : null );
+}
+
+/**
+ * Whether the pay page may activate a free pack for the current user now.
+ *
+ * A user with no active pack (or this one) gets it from the link, as before.
+ * A user who holds another active pack switches only from the plans list,
+ * whose button carries a nonce: a link sent by someone else cannot replace
+ * their pack.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int $pack_id Free pack id
+ *
+ * @return bool
+ */
+function wpuf_free_pack_switch_allowed( $pack_id ) {
+    $pack_id = (int) $pack_id;
+    $current = wpuf_get_user( get_current_user_id() )->subscription()->current_pack();
+    $allowed = is_wp_error( $current ) || empty( $current['pack_id'] ) || (int) $current['pack_id'] === $pack_id;
+
+    if ( ! $allowed ) {
+        $nonce   = isset( $_GET['_wpuf_free'] ) ? sanitize_key( wp_unslash( $_GET['_wpuf_free'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- this is the nonce check.
+        $allowed = (bool) wp_verify_nonce( $nonce, 'wpuf_free_pack_' . $pack_id );
+    }
+
+    /**
+     * Filters whether the pay page may activate a free pack for the current user.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param bool $allowed Whether the switch is allowed
+     * @param int  $pack_id Free pack id
+     */
+    return (bool) apply_filters( 'wpuf_free_pack_switch_allowed', $allowed, $pack_id );
+}
+
+/**
+ * The query args a plans-list button adds to the pay page link (the nonce
+ * wpuf_free_pack_switch_allowed() checks).
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int $pack_id Pack id
+ *
+ * @return array
+ */
+function wpuf_free_pack_link_args( $pack_id ) {
+    return is_user_logged_in() ? [ '_wpuf_free' => wp_create_nonce( 'wpuf_free_pack_' . (int) $pack_id ) ] : [];
+}
+
+/**
+ * Custom HTML fields keep raw markup only for users who may post unfiltered
+ * HTML (single-site admins); for others (a multisite sub-site admin, or a
+ * lower role given the WPUF admin role) the markup goes through
+ * wp_kses_post(), as WordPress treats their post content.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $fields Form fields (columns and repeats included)
+ *
+ * @return array
+ */
+function wpuf_kses_custom_html_fields( $fields ) {
+    if ( ! is_array( $fields ) || current_user_can( 'unfiltered_html' ) ) {
+        return $fields;
+    }
+
+    foreach ( $fields as $key => $field ) {
+        if ( ! is_array( $field ) ) {
+            continue;
+        }
+
+        if ( isset( $field['template'], $field['html'] ) && 'custom_html' === $field['template'] && is_string( $field['html'] ) ) {
+            $fields[ $key ]['html'] = wp_kses_post( $field['html'] );
+        }
+
+        if ( ! empty( $field['inner_fields'] ) && is_array( $field['inner_fields'] ) ) {
+            $inner = $field['inner_fields'];
+
+            // A column field keeps its fields per column; a repeat field keeps one list.
+            $fields[ $key ]['inner_fields'] = wp_is_numeric_array( $inner ) ? wpuf_kses_custom_html_fields( $inner ) : array_map( 'wpuf_kses_custom_html_fields', $inner );
+        }
+    }
+
+    return $fields;
 }

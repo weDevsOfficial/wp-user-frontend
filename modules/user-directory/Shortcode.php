@@ -236,6 +236,8 @@ class Shortcode {
      * @return \WP_User|null
      */
     private function get_profile_user( $settings ) {
+        $user = null;
+
         // Check pretty URL
         $profile_slug = get_query_var( 'wpuf_user_profile' );
 
@@ -245,22 +247,53 @@ class Shortcode {
             $profile_base = $settings['profile_base'] ?? 'username';
 
             if ( 'user_id' === $profile_base ) {
-                return get_user_by( 'id', absint( $profile_slug ) );
+                $user = get_user_by( 'id', absint( $profile_slug ) );
+            } else {
+                $user = get_user_by( 'login', sanitize_user( $profile_slug ) );
             }
-
-            return get_user_by( 'login', sanitize_user( $profile_slug ) );
-        }
-
-        // Check query parameter
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        if ( isset( $_GET['wpuf_user'] ) ) {
+        } elseif ( isset( $_GET['wpuf_user'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            // Check query parameter
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $user_id = absint( $_GET['wpuf_user'] );
-
-            return get_user_by( 'id', $user_id );
+            $user = get_user_by( 'id', absint( wp_unslash( $_GET['wpuf_user'] ) ) );
         }
 
-        return null;
+        // A profile is only served for a user the directory itself lists.
+        return $user && $this->is_listed_user( $user, $settings ) ? $user : null;
+    }
+
+    /**
+     * Whether the directory lists the user: the same roles, excluded users and
+     * site membership as the directory listing (render_directory()).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_User $user     User.
+     * @param array    $settings Directory settings.
+     *
+     * @return bool
+     */
+    private function is_listed_user( $user, $settings ) {
+        if ( is_multisite() && ! is_user_member_of_blog( $user->ID ) ) {
+            return false;
+        }
+
+        if ( ! empty( $settings['exclude_users'] ) ) {
+            $exclude_ids = array_map( 'absint', explode( ',', (string) $settings['exclude_users'] ) );
+
+            if ( in_array( (int) $user->ID, $exclude_ids, true ) ) {
+                return false;
+            }
+        }
+
+        if ( ! empty( $settings['roles'] ) && is_array( $settings['roles'] ) && ! in_array( 'all', $settings['roles'], true ) ) {
+            $roles = array_map( 'sanitize_text_field', $settings['roles'] );
+
+            if ( ! array_intersect( $roles, (array) $user->roles ) ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

@@ -192,6 +192,11 @@ trait FieldableTrait {
                                 continue;
                             }
 
+                            // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
+                            if ( ! wpuf()->fields->check_field_visibility( $column_field ) || ( ! empty( $column_field['read_only'] ) && 'no' !== $column_field['read_only'] ) ) {
+                                continue;
+                            }
+
                             //separate the post and custom fields
                             if ( isset( $column_field['is_meta'] ) && $column_field['is_meta'] == 'yes' ) {
                                 $meta_vars[] = $column_field;
@@ -217,6 +222,11 @@ trait FieldableTrait {
 
             // ignore section break and HTML input type
             if ( in_array( $value['input_type'], $ignore_lists, true ) ) {
+                continue;
+            }
+
+            // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
+            if ( ! wpuf()->fields->check_field_visibility( $value ) || ( ! empty( $value['read_only'] ) && 'no' !== $value['read_only'] ) ) {
                 continue;
             }
 
@@ -266,29 +276,52 @@ trait FieldableTrait {
         $no_captcha = '';
         $invisible_captcha = '';
         $recaptcha_type = '';
-        $check_recaptcha = $this->search( $post_vars, 'input_type', 'recaptcha' );
+        // Look in every field: a reCAPTCHA stored with is_meta "yes" sits in the meta
+        // fields, not in $post_vars, and was never checked. Field_Manager treats a
+        // captcha as visible to everyone, so a visibility rule never skips it.
+        $check_recaptcha = $this->search( ! empty( $this->form_fields ) ? $this->form_fields : $post_vars, 'input_type', 'recaptcha' );
+        $check_recaptcha = array_values(
+            array_filter(
+                $check_recaptcha,
+                function ( $field ) {
+                    return wpuf()->fields->check_field_visibility( $field );
+                }
+            )
+        );
 
         if ( ! empty( $check_recaptcha ) ) {
-            $recaptcha_type = $check_recaptcha[0]['recaptcha_type'];
+            $recaptcha_type = isset( $check_recaptcha[0]['recaptcha_type'] ) ? $check_recaptcha[0]['recaptcha_type'] : '';
         }
-        // check recaptcha
-        if ( $check_recaptcha ) {
-            if ( isset( $_POST['g-recaptcha-response'] ) ) {
-                if ( empty( $_POST['g-recaptcha-response'] ) && $check_recaptcha[0]['recaptcha_type'] !== 'invisible_recaptcha' ) {
-                    wpuf()->ajax->send_error( __( 'Empty reCaptcha Field', 'wp-user-frontend' ) );
-                }
 
-                if ( $recaptcha_type == 'enable_no_captcha' ) {
-                    $no_captcha        = 1;
-                    $invisible_captcha = 0;
-                } elseif ( $recaptcha_type == 'invisible_recaptcha' ) {
-                    $invisible_captcha = 1;
-                    $no_captcha        = 0;
-                } else {
-                    $invisible_captcha = 0;
-                    $no_captcha        = 0;
-                }
+        // Without the keys the field prints only "API key is missing": there is
+        // nothing to solve, so it guards nothing (as for logins). Checking it
+        // anyway ended in the legacy library's die() and a broken submit.
+        $recaptcha_ready = '' !== (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general' )
+            && '' !== (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general' );
+
+        // check recaptcha
+        if ( $check_recaptcha && $recaptcha_ready ) {
+            // The type decides the check, sent token or not: a request without the token
+            // must fail, not skip every branch of validate_re_captcha() ('' == 0 is false on PHP 8).
+            $token = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
+
+            // v2 checkbox: no token, no check. Invisible fails in verifyResponse(); the legacy
+            // type posts its own challenge fields.
+            if ( '' === $token && 'enable_no_captcha' === $recaptcha_type ) {
+                $this->captcha_error( __( 'Empty reCaptcha Field', 'wp-user-frontend' ) );
             }
+
+            if ( 'enable_no_captcha' === $recaptcha_type ) {
+                $no_captcha        = 1;
+                $invisible_captcha = 0;
+            } elseif ( 'invisible_recaptcha' === $recaptcha_type ) {
+                $invisible_captcha = 1;
+                $no_captcha        = 0;
+            } else {
+                $invisible_captcha = 0;
+                $no_captcha        = 0;
+            }
+
             $this->validate_re_captcha( $no_captcha, $invisible_captcha );
         }
     }
@@ -335,8 +368,16 @@ trait FieldableTrait {
 
         $body = json_decode( wp_remote_retrieve_body( $response ), true );
 
+        // A token solved on another host is refused.
+        if ( ! empty( $body['success'] ) && ! wpuf_captcha_hostname_matches( $body ) ) {
+            $body = [
+                'success'     => false,
+                'error-codes' => [ 'hostname-mismatch' ],
+            ];
+        }
+
         if ( empty( $body['success'] ) ) {
-            $errors = ! empty( $body['error-codes'] ) ? implode( ', ', $body['error-codes'] ) : '';
+            $errors = ! empty( $body['error-codes'] ) ? implode( ', ', (array) $body['error-codes'] ) : '';
 
             wpuf()->ajax->send_error(
                 sprintf(
@@ -356,8 +397,11 @@ trait FieldableTrait {
     public function validate_rs_captcha() {
         $nonce = isset( $_REQUEST['wpuf-login-nonce'] ) ? sanitize_key( wp_unslash( $_REQUEST['wpuf-login-nonce'] ) ) : '';
 
-        if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, 'wpuf_login_action' ) ) {
-            return;
+        // The login form posts its nonce; a post form has none (it is checked by
+        // check_ajax_referer() before this), so the captcha is checked there too.
+        // A wrong login nonce is refused, never a way around the captcha.
+        if ( '' !== $nonce && ! wp_verify_nonce( $nonce, 'wpuf_login_action' ) ) {
+            wpuf()->ajax->send_error( __( 'Really Simple Captcha validation failed', 'wp-user-frontend' ) );
         }
 
         $rs_captcha_input = isset( $_POST['rs_captcha'] ) ? sanitize_text_field( wp_unslash( $_POST['rs_captcha'] ) ) : '';
@@ -390,7 +434,7 @@ trait FieldableTrait {
         $remote_addr          = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
         $g_recaptcha_response = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
 
-        if ( $no_captcha == 1 && 0 == $invisible ) {
+        if ( 1 === (int) $no_captcha && 0 === (int) $invisible ) {
             if ( ! class_exists( 'WPUF_ReCaptcha' ) ) {
                 require_once WPUF_ROOT . '/Lib/recaptchalib_noCaptcha.php';
             }
@@ -404,28 +448,46 @@ trait FieldableTrait {
             );
 
             if ( ! $resp->success ) {
-                $this->send_error( __( 'noCaptcha reCAPTCHA validation failed', 'wp-user-frontend' ) );
+                $this->captcha_error( __( 'noCaptcha reCAPTCHA validation failed', 'wp-user-frontend' ) );
             }
-        } elseif ( $no_captcha == 0 && 0 == $invisible ) {
+        } elseif ( 0 === (int) $no_captcha && 0 === (int) $invisible ) {
             $recap_challenge = isset( $_POST['recaptcha_challenge_field'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_challenge_field'] ) ) : '';
             $recap_response  = isset( $_POST['recaptcha_response_field'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_response_field'] ) ) : '';
 
             $resp = recaptcha_check_answer( $private_key, $remote_addr, $recap_challenge, $recap_response );
 
             if ( ! $resp->is_valid ) {
-                $this->send_error( __( 'reCAPTCHA validation failed', 'wp-user-frontend' ) );
+                $this->captcha_error( __( 'reCAPTCHA validation failed', 'wp-user-frontend' ) );
             }
-        } elseif ( $no_captcha == 0 && 1 == $invisible ) {
+        } elseif ( 0 === (int) $no_captcha && 1 === (int) $invisible ) {
             $response  = null;
             $recaptcha = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
             $object    = new Invisible_Recaptcha( $site_key, $private_key );
 
             $response = $object->verifyResponse( $recaptcha );
 
-            if ( isset( $response['success'] ) && $response['success'] != true ) {
-                $this->send_error( __( 'Invisible reCAPTCHA validation failed', 'wp-user-frontend' ) );
+            if ( empty( $response['success'] ) ) {
+                $this->captcha_error( __( 'Invisible reCAPTCHA validation failed', 'wp-user-frontend' ) );
             }
         }
+    }
+
+    /**
+     * Stop the submission with a captcha error: the class's own send_error()
+     * when it has one, otherwise the request handler's.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $message Error message
+     *
+     * @return void
+     */
+    protected function captcha_error( $message ) {
+        if ( method_exists( $this, 'send_error' ) ) {
+            $this->send_error( $message );
+        }
+
+        wpuf()->ajax->send_error( $message );
     }
 
     /**
@@ -511,16 +573,16 @@ trait FieldableTrait {
                         'post_content' => $file_data['desc'],
                         'post_excerpt' => $file_data['caption'],
                     ];
-                    wpuf_update_post( $args );
+                    wpuf_update_post( wp_slash( $args ) );
 
                     update_post_meta( $attachment_id, '_wp_attachment_image_alt', $file_data['title'] );
                 }
             }
         }
 
-        // save all custom fields
+        // save all custom fields; the meta API unslashes, so slash to store exactly the sanitized value
         foreach ( $meta_key_value as $meta_key => $meta_value ) {
-            update_post_meta( $post_id, $meta_key, $meta_value );
+            update_post_meta( $post_id, $meta_key, wp_slash( $meta_value ) );
         }
 
         // save any multicolumn repeatable fields
@@ -530,7 +592,7 @@ trait FieldableTrait {
 
             // now add them
             foreach ( $repeat_value as $repeat_field ) {
-                add_post_meta( $post_id, $repeat_key, $repeat_field );
+                add_post_meta( $post_id, $repeat_key, wp_slash( $repeat_field ) );
             }
         }
 
@@ -609,11 +671,11 @@ trait FieldableTrait {
                         'post_content' => $file_data['desc'],
                         'post_excerpt' => $file_data['caption'],
                     ];
-                    wpuf_update_post( $args );
+                    wpuf_update_post( wp_slash( $args ) );
 
                     update_post_meta( $attachment_id, '_wp_attachment_image_alt', $file_data['title'] );
                 }
-                $file_numbers++;
+                ++$file_numbers;
             }
         }
     }
@@ -716,9 +778,9 @@ trait FieldableTrait {
         // @codingStandardsIgnoreEnd
 
         return [
-            'title'   => isset( $raw['title'] ) ? $raw['title'] : '',
-            'desc'    => isset( $raw['desc'] ) ? $raw['desc'] : '',
-            'caption' => isset( $raw['caption'] ) ? $raw['caption'] : '',
+            'title'   => isset( $raw['title'] ) ? wpuf_strip_shortcodes_fully( $raw['title'] ) : '',
+            'desc'    => isset( $raw['desc'] ) ? wpuf_strip_shortcodes_fully( $raw['desc'] ) : '',
+            'caption' => isset( $raw['caption'] ) ? wpuf_strip_shortcodes_fully( $raw['caption'] ) : '',
         ];
     }
 
@@ -769,22 +831,22 @@ trait FieldableTrait {
             if ( isset( $taxonomy_name ) && $taxonomy_name != 0 && $taxonomy_name != -1 ) {
                 // Auto-register post_tag taxonomy for tribe_events if not already registered
                 if ( 'tribe_events' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'post_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'], $taxonomy['name'] ) ) {
+                    'post_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( $this->form_settings['post_type'], $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'post_tag', 'tribe_events' );
                 }
 
                 // Auto-register product_tag taxonomy for product if not already registered
                 if ( 'product' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'product_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
+                    'product_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'product_tag', 'product' );
                 }
 
                 // Auto-register download_tag taxonomy for download if not already registered
                 if ( 'download' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'download_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
+                    'download_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'download_tag', 'download' );
                 }
 
@@ -880,11 +942,11 @@ trait FieldableTrait {
             } elseif ( isset( $post_data[ $value['name'] ] ) && is_array( $post_data[ $value['name'] ] ) ) {
                 $value_name = isset( $post_data[ $value['name'] ] ) ? array_map(
                     function ( $item ) {
-                        return strip_shortcodes( sanitize_text_field( $item ) );
-                    }, wp_unslash( $post_data[ $value['name'] ] )
+                        return wpuf_strip_shortcodes_fully( sanitize_text_field( $item ) );
+                    }, $post_data[ $value['name'] ] // already unslashed above; a second pass drops real backslashes
                 ) : '';
             } else {
-                $value_name = isset( $post_data[ $value['name'] ] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $post_data[ $value['name'] ] ) ) ) : '';
+                $value_name = isset( $post_data[ $value['name'] ] ) ? wpuf_strip_shortcodes_fully( sanitize_text_field( $post_data[ $value['name'] ] ) ) : '';
             }
 
             if ( isset( $post_data['wpuf_files'][ $value['name'] ] ) ) {
@@ -931,16 +993,16 @@ trait FieldableTrait {
                                         if ( is_array( $row[ $fname ] ) ) {
                                             $sanitized_row[ $fname ] = array_map(
                                                 function ( $item ) {
-                                                    return strip_shortcodes( sanitize_text_field( $item ) );
+                                                    return wpuf_strip_shortcodes_fully( sanitize_text_field( $item ) );
                                                 },
                                                 $row[ $fname ]
                                             );
                                         } else {
-                                            $sanitized_row[ $fname ] = strip_shortcodes( sanitize_text_field( $row[ $fname ] ) );
+                                            $sanitized_row[ $fname ] = wpuf_strip_shortcodes_fully( sanitize_text_field( $row[ $fname ] ) );
                                         }
                                     } else {
                                         // For other fields, sanitize as string
-                                        $sanitized_row[ $fname ] = strip_shortcodes( sanitize_text_field( $row[ $fname ] ) );
+                                        $sanitized_row[ $fname ] = wpuf_strip_shortcodes_fully( sanitize_text_field( $row[ $fname ] ) );
                                     }
                                 } else {
                                     $sanitized_row[ $fname ] = '';
@@ -955,7 +1017,7 @@ trait FieldableTrait {
                     } elseif ( is_array( $repeater_value ) ) {
                             $sanitized_repeater = array_map(
                                 function ( $item ) {
-                                    return strip_shortcodes( sanitize_text_field( $item ) );
+                                    return wpuf_strip_shortcodes_fully( sanitize_text_field( $item ) );
                                 },
                                 $repeater_value
                             );

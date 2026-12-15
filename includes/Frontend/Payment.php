@@ -161,7 +161,10 @@ class Payment {
             if ( $pack_id && $is_free ) {
                 $wpuf_subscription = wpuf()->subscription;
                 $wpuf_user         = new WPUF_User( $current_user->ID );
-                if ( ! $wpuf_user->subscription()->used_free_pack( $pack_id ) ) {
+                if ( ! wpuf_free_pack_switch_allowed( $pack_id ) ) {
+                    // A link alone does not replace a member's active pack.
+                    $message = __( 'You already have an active subscription. Choose this free plan from the plans page to switch to it.', 'wp-user-frontend' );
+                } elseif ( ! $wpuf_user->subscription()->used_free_pack( $pack_id ) ) {
                     wpuf_get_user( $current_user->ID )->subscription()->add_pack( $pack_id, null, false, 'Free' );
                     $wpuf_user->subscription()->add_free_pack( $current_user->ID, $pack_id );
                     $message = apply_filters(
@@ -524,6 +527,16 @@ class Payment {
         $pack_id      = isset( $_REQUEST['pack_id'] ) ? intval( wp_unslash( $_REQUEST['pack_id'] ) ) : 0;
         $gateway      = isset( $_REQUEST['wpuf_payment_method'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['wpuf_payment_method'] ) ) : '';
         $type         = isset( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : '';
+
+        // Only a post or a pack is paid for, and only a gateway the checkout offers takes it.
+        if ( ! in_array( $type, [ 'post', 'pack' ], true ) ) {
+            wp_die( esc_html__( 'Invalid payment request.', 'wp-user-frontend' ) );
+        }
+
+        if ( ! array_key_exists( $gateway, $this->get_active_gateways() ) ) {
+            wp_die( esc_html__( 'This payment method is not available.', 'wp-user-frontend' ) );
+        }
+
         $current_user = wpuf_get_user();
         $current_pack = $current_user->subscription()->current_pack();
         $cost         = 0;
@@ -575,7 +588,12 @@ class Payment {
                 $item_name   = $post->post_title;
                 break;
             case 'pack':
-                $pack        = wpuf()->subscription->get_subscription( $pack_id );
+                $pack = wpuf()->subscription->get_purchasable_subscription( $pack_id );
+
+                if ( ! $pack ) {
+                    wp_die( esc_html__( 'This subscription pack is not available.', 'wp-user-frontend' ) );
+                }
+
                 $custom      = $pack->meta_value;
                 $cost        = $pack->meta_value['billing_amount'];
                 $amount      = $cost;
@@ -606,12 +624,14 @@ class Payment {
             'custom'              => isset( $custom ) ? $custom : '',
             'wpuf_payment_method' => $gateway,
         ];
-        if ( isset( $_POST['billing_address'] ) ) {
+        // The address must be a list of parts, and only the signed-in payer's own address
+        // is stored, never a post author's.
+        if ( isset( $_POST['billing_address'] ) && is_array( $_POST['billing_address'] ) ) {
             $address_fields = array_map( 'sanitize_text_field', wp_unslash( $_POST['billing_address'] ) );
         } else {
             $address_fields = wpuf_get_user_address();
         }
-        if ( ! empty( $address_fields ) ) {
+        if ( ! empty( $address_fields ) && is_user_logged_in() && (int) $userdata->ID === get_current_user_id() ) {
             update_user_meta( $userdata->ID, 'wpuf_address_fields', $address_fields );
         }
         /**
@@ -956,12 +976,13 @@ class Payment {
             wp_mkdir_p( $inv_dir );
         }
 
-        // Generate PDF file
-        $pdf_file = $inv_dir . "{$inv_u_id}_{$inv_filename}_{$inv_id}.pdf";
+        // Generate PDF file. The random part keeps the public file name from being guessed.
+        $pdf_name = "{$inv_u_id}_{$inv_filename}_{$inv_id}_" . wp_generate_password( 20, false, false ) . '.pdf';
+        $pdf_file = $inv_dir . $pdf_name;
         $invoice->render( $pdf_file, 'F' );
 
         // Save download link
-        $dl_link = content_url() . '/uploads/wpuf-invoices/' . "{$inv_u_id}_{$inv_filename}_{$inv_id}.pdf";
+        $dl_link = content_url() . '/uploads/wpuf-invoices/' . $pdf_name;
         update_user_meta( $inv_u_id, '_invoice_link' . $inv_id, $dl_link );
 
         // Send invoice via email
@@ -1133,10 +1154,18 @@ class Payment {
         $action = isset( $_POST['action'] ) ? sanitize_text_field( wp_unslash( $_POST['action'] ) ) : '';
         if ( ! isset( $_POST['wpuf_payment_cancel_submit'] ) || $action !== 'wpuf_cancel_pay' || ! wp_verify_nonce(
             $nonce,
-            '_wpnonce'
+            'wpuf_cancel_pay'
         ) ) {
             return;
         }
+
+        // Only the owner or an admin may cancel.
+        $owner_id = isset( $_POST['user_id'] ) ? absint( wp_unslash( $_POST['user_id'] ) ) : 0;
+
+        if ( $owner_id && $owner_id !== get_current_user_id() && ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
         $gateway = isset( $_POST['gateway'] ) ? sanitize_text_field( wp_unslash( $_POST['gateway'] ) ) : '';
         do_action( "wpuf_cancel_payment_{$gateway}", $_POST );
     }

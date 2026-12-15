@@ -38,7 +38,7 @@ class Frontend_Form_Ajax {
         add_filter( 'wpuf_form_fields', [ $this, 'add_field_settings' ] );
         @header( 'Content-Type: application/json; charset=' . get_option( 'blog_charset' ) );
 
-        $form_id               = isset( $_POST['form_id'] ) ? intval( wp_unslash( $_POST['form_id'] ) ) : 0;
+        $form_id = isset( $_POST['form_id'] ) ? intval( wp_unslash( $_POST['form_id'] ) ) : 0;
 
         // The nonce is action-wide, not bound to a form, so form_id is fully
         // attacker-controlled. Pointing it at an ordinary post/page id yields a
@@ -199,7 +199,7 @@ class Frontend_Form_Ajax {
         // genuine edits (including everything created before this flag existed) and are
         // not re-gated, matching [wpuf_edit], which the renderer never gates.
         $posted_post_id    = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-        $is_new_submission = ! $posted_post_id || (bool) get_post_meta( $posted_post_id, '_wpuf_draft_pending', true );
+        $is_new_submission = ! $posted_post_id || wpuf_is_draft_pending( $posted_post_id );
 
         if ( $is_new_submission ) {
             [ $user_can_post, $submission_info ] = $form->is_submission_open( $form, $this->form_settings );
@@ -217,7 +217,8 @@ class Frontend_Form_Ajax {
 
         [ $post_vars, $taxonomy_vars, $meta_vars ] = $this->get_input_fields( $this->form_fields );
 
-        if ( ! isset( $_POST['post_id'] ) ) {
+        // A saved draft's first Submit is new too: it shows the captcha, so it is checked (#1848).
+        if ( $is_new_submission ) {
             $has_limit = isset( $this->form_settings['limit_entries'] ) && ( 'true' === $this->form_settings['limit_entries'] || 'on' === $this->form_settings['limit_entries'] );
 
             if ( $has_limit ) {
@@ -233,6 +234,20 @@ class Frontend_Form_Ajax {
 
         $is_update = false;
         // $default_post_author = wpuf_get_option( 'default_post_owner', 'wpuf_frontend_posting', 1 );
+        // A guest's new post is checked before a guest account is made: a submission
+        // with wrong fields created the user and sent its welcome mail anyway.
+        $validated_early = false;
+
+        if ( ! is_user_logged_in() && empty( $_POST['post_id'] ) ) {
+            $error = $this->validate_submission( $this->form_fields, wp_unslash( $_POST ), $form_id ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- values only compared, never stored.
+
+            if ( '' !== $error ) {
+                wpuf()->ajax->send_error( $error );
+            }
+
+            $validated_early = true;
+        }
+
         $post_author = $this->wpuf_get_post_user();
 
         $allowed_tags = wp_kses_allowed_html( 'post' );
@@ -240,9 +255,9 @@ class Frontend_Form_Ajax {
             'post_type'    => ! empty( $this->form_settings['post_type'] ) ? $this->form_settings['post_type'] : 'post',
             'post_status'  => isset( $this->form_settings['post_status'] ) ? $this->form_settings['post_status'] : 'publish',
             'post_author'  => $post_author,
-            'post_title'   => isset( $_POST['post_title'] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $_POST['post_title'] ) ) ) : '',
-            'post_content' => isset( $_POST['post_content'] ) ? strip_shortcodes( wp_kses( wp_unslash( $_POST['post_content'] ), $allowed_tags ) ) : '',
-            'post_excerpt' => isset( $_POST['post_excerpt'] ) ? strip_shortcodes( wp_kses( wp_unslash( $_POST['post_excerpt'] ), $allowed_tags ) ) : '',
+            'post_title'   => isset( $_POST['post_title'] ) ? wpuf_strip_shortcodes_fully( sanitize_text_field( wp_unslash( $_POST['post_title'] ) ) ) : '',
+            'post_content' => isset( $_POST['post_content'] ) ? wpuf_strip_shortcodes_fully( wp_kses( wp_unslash( $_POST['post_content'] ), $allowed_tags ) ) : '',
+            'post_excerpt' => isset( $_POST['post_excerpt'] ) ? wpuf_strip_shortcodes_fully( wp_kses( wp_unslash( $_POST['post_excerpt'] ), $allowed_tags ) ) : '',
         ];
 
         // $charging_enabled = wpuf_get_option( 'charge_posting', 'wpuf_payment' );
@@ -263,29 +278,31 @@ class Frontend_Form_Ajax {
         } elseif ( 'guest_post' === $guest_mode && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() ) {
             $postarr['post_status'] = 'draft';
         }
-        //if date is set and assigned as publish date
-        if ( isset( $_POST['wpuf_is_publish_time'] ) ) {
-            if ( ! empty( $_POST[ $_POST['wpuf_is_publish_time'] ] ) ) {
-                // $postarr['post_date'] = date( 'Y-m-d H:i:s', strtotime( str_replace( array( ':', '/' ), '-', $_POST[$_POST['wpuf_is_publish_time']] ) ) );
-                $date_time = explode( ' ', sanitize_text_field( wp_unslash( ( $_POST[ $_POST['wpuf_is_publish_time'] ] ) ) ) );
+        // The publish date comes from the form's own publish-time date field: the
+        // client used to name any posted key, and an array value was a fatal error.
+        $publish_time = $this->publish_time_value();
 
-                if ( ! empty( $date_time[0] ) ) {
-                    $timestamp = strtotime( str_replace( [ '/' ], '-', $date_time[0] ) );
-                }
+        if ( '' !== $publish_time ) {
+            $date_time = explode( ' ', $publish_time );
+            $timestamp = ! empty( $date_time[0] ) ? strtotime( str_replace( [ '/' ], '-', $date_time[0] ) ) : false;
 
-                if ( ! empty( $date_time[1] ) ) {
-                    $time       = explode( ':', $date_time[1] );
-                    $seconds    = ( $time[0] * 60 * 60 ) + ( $time[1] * 60 );
-                    $timestamp  = $timestamp + $seconds;
-                }
+            if ( $timestamp && ! empty( $date_time[1] ) ) {
+                $time       = array_map( 'intval', explode( ':', $date_time[1] ) + [ 0, 0 ] );
+                $timestamp += ( $time[0] * HOUR_IN_SECONDS ) + ( $time[1] * MINUTE_IN_SECONDS );
+            }
+
+            if ( $timestamp ) {
                 $postarr['post_date'] = gmdate( 'Y-m-d H:i:s', $timestamp );
             }
         }
 
-        if ( isset( $_POST['category'] ) && is_array( $_POST['category'] ) ) {
-            $category = isset( $_POST['category'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['category'] ) ) : [];
-        } else {
-            $category = isset( $_POST['category'] ) ? sanitize_text_field( wp_unslash( $_POST['category'] ) ) : '';
+        // Category and tags only through the form's own fields.
+        $category = '';
+
+        if ( $this->has_post_field( 'category' ) && isset( $_POST['category'] ) && is_array( $_POST['category'] ) ) {
+            $category = array_map( 'sanitize_text_field', wp_unslash( $_POST['category'] ) );
+        } elseif ( $this->has_post_field( 'category' ) && isset( $_POST['category'] ) ) {
+            $category = sanitize_text_field( wp_unslash( $_POST['category'] ) );
         }
 
         if ( $category !== '' && $category !== '0' && $category[0] !== '-1' ) {
@@ -302,7 +319,7 @@ class Frontend_Form_Ajax {
             }
         }
 
-        if ( isset( $_POST['tags'] ) ) {
+        if ( $this->has_post_field( 'tags' ) && isset( $_POST['tags'] ) && is_string( $_POST['tags'] ) ) {
             $postarr['tags_input'] = explode( ',', sanitize_text_field( wp_unslash( $_POST['tags'] ) ) );
         }
 
@@ -316,13 +333,22 @@ class Frontend_Form_Ajax {
                 wpuf()->ajax->send_error( $can_edit->get_error_message() );
             }
 
+            // Edit only with the form that made the post: another form would save
+            // fields and settings the post was never meant to get. Admins are exempt.
+            $post_form_id = (int) get_post_meta( $post_id, self::$config_id, true );
+
+            if ( $post_form_id && $post_form_id !== $form_id && 'wpuf_forms' === get_post_type( $post_form_id ) && ! current_user_can( wpuf_admin_role() ) ) {
+                wpuf()->ajax->send_error( __( 'Invalid form.', 'wp-user-frontend' ) );
+            }
+
             $post = get_post( $post_id );
             $post_author_id = (int) $post->post_author;
 
             $is_update                 = true;
             $postarr['ID']             = $post_id;
-            $postarr['post_date']      = isset( $_POST['post_date'] ) ? sanitize_text_field( wp_unslash( $_POST['post_date'] ) ) : '';
-            $postarr['comment_status'] = isset( $_POST['comment_status'] ) ? sanitize_text_field( wp_unslash( $_POST['comment_status'] ) ) : '';
+            // An edit keeps the post's own date and comment status (both forms sent the stored values back).
+            $postarr['post_date']      = $post->post_date;
+            $postarr['comment_status'] = $post->comment_status;
             $postarr['post_author']    = $post_author_id;
             $postarr['post_parent']    = get_post_field( 'post_parent', $post_id );
 
@@ -349,7 +375,8 @@ class Frontend_Form_Ajax {
         // in that case, it already has the post_id field
         // so, WPUF's add post action/filters won't work for new posts
         $wpuf_form_status = isset( $_POST['wpuf_form_status'] ) ? sanitize_text_field( wp_unslash( $_POST['wpuf_form_status'] ) ) : '';
-        if ( $wpuf_form_status === 'new' ) {
+        // Only the author's own draft is still new: a published post sent with 'new' re-fired the new-post mail and hooks.
+        if ( $wpuf_form_status === 'new' && ( empty( $postarr['ID'] ) || ( 'draft' === get_post_status( $postarr['ID'] ) && get_current_user_id() === (int) get_post_field( 'post_author', $postarr['ID'] ) ) ) ) {
             $is_update = false;
         }
 
@@ -360,6 +387,14 @@ class Frontend_Form_Ajax {
             } else {
                 $postarr['post_category'] = [ $this->form_settings['default_cat'] ];
             }
+        }
+
+        // The browser's checks (required, choices, e-mail, URL, number) again on the server.
+        // Conditional, hidden-by-visibility and skipped-step fields are not checked.
+        $error = $validated_early ? '' : $this->validate_submission( $this->form_fields, wp_unslash( $_POST ), $form_id, $is_update ? (int) $postarr['ID'] : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked above; values only compared, never stored.
+
+        if ( '' !== $error ) {
+            wpuf()->ajax->send_error( $error );
         }
 
         // validation filter
@@ -391,7 +426,8 @@ class Frontend_Form_Ajax {
 
         // Use standard post creation if no post_id was created or not an event
         if ( ! $post_id ) {
-            $post_id = wp_insert_post( $postarr );
+            // wp_insert_post() expects slashed data; slashing keeps the stored text identical to the checked text.
+            $post_id = wp_insert_post( wp_slash( $postarr ) );
         }
 
         // Hook for post type specific processing after post creation
@@ -475,6 +511,458 @@ class Frontend_Form_Ajax {
         wpuf()->ajax->send_error( __( 'Something went wrong', 'wp-user-frontend' ) );
     }
 
+    /**
+     * The first problem with the posted values, '' when there is none
+     *
+     * The checks the browser makes before a submit (required fields, choices,
+     * e-mail, URL, number range), made again on the server so a request that
+     * skips the form cannot store an empty required field or a malformed value.
+     * Only fields the visitor certainly saw are checked: a field with conditional
+     * logic may have been hidden, and passive fields have nothing to check.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $fields  Form fields
+     * @param array $posted  The posted values (unslashed)
+     * @param int   $form_id Form id
+     * @param int   $post_id Post being edited, 0 for a new post
+     *
+     * @return string Error message
+     */
+    private function validate_submission( $fields, $posted, $form_id, $post_id = 0 ) {
+        /** This filter is documented in includes/Admin/Forms/Field_Manager.php */
+        $fields = (array) apply_filters( 'wpuf_render_fields', (array) $fields, $form_id );
+
+        foreach ( $this->flatten_fields_for_validation( $fields ) as $field ) {
+            if ( ! $this->field_is_shown( $field ) ) {
+                continue;
+            }
+
+            $error = $this->check_posted_field( $field, (array) $posted, $post_id );
+
+            if ( '' !== $error ) {
+                return $error;
+            }
+        }
+
+        // Store price meta (WooCommerce, EDD): a negative price takes money off other cart lines.
+        foreach ( [ '_regular_price', '_sale_price', 'edd_price' ] as $name ) {
+            if ( ! isset( $posted[ $name ] ) || '' === $posted[ $name ] ) {
+                continue;
+            }
+
+            if ( ! is_scalar( $posted[ $name ] ) || ! is_numeric( trim( (string) $posted[ $name ] ) ) || (float) $posted[ $name ] < 0 ) {
+                return __( 'Please enter a price of 0 or more.', 'wp-user-frontend' );
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * The fields with column children in line; fields of a conditional step and of a
+     * conditional or hidden column are left out
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $fields Fields
+     *
+     * @return array
+     */
+    private function flatten_fields_for_validation( $fields ) {
+        $list      = [];
+        $cond_step = false;
+
+        foreach ( $fields as $field ) {
+            if ( ! is_array( $field ) ) {
+                continue;
+            }
+
+            if ( isset( $field['template'] ) && 'step_start' === $field['template'] ) {
+                $cond_step = $this->field_is_conditional( $field );
+            } elseif ( $cond_step ) {
+                continue;
+            }
+
+            if ( isset( $field['template'] ) && 'column_field' === $field['template'] && ! empty( $field['inner_fields'] ) && is_array( $field['inner_fields'] ) ) {
+                if ( $this->field_is_conditional( $field ) || ! $this->field_is_shown( $field ) ) {
+                    continue;
+                }
+
+                foreach ( $field['inner_fields'] as $column ) {
+                    $list = array_merge( $list, $this->flatten_fields_for_validation( (array) $column ) );
+                }
+
+                continue;
+            }
+
+            $list[] = $field;
+        }
+
+        return $list;
+    }
+
+    /**
+     * One field's problem, '' when there is none
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field   Field settings
+     * @param array $posted  Posted values
+     * @param int   $post_id Post being edited, 0 for a new post
+     *
+     * @return string
+     */
+    private function check_posted_field( $field, $posted, $post_id ) {
+        $passive  = [ 'custom_html', 'section_break', 'step_start', 'recaptcha', 'cloudflare_turnstile', 'really_simple_captcha', 'math_captcha', 'custom_hidden_field', 'action_hook', 'shortcode', 'repeat_field', 'address_field', 'google_map', 'qr_code', 'embed', 'ratings', 'country_list_field', 'phone_field', 'password', 'user_avatar' ];
+        $scalars  = [ 'post_title', 'post_content', 'post_excerpt', 'text_field', 'textarea_field', 'email_address', 'website_url', 'numeric_text_field' ];
+        $uploads  = [ 'image_upload', 'file_upload', 'featured_image' ];
+        $choices  = [ 'dropdown_field', 'radio_field', 'checkbox_field', 'multiple_select' ];
+        $name     = isset( $field['name'] ) ? (string) $field['name'] : '';
+        $template = isset( $field['template'] ) ? (string) $field['template'] : '';
+        $type     = isset( $field['input_type'] ) ? (string) $field['input_type'] : '';
+        $readonly = isset( $field['read_only'] ) ? $field['read_only'] : '';
+        $readonly = is_array( $readonly ) ? ! empty( $readonly ) : ( ! empty( $readonly ) && 'no' !== $readonly );
+
+        // A read-only field posts nothing (its input is disabled) and keeps its stored value.
+        if ( '' === $name || in_array( $template, $passive, true ) || 'hidden' === $type || $this->field_is_conditional( $field ) || $readonly ) {
+            return '';
+        }
+
+        $label    = isset( $field['label'] ) && '' !== trim( wp_strip_all_tags( (string) $field['label'] ) ) ? trim( wp_strip_all_tags( (string) $field['label'] ) ) : $name;
+        $required = isset( $field['required'] ) && wpuf_is_checkbox_or_toggle_on( $field['required'] );
+        /* translators: %s: field label */
+        $required_message = sprintf( __( '%s is required.', 'wp-user-frontend' ), $label );
+
+        if ( in_array( $template, $uploads, true ) ) {
+            $files = isset( $posted['wpuf_files'][ $name ] ) ? array_filter( array_map( 'absint', (array) $posted['wpuf_files'][ $name ] ) ) : [];
+            $max   = isset( $field['count'] ) ? absint( $field['count'] ) : 0;
+
+            if ( $max > 0 && count( $files ) > $max ) {
+                /* translators: %d: number of files */
+                return sprintf( __( 'You can upload at most %d files.', 'wp-user-frontend' ), $max );
+            }
+
+            return $required && ! $files ? $required_message : '';
+        }
+
+        $value = array_key_exists( $name, $posted ) ? $posted[ $name ] : null;
+
+        if ( $this->posted_value_is_empty( $value, $template ) ) {
+            return $required ? $required_message : '';
+        }
+
+        // A taxonomy list takes only the terms the field offers (its Include / Exclude / Child of
+        // setting). Text input fields keep typing names.
+        if ( 'taxonomy' === $template && ( ! isset( $field['type'] ) || 'text' !== $field['type'] ) && ! $this->posted_terms_are_offered( $field, $value ) ) {
+            /* translators: %s: field label */
+            return sprintf( __( 'Choose one of the options in %s.', 'wp-user-frontend' ), $label );
+        }
+
+        // The Events Calendar venue / organizer lists swap their options as the form shows them.
+        if ( in_array( $template, $choices, true ) && ! in_array( $name, [ '_EventVenueID', '_EventOrganizerID' ], true ) && ! $this->posted_value_is_option( $field, $value, $post_id ) ) {
+            /* translators: %s: field label */
+            return sprintf( __( 'Choose one of the options in %s.', 'wp-user-frontend' ), $label );
+        }
+
+        if ( is_array( $value ) ) {
+            // The form posts one value here; a list would be stored as nothing.
+            /* translators: %s: field label */
+            return in_array( $template, $scalars, true ) || in_array( $type, [ 'email', 'url', 'numeric_text' ], true ) ? sprintf( __( '%s is not valid.', 'wp-user-frontend' ), $label ) : '';
+        }
+
+        $value = trim( (string) $value );
+
+        if ( 'email' === $type && ! is_email( $value ) ) {
+            /* translators: %s: field label */
+            return sprintf( __( 'Enter a valid email address in %s.', 'wp-user-frontend' ), $label );
+        }
+
+        if ( ( 'url' === $type || 'website_url' === $template ) && ( ! preg_match( '#^https?://#i', $value ) || false === filter_var( esc_url_raw( $value ), FILTER_VALIDATE_URL ) ) ) {
+            /* translators: %s: field label */
+            return sprintf( __( 'Enter a web address starting with http:// or https:// in %s.', 'wp-user-frontend' ), $label );
+        }
+
+        // A text field with a minimum is a number too: the WooCommerce template's price fields.
+        $has_min = isset( $field['min_value_field'] ) && is_numeric( $field['min_value_field'] );
+
+        if ( 'numeric_text_field' !== $template && 'numeric_text' !== $type && ! ( 'text_field' === $template && $has_min ) ) {
+            return '';
+        }
+
+        if ( ! is_numeric( $value ) ) {
+            /* translators: %s: field label */
+            return sprintf( __( 'Enter a number in %s.', 'wp-user-frontend' ), $label );
+        }
+
+        $number = (float) $value;
+        // 0 is "no maximum" in the field settings, as the classic input printed it.
+        $max = isset( $field['max_value_field'] ) && is_numeric( $field['max_value_field'] ) && 0.0 !== (float) $field['max_value_field'] ? (float) $field['max_value_field'] : null;
+
+        if ( $has_min && $number < (float) $field['min_value_field'] ) {
+            /* translators: 1: field label, 2: minimum */
+            return sprintf( __( '%1$s must be at least %2$s.', 'wp-user-frontend' ), $label, $field['min_value_field'] );
+        }
+
+        if ( null !== $max && $number > $max ) {
+            /* translators: 1: field label, 2: maximum */
+            return sprintf( __( '%1$s must be at most %2$s.', 'wp-user-frontend' ), $label, $field['max_value_field'] );
+        }
+
+        return '';
+    }
+
+    /**
+     * Whether a posted value is empty: missing, blank text, a select's placeholder
+     * (-1), or an array without one non-empty value. '0' is a value.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param mixed  $value    Posted value
+     * @param string $template Field template
+     *
+     * @return bool
+     */
+    private function posted_value_is_empty( $value, $template ) {
+        if ( null === $value ) {
+            return true;
+        }
+
+        if ( is_array( $value ) ) {
+            foreach ( $value as $item ) {
+                if ( ! $this->posted_value_is_empty( $item, $template ) ) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        $raw   = (string) $value;
+        $value = trim( wp_strip_all_tags( $raw ) );
+
+        // Rich text holding only media or a shortcode is filled in.
+        if ( '' === $value && preg_match( '/<(img|iframe|video|audio|embed|object|figure)\b|\[[a-z0-9_-]+/i', $raw ) ) {
+            return false;
+        }
+
+        $selects = [ 'dropdown_field', 'multiple_select', 'taxonomy', 'country_list_field', 'time_field', 'gender_field', 'pricing_dropdown', 'qr_code' ];
+
+        // A checkbox taxonomy posts a hidden 0 when nothing is ticked: that is no term either.
+        return '' === $value || ( '-1' === $value && in_array( $template, $selects, true ) ) || ( '0' === $value && 'taxonomy' === $template );
+    }
+
+    /**
+     * Whether every posted term id is one the taxonomy field offers
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field Field settings
+     * @param mixed $value Posted id or ids ('-1' = none)
+     *
+     * @return bool
+     */
+    private function posted_terms_are_offered( $field, $value ) {
+        $taxonomy = isset( $field['name'] ) ? (string) $field['name'] : '';
+        $ids      = array_filter(
+            array_map( 'strval', (array) $value ),
+            function ( $id ) {
+                return '' !== $id && '-1' !== $id && '0' !== $id;
+            }
+        );
+
+        if ( ! $ids || ! taxonomy_exists( $taxonomy ) ) {
+            return true;
+        }
+
+        foreach ( $ids as $id ) {
+            if ( ! ctype_digit( $id ) ) {
+                return false;
+            }
+        }
+
+        $args    = [
+            'taxonomy'   => $taxonomy,
+            'hide_empty' => false,
+        ];
+        $exclude = ! empty( $field['exclude'] ) ? array_filter( array_map( 'intval', (array) $field['exclude'] ) ) : [];
+
+        if ( $exclude ) {
+            if ( ! empty( $field['exclude_type'] ) && 'child_of' === $field['exclude_type'] ) {
+                $args['child_of'] = reset( $exclude );
+            } elseif ( ! empty( $field['exclude_type'] ) && 'include' === $field['exclude_type'] ) {
+                $args['include'] = $exclude;
+            } else {
+                $args['exclude'] = $exclude;
+            }
+        }
+
+        /** This filter is documented in includes/Fields/Form_Field_Post_Taxonomy.php */
+        $args           = apply_filters( 'wpuf_taxonomy_checklist_args', $args );
+        $args['fields'] = 'ids';
+        $offered        = get_terms( $args );
+
+        if ( is_wp_error( $offered ) ) {
+            return true;
+        }
+
+        return ! array_diff( array_map( 'intval', $ids ), array_map( 'intval', $offered ) );
+    }
+
+    /**
+     * Whether every posted pick is one of the field's options, or a value already
+     * stored on the post being edited
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field   Field settings
+     * @param mixed $value   Posted value
+     * @param int   $post_id Post being edited, 0 for a new post
+     *
+     * @return bool
+     */
+    private function posted_value_is_option( $field, $value, $post_id ) {
+        $options = isset( $field['options'] ) && is_array( $field['options'] ) ? $field['options'] : [];
+
+        // No options in the settings: the list comes from somewhere this check can not see.
+        if ( ! $options ) {
+            return true;
+        }
+
+        $allowed = array_map( 'strval', array_keys( $options ) );
+        $stored  = [];
+
+        foreach ( $post_id ? (array) get_post_meta( $post_id, $field['name'] ) : [] as $row ) {
+            foreach ( is_array( $row ) ? $row : explode( '|', (string) $row ) as $item ) {
+                if ( is_scalar( $item ) ) {
+                    $stored[] = trim( (string) $item );
+                }
+            }
+        }
+
+        foreach ( (array) $value as $pick ) {
+            $pick = is_scalar( $pick ) ? trim( (string) $pick ) : null;
+
+            if ( null === $pick ) {
+                return false;
+            }
+
+            if ( '' !== $pick && '-1' !== $pick && ! in_array( $pick, $allowed, true ) && ! in_array( $pick, $stored, true ) ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether the form showed the field to this visitor (its visibility setting);
+     * a field type that is not registered (a Pro field while Pro is off) is not shown
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field Field settings
+     *
+     * @return bool
+     */
+    private function field_is_shown( $field ) {
+        if ( ! empty( $field['template'] ) && ! wpuf()->fields->field_exists( $field['template'] ) ) {
+            return false;
+        }
+
+        return wpuf()->fields->check_field_visibility( $field );
+    }
+
+    /**
+     * Whether conditional logic may hide the field
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field Field settings
+     *
+     * @return bool
+     */
+    private function field_is_conditional( $field ) {
+        return isset( $field['wpuf_cond']['condition_status'] ) && wpuf_is_checkbox_or_toggle_on( $field['wpuf_cond']['condition_status'] );
+    }
+
+    /**
+     * The first field of the form (columns included) that $match accepts
+     *
+     * @since WPUF_SINCE
+     *
+     * @param callable $match Gets a field array, returns bool
+     *
+     * @return array|null
+     */
+    private function find_form_field( callable $match ) {
+        $walk = function ( $fields ) use ( &$walk, $match ) {
+            foreach ( (array) $fields as $field ) {
+                if ( ! is_array( $field ) ) {
+                    continue;
+                }
+
+                if ( $match( $field ) ) {
+                    return $field;
+                }
+
+                foreach ( [ 'inner_fields', 'inner_columns' ] as $key ) {
+                    if ( ! empty( $field[ $key ] ) && is_array( $field[ $key ] ) ) {
+                        foreach ( $field[ $key ] as $column ) {
+                            $found = $walk( $column );
+
+                            if ( $found ) {
+                                return $found;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return null;
+        };
+
+        return $walk( $this->form_fields );
+    }
+
+    /**
+     * The value the client sent for the form's publish-time date field (a Pro date
+     * field with "is_publish_time"), '' when the form has none. The field comes from
+     * the form, never from a key named in the request.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return string
+     */
+    private function publish_time_value() {
+        $field = $this->find_form_field(
+            function ( $field ) {
+                return isset( $field['is_publish_time'] ) && 'yes' === $field['is_publish_time'] && ! empty( $field['name'] );
+            }
+        );
+        $value = $field && isset( $_POST[ $field['name'] ] ) ? wp_unslash( $_POST[ $field['name'] ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked by the caller; sanitized below.
+
+        return is_string( $value ) ? sanitize_text_field( $value ) : '';
+    }
+
+    /**
+     * Whether the form has a field for a built-in post value: the Category taxonomy
+     * field (`category`) or the Tags field (`tags`)
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $name `category` or `tags`
+     *
+     * @return bool
+     */
+    private function has_post_field( $name ) {
+        return null !== $this->find_form_field(
+            function ( $field ) use ( $name ) {
+                return isset( $field['name'] ) && $name === $field['name'];
+            }
+        );
+    }
+
     public function send_mail_for_guest( $charging_enabled, $post_id, $form_id, $is_update, $post_author, $meta_vars ) {
         global $wp;
         check_ajax_referer( 'wpuf_form_add' );
@@ -542,7 +1030,7 @@ class Frontend_Form_Ajax {
             // can tell a guest submission from any other draft on the same form.
             update_post_meta( $post_id, Frontend_Form::$guest_verify_id, 'yes' );
 
-            wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, 'yes', 1 );
+            wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, 'yes', 1, Frontend_Form::create_guest_verify_token( $post_id ) );
 
             $response['show_message'] = true;
             $response['redirect_to']  = add_query_arg( $wp->query_string, '', home_url( $wp->request ) );
@@ -556,7 +1044,7 @@ class Frontend_Form_Ajax {
 
             update_post_meta( $post_id, '_wpuf_payment_status', 'pending' );
             update_post_meta( $post_id, Frontend_Form::$guest_verify_id, 'yes' );
-            wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, 'no', 2 );
+            wpuf_send_mail_to_guest( $post_id_encoded, $form_id_encoded, 'no', 2, Frontend_Form::create_guest_verify_token( $post_id ) );
         }
 
         if ( wpuf_is_checkbox_or_toggle_on( $guest_mode ) && wpuf_is_checkbox_or_toggle_on( $guest_verify ) && ! is_user_logged_in() ) {

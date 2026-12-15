@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 } // Exit if accessed directly
 
 class Widget extends Widget_Base {
+    use Per_User_Output;
 
     /**
      * Retrieve the widget name
@@ -165,11 +166,13 @@ class Widget extends Widget_Base {
      * @return array Array of forms formatted as select options
      */
     protected function get_wpuf_forms() {
-        $forms = get_posts( [
-            'post_type'      => 'wpuf_forms',
-            'posts_per_page' => -1,
-            'post_status'    => 'publish',
-        ] );
+        $forms = get_posts(
+            [
+                'post_type'      => 'wpuf_forms',
+                'posts_per_page' => -1,
+                'post_status'    => 'publish',
+            ]
+        );
 
         $options = [ '' => __( 'Select a Form', 'wp-user-frontend' ) ];
 
@@ -223,8 +226,14 @@ class Widget extends Widget_Base {
                 'type'       => Controls_Manager::SLIDER,
                 'size_units' => [ 'px', 'em', '%' ],
                 'range'      => [
-                    'px' => [ 'min' => 10, 'max' => 1500 ],
-                    'em' => [ 'min' => 1, 'max' => 80 ],
+                    'px' => [
+						'min' => 10,
+						'max' => 1500,
+					],
+                    'em' => [
+						'min' => 1,
+						'max' => 80,
+					],
                 ],
                 'selectors'  => [
                     '{{WRAPPER}} .wpuf-elementor-widget-wrapper' => 'width: {{SIZE}}{{UNIT}};',
@@ -368,8 +377,16 @@ class Widget extends Widget_Base {
                 'type'       => Controls_Manager::SLIDER,
                 'size_units' => [ 'px', 'em', '%' ],
                 'range'      => [
-                    'px' => [ 'min' => 0, 'max' => 30, 'step' => 1 ],
-                    '%'  => [ 'min' => 0, 'max' => 30, 'step' => 1 ],
+                    'px' => [
+						'min' => 0,
+						'max' => 30,
+						'step' => 1,
+					],
+                    '%'  => [
+						'min' => 0,
+						'max' => 30,
+						'step' => 1,
+					],
                 ],
                 'selectors'  => [
                     '{{WRAPPER}} .wpuf-form .wpuf-label .required, {{WRAPPER}} .wpuf-form .wpuf-form-sub-label .required' => 'font-size: {{SIZE}}{{UNIT}};',
@@ -442,9 +459,18 @@ class Widget extends Widget_Base {
                 'label'   => __( 'Alignment', 'wp-user-frontend' ),
                 'type'    => Controls_Manager::CHOOSE,
                 'options' => [
-                    'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-left' ],
-                    'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-center' ],
-                    'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-right' ],
+                    'left'   => [
+						'title' => __( 'Left', 'wp-user-frontend' ),
+						'icon' => 'eicon-text-align-left',
+					],
+                    'center' => [
+						'title' => __( 'Center', 'wp-user-frontend' ),
+						'icon' => 'eicon-text-align-center',
+					],
+                    'right'  => [
+						'title' => __( 'Right', 'wp-user-frontend' ),
+						'icon' => 'eicon-text-align-right',
+					],
                 ],
                 'selectors' => [ $input_selector => 'text-align: {{VALUE}};' ],
             ]
@@ -474,12 +500,18 @@ class Widget extends Widget_Base {
 
         $this->add_group_control(
             Group_Control_Typography::get_type(),
-            [ 'name' => 'input_typography', 'selector' => $input_selector ]
+            [
+				'name' => 'input_typography',
+				'selector' => $input_selector,
+			]
         );
 
         $this->add_group_control(
             Group_Control_Border::get_type(),
-            [ 'name' => 'input_border', 'selector' => $input_selector ]
+            [
+				'name' => 'input_border',
+				'selector' => $input_selector,
+			]
         );
 
         $this->add_control(
@@ -872,9 +904,18 @@ class Widget extends Widget_Base {
                 'label'   => __( 'Alignment', 'wp-user-frontend' ),
                 'type'    => Controls_Manager::CHOOSE,
                 'options' => [
-                    'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-left' ],
-                    'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-center' ],
-                    'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-right' ],
+                    'left'   => [
+						'title' => __( 'Left', 'wp-user-frontend' ),
+						'icon' => 'eicon-text-align-left',
+					],
+                    'center' => [
+						'title' => __( 'Center', 'wp-user-frontend' ),
+						'icon' => 'eicon-text-align-center',
+					],
+                    'right'  => [
+						'title' => __( 'Right', 'wp-user-frontend' ),
+						'icon' => 'eicon-text-align-right',
+					],
                 ],
                 'selectors' => [ $section_title => 'text-align: {{VALUE}};' ],
             ]
@@ -926,9 +967,18 @@ class Widget extends Widget_Base {
                 'label'   => __( 'Alignment', 'wp-user-frontend' ),
                 'type'    => Controls_Manager::CHOOSE,
                 'options' => [
-                    'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-left' ],
-                    'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-center' ],
-                    'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-right' ],
+                    'left'   => [
+						'title' => __( 'Left', 'wp-user-frontend' ),
+						'icon' => 'eicon-text-align-left',
+					],
+                    'center' => [
+						'title' => __( 'Center', 'wp-user-frontend' ),
+						'icon' => 'eicon-text-align-center',
+					],
+                    'right'  => [
+						'title' => __( 'Right', 'wp-user-frontend' ),
+						'icon' => 'eicon-text-align-right',
+					],
                 ],
                 'selectors' => [ $section_desc => 'text-align: {{VALUE}};' ],
             ]
@@ -959,8 +1009,17 @@ class Widget extends Widget_Base {
                 'label'      => __( 'Size', 'wp-user-frontend' ),
                 'type'       => Controls_Manager::SLIDER,
                 'size_units' => [ 'px' ],
-                'range'      => [ 'px' => [ 'min' => 0, 'max' => 80, 'step' => 1 ] ],
-                'default'    => [ 'size' => 18, 'unit' => 'px' ],
+                'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 80,
+						'step' => 1,
+					],
+				],
+                'default'    => [
+					'size' => 18,
+					'unit' => 'px',
+				],
                 'selectors'  => [
                     '{{WRAPPER}} .wpuf-form input[type="radio"], {{WRAPPER}} .wpuf-form input[type="checkbox"]' => 'width: {{SIZE}}{{UNIT}}; height: {{SIZE}}{{UNIT}};',
                 ],
@@ -973,7 +1032,13 @@ class Widget extends Widget_Base {
                 'label'      => __( 'Spacing', 'wp-user-frontend' ),
                 'type'       => Controls_Manager::SLIDER,
                 'size_units' => [ 'px', 'em' ],
-                'range'      => [ 'px' => [ 'min' => 0, 'max' => 30, 'step' => 1 ] ],
+                'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 30,
+						'step' => 1,
+					],
+				],
                 'selectors'  => [
                     '{{WRAPPER}} .wpuf-form input[type="radio"], {{WRAPPER}} .wpuf-form input[type="checkbox"]' => 'margin-right: {{SIZE}}{{UNIT}};',
                 ],
@@ -1046,9 +1111,18 @@ class Widget extends Widget_Base {
                 'type'      => Controls_Manager::CHOOSE,
                 'default'   => 'left',
                 'options'   => [
-                    'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-h-align-left' ],
-                    'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-h-align-center' ],
-                    'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-h-align-right' ],
+                    'left'   => [
+						'title' => __( 'Left', 'wp-user-frontend' ),
+						'icon' => 'eicon-h-align-left',
+					],
+                    'center' => [
+						'title' => __( 'Center', 'wp-user-frontend' ),
+						'icon' => 'eicon-h-align-center',
+					],
+                    'right'  => [
+						'title' => __( 'Right', 'wp-user-frontend' ),
+						'icon' => 'eicon-h-align-right',
+					],
                 ],
                 'selectors' => [ $align_selector => 'text-align: {{VALUE}};' ],
                 'condition' => [ 'upload_button_width_type' => 'custom' ],
@@ -1061,7 +1135,13 @@ class Widget extends Widget_Base {
                 'label'      => __( 'Width', 'wp-user-frontend' ),
                 'type'       => Controls_Manager::SLIDER,
                 'size_units' => [ 'px', '%' ],
-                'range'      => [ 'px' => [ 'min' => 0, 'max' => 1200, 'step' => 1 ] ],
+                'range'      => [
+					'px' => [
+						'min' => 0,
+						'max' => 1200,
+						'step' => 1,
+					],
+				],
                 'selectors'  => [ $btn_selector => 'width: {{SIZE}}{{UNIT}};' ],
                 'condition'  => [ 'upload_button_width_type' => 'custom' ],
             ]
@@ -1269,9 +1349,18 @@ class Widget extends Widget_Base {
                 'type'      => Controls_Manager::CHOOSE,
                 'default'   => 'left',
                 'options'   => [
-                    'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-h-align-left' ],
-                    'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-h-align-center' ],
-                    'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-h-align-right' ],
+                    'left'   => [
+						'title' => __( 'Left', 'wp-user-frontend' ),
+						'icon' => 'eicon-h-align-left',
+					],
+                    'center' => [
+						'title' => __( 'Center', 'wp-user-frontend' ),
+						'icon' => 'eicon-h-align-center',
+					],
+                    'right'  => [
+						'title' => __( 'Right', 'wp-user-frontend' ),
+						'icon' => 'eicon-h-align-right',
+					],
                 ],
                 'selectors' => [ '{{WRAPPER}} .wpuf-form .wpuf-submit' => 'text-align: {{VALUE}};' ],
                 'condition' => [ 'submit_button_width_type' => 'custom' ],
@@ -1284,7 +1373,13 @@ class Widget extends Widget_Base {
                 'label'     => __( 'Width', 'wp-user-frontend' ),
                 'type'      => Controls_Manager::SLIDER,
                 'size_units' => [ 'px', '%' ],
-                'range'     => [ 'px' => [ 'min' => 0, 'max' => 1200, 'step' => 1 ] ],
+                'range'     => [
+					'px' => [
+						'min' => 0,
+						'max' => 1200,
+						'step' => 1,
+					],
+				],
                 'selectors' => [ $btn_selector => 'width: {{SIZE}}{{UNIT}};' ],
                 'condition' => [ 'submit_button_width_type' => 'custom' ],
             ]

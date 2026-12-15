@@ -563,6 +563,28 @@ class Subscription {
     }
 
     /**
+     * A pack visitors may buy or activate: a published wpuf_subscription
+     *
+     * The plain get_subscription() reads any pack (the admin edits drafts), so
+     * payment uses this one: a draft, private or trashed pack is not for sale.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $sub_id Pack id.
+     *
+     * @return object|bool
+     */
+    public static function get_purchasable_subscription( $sub_id ) {
+        $post = get_post( $sub_id );
+
+        if ( ! $post || 'wpuf_subscription' !== $post->post_type || 'publish' !== $post->post_status ) {
+            return false;
+        }
+
+        return self::get_subscription( $sub_id );
+    }
+
+    /**
      * Set the new post status if charging is active
      *
      * @param string $postdata
@@ -1084,11 +1106,12 @@ class Subscription {
         $query_url = wp_registration_url();
 
         if ( $coupon_status === false && is_user_logged_in() ) {
+            // The nonce lets a member with another active pack switch to a free one from here.
             $query_args = [
                 'action'  => 'wpuf_pay',
                 'type'    => 'pack',
                 'pack_id' => $pack->ID,
-            ];
+            ] + wpuf_free_pack_link_args( $pack->ID );
             $query_url = $details_meta['payment_page'];
         }
 

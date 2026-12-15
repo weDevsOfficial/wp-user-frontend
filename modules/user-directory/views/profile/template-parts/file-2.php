@@ -34,10 +34,10 @@ $all_files = get_posts([
     'post_status'    => 'inherit',
 ]);
 
-// Filter out private message attachments
+// Filter out private message attachments; only files on a published post are public
 $files = [];
 foreach ( $all_files as $file ) {
-    if ( ! in_array( $file->ID, $private_message_attachment_ids, true ) ) {
+    if ( ! in_array( $file->ID, $private_message_attachment_ids, true ) && $file->post_parent && 'publish' === get_post_status( $file->post_parent ) ) {
         $files[] = $file;
     }
 }

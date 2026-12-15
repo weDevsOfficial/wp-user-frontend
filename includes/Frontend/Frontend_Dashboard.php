@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable Generic.WhiteSpace.ScopeIndent, Squiz.PHP.EmbeddedPhp -- legacy 4.x template: reformatting embedded PHP would change rendered HTML.
 
 namespace WeDevs\Wpuf\Frontend;
 
@@ -160,8 +161,8 @@ class Frontend_Dashboard {
                     <div class="wpuf-author-body">
                         <?php /* translators: %s: user display name */ ?>
                         <p class="wpuf-user-name"><a href="<?php echo esc_url(
-                                get_author_posts_url( esc_attr( $userdata->ID ) )
-                            ); ?>"><?php printf( '%s', esc_attr( $userdata->display_name ) ); ?></a></p>
+                            get_author_posts_url( esc_attr( $userdata->ID ) )
+                        ); ?>"><?php printf( '%s', esc_attr( $userdata->display_name ) ); ?></a></p>
                         <p class="wpuf-author-info"><?php echo esc_html( $userdata->description ); ?></p>
                     </div>
                 </div>
@@ -182,9 +183,18 @@ class Frontend_Dashboard {
         if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, 'wpuf_del' ) ) {
             return;
         }
+        // The link obeys the "allow delete" setting the list obeys, and only a signed-in
+        // author of an existing post deletes it.
+        if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) ) ) {
+            echo wp_kses_post( '<div class="error">' . __( 'Deleting posts is turned off.', 'wp-user-frontend' ) . '</div>' );
+
+            return;
+        }
         //check, if the requested user is the post author
         $maybe_delete = get_post( $pid );
-        if ( ( $maybe_delete->post_author == $userdata->ID ) || current_user_can( 'delete_others_pages' ) ) {
+        $is_author    = $maybe_delete instanceof \WP_Post && is_user_logged_in() && (int) $maybe_delete->post_author === get_current_user_id();
+
+        if ( $is_author || ( $maybe_delete instanceof \WP_Post && current_user_can( 'delete_others_pages' ) ) ) {
             wp_trash_post( $pid );
             //redirect
             $redirect = add_query_arg( [ 'msg' => 'deleted' ], get_permalink() );

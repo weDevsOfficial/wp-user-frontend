@@ -208,9 +208,11 @@ class Admin_Form_Builder {
                 'asset_url'        => WPUF_ASSET_URI,
                 'root_dir'         => WPUF_ROOT,
                 'recaptcha_site'   => wpuf_get_option( 'recaptcha_public', 'wpuf_general' ),
-                'recaptcha_secret' => wpuf_get_option( 'recaptcha_private', 'wpuf_general' ),
+                // Secret keys are never printed: the builder only needs to know a key
+                // is set, so these carry a marker ('1') instead of the value.
+                'recaptcha_secret' => '' !== (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general' ) ? '1' : '',
                 'turnstile_site'   => wpuf_get_option( 'turnstile_site_key', 'wpuf_general' ),
-                'turnstile_secret' => wpuf_get_option( 'turnstile_secret_key', 'wpuf_general' ),
+                'turnstile_secret' => '' !== (string) wpuf_get_option( 'turnstile_secret_key', 'wpuf_general' ) ? '1' : '',
                 'nonce'            => wp_create_nonce( 'form-builder-setting-nonce' ),
                 'is_pro_active'    => wpuf_is_pro_active(),
                 'pro_asset_url'    => defined( 'WPUF_PRO_ASSET_URI' ) ? WPUF_PRO_ASSET_URI : '',
@@ -383,7 +385,9 @@ class Admin_Form_Builder {
      * @return array
      */
     public static function save_form( $data ) {
-        $saved_wpuf_inputs = [];
+        // Custom HTML keeps raw markup only for users with unfiltered_html.
+        $data['form_fields'] = wpuf_kses_custom_html_fields( isset( $data['form_fields'] ) ? $data['form_fields'] : [] );
+        $saved_wpuf_inputs   = [];
         wp_update_post(
             [
 				'ID' => $data['form_id'],

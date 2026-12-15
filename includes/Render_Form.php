@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable Generic.WhiteSpace.ScopeIndent, Squiz.PHP.EmbeddedPhp, WordPress.NamingConventions.ValidVariableName -- legacy 4.x code: renaming would break callers, reformatting embedded PHP would change rendered HTML.
 
 namespace WeDevs\Wpuf;
 
@@ -13,11 +14,11 @@ use WPUF_ReCaptcha;
 class Render_Form {
     use FieldableTrait;
 
-    public static $meta_key            = 'wpuf_form';
+    public static $meta_key = 'wpuf_form';
 
-    public static $separator           = ' | ';
+    public static $separator = ' | ';
 
-    public static $config_id           = '_wpuf_form_id';
+    public static $config_id = '_wpuf_form_id';
 
     private $form_condition_key = 'wpuf_cond';
 
@@ -28,7 +29,7 @@ class Render_Form {
     public $multiform_start = 0;
 
     public static function init() {
-        if ( !self::$_instance ) {
+        if ( ! self::$_instance ) {
             self::$_instance = new self();
         }
 
@@ -41,10 +42,12 @@ class Render_Form {
      * @param string $error
      */
     public function send_error( $error ) {
-        echo wp_json_encode( [
-            'success' => false,
-            'error'   => $error,
-        ] );
+        echo wp_json_encode(
+            [
+				'success' => false,
+				'error'   => $error,
+            ]
+        );
 
         die();
     }
@@ -57,8 +60,8 @@ class Render_Form {
     public function validate_rs_captcha() {
         $nonce = isset( $_REQUEST['wpuf-login-nonce'] ) ? sanitize_key( wp_unslash( $_REQUEST['wpuf-login-nonce'] ) ) : '';
 
-        if ( isset( $nonce) && ! wp_verify_nonce( $nonce, 'wpuf_login_action' ) ) {
-            return ;
+        if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, 'wpuf_login_action' ) ) {
+            return;
         }
 
         $rs_captcha_input = isset( $_POST['rs_captcha'] ) ? sanitize_text_field( wp_unslash( $_POST['rs_captcha'] ) ) : '';
@@ -67,7 +70,7 @@ class Render_Form {
         if ( class_exists( 'ReallySimpleCaptcha' ) ) {
             $captcha_instance = new ReallySimpleCaptcha();
 
-            if ( !$captcha_instance->check( $rs_captcha_file, $rs_captcha_input ) ) {
+            if ( ! $captcha_instance->check( $rs_captcha_file, $rs_captcha_input ) ) {
                 $this->send_error( __( 'Really Simple Captcha validation failed', 'wp-user-frontend' ) );
             } else {
                 // validation success, remove the files
@@ -77,7 +80,7 @@ class Render_Form {
     }
 
     /**
-     * reCaptcha Validation
+     * ReCaptcha validation
      *
      * @return void
      */
@@ -85,7 +88,7 @@ class Render_Form {
         $nonce = isset( $_REQUEST['wpuf-login-nonce'] ) ? sanitize_key( wp_unslash( $_REQUEST['wpuf-login-nonce'] ) ) : '';
 
         if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, 'wpuf_login_action' ) ) {
-            return ;
+            return;
         }
         // need to check if invisible reCaptcha need library or we can do it here.
         // ref: https://shareurcodes.com/blog/google%20invisible%20recaptcha%20integration%20with%20php
@@ -95,7 +98,7 @@ class Render_Form {
         $g_recaptcha_response = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
 
         if ( $no_captcha == 1 && 0 == $invisible ) {
-            if ( !class_exists( 'WPUF_ReCaptcha' ) ) {
+            if ( ! class_exists( 'WPUF_ReCaptcha' ) ) {
                 require_once WPUF_ROOT . '/Lib/recaptchalib_noCaptcha.php';
             }
 
@@ -105,18 +108,18 @@ class Render_Form {
             $resp = $reCaptcha->verifyResponse(
                 $rremote_addr,
                 $g_recaptcha_response
-             );
+            );
 
-            if ( !$resp->success ) {
+            if ( ! $resp->success ) {
                 $this->send_error( __( 'noCaptcha reCAPTCHA validation failed', 'wp-user-frontend' ) );
             }
-        } elseif ( $no_captcha == 0 && 0 == $invisible  ) {
+        } elseif ( $no_captcha == 0 && 0 == $invisible ) {
             $recap_challenge = isset( $_POST['recaptcha_challenge_field'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_challenge_field'] ) ) : '';
             $recap_response  = isset( $_POST['recaptcha_response_field'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_response_field'] ) ) : '';
 
-            $resp            = recaptcha_check_answer( $private_key, $rremote_addr, $recap_challenge, $recap_response );
+            $resp = recaptcha_check_answer( $private_key, $rremote_addr, $recap_challenge, $recap_response );
 
-            if ( !$resp->is_valid ) {
+            if ( ! $resp->is_valid ) {
                 $this->send_error( __( 'reCAPTCHA validation failed', 'wp-user-frontend' ) );
             }
         } elseif ( $no_captcha == 0 && 1 == $invisible ) {
@@ -124,9 +127,9 @@ class Render_Form {
             $recaptcha = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
             $object    = new Invisible_Recaptcha( $site_key, $private_key );
 
-            $response  = $object->verifyResponse( $recaptcha );
+            $response = $object->verifyResponse( $recaptcha );
 
-            if ( isset( $response['success'] ) and $response['success'] != true ) {
+            if ( isset( $response['success'] ) && $response['success'] != true ) {
                 $this->send_error( __( 'Invisible reCAPTCHA validation failed', 'wp-user-frontend' ) );
             }
         }
@@ -143,7 +146,7 @@ class Render_Form {
         // username from email address
         $username = sanitize_user( substr( $email, 0, strpos( $email, '@' ) ) );
 
-        if ( !username_exists( $username ) ) {
+        if ( ! username_exists( $username ) ) {
             return $username;
         }
 
@@ -151,7 +154,7 @@ class Render_Form {
         // and may be we got our username
         $username .= wp_rand( 1, 199 );
 
-        if ( !username_exists( $username ) ) {
+        if ( ! username_exists( $username ) ) {
             return $username;
         }
     }
@@ -164,15 +167,15 @@ class Render_Form {
      * @return array
      */
     public static function get_input_fields_by_form_id( $form_id ) {
-        $form_vars    = wpuf_get_form_fields( $form_id );
+        $form_vars = wpuf_get_form_fields( $form_id );
 
-        $ignore_lists = ['section_break', 'html'];
-        $post_vars    = $meta_vars = $taxonomy_vars = [];
+        $ignore_lists = [ 'section_break', 'html' ];
+        $post_vars    = $meta_vars = $taxonomy_vars = []; // phpcs:ignore Squiz.PHP.DisallowMultipleAssignments.Found
 
         foreach ( $form_vars as $key => $value ) {
 
             // ignore section break and HTML input type
-            if ( in_array( $value['input_type'], $ignore_lists ) ) {
+            if ( in_array( $value['input_type'], $ignore_lists ) ) { // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict
                 continue;
             }
 
@@ -195,7 +198,7 @@ class Render_Form {
             }
         }
 
-        return [$post_vars, $taxonomy_vars, $meta_vars];
+        return [ $post_vars, $taxonomy_vars, $meta_vars ];
     }
 
     public function guest_fields( $form_settings ) {
@@ -231,7 +234,7 @@ class Render_Form {
     public function render_form( $form_id, $post_id = null ) {
         $form_status = get_post_status( $form_id );
 
-        if ( !$form_status ) {
+        if ( ! $form_status ) {
             echo wp_kses_post( '<div class="wpuf-message">' . __( 'Your selected form is no longer available.', 'wp-user-frontend' ) . '</div>' );
 
             return;
@@ -255,7 +258,7 @@ class Render_Form {
             wp_enqueue_style( 'wpuf-' . $layout );
         }
 
-        if ( !is_user_logged_in() && isset( $form_settings['post_permission'] ) && 'guest_post' === $form_settings['post_permission'] ) {
+        if ( ! is_user_logged_in() && isset( $form_settings['post_permission'] ) && 'guest_post' === $form_settings['post_permission'] ) {
             echo wp_kses_post( '<div class="wpuf-message">' . $form_settings['message_restrict'] . '</div>' );
 
             return;
@@ -283,20 +286,20 @@ class Render_Form {
                 <ul class="wpuf-form form-label-<?php echo esc_attr( $label_position ); ?>">
 
                     <?php
-                    if ( !$post_id ) {
+                    if ( ! $post_id ) {
                         do_action( 'wpuf_add_post_form_top', $form_id, $form_settings );
                     } else {
                         do_action( 'wpuf_edit_post_form_top', $form_id, $post_id, $form_settings );
                     }
 
-            if ( !is_user_logged_in() && isset( $form_settings['post_permission'] ) && 'guest_post' === $form_settings['post_permission'] && wpuf_is_checkbox_or_toggle_on( $form_settings['guest_details'] ) ) {
+            if ( ! is_user_logged_in() && isset( $form_settings['post_permission'] ) && 'guest_post' === $form_settings['post_permission'] && wpuf_is_checkbox_or_toggle_on( $form_settings['guest_details'] ) ) {
                 $this->guest_fields( $form_settings );
             }
 
             $this->render_items( $form_vars, $post_id, 'post', $form_id, $form_settings );
             $this->submit_button( $form_id, $form_settings, $post_id );
 
-            if ( !$post_id ) {
+            if ( ! $post_id ) {
                 do_action( 'wpuf_add_post_form_bottom', $form_id, $form_settings );
             } else {
                 do_action( 'wpuf_edit_post_form_bottom', $form_id, $post_id, $form_settings );
@@ -312,14 +315,14 @@ class Render_Form {
     }
 
     public function render_item_before( $form_field, $post_id ) {
-        $label_exclude = ['section_break', 'html', 'action_hook', 'toc', 'shortcode'];
-        $el_name       = !empty( $form_field['name'] ) ? $form_field['name'] : '';
-        $class_name    = !empty( $form_field['css'] ) ? ' ' . $form_field['css'] : '';
-        $field_size    = !empty( $form_field['width'] ) ? ' field-size-' . $form_field['width'] : '';
+        $label_exclude = [ 'section_break', 'html', 'action_hook', 'toc', 'shortcode' ];
+        $el_name       = ! empty( $form_field['name'] ) ? $form_field['name'] : '';
+        $class_name    = ! empty( $form_field['css'] ) ? ' ' . $form_field['css'] : '';
+        $field_size    = ! empty( $form_field['width'] ) ? ' field-size-' . $form_field['width'] : '';
 
-        printf( '<li class="wpuf-el %s%s%s" data-label="%s">', esc_attr( $el_name ), esc_attr( $class_name ), esc_attr( $field_size ),esc_attr(  $form_field['label'] ) );
+        printf( '<li class="wpuf-el %s%s%s" data-label="%s">', esc_attr( $el_name ), esc_attr( $class_name ), esc_attr( $field_size ), esc_attr( $form_field['label'] ) );
 
-        if ( isset( $form_field['input_type'] ) && !in_array( $form_field['input_type'], $label_exclude ) ) {
+        if ( isset( $form_field['input_type'] ) && ! in_array( $form_field['input_type'], $label_exclude ) ) { // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict
             $this->label( $form_field, $post_id );
         }
     }
@@ -418,11 +421,11 @@ class Render_Form {
                 }
 
                 if ( $visibility_selected == 'subscribed_users' && is_user_logged_in() ) {
-                    $user_pack  = wpuf()->subscription->get_user_pack( get_current_user_id() );
+                    $user_pack = wpuf()->subscription->get_user_pack( get_current_user_id() );
 
-                    if ( empty( $visibility_choices ) && !empty( $user_pack ) ) {
+                    if ( empty( $visibility_choices ) && ! empty( $user_pack ) ) {
                         $show_field = true;
-                    } elseif ( !empty( $user_pack ) && !empty( $visibility_choices ) ) {
+                    } elseif ( ! empty( $user_pack ) && ! empty( $visibility_choices ) ) {
                         foreach ( $visibility_choices as $pack => $id ) {
                             if ( $user_pack['pack_id'] == $id ) {
                                 $show_field = true;
@@ -433,13 +436,13 @@ class Render_Form {
                     }
                 }
 
-                if ( !$show_field ) {
+                if ( ! $show_field ) {
                     continue;
                 }
             }
 
             // don't show captcha in edit page
-            if ( $post_id && in_array( $form_field['input_type'], $edit_ignore ) ) {
+            if ( $post_id && in_array( $form_field['input_type'], $edit_ignore ) ) { // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict
                 continue;
             }
 
@@ -458,7 +461,7 @@ class Render_Form {
                 $this->render_item_before( $form_field, $post_id );
             }
 
-            $this->field_count++;
+            ++$this->field_count;
 
             switch ( $form_field['input_type'] ) {
                 case 'text':
@@ -507,7 +510,6 @@ class Render_Form {
                     break;
 
                 case 'taxonomy':
-
                     $this->taxonomy( $form_field, $post_id, $form_id );
                     $this->conditional_logic( $form_field, $form_id );
                     break;
@@ -536,7 +538,6 @@ class Render_Form {
                     break;
 
                 default:
-
                     // fallback for a dynamic method of this class if exists
                     $dynamic_method = 'field_' . $form_field['input_type'];
 
@@ -669,7 +670,7 @@ class Render_Form {
      * @return string
      */
     public function required_html5( $attr ) {
-        if ( $attr['required'] == 'yes' ) {
+        if ( $attr['required'] == 'yes' ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedIf
             // echo ' required="required"';
         }
     }
@@ -745,7 +746,7 @@ class Render_Form {
      * @return string
      */
     public function get_meta( $object_id, $meta_key, $type = 'post', $single = true ) {
-        if ( !$object_id ) {
+        if ( ! $object_id ) {
             return '';
         }
 
@@ -774,7 +775,7 @@ class Render_Form {
         if ( $post_id ) {
             if ( $this->is_meta( $attr ) ) {
                 $value = $this->get_meta( $post_id, $attr['name'], $type );
-            } else {
+            } else { // phpcs:ignore Universal.ControlStructures.DisallowLonelyIf.Found
 
                 // applicable for post tags
                 if ( $type == 'post' && $attr['name'] == 'tags' ) {
@@ -864,18 +865,16 @@ class Render_Form {
         if ( $post_id ) {
             if ( $this->is_meta( $attr ) ) {
                 $value = $this->get_meta( $post_id, $attr['name'], $type, true );
-            } else {
-                if ( $type == 'post' ) {
+            } elseif ( $type == 'post' ) {
                     $value = get_post_field( $attr['name'], $post_id );
                 } else {
                     $value = $this->get_user_data( $post_id, $attr['name'] );
-                }
             }
         } else {
             $value = $attr['default'];
         } ?>
 
-        <?php if ( in_array( $attr['rich'], [ 'yes', 'teeny' ] ) ) { ?>
+        <?php if ( in_array( $attr['rich'], [ 'yes', 'teeny' ] ) ) { // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict ?>
             <div class="wpuf-fields wpuf-rich-validation <?php printf( 'wpuf_%s_%s', esc_attr( $attr['name'] ), esc_attr( $form_id ) ); ?>" data-type="rich" data-required="<?php echo esc_attr( $attr['required'] ); ?>" data-id="<?php echo esc_attr( $attr['name'] ) . '_' . esc_attr( $form_id ); ?>" data-name="<?php echo esc_attr( $attr['name'] ); ?>">
         <?php } else { ?>
             <div class="wpuf-fields">
@@ -906,30 +905,30 @@ class Render_Form {
 
         if ( $attr['rich'] == 'yes' ) {
             $editor_settings = [
-                    'textarea_rows' => $attr['rows'],
-                    'quicktags'     => false,
-                    'media_buttons' => false,
-                    'editor_class'  => $req_class,
-                    'textarea_name' => $attr['name'],
-                    'tinymce'       => [
-                        'content_css'   => $content_css . ', ' . WPUF_ASSET_URI . '/css/frontend-form/' . $layout . '.css',
-                    ],
-                ];
+				'textarea_rows' => $attr['rows'],
+				'quicktags'     => false,
+				'media_buttons' => false,
+				'editor_class'  => $req_class,
+				'textarea_name' => $attr['name'],
+				'tinymce'       => [
+					'content_css'   => $content_css . ', ' . WPUF_ASSET_URI . '/css/frontend-form/' . $layout . '.css',
+				],
+			];
 
             $editor_settings = apply_filters( 'wpuf_textarea_editor_args', $editor_settings );
             wp_editor( $value, $textarea_id, $editor_settings );
         } elseif ( $attr['rich'] == 'teeny' ) {
             $editor_settings = [
-                    'textarea_rows' => $attr['rows'],
-                    'quicktags'     => false,
-                    'media_buttons' => false,
-                    'teeny'         => true,
-                    'editor_class'  => $req_class,
-                    'textarea_name' => $attr['name'],
-                    'tinymce'       => [
-                        'content_css'   => $content_css . ', ' . WPUF_ASSET_URI . '/css/frontend-form/' . $layout . '.css',
-                    ],
-                ];
+				'textarea_rows' => $attr['rows'],
+				'quicktags'     => false,
+				'media_buttons' => false,
+				'teeny'         => true,
+				'editor_class'  => $req_class,
+				'textarea_name' => $attr['name'],
+				'tinymce'       => [
+					'content_css'   => $content_css . ', ' . WPUF_ASSET_URI . '/css/frontend-form/' . $layout . '.css',
+				],
+			];
 
             $editor_settings = apply_filters( 'wpuf_textarea_editor_args', $editor_settings );
             wp_editor( $value, $textarea_id, $editor_settings );
@@ -982,16 +981,16 @@ class Render_Form {
         $css       = $multiselect ? ' class="multiselect  wpuf_' . $attr['name'] . '_' . $form_id . '"' : ''; ?>
 
         <div class="wpuf-fields">
-            <select <?php echo esc_attr( $css ); ?> class="<?php echo 'wpuf_' . esc_attr( $attr['name'] ) . '_' .esc_attr(  $form_id ); ?>" name="<?php echo esc_attr( $name ); ?>"<?php echo esc_attr( $multi ); ?> data-required="<?php echo esc_attr( $attr['required'] ); ?>" data-type="<?php echo esc_attr($data_type ); ?>"<?php esc_attr( $this->required_html5( $attr ) ); ?>>
+            <select <?php echo esc_attr( $css ); ?> class="<?php echo 'wpuf_' . esc_attr( $attr['name'] ) . '_' . esc_attr( $form_id ); ?>" name="<?php echo esc_attr( $name ); ?>"<?php echo esc_attr( $multi ); ?> data-required="<?php echo esc_attr( $attr['required'] ); ?>" data-type="<?php echo esc_attr( $data_type ); ?>"<?php esc_attr( $this->required_html5( $attr ) ); ?>>
 
-                <?php if ( !empty( $attr['first'] ) ) { ?>
+                <?php if ( ! empty( $attr['first'] ) ) { ?>
                     <option value=""><?php echo esc_attr( $attr['first'] ); ?></option>
                 <?php } ?>
 
                 <?php
                 if ( $attr['options'] && count( $attr['options'] ) > 0 ) {
                     foreach ( $attr['options'] as $value => $option ) {
-                        $current_select = $multiselect ? selected( in_array( $value, $selected ), true, false ) : selected( $selected, $value, false ); ?>
+                        $current_select = $multiselect ? selected( in_array( $value, $selected ), true, false ) : selected( $selected, $value, false ); // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict ?>
                         <option value="<?php echo esc_attr( $value ); ?>"<?php echo esc_attr( $current_select ); ?>><?php echo esc_html( $option ); ?></option>
                         <?php
                     }
@@ -1046,7 +1045,7 @@ class Render_Form {
         $selected = isset( $attr['selected'] ) ? $attr['selected'] : [];
 
         if ( $post_id ) {
-            if ( $value = $this->get_meta( $post_id, $attr['name'], $type, true ) ) {
+            if ( $value = $this->get_meta( $post_id, $attr['name'], $type, true ) ) { // phpcs:ignore Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure
                 if ( is_serialized( $value ) ) {
                     $selected = wpuf_safe_unserialize( $value );
                 } elseif ( is_array( $value ) ) {
@@ -1064,7 +1063,7 @@ class Render_Form {
                 foreach ( $attr['options'] as $value => $option ) {
                     ?>
                     <label <?php echo $attr['inline'] == 'yes' ? 'class="wpuf-checkbox-inline"' : 'class="wpuf-checkbox-block"'; ?>>
-                        <input type="checkbox" class="<?php echo 'wpuf_' . esc_attr( $attr['name'] ) . '_' . esc_attr( $form_id ); ?>" name="<?php echo esc_attr( $attr['name'] ); ?>[]" value="<?php echo esc_attr( $value ); ?>"<?php echo in_array( $value, $selected ) ? ' checked="checked"' : ''; ?> />
+                        <input type="checkbox" class="<?php echo 'wpuf_' . esc_attr( $attr['name'] ) . '_' . esc_attr( $form_id ); ?>" name="<?php echo esc_attr( $attr['name'] ); ?>[]" value="<?php echo esc_attr( $value ); ?>"<?php echo in_array( $value, $selected ) ? ' checked="checked"' : ''; // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict ?> />
                         <?php echo esc_html( $option ); ?>
                     </label>
                     <?php
@@ -1153,12 +1152,18 @@ class Render_Form {
 
         <?php
         if ( $repeat_pass ) {
-            $field_size    = !empty( $attr['width'] ) ? ' field-size-' . $attr['width'] : '';
+            $field_size = ! empty( $attr['width'] ) ? ' field-size-' . $attr['width'] : '';
 
             echo wp_kses_post( '</li>' );
             echo wp_kses_post( '<li class="wpuf-el password-repeat ' . $field_size . '" data-label="' . esc_attr( __( 'Confirm Password', 'wp-user-frontend' ) ) . '">' );
 
-            $this->label( ['name' => 'pass2', 'label' => $attr['re_pass_label'], 'required' => $post_id ? 'no' : 'yes'] ); ?>
+            $this->label(
+                [
+					'name' => 'pass2',
+					'label' => $attr['re_pass_label'],
+					'required' => $post_id ? 'no' : 'yes',
+                ]
+            ); ?>
 
             <div class="wpuf-fields">
                 <input id="<?php echo esc_attr( $attr['name'] ) . '_' . esc_attr( $form_id ) . '_2'; ?>" type="password" class="password <?php echo ' wpuf_' . esc_attr( $attr['name'] ) . '_' . esc_attr( $form_id ); ?>" data-required="<?php echo esc_attr( $attr['required'] ); ?>" data-type="confirm_password"<?php $this->required_html5( $attr ); ?> name="pass2" value="" placeholder="<?php echo esc_attr( $attr['placeholder'] ); ?>" size="<?php echo esc_attr( $attr['size'] ); ?>" />
@@ -1229,17 +1234,17 @@ class Render_Form {
 
     public function taxnomy_select( $terms, $attr ) {
         $selected           = $terms ? $terms : '';
-        $required           = sprintf( 'data-required="%s" data-type="select"', $attr['required'] );
+        $required           = sprintf( 'data-required="%s" data-type="select"', esc_attr( $attr['required'] ) );
         $taxonomy           = $attr['name'];
         $class              = ' wpuf_' . $attr['name'] . '_' . $selected;
         $exclude_type       = isset( $attr['exclude_type'] ) ? $attr['exclude_type'] : 'exclude';
         $exclude            = isset( $attr['exclude'] ) ? $attr['exclude'] : '';
 
-        if ( $exclude_type == 'child_of' && !empty( $exclude ) ) {
+        if ( $exclude_type == 'child_of' && ! empty( $exclude ) ) {
             $exclude = $exclude[0];
         }
 
-        $tax_args           = [
+        $tax_args = [
             'show_option_none' => __( '-- Select --', 'wp-user-frontend' ),
             'hierarchical'     => 1,
             'hide_empty'       => 0,
@@ -1272,7 +1277,7 @@ class Render_Form {
             //'term_id'      => $selected
         ];
         $attr = apply_filters( 'wpuf_taxonomy_checklist_args', $attr ); ?>
-        <span data-taxonomy=<?php echo esc_attr( wp_json_encode( $attr ) ); ?>></span>
+        <span data-taxonomy="<?php echo esc_attr( wp_json_encode( $attr ) ); ?>"></span>
         <?php
     }
 
@@ -1312,9 +1317,9 @@ class Render_Form {
             return;
         }
 
-        $exclude_type       = isset( $attr['exclude_type'] ) ? esc_attr( $attr['exclude_type'] ) : 'exclude';
+        $exclude_type = isset( $attr['exclude_type'] ) ? esc_attr( $attr['exclude_type'] ) : 'exclude';
         // $exclude            = $attr['exclude'];
-        $exclude            = isset( $attr['exclude'] ) ? esc_attr( $attr['exclude'] ) : '';
+        $exclude = isset( $attr['exclude'] ) ? esc_attr( $attr['exclude'] ) : '';
 
         if ( $exclude_type == 'child_of' ) {
             $exclude = $exclude[0];
@@ -1327,12 +1332,12 @@ class Render_Form {
         $terms = [];
 
         if ( $post_id && $attr['type'] == 'text' ) {
-            $terms = wp_get_post_terms( $post_id, $taxonomy, ['fields' => 'names'] );
+            $terms = wp_get_post_terms( $post_id, $taxonomy, [ 'fields' => 'names' ] );
         } elseif ( $post_id ) {
-            $terms = wp_get_post_terms( $post_id, $taxonomy, ['fields' => 'ids'] );
+            $terms = wp_get_post_terms( $post_id, $taxonomy, [ 'fields' => 'ids' ] );
         }
 
-        if ( !taxonomy_exists( $taxonomy ) ) {
+        if ( ! taxonomy_exists( $taxonomy ) ) {
             echo wp_kses_post( '<br><div class="wpuf-message">' . __( 'This field is no longer available.', 'wp-user-frontend' ) . '</div>' );
 
             return;
@@ -1355,7 +1360,7 @@ class Render_Form {
                         <div class="category-wrap <?php echo esc_attr( $class ); ?>">
                             <?php
 
-                            if ( !count( $terms ) ) {
+                            if ( ! count( $terms ) ) {
                                 ?>
                                 <div id="lvl0" level="0">
                                     <?php $this->taxnomy_select( null, $attr, $form_id ); ?>
@@ -1373,7 +1378,7 @@ class Render_Form {
                                     </div>
                                 <?php
                                     $attr['parent_cat'] = $term_id;
-                                    $level++;
+                                    ++$level;
                                 }
                             }
 
@@ -1403,7 +1408,7 @@ class Render_Form {
 
                         $tax_args = apply_filters( 'wpuf_taxonomy_checklist_args', $tax_args );
 
-                        $select   = wp_dropdown_categories( $tax_args );
+                        $select = wp_dropdown_categories( $tax_args );
 
                         echo wp_kses_post( str_replace( '<select', '<select ' . $required, $select ) );
                         break;
@@ -1431,7 +1436,7 @@ class Render_Form {
 
                         $tax_args = apply_filters( 'wpuf_taxonomy_checklist_args', $tax_args );
 
-                        $select   = wp_dropdown_categories( $tax_args );
+                        $select = wp_dropdown_categories( $tax_args );
 
                         echo wp_kses_post( str_replace( '<select', '<select multiple="multiple" ' . $required, $select ) );
                         break;
@@ -1510,8 +1515,7 @@ class Render_Form {
                 }
 
                 $has_images = true;
-            } else {
-                if ( $type == 'post' ) {
+            } elseif ( $type == 'post' ) {
                     // it's a featured image then
                     $thumb_id = get_post_thumbnail_id( $post_id );
 
@@ -1523,7 +1527,6 @@ class Render_Form {
                     // it must be a user avatar
                     $has_avatar     = true;
                     $featured_image = get_avatar( $post_id );
-                }
             }
         }
         $button_label = empty( $attr['button_label'] ) ? __( 'Select Image', 'wp-user-frontend' ) : $attr['button_label']; ?>
@@ -1544,7 +1547,7 @@ class Render_Form {
 
             if ( $avatar ) {
                 echo wp_kses_post( '<li>' . $featured_image );
-                printf( '<br><a href="#" data-confirm="%s" class="btn btn-danger btn-small wpuf-button button wpuf-delete-avatar">%s</a>', esc_html( __( 'Are you sure?', 'wp-user-frontend' ) ),esc_html(  __( 'Delete', 'wp-user-frontend' ) ) );
+                printf( '<br><a href="#" data-confirm="%s" class="btn btn-danger btn-small wpuf-button button wpuf-delete-avatar">%s</a>', esc_html( __( 'Are you sure?', 'wp-user-frontend' ) ), esc_html( __( 'Delete', 'wp-user-frontend' ) ) );
                 echo wp_kses_post( '</li>' );
             }
         }
@@ -1597,7 +1600,7 @@ class Render_Form {
         if ( $post_id ) {
             return;
         }
-        $enable_no_captcha = $enable_invisible_recaptcha = '';
+        $enable_no_captcha = $enable_invisible_recaptcha = ''; // phpcs:ignore Squiz.PHP.DisallowMultipleAssignments.Found
 
         if ( isset( $attr['recaptcha_type'] ) ) {
             $enable_invisible_recaptcha = $attr['recaptcha_type'] == 'invisible_recaptcha' ? true : false;

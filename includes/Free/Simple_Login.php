@@ -28,6 +28,16 @@ class Simple_Login {
 
     private static $_instance;
 
+    /**
+     * True while a WPUF login form signs in: its reCAPTCHA was checked before
+     * wp_signon().
+     *
+     * @since WPUF_SINCE
+     *
+     * @var bool
+     */
+    public static $form_sign_in = false;
+
     public function __construct() {
         add_action( 'init', [ $this, 'process_login' ] );
         add_action( 'init', [ $this, 'process_logout' ] );
@@ -36,6 +46,7 @@ class Simple_Login {
         add_action( 'init', [ $this, 'wp_login_page_redirect' ] );
         add_action( 'init', [ $this, 'activation_user_registration' ] );
         add_action( 'login_form', [ $this, 'add_custom_fields' ] );
+        add_filter( 'login_form_middle', [ $this, 'add_custom_fields_to_login_form' ] );
         add_action( 'login_enqueue_scripts', [ $this, 'login_form_scripts' ] );
         add_filter( 'wp_authenticate_user', [ $this, 'validate_custom_fields' ], 10, 2 );
 
@@ -157,23 +168,90 @@ class Simple_Login {
      * @since 2.9.0
      */
     public function validate_custom_fields( $user, $password ) {
-        if ( isset( $_REQUEST['wpuf_login'] ) ) {
+        return self::check_wp_login_recaptcha( $user );
+    }
+
+    /**
+     * The same reCAPTCHA in core's wp_login_form() (it posts to wp-login.php but
+     * never fires `login_form`), so its logins carry the token the check needs.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $content Markup printed in the middle of the form.
+     *
+     * @return string
+     */
+    public function add_custom_fields_to_login_form( $content ) {
+        ob_start();
+        $this->add_custom_fields();
+
+        return $content . ob_get_clean();
+    }
+
+    /**
+     * Check the reCAPTCHA add_custom_fields() prints on wp-login.php
+     *
+     * Every wp-login.php login must carry a solved token while the setting is on
+     * and the keys are set; a request flag such as `wpuf_login` does not skip it.
+     * Other logins (XML-RPC, application passwords, other plugins' forms) never
+     * showed it and are left alone. A token is verified once per request.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_User|WP_Error $user User being signed in.
+     *
+     * @return WP_User|WP_Error
+     */
+    public static function check_wp_login_recaptcha( $user ) {
+        global $pagenow;
+
+        static $verified = [];
+
+        if ( self::$form_sign_in || is_wp_error( $user ) || 'wp-login.php' !== $pagenow ) {
             return $user;
         }
 
-        $recaptcha = wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' );
+        $private_key = (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general', '' );
 
-        if ( $recaptcha === 'on' ) {
-            if ( isset( $_REQUEST['g-recaptcha-response'] ) ) {
-                if ( empty( $_REQUEST['g-recaptcha-response'] ) ) {
-                    $user = new WP_Error( 'WPUFLoginCaptchaError', 'Empty reCaptcha Field.' );
-                } else {
-                    $no_captcha        = 1;
-                    $invisible_captcha = 0;
+        if ( 'on' !== wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' )
+            || '' === (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general', '' )
+            || '' === $private_key ) {
+            return $user;
+        }
 
-                    Render_Form::init()->validate_re_captcha( $no_captcha, $invisible_captcha );
-                }
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- wp-login.php posts no nonce; the token is the check.
+        $token = isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
+
+        /**
+         * Whether this wp-login.php login must carry a solved reCAPTCHA. Return
+         * false for a third-party login form that posts to wp-login.php but
+         * cannot show the widget.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param bool             $required True.
+         * @param WP_User|WP_Error $user     User being signed in.
+         */
+        if ( ! apply_filters( 'wpuf_wp_login_recaptcha_required', true, $user ) ) {
+            return $user;
+        }
+
+        if ( '' === $token ) {
+            return new WP_Error( 'WPUFLoginCaptchaError', __( 'Empty reCaptcha Field.', 'wp-user-frontend' ) );
+        }
+
+        if ( ! isset( $verified[ $token ] ) ) {
+            if ( ! class_exists( 'WPUF_ReCaptcha' ) ) {
+                require_once WPUF_ROOT . '/Lib/recaptchalib_noCaptcha.php';
             }
+
+            $remote_addr        = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+            $answer             = ( new \WPUF_ReCaptcha( $private_key ) )->verifyResponse( $remote_addr, $token );
+            $verified[ $token ] = ! empty( $answer->success );
+        }
+
+        if ( ! $verified[ $token ] ) {
+            return new WP_Error( 'WPUFLoginCaptchaError', __( 'noCaptcha reCAPTCHA validation failed', 'wp-user-frontend' ) );
         }
 
         return $user;
@@ -443,9 +521,11 @@ class Simple_Login {
     private function verify_cloudflare_turnstile_on_login() {
         $nonce = isset( $_POST['wpuf-login-nonce'] ) ? sanitize_key( wp_unslash( $_POST['wpuf-login-nonce'] ) ) : '';
 
-        $enable_turnstile = wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' );
+        $enable_turnstile     = wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' );
+        $login_form_turnstile = wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' );
 
-        if ( 'on' !== $enable_turnstile ) {
+        // The login form shows Turnstile only when both switches are on.
+        if ( 'on' !== $enable_turnstile || 'on' !== $login_form_turnstile ) {
             return true;
         }
 
@@ -466,6 +546,11 @@ class Simple_Login {
         $cf_url = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
         $token  = ! empty( $_POST['cf-turnstile-response'] ) ? sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ) ) : '';
 
+        // No token: refuse without asking Cloudflare.
+        if ( '' === $token ) {
+            return false;
+        }
+
         // Request data
         $data = [
             'secret'   => $secret,
@@ -476,8 +561,13 @@ class Simple_Login {
         $response = wp_remote_post( $cf_url, [ 'body' => $data ] );
         $body     = json_decode( wp_remote_retrieve_body( $response ), true );
 
-        if ( ! empty( $body['success'] ) ) {
+        // A token solved on another host is refused.
+        if ( ! empty( $body['success'] ) && wpuf_captcha_hostname_matches( $body ) ) {
             return true;
+        } elseif ( ! empty( $body['success'] ) ) {
+            $this->cf_messages[] = 'hostname-mismatch';
+
+            return false;
         } else {
             $this->cf_messages[] = ! empty( $body['error-codes'] ) ? $body['error-codes'] : '';
 
@@ -551,7 +641,9 @@ class Simple_Login {
                     '</strong>',
                     $errors
                 );
-            '<strong>' . __( 'Error', 'wp-user-frontend' ) . ':</strong> ' . __( 'Cloudflare Turnstile verification failed. Reasons: [', 'wp-user-frontend' );
+
+            // A failed Turnstile stops the login.
+            return;
         }
 
         $validation_error = new WP_Error();
@@ -575,7 +667,12 @@ class Simple_Login {
             return;
         }
 
-        if ( isset( $_POST['g-recaptcha-response'] ) ) {
+        // While reCAPTCHA is on (with keys) a login without the token fails instead of skipping the check.
+        $recaptcha_on = 'on' === wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' )
+            && '' !== (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general', '' )
+            && '' !== (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general', '' );
+
+        if ( isset( $_POST['g-recaptcha-response'] ) || $recaptcha_on ) {
             if ( empty( $_POST['g-recaptcha-response'] ) ) {
                 $this->login_errors[] = __( 'Empty reCaptcha Field', 'wp-user-frontend' );
                 return;
@@ -586,51 +683,75 @@ class Simple_Login {
             }
         }
 
-        if ( is_email( $log ) && apply_filters( 'wpuf_get_username_from_email', true ) ) {
-            $user = get_user_by( 'email', $log );
+        // The password is checked only by wp_signon(), so every `authenticate`
+        // filter (login limits, account status) runs for an e-mail login
+        // exactly as for a username. An unknown address goes to core unchanged.
+        $is_email_login = is_email( $log ) && apply_filters( 'wpuf_get_username_from_email', true );
+        $email_user     = $is_email_login ? get_user_by( 'email', $log ) : false;
 
-            if ( isset( $user->user_login ) ) {
-                $creds['user_login'] = $user->user_login;
-            } else {
-                $this->login_errors[] = '<strong>' . __( 'Error', 'wp-user-frontend' ) . ':</strong> ' . __( 'A user could not be found with this email address.', 'wp-user-frontend' );
-
-                return;
-            }
-        } else {
-            $creds['user_login'] = $log;
-        }
-
+        $creds['user_login']    = isset( $email_user->user_login ) ? $email_user->user_login : $log;
         $creds['user_password'] = $pwd;
         $creds['remember']      = isset( $_POST['rememberme'] ) ? sanitize_text_field( wp_unslash( $_POST['rememberme'] ) ) : '';
 
-        if ( isset( $user->user_login ) ) {
-            $validate = wp_authenticate_email_password( null, trim( $log ), $creds['user_password'] );
-
-            if ( is_wp_error( $validate ) ) {
-                $this->login_errors[] = $validate->get_error_message();
-                return;
-            }
-        }
-
         $secure_cookie = is_ssl() ? true : false;
-        $user          = wp_signon( apply_filters( 'wpuf_login_credentials', $creds ), $secure_cookie );
+        // The reCAPTCHA above was this form's check; check_wp_login_recaptcha() skips it.
+        self::$form_sign_in = true;
+        $user               = wp_signon( apply_filters( 'wpuf_login_credentials', $creds ), $secure_cookie );
 
         //try with old implementation, which is wrong but we must support that
-        if ( is_wp_error( $user ) ) {
+        // (#1238: the sanitized posted password). Only when that password differs
+        // from the one just tried: a repeat would count the same attempt twice in
+        // wp_login_failed.
+        $legacy_password = sanitize_text_field( wp_unslash( $_POST['pwd'] ) );
+
+        if ( is_wp_error( $user ) && $legacy_password !== $creds['user_password'] ) {
             $creds['user_login']    = sanitize_text_field( wp_unslash( $_POST['log'] ) );
-            $creds['user_password'] = sanitize_text_field( wp_unslash( $_POST['pwd'] ) );
+            $creds['user_password'] = $legacy_password;
 
             $user = wp_signon( apply_filters( 'wpuf_login_credentials', $creds ), $secure_cookie );
         }
 
+        self::$form_sign_in = false;
+
         if ( is_wp_error( $user ) ) {
-            $this->login_errors[] = $user->get_error_message();
+            $this->login_errors[] = $is_email_login ? $this->email_login_error_message( $user, $log ) : $user->get_error_message();
 
             return;
         } else {
             $redirect = $this->login_redirect();
             wp_safe_redirect( apply_filters( 'wpuf_login_redirect', $redirect, $user ) );
             exit;
+        }
+    }
+
+    /**
+     * Error shown for a failed e-mail login
+     *
+     * The password is checked by wp_signon() against the username the address
+     * belongs to, so core words a wrong password for that username. Keep the
+     * texts an e-mail login has always shown (core's own e-mail wording).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param \WP_Error $error Error from wp_signon().
+     * @param string    $email Submitted e-mail address.
+     *
+     * @return string
+     */
+    private function email_login_error_message( $error, $email ) {
+        switch ( $error->get_error_code() ) {
+            case 'invalid_email':
+                return '<strong>' . __( 'Error', 'wp-user-frontend' ) . ':</strong> ' . __( 'A user could not be found with this email address.', 'wp-user-frontend' );
+
+            case 'incorrect_password':
+                return sprintf(
+                    /* translators: %s: Email address. */
+                    __( '<strong>Error:</strong> The password you entered for the email address %s is incorrect.', 'default' ), // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- core's own string, same text and translation as before.
+                    '<strong>' . esc_html( $email ) . '</strong>'
+                ) . ' <a href="' . esc_url( wp_lostpassword_url() ) . '">' . __( 'Lost your password?', 'default' ) . '</a>'; // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- core's own string.
+
+            default:
+                return $error->get_error_message();
         }
     }
 
@@ -963,7 +1084,7 @@ class Simple_Login {
 
         $activation_key = isset( $_GET['wpuf_registration_activation'] ) ? sanitize_text_field( wp_unslash( $_GET['wpuf_registration_activation'] ) ) : '';
 
-        if ( $user->get_activation_key() !== $activation_key ) {
+        if ( ! $user->check_activation_key( $activation_key ) ) {
             wpuf()->frontend->simple_login->add_error( __( 'Activation URL is not valid', 'wp-user-frontend' ) );
 
             return;
@@ -1017,8 +1138,11 @@ class Simple_Login {
         $autologin_after_registration = wpuf_get_option( 'autologin_after_registration', 'wpuf_profile', 'on' );
         $pack_id                      = ! empty( $_GET['pack_id'] ) ? sanitize_key( wp_unslash( $_GET['pack_id'] ) ) : '';
 
-        if ( $autologin_after_registration === 'on'
-             && $pack_id !== null && is_integer( (int) $pack_id ) ) {
+        // A user still waiting for admin approval (or denied) must not get a session here, and a
+        // browser already logged in keeps its own session (the account is activated above).
+        if ( $autologin_after_registration === 'on' && ! is_user_logged_in()
+            && in_array( $wpuf_user_status, [ '', 'approved' ], true )
+            && $pack_id !== null && is_integer( (int) $pack_id ) ) {
             wp_set_current_user( $user_id );
             wp_set_auth_cookie( $user_id );
         }

@@ -7,7 +7,9 @@ Author: weDevs
 Version: 4.3.15
 Author URI: https://wedevs.com/?utm_source=WPUF_Author_URI
 Requires at least: 5.0
+Tested up to: 7.2
 Requires PHP: 7.4
+Tested up to PHP: 8.5
 License: GPL2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: wp-user-frontend

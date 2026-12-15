@@ -2214,6 +2214,11 @@ class Paypal {
         }
 
         try {
+            // PayPal order IDs are upper-case letters and digits; refuse anything else before it reaches the API path.
+            if ( ! preg_match( '/^[A-Z0-9]+$/', $token ) ) {
+                throw new \Exception( 'Invalid payment token' );
+            }
+
             // Get access token and capture payment
             $access_token = $this->get_access_token();
             $capture_url = ( $this->test_mode ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com' ) .

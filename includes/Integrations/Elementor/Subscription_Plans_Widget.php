@@ -1366,11 +1366,12 @@ class Subscription_Plans_Widget extends Widget_Base {
 			];
 			$button_url = wp_registration_url();
 		} else {
+			// The nonce lets a member with another active pack switch to a free one from here.
 			$query_args = [
 				'action'  => 'wpuf_pay',
 				'type'    => 'pack',
 				'pack_id' => $pack->ID,
-			];
+			] + wpuf_free_pack_link_args( $pack->ID );
 			$button_url = get_permalink( wpuf_get_option( 'payment_page', 'wpuf_payment' ) );
 		}
 

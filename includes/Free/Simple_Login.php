@@ -521,9 +521,11 @@ class Simple_Login {
     private function verify_cloudflare_turnstile_on_login() {
         $nonce = isset( $_POST['wpuf-login-nonce'] ) ? sanitize_key( wp_unslash( $_POST['wpuf-login-nonce'] ) ) : '';
 
-        $enable_turnstile = wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' );
+        $enable_turnstile     = wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' );
+        $login_form_turnstile = wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' );
 
-        if ( 'on' !== $enable_turnstile ) {
+        // The login form shows Turnstile only when both switches are on.
+        if ( 'on' !== $enable_turnstile || 'on' !== $login_form_turnstile ) {
             return true;
         }
 

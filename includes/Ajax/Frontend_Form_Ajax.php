@@ -199,7 +199,7 @@ class Frontend_Form_Ajax {
         // genuine edits (including everything created before this flag existed) and are
         // not re-gated, matching [wpuf_edit], which the renderer never gates.
         $posted_post_id    = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
-        $is_new_submission = ! $posted_post_id || (bool) get_post_meta( $posted_post_id, '_wpuf_draft_pending', true );
+        $is_new_submission = ! $posted_post_id || wpuf_is_draft_pending( $posted_post_id );
 
         if ( $is_new_submission ) {
             [ $user_can_post, $submission_info ] = $form->is_submission_open( $form, $this->form_settings );

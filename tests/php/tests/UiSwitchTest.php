@@ -209,6 +209,34 @@ class UiSwitchTest extends WP_UnitTestCase {
         remove_filter( 'wp_doing_ajax', '__return_true' );
     }
 
+    public function test_classic_save_runs_before_another_plugins_handler_and_skips_its_forms() {
+        add_filter( 'wp_doing_ajax', '__return_true' );
+        update_option( 'wpuf_general', [ 'admin_ui' => 'classic' ] );
+        remove_all_actions( 'wp_ajax_wpuf_form_builder_save_form' );
+
+        // weForms registers the same action at priority 10 before WPUF loads.
+        $other = function () {};
+        add_action( 'wp_ajax_wpuf_form_builder_save_form', $other );
+
+        \WeDevs\Wpuf\Legacy\Bootstrap::admin_init();
+
+        $callbacks = $GLOBALS['wp_filter']['wp_ajax_wpuf_form_builder_save_form']->callbacks;
+        $this->assertArrayHasKey( 5, $callbacks, 'WPUF save registered ahead of the other handler' );
+        $this->assertSame( 10, has_action( 'wp_ajax_wpuf_form_builder_save_form', $other ) );
+
+        // A weForms contact form is left alone: no JSON response, nothing saved.
+        register_post_type( 'wpuf_contact_form' );
+        $contact = self::factory()->post->create( [ 'post_type' => 'wpuf_contact_form' ] );
+        $_POST   = [ 'form_data' => http_build_query( [ 'wpuf_form_id' => $contact ] ) ];
+
+        $this->assertNull( ( new \WeDevs\Wpuf\Legacy\Admin\Form_Builder_Ajax() )->save_form() );
+
+        $_POST = [];
+        unregister_post_type( 'wpuf_contact_form' );
+        remove_all_actions( 'wp_ajax_wpuf_form_builder_save_form' );
+        remove_filter( 'wp_doing_ajax', '__return_true' );
+    }
+
     public function test_pro_follows_the_site_choice() {
         if ( ! class_exists( \WeDevs\Wpuf\Pro\Legacy\Bootstrap::class ) ) {
             $this->markTestSkipped( 'Pro is not loaded (set WPUF_TESTS_WITH_PRO=1).' );

@@ -47,7 +47,15 @@ class Bootstrap {
         }
 
         // The classic builder's save and its settings lookups (develop's Admin_Form_Builder_Ajax).
-        foreach ( [ 'wpuf_form_builder_save_form' => 'save_form', 'wpuf_form_setting_post' => 'get_post_taxonomies', 'wpuf_form_roles' => 'get_roles' ] as $action => $method ) {
+        // Changed in develop's copy: the save runs at priority 5, ahead of weForms, which registers the same action (wpuf-pro#2066).
+        add_action( 'wp_ajax_wpuf_form_builder_save_form', [ new Admin\Form_Builder_Ajax(), 'save_form' ], 5 );
+
+        $lookups = [
+            'wpuf_form_setting_post' => 'get_post_taxonomies',
+            'wpuf_form_roles'        => 'get_roles',
+        ];
+
+        foreach ( $lookups as $action => $method ) {
             if ( ! has_action( 'wp_ajax_' . $action ) ) {
                 add_action( 'wp_ajax_' . $action, [ new Admin\Form_Builder_Ajax(), $method ] );
             }

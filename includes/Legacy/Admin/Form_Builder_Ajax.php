@@ -27,6 +27,13 @@ class Form_Builder_Ajax {
         // Added to develop's copy: a missing nonce is refused without a PHP warning.
         $nonce = isset( $form_data['wpuf_form_builder_nonce'] ) ? $form_data['wpuf_form_builder_nonce'] : '';
 
+        // Added to develop's copy: another plugin's form (a weForms contact form) is left to that plugin's handler of this action.
+        $form_type = empty( $form_data['wpuf_form_id'] ) ? '' : get_post_type( absint( $form_data['wpuf_form_id'] ) );
+
+        if ( $form_type && ! in_array( $form_type, [ 'wpuf_forms', 'wpuf_profile' ], true ) ) {
+            return;
+        }
+
         if ( ! wp_verify_nonce( $nonce, 'wpuf_form_builder_save_form' ) ) {
             wp_send_json_error( __( 'Unauthorized operation', 'wp-user-frontend' ) );
         }

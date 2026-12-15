@@ -7319,3 +7319,36 @@ function wpuf_is_draft_pending( $post_id ) {
         && get_post_meta( $post_id, '_wpuf_draft_pending', true )
         && '0000-00-00 00:00:00' === get_post_field( 'post_date_gmt', $post_id );
 }
+
+/**
+ * The role a `[wpuf-registration role="..."]` shortcode may hand out.
+ *
+ * Anyone who can publish a post can put the shortcode on it, so the role is
+ * honoured only when the post's author may give users roles themselves
+ * (`promote_users`); otherwise the site's default role applies. Output outside
+ * a post (theme templates, widgets) is set by the site admin and kept.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $role Role from the shortcode attribute
+ *
+ * @return string The role to use, '' for the default role
+ */
+function wpuf_registration_shortcode_role( $role ) {
+    $role = sanitize_key( (string) $role );
+    $post = get_post();
+
+    if ( '' !== $role && $post instanceof WP_Post && ! user_can( (int) $post->post_author, 'promote_users' ) ) {
+        $role = '';
+    }
+
+    /**
+     * Filters the role a registration shortcode may hand out.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string       $role The role ('' for the default role)
+     * @param WP_Post|null $post The post holding the shortcode
+     */
+    return (string) apply_filters( 'wpuf_registration_shortcode_role', $role, $post instanceof WP_Post ? $post : null );
+}

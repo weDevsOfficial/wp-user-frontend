@@ -57,7 +57,22 @@ class Login_Widget extends WP_Widget {
             );
 
             if ( is_wp_error( $user ) ) {
-                wp_send_json_error( [ 'message' => $user->get_error_message() ] );
+                $message = $user->get_error_message();
+
+                // Same answer for an unknown account and a wrong password: the core
+                // messages name the account and would tell which ones exist.
+                if ( in_array( $user->get_error_code(), [ 'invalid_username', 'invalid_email', 'incorrect_password' ], true ) ) {
+                    /**
+                     * Message the login widget shows for a wrong username, e-mail or password.
+                     *
+                     * @since WPUF_SINCE
+                     *
+                     * @param string $message Message
+                     */
+                    $message = apply_filters( 'wpuf_login_wrong_credentials_message', __( 'The username/email or password is incorrect. Please try again.', 'wp-user-frontend' ) );
+                }
+
+                wp_send_json_error( [ 'message' => $message ] );
             } else {
                 wp_send_json_success( [ 'message' => __( 'Login successful!', 'wp-user-frontend' ) ] );
             }
@@ -107,6 +122,11 @@ class Login_Widget extends WP_Widget {
 
             $user_forgotten = $this->ajax_lostpassword_retrieve( $username );
 
+            // The same answer whether an account matches or not.
+            if ( is_wp_error( $user_forgotten ) && ! array_diff( $user_forgotten->get_error_codes(), [ 'invalid_email', 'invalidcombo' ] ) ) {
+                $user_forgotten = true;
+            }
+
             if ( is_wp_error( $user_forgotten ) ) {
                 $lostpass_error_messages = $user_forgotten->errors;
 
@@ -118,7 +138,7 @@ class Login_Widget extends WP_Widget {
 
                 wp_send_json_error( [ 'message' => $display_errors ] );
             } else {
-                wp_send_json_success( [ 'message' => __( 'Password has been reset. Please check your email.', 'wp-user-frontend' ) ] );
+                wp_send_json_success( [ 'message' => __( 'If an account matches what you entered, an e-mail with a link to reset your password is on its way. Check your inbox.', 'wp-user-frontend' ) ] );
             }
         }
     }

@@ -69,6 +69,16 @@ class Admin_Form_Handler {
             return;
         }
 
+        // The ids must be post forms, never any other post id.
+        $ids = ! empty( $_GET['id'] ) ? [ absint( wp_unslash( $_GET['id'] ) ) ] : [];
+        $ids = ! empty( $_GET['post'] ) && is_array( $_GET['post'] ) ? array_merge( $ids, array_map( 'absint', wp_unslash( $_GET['post'] ) ) ) : $ids;
+
+        foreach ( $ids as $form_id ) {
+            if ( 'wpuf_forms' !== get_post_type( $form_id ) ) {
+                wp_die( esc_html__( 'You do not have sufficient permissions to do this action', 'wp-user-frontend' ) );
+            }
+        }
+
         $remove_query_args = [
             '_wp_http_referer',
             '_wpnonce',

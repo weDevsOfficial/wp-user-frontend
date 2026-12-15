@@ -193,7 +193,7 @@ trait FieldableTrait {
                             }
 
                             // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
-                            if ( ! wpuf()->fields->check_field_visibility( $column_field ) ) {
+                            if ( ! wpuf()->fields->check_field_visibility( $column_field ) || ( ! empty( $column_field['read_only'] ) && 'no' !== $column_field['read_only'] ) ) {
                                 continue;
                             }
 
@@ -226,7 +226,7 @@ trait FieldableTrait {
             }
 
             // A field hidden from this user by its visibility setting is not theirs to set: its stored value stays.
-            if ( ! wpuf()->fields->check_field_visibility( $value ) ) {
+            if ( ! wpuf()->fields->check_field_visibility( $value ) || ( ! empty( $value['read_only'] ) && 'no' !== $value['read_only'] ) ) {
                 continue;
             }
 

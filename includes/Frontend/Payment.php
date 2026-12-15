@@ -524,6 +524,16 @@ class Payment {
         $pack_id      = isset( $_REQUEST['pack_id'] ) ? intval( wp_unslash( $_REQUEST['pack_id'] ) ) : 0;
         $gateway      = isset( $_REQUEST['wpuf_payment_method'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['wpuf_payment_method'] ) ) : '';
         $type         = isset( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : '';
+
+        // Only a post or a pack is paid for, and only a gateway the checkout offers takes it.
+        if ( ! in_array( $type, [ 'post', 'pack' ], true ) ) {
+            wp_die( esc_html__( 'Invalid payment request.', 'wp-user-frontend' ) );
+        }
+
+        if ( ! array_key_exists( $gateway, $this->get_active_gateways() ) ) {
+            wp_die( esc_html__( 'This payment method is not available.', 'wp-user-frontend' ) );
+        }
+
         $current_user = wpuf_get_user();
         $current_pack = $current_user->subscription()->current_pack();
         $cost         = 0;
@@ -575,7 +585,12 @@ class Payment {
                 $item_name   = $post->post_title;
                 break;
             case 'pack':
-                $pack        = wpuf()->subscription->get_subscription( $pack_id );
+                $pack        = wpuf()->subscription->get_purchasable_subscription( $pack_id );
+
+                if ( ! $pack ) {
+                    wp_die( esc_html__( 'This subscription pack is not available.', 'wp-user-frontend' ) );
+                }
+
                 $custom      = $pack->meta_value;
                 $cost        = $pack->meta_value['billing_amount'];
                 $amount      = $cost;
@@ -606,12 +621,14 @@ class Payment {
             'custom'              => isset( $custom ) ? $custom : '',
             'wpuf_payment_method' => $gateway,
         ];
-        if ( isset( $_POST['billing_address'] ) ) {
+        // The address must be a list of parts, and only the signed-in payer's own address
+        // is stored, never a post author's.
+        if ( isset( $_POST['billing_address'] ) && is_array( $_POST['billing_address'] ) ) {
             $address_fields = array_map( 'sanitize_text_field', wp_unslash( $_POST['billing_address'] ) );
         } else {
             $address_fields = wpuf_get_user_address();
         }
-        if ( ! empty( $address_fields ) ) {
+        if ( ! empty( $address_fields ) && is_user_logged_in() && (int) $userdata->ID === get_current_user_id() ) {
             update_user_meta( $userdata->ID, 'wpuf_address_fields', $address_fields );
         }
         /**

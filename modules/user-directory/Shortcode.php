@@ -265,7 +265,7 @@ class Shortcode {
      * Whether the directory lists the user: the same roles, excluded users and
      * site membership as the directory listing (render_directory()).
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param \WP_User $user     User.
      * @param array    $settings Directory settings.

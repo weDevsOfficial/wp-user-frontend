@@ -476,7 +476,7 @@ trait FieldableTrait {
      * Stop the submission with a captcha error: the class's own send_error()
      * when it has one, otherwise the request handler's.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param string $message Error message
      *

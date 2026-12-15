@@ -361,7 +361,7 @@ class Subscription extends WP_REST_Controller {
              * Post fields a single-row subscription edit may change, with the
              * values each accepts. The list screens only toggle the status.
              *
-             * @since WPUF_SINCE
+             * @since 4.3.16
              *
              * @param array $fields Field name => allowed values.
              */
@@ -704,7 +704,7 @@ class Subscription extends WP_REST_Controller {
     /**
      * Whether an id belongs to a subscription pack.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param int $id Post id.
      *
@@ -718,7 +718,7 @@ class Subscription extends WP_REST_Controller {
      * Keep only term ids from a submitted list, leaving each id's type as sent
      * so stored values keep the shape the screen has always written.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param mixed $ids Submitted ids.
      *

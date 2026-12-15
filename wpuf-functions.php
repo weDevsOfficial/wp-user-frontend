@@ -187,7 +187,7 @@ add_filter( 'media_upload_tabs', 'wpuf_unset_media_tab' );
  * reads the template.
  *
  * @since 4.3.14
- * @since WPUF_SINCE Handles braces written as HTML entities.
+ * @since 4.3.16 Handles braces written as HTML entities.
  *
  * @param string $value
  *
@@ -4143,7 +4143,7 @@ add_filter( 'display_post_states', 'wpuf_admin_page_states', 10, 2 );
  *
  * @since 2.5.8
  * @since 2.5.29 param $nonce added
- * @since WPUF_SINCE $nonce is ignored: a fresh nonce is made for every token
+ * @since 4.3.16 $nonce is ignored: a fresh nonce is made for every token
  *
  * @param string $id
  * @param string $nonce Kept for backward compatibility, not used.
@@ -4254,7 +4254,7 @@ function wpuf_decryption( $id, $nonce = null ) {
  * Start of the grace window for old-format tokens: the first request after
  * the update. Set once, never moved.
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  *
  * @return int Unix time.
  */
@@ -4275,7 +4275,7 @@ add_action( 'init', 'wpuf_legacy_token_window_start' );
  * Whether old-format tokens (links and forms issued before the update) are
  * still accepted.
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  *
  * @return bool
  */
@@ -4290,7 +4290,7 @@ function wpuf_legacy_tokens_allowed() {
  *
  * @since 2.5.8
  *
- * @since WPUF_SINCE params $token and $to added
+ * @since 4.3.16 params $token and $to added
  *
  * @param string $post_id_encoded, $form_id_encoded, $charging_enabled, $flag
  * @param string $token random verification token for the link
@@ -5788,7 +5788,7 @@ if ( ! defined( 'WPUF_STRIP_SHORTCODE_PASSES' ) ) {
  * The browser shows the same text; WordPress never decodes the entities before
  * it parses shortcodes.
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  *
  * @param string $text
  *
@@ -5809,7 +5809,7 @@ function wpuf_escape_shortcode_brackets( $text ) {
  * do_shortcode() still runs shortcodes found there. HTML comments are left as
  * they are: block markup keeps its JSON and do_shortcode() never runs inside them.
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  *
  * @param string $content
  *
@@ -7371,7 +7371,7 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
  * Both services return the host the challenge was solved on. A token solved on
  * another site that uses the same keys is refused.
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  *
  * @param array $answer Decoded siteverify answer.
  *
@@ -7384,7 +7384,7 @@ function wpuf_captcha_hostname_matches( $answer ) {
     /**
      * Hosts a captcha may be solved on (lower case), for sites served on more than one domain.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array $allowed Host names.
      */
@@ -7401,7 +7401,7 @@ function wpuf_captcha_hostname_matches( $answer ) {
  * pending posts do not), so a flag left over from an earlier Save Draft does
  * not count.
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  *
  * @param int $post_id Post id
  *
@@ -7421,7 +7421,7 @@ function wpuf_is_draft_pending( $post_id ) {
  * (`promote_users`); otherwise the site's default role applies. Output outside
  * a post (theme templates, widgets) is set by the site admin and kept.
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  *
  * @param string $role Role from the shortcode attribute
  *
@@ -7438,7 +7438,7 @@ function wpuf_registration_shortcode_role( $role ) {
     /**
      * Filters the role a registration shortcode may hand out.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param string       $role The role ('' for the default role)
      * @param WP_Post|null $post The post holding the shortcode
@@ -7454,7 +7454,7 @@ function wpuf_registration_shortcode_role( $role ) {
  * whose button carries a nonce: a link sent by someone else cannot replace
  * their pack.
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  *
  * @param int $pack_id Free pack id
  *
@@ -7473,7 +7473,7 @@ function wpuf_free_pack_switch_allowed( $pack_id ) {
     /**
      * Filters whether the pay page may activate a free pack for the current user.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param bool $allowed Whether the switch is allowed
      * @param int  $pack_id Free pack id
@@ -7485,7 +7485,7 @@ function wpuf_free_pack_switch_allowed( $pack_id ) {
  * The query args a plans-list button adds to the pay page link (the nonce
  * wpuf_free_pack_switch_allowed() checks).
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  *
  * @param int $pack_id Pack id
  *
@@ -7501,7 +7501,7 @@ function wpuf_free_pack_link_args( $pack_id ) {
  * lower role given the WPUF admin role) the markup goes through
  * wp_kses_post(), as WordPress treats their post content.
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  *
  * @param array $fields Form fields (columns and repeats included)
  *

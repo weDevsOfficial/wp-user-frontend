@@ -42,7 +42,7 @@ class Admin_Form_Builder_Ajax {
         /**
          * Post types the form builder may save into.
          *
-         * @since WPUF_SINCE
+         * @since 4.3.16
          *
          * @param string[] $post_types Builder form post types.
          */
@@ -55,7 +55,7 @@ class Admin_Form_Builder_Ajax {
         /**
          * Meta keys the form builder may store form settings under.
          *
-         * @since WPUF_SINCE
+         * @since 4.3.16
          *
          * @param string[] $keys Settings meta keys.
          */

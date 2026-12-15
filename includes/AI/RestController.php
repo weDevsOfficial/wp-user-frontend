@@ -987,7 +987,7 @@ class RestController extends WP_REST_Controller {
      * form, and only a WPUF form (404 otherwise). Editors may use the AI
      * builder for new forms but not rewrite an existing form they cannot edit.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param WP_REST_Request $request Request
      *
@@ -1733,7 +1733,7 @@ class RestController extends WP_REST_Controller {
     /**
      * The form settings an AI change may set, checked against what this user may do
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array $settings Settings from the AI answer
      *

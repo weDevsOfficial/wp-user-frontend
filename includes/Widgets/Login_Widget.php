@@ -65,7 +65,7 @@ class Login_Widget extends WP_Widget {
                     /**
                      * Message the login widget shows for a wrong username, e-mail or password.
                      *
-                     * @since WPUF_SINCE
+                     * @since 4.3.16
                      *
                      * @param string $message Message
                      */

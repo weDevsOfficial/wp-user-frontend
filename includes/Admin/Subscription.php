@@ -568,7 +568,7 @@ class Subscription {
      * The plain get_subscription() reads any pack (the admin edits drafts), so
      * payment uses this one: a draft, private or trashed pack is not for sale.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param int $sub_id Pack id.
      *

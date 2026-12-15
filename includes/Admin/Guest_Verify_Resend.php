@@ -12,14 +12,14 @@ use WeDevs\Wpuf\Frontend\Frontend_Form;
  * Those old links are refused, and the guest has no way to ask for a new one,
  * so an administrator can send fresh links from a notice. Nothing runs on its own.
  *
- * @since WPUF_SINCE
+ * @since 4.3.16
  */
 class Guest_Verify_Resend {
 
     /**
      * Option that hides the notice for good
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @var string
      */
@@ -28,7 +28,7 @@ class Guest_Verify_Resend {
     /**
      * Class constructor
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      */
     public function __construct() {
         add_action( 'admin_notices', [ $this, 'notice' ] );
@@ -39,7 +39,7 @@ class Guest_Verify_Resend {
     /**
      * Guest posts still waiting for e-mail verification that have no token
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param int $limit how many ids to return
      *
@@ -70,7 +70,7 @@ class Guest_Verify_Resend {
     /**
      * Show the notice to administrators when such posts exist
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @return void
      */
@@ -136,7 +136,7 @@ class Guest_Verify_Resend {
     /**
      * Send a new verification link to the author of each waiting post
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @return void
      */
@@ -201,7 +201,7 @@ class Guest_Verify_Resend {
     /**
      * Hide the notice for good
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @return void
      */

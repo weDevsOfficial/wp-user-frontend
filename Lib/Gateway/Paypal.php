@@ -647,7 +647,7 @@ class Paypal {
      * the key existed is taken only when this site knows its subscription id, for
      * the same user.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array  $custom_data     Decoded custom_id
      * @param string $subscription_id PayPal subscription id
@@ -674,7 +674,7 @@ class Paypal {
     /**
      * This site's PayPal key, made once and kept in the `wpuf_paypal_site_key` option
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @return string
      */
@@ -701,7 +701,7 @@ class Paypal {
      * PayPal takes at most 127 characters; when the key would not fit, the order
      * goes without it and the capture is checked as before.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array $data Order data.
      *

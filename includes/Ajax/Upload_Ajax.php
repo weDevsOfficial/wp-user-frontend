@@ -234,7 +234,7 @@ class Upload_Ajax {
      * The upload field's own limits: `max_size` in kB (0 = none) and the allowed
      * extension groups of wpuf_allowed_extensions() (empty = any)
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array  $file       Upload entry (`name`, `size`)
      * @param int    $form_id    Form id
@@ -259,7 +259,7 @@ class Upload_Ajax {
          * Limits enforced for one upload: `max_size` in kB (0 = none) and the
          * allowed groups of wpuf_allowed_extensions() (empty = any).
          *
-         * @since WPUF_SINCE
+         * @since 4.3.16
          *
          * @param array $limits  `max_size`, `extensions`
          * @param array $field   Field settings
@@ -303,7 +303,7 @@ class Upload_Ajax {
     /**
      * A field by name, including ones inside Column / Repeat fields
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array  $fields Form fields or a nested field list
      * @param string $name   Field name

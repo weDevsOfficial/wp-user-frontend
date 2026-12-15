@@ -149,7 +149,7 @@ class WPUF_User {
      * Keys stored before hashing, and keys older than seven days, are refused;
      * the user can ask for a new link from the login form.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param string $key Key from the activation link.
      *

@@ -520,7 +520,7 @@ class Frontend_Form_Ajax {
      * Only fields the visitor certainly saw are checked: a field with conditional
      * logic may have been hidden, and passive fields have nothing to check.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array $fields  Form fields
      * @param array $posted  The posted values (unslashed)
@@ -563,7 +563,7 @@ class Frontend_Form_Ajax {
      * The fields with column children in line; fields of a conditional step and of a
      * conditional or hidden column are left out
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array $fields Fields
      *
@@ -605,7 +605,7 @@ class Frontend_Form_Ajax {
     /**
      * One field's problem, '' when there is none
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array $field   Field settings
      * @param array $posted  Posted values
@@ -716,7 +716,7 @@ class Frontend_Form_Ajax {
      * Whether a posted value is empty: missing, blank text, a select's placeholder
      * (-1), or an array without one non-empty value. '0' is a value.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param mixed  $value    Posted value
      * @param string $template Field template
@@ -755,7 +755,7 @@ class Frontend_Form_Ajax {
     /**
      * Whether every posted term id is one the taxonomy field offers
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array $field Field settings
      * @param mixed $value Posted id or ids ('-1' = none)
@@ -813,7 +813,7 @@ class Frontend_Form_Ajax {
      * Whether every posted pick is one of the field's options, or a value already
      * stored on the post being edited
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array $field   Field settings
      * @param mixed $value   Posted value
@@ -859,7 +859,7 @@ class Frontend_Form_Ajax {
      * Whether the form showed the field to this visitor (its visibility setting);
      * a field type that is not registered (a Pro field while Pro is off) is not shown
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array $field Field settings
      *
@@ -876,7 +876,7 @@ class Frontend_Form_Ajax {
     /**
      * Whether conditional logic may hide the field
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param array $field Field settings
      *
@@ -889,7 +889,7 @@ class Frontend_Form_Ajax {
     /**
      * The first field of the form (columns included) that $match accepts
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param callable $match Gets a field array, returns bool
      *
@@ -930,7 +930,7 @@ class Frontend_Form_Ajax {
      * field with "is_publish_time"), '' when the form has none. The field comes from
      * the form, never from a key named in the request.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @return string
      */
@@ -949,7 +949,7 @@ class Frontend_Form_Ajax {
      * Whether the form has a field for a built-in post value: the Category taxonomy
      * field (`category`) or the Tags field (`tags`)
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param string $name `category` or `tags`
      *

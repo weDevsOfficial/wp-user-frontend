@@ -32,7 +32,7 @@ class Simple_Login {
      * True while a WPUF login form signs in: its reCAPTCHA was checked before
      * wp_signon().
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @var bool
      */
@@ -175,7 +175,7 @@ class Simple_Login {
      * The same reCAPTCHA in core's wp_login_form() (it posts to wp-login.php but
      * never fires `login_form`), so its logins carry the token the check needs.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param string $content Markup printed in the middle of the form.
      *
@@ -196,7 +196,7 @@ class Simple_Login {
      * Other logins (XML-RPC, application passwords, other plugins' forms) never
      * showed it and are left alone. A token is verified once per request.
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param WP_User|WP_Error $user User being signed in.
      *
@@ -227,7 +227,7 @@ class Simple_Login {
          * false for a third-party login form that posts to wp-login.php but
          * cannot show the widget.
          *
-         * @since WPUF_SINCE
+         * @since 4.3.16
          *
          * @param bool             $required True.
          * @param WP_User|WP_Error $user     User being signed in.
@@ -731,7 +731,7 @@ class Simple_Login {
      * belongs to, so core words a wrong password for that username. Keep the
      * texts an e-mail login has always shown (core's own e-mail wording).
      *
-     * @since WPUF_SINCE
+     * @since 4.3.16
      *
      * @param \WP_Error $error Error from wp_signon().
      * @param string    $email Submitted e-mail address.

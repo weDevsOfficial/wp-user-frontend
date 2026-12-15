@@ -267,7 +267,7 @@ class RestController extends WP_REST_Controller {
             [
                 'methods'             => WP_REST_Server::CREATABLE,
                 'callback'            => [ $this, 'modify_form_from_ai' ],
-                'permission_callback' => [ $this, 'check_permission' ],
+                'permission_callback' => [ $this, 'can_modify_form' ],
                 'args'                => [
                     'form_id'           => [
                         'required' => true,
@@ -983,6 +983,39 @@ class RestController extends WP_REST_Controller {
     }
 
     /**
+     * Who may let the AI change a form: an AI builder user who may edit that
+     * form, and only a WPUF form (404 otherwise). Editors may use the AI
+     * builder for new forms but not rewrite an existing form they cannot edit.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_REST_Request $request Request
+     *
+     * @return bool|WP_Error
+     */
+    public function can_modify_form( $request ) {
+        if ( ! $this->check_permission() ) {
+            return false;
+        }
+
+        $form_id = absint( $request['form_id'] );
+
+        if ( ! $form_id || ! in_array( get_post_type( $form_id ), [ 'wpuf_forms', 'wpuf_profile' ], true ) ) {
+            return new WP_Error( 'wpuf_rest_not_found', __( 'Invalid form id', 'wp-user-frontend' ), [ 'status' => 404 ] );
+        }
+
+        // The form post types are registered with the admin layer, which a REST
+        // request may not load: then check the cap their edit_post maps to.
+        $can_edit = post_type_exists( get_post_type( $form_id ) ) ? current_user_can( 'edit_post', $form_id ) : current_user_can( wpuf_admin_role() );
+
+        if ( ! $can_edit ) {
+            return new WP_Error( 'wpuf_rest_forbidden', __( 'Sorry, you are not allowed to edit this form.', 'wp-user-frontend' ), [ 'status' => 403 ] );
+        }
+
+        return true;
+    }
+
+    /**
      * Check if user has permission to use AI form builder
      *
      * @return bool
@@ -1675,10 +1708,11 @@ class RestController extends WP_REST_Controller {
             $current_settings = [];
         }
 
-        foreach ( $changes as $key => $value ) {
-            if ( $key !== 'form_title' && $key !== 'form_description' ) {
-                $current_settings[ $key ] = $value;
-            }
+        // Other settings: only the keys and values an editor may set, checked against
+        // what this user may do. An AI answer (shaped by the prompt) never writes
+        // webhooks, notifications, payments, roles or guest posting.
+        foreach ( $this->editor_settings( is_array( $changes ) ? $changes : [] ) as $key => $value ) {
+            $current_settings[ $key ] = $value;
         }
 
         // Set form_template based on post_type for proper integration handling
@@ -1694,6 +1728,55 @@ class RestController extends WP_REST_Controller {
         }
 
         update_post_meta( $form_id, 'wpuf_form_settings', $current_settings );
+    }
+
+    /**
+     * The form settings an AI change may set, checked against what this user may do
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings Settings from the AI answer
+     *
+     * @return array
+     */
+    private function editor_settings( array $settings ) {
+        $safe = [];
+
+        if ( ! empty( $settings['post_type'] ) ) {
+            $type   = sanitize_key( $settings['post_type'] );
+            $object = get_post_type_object( $type );
+
+            if ( $object && current_user_can( $object->cap->create_posts ) ) {
+                $safe['post_type'] = $type;
+            }
+        }
+
+        $type_object = get_post_type_object( isset( $safe['post_type'] ) ? $safe['post_type'] : 'post' );
+        $can_publish = $type_object && current_user_can( $type_object->cap->publish_posts );
+
+        foreach ( [ 'post_status', 'edit_post_status' ] as $key ) {
+            if ( isset( $settings[ $key ] ) && in_array( $settings[ $key ], [ 'draft', 'pending', 'publish' ], true ) ) {
+                $safe[ $key ] = 'publish' === $settings[ $key ] && ! $can_publish ? 'pending' : $settings[ $key ];
+            }
+        }
+
+        foreach ( [ 'redirect_to', 'edit_redirect_to' ] as $key ) {
+            if ( isset( $settings[ $key ] ) && in_array( $settings[ $key ], [ 'post', 'same' ], true ) ) {
+                $safe[ $key ] = $settings[ $key ];
+            }
+        }
+
+        if ( isset( $settings['comment_status'] ) && in_array( $settings['comment_status'], [ 'open', 'closed' ], true ) ) {
+            $safe['comment_status'] = $settings['comment_status'];
+        }
+
+        foreach ( [ 'submit_text', 'update_text', 'update_message' ] as $key ) {
+            if ( isset( $settings[ $key ] ) && is_string( $settings[ $key ] ) ) {
+                $safe[ $key ] = sanitize_text_field( $settings[ $key ] );
+            }
+        }
+
+        return $safe;
     }
 
     /**

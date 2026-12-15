@@ -187,12 +187,14 @@ class Admin_Subscription {
      * @param int $user_id
      */
     public function profile_subscription_update( $user_id ) {
-        if ( ! is_admin() && ! current_user_can( 'edit_users' ) ) {
+        // Users may not hand themselves a pack from their own profile screen
+        // (every user has edit_user on itself).
+        if ( ! current_user_can( 'edit_users' ) || ! current_user_can( 'edit_user', $user_id ) ) {
             return;
         }
         $nonce = isset( $_REQUEST['wpuf-subscription-nonce'] ) ? sanitize_key( wp_unslash( $_REQUEST['wpuf-subscription-nonce'] ) ) : '';
 
-        if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, 'update-profile_' . $user_id ) ) {
+        if ( ! wp_verify_nonce( $nonce, 'update-profile_' . $user_id ) ) {
             return;
         }
 
@@ -206,7 +208,8 @@ class Admin_Subscription {
         }
 
         $pack_id   = isset( $_POST['pack_id'] ) ? intval( wp_unslash( $_POST['pack_id'] ) ) : '';
-        $u_id   = isset( $_POST['user_id'] ) ? intval( wp_unslash( $_POST['user_id'] ) ) : '';
+        // The user being saved, never a user id taken from the request.
+        $u_id      = (int) $user_id;
         $pack      = wpuf()->subscription->get_subscription( $pack_id );
         $user_pack = wpuf()->subscription->get_user_pack( $u_id );
 

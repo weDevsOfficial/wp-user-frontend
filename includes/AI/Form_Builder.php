@@ -72,6 +72,13 @@ class Form_Builder {
             $complete_field = Field_Templates::get_field_structure( $template, $label, $field_id, $custom_props );
 
             if ( ! empty( $complete_field ) ) {
+                // AI output: the builder renders label and help text as HTML.
+                foreach ( [ 'label', 'help' ] as $text ) {
+                    if ( isset( $complete_field[ $text ] ) && is_string( $complete_field[ $text ] ) ) {
+                        $complete_field[ $text ] = wp_kses_post( $complete_field[ $text ] );
+                    }
+                }
+
                 $complete_fields[] = $complete_field;
                 ++$field_counter;
             }

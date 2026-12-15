@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.ValidVariableName -- legacy 4.x code, renaming would break callers.
 
 namespace WeDevs\Wpuf\Admin;
 
@@ -167,8 +168,11 @@ class Admin_Subscription {
             4  => __( 'Subscription pack updated.', 'wp-user-frontend' ),
             5  => isset( $_GET['revision'] ) ? sprintf(
                 // translators: %s is Revision
-                __( 'Subscription pack restored to revision from %s', 'wp-user-frontend' ), wp_post_revision_title( (int) $_GET['revision'],
-                false ) ) : false,
+                __( 'Subscription pack restored to revision from %s', 'wp-user-frontend' ), wp_post_revision_title(
+                    (int) $_GET['revision'],
+                    false
+                )
+            ) : false,
             6  => __( 'Subscription pack published.', 'wp-user-frontend' ),
             7  => __( 'Subscription pack saved.', 'wp-user-frontend' ),
             8  => __( 'Subscription pack submitted.', 'wp-user-frontend' ),
@@ -207,7 +211,7 @@ class Admin_Subscription {
             update_user_meta( $user_id, '_pack_assign_notification', $wpuf_profile_mail_noti );
         }
 
-        $pack_id   = isset( $_POST['pack_id'] ) ? intval( wp_unslash( $_POST['pack_id'] ) ) : '';
+        $pack_id = isset( $_POST['pack_id'] ) ? intval( wp_unslash( $_POST['pack_id'] ) ) : '';
         // The user being saved, never a user id taken from the request.
         $u_id      = (int) $user_id;
         $pack      = wpuf()->subscription->get_subscription( $pack_id );
@@ -606,7 +610,7 @@ class Admin_Subscription {
                                             <?php
                                             printf(
                                             // translators: %1$s: {post_author}, %2$s: {post_url}, %3$s: {blogname}, %4$s: {post_title}, %5$s: {post_status}
-                                            esc_html__( 'You may use: %1$s %2$s %3$s %4$s %5$s', 'wp-user-frontend' ),
+                                                esc_html__( 'You may use: %1$s %2$s %3$s %4$s %5$s', 'wp-user-frontend' ),
                                                 '{post_author}',
                                                 '{post_url}',
                                                 '{blogname}',
@@ -713,7 +717,7 @@ class Admin_Subscription {
 
         $current_user = wpuf_get_user();
 
-        if ( ! $current_user->subscription()->current_pack_id() ) {
+        if ( ! $current_user->subscription()->current_pack_id() ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedIf
             // return;
         }
 
@@ -738,10 +742,12 @@ class Admin_Subscription {
                 if ( $billing_amount && $recurring_pay ) {
                     $recurring_des = sprintf(
                         // translators: %1$s and %2$s are Billing cycle number and Billing cycle period
-                        __( 'For each %1$s %2$s', 'wp-user-frontend' ), $pack->meta_value['billing_cycle_number'], $pack->meta_value['cycle_period'], $pack->meta_value['trial_duration_type'] );
+                        __( 'For each %1$s %2$s', 'wp-user-frontend' ), $pack->meta_value['billing_cycle_number'], $pack->meta_value['cycle_period'], $pack->meta_value['trial_duration_type']
+                    );
                     $recurring_des .= ! empty( $pack->meta_value['billing_limit'] ) ? sprintf(
                         // translators: %s is Billing limit
-                        __( ', for %s installments', 'wp-user-frontend' ), $pack->meta_value['billing_limit'] ) : '';
+                        __( ', for %s installments', 'wp-user-frontend' ), $pack->meta_value['billing_limit']
+                    ) : '';
                     $recurring_des = $recurring_des;
                 } else {
                     $recurring_des = '';
@@ -898,9 +904,9 @@ class Admin_Subscription {
                                         );
 
                                         foreach ( $tax_terms as $tax_term ) {
-                                            if ( in_array( $tax_term->term_id, $allowed_tax_id_arr ) ) {
+                                            if ( in_array( $tax_term->term_id, $allowed_tax_id_arr ) ) { // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict
                                                 ?>
-                                 <td> <?php echo esc_html( $tax_term->name ); ?> </td>
+                                <td> <?php echo esc_html( $tax_term->name ); ?> </td>
                                                 <?php
                                             }
                                         }
@@ -919,9 +925,9 @@ class Admin_Subscription {
                                         );
 
                                         foreach ( $tax_terms as $tax_term ) {
-                                            if ( in_array( $tax_term->term_id, $allowed_tax_id_arr ) ) {
+                                            if ( in_array( $tax_term->term_id, $allowed_tax_id_arr ) ) { // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict
                                                 ?>
-                                 <td> <?php echo esc_html( $tax_term->name ); ?> </td>
+                                <td> <?php echo esc_html( $tax_term->name ); ?> </td>
                                                 <?php
                                             }
                                         }
@@ -1024,9 +1030,12 @@ class Admin_Subscription {
         <div class="wpuf-footer-help">
             <span class="wpuf-footer-help-content">
                 <span class="dashicons dashicons-editor-help"></span>
-                <?php printf(
+                <?php
+                printf(
                     // translators: %s is a link about subscription payment
-                    wp_kses_post( __( 'Learn more about <a href="%s" target="_blank">Subscription</a>', 'wp-user-frontend' ) ), 'https://wedevs.com/docs/wp-user-frontend-pro/subscription-payment/?utm_source=wpuf-footer-help&utm_medium=text-link&utm_campaign=learn-more-subscription' ); ?>
+                    wp_kses_post( __( 'Learn more about <a href="%s" target="_blank">Subscription</a>', 'wp-user-frontend' ) ), 'https://wedevs.com/docs/wp-user-frontend-pro/subscription-payment/?utm_source=wpuf-footer-help&utm_medium=text-link&utm_campaign=learn-more-subscription'
+                );
+				?>
             </span>
         </div>
 
@@ -1641,7 +1650,7 @@ class Admin_Subscription {
         $args = [
             'post_type'      => 'wpuf_subscription',
             'posts_per_page' => -1,
-            'post_status'    => ['publish', 'draft', 'private'],
+            'post_status'    => [ 'publish', 'draft', 'private' ],
             'meta_query'     => [
                 'relation' => 'OR',
                 [

@@ -64,7 +64,7 @@ class Form_Builder {
             foreach ( $raw_custom_props as $key => $value ) {
                 // Only keep meaningful values (not null, not empty string, not empty array)
                 if ( $value !== null && $value !== '' && $value !== [] ) {
-                    $custom_props[$key] = $value;
+                    $custom_props[ $key ] = $value;
                 }
             }
 
@@ -478,4 +478,3 @@ class Form_Builder {
         return $custom_props;
     }
 }
-

@@ -675,7 +675,7 @@ trait FieldableTrait {
 
                     update_post_meta( $attachment_id, '_wp_attachment_image_alt', $file_data['title'] );
                 }
-                $file_numbers++;
+                ++$file_numbers;
             }
         }
     }
@@ -831,22 +831,22 @@ trait FieldableTrait {
             if ( isset( $taxonomy_name ) && $taxonomy_name != 0 && $taxonomy_name != -1 ) {
                 // Auto-register post_tag taxonomy for tribe_events if not already registered
                 if ( 'tribe_events' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'post_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'], $taxonomy['name'] ) ) {
+                    'post_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( $this->form_settings['post_type'], $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'post_tag', 'tribe_events' );
                 }
 
                 // Auto-register product_tag taxonomy for product if not already registered
                 if ( 'product' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'product_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
+                    'product_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'product_tag', 'product' );
                 }
 
                 // Auto-register download_tag taxonomy for download if not already registered
                 if ( 'download' === ( $this->form_settings['post_type'] ?? '' ) &&
-                     'download_tag' === $taxonomy['name'] &&
-                     ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
+                    'download_tag' === $taxonomy['name'] &&
+                    ! is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
                     register_taxonomy_for_object_type( 'download_tag', 'download' );
                 }
 

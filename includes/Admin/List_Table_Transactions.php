@@ -341,7 +341,7 @@ class List_Table_Transactions extends WP_List_Table {
             if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, 'wpuf-reject-transaction' ) ) {
                 return false;
             }
-            $id      = isset( $_REQUEST['id'] ) ? intval( wp_unslash( $_REQUEST['id'] ) ) : 0;
+            $id = isset( $_REQUEST['id'] ) ? intval( wp_unslash( $_REQUEST['id'] ) ) : 0;
 
             // Only a bank order is rejected (and deleted), never another post id.
             if ( 'wpuf_order' !== get_post_type( $id ) ) {
@@ -367,7 +367,7 @@ class List_Table_Transactions extends WP_List_Table {
             ) : [];
             $ids        = esc_sql( $bulk_items );
             foreach ( $ids as $id ) {
-                $id      = absint( $id );
+                $id = absint( $id );
 
                 // Only bank orders.
                 if ( 'wpuf_order' !== get_post_type( $id ) ) {

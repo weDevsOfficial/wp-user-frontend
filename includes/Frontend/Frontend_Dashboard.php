@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable Generic.WhiteSpace.ScopeIndent, Squiz.PHP.EmbeddedPhp -- legacy 4.x template: reformatting embedded PHP would change rendered HTML.
 
 namespace WeDevs\Wpuf\Frontend;
 
@@ -160,8 +161,8 @@ class Frontend_Dashboard {
                     <div class="wpuf-author-body">
                         <?php /* translators: %s: user display name */ ?>
                         <p class="wpuf-user-name"><a href="<?php echo esc_url(
-                                get_author_posts_url( esc_attr( $userdata->ID ) )
-                            ); ?>"><?php printf( '%s', esc_attr( $userdata->display_name ) ); ?></a></p>
+                            get_author_posts_url( esc_attr( $userdata->ID ) )
+                        ); ?>"><?php printf( '%s', esc_attr( $userdata->display_name ) ); ?></a></p>
                         <p class="wpuf-author-info"><?php echo esc_html( $userdata->description ); ?></p>
                     </div>
                 </div>

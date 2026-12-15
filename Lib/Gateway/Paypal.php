@@ -2393,7 +2393,7 @@ class Paypal {
         $return_token = isset( $_GET['token'] ) ? sanitize_text_field( wp_unslash( $_GET['token'] ) ) : '';
 
         $is_subscription_return = isset( $_GET['subscription_id'] ) || isset( $_GET['ba_token'] ) ||
-                                 ( 'pack' === $return_type && 0 === strpos( $return_token, 'I-' ) );
+                                ( 'pack' === $return_type && 0 === strpos( $return_token, 'I-' ) );
 
         // Subscription returns use the same return_url as one-time payments, and PayPal keeps
         // its query args (it only appends its own), so the nonce is checked for both.

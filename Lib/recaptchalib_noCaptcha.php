@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.ValidVariableName -- legacy 4.x code, renaming would break callers.
 /**
  * This is a PHP library that handles calling reCAPTCHA.
  *    - Documentation and latest version
@@ -34,33 +35,35 @@
  * A ReCaptchaResponse is returned from checkAnswer().
  */
 
-class WPUF_ReCaptchaResponse
-{
+class WPUF_ReCaptchaResponse {
+
     public $success;
     public $errorCodes;
 }
 
 
-class WPUF_ReCaptcha
-{
-    private static $_signupUrl = "https://www.google.com/recaptcha/admin";
+// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
+class WPUF_ReCaptcha {
+
+    private static $_signupUrl = 'https://www.google.com/recaptcha/admin';
     private static $_siteVerifyUrl =
-        "https://www.google.com/recaptcha/api/siteverify?";
+        'https://www.google.com/recaptcha/api/siteverify?';
     private $_secret;
-    private static $_version = "php_1.0";
+    private static $_version = 'php_1.0';
 
     /**
      * Constructor.
      *
      * @param string $secret shared secret between site and ReCAPTCHA server.
      */
-    function __construct($secret)
-    {
-        if ($secret == null || $secret == "") {
-            die("To use reCAPTCHA you must get an API key from <a href='"
-                . esc_url( self::$_signupUrl ) . "'>" . esc_html( self::$_signupUrl ) . "</a>");
+    function __construct( $secret ) { // phpcs:ignore Squiz.Scope.MethodScope.Missing
+        if ( $secret == null || $secret == '' ) {
+            die(
+                "To use reCAPTCHA you must get an API key from <a href='"
+                . esc_url( self::$_signupUrl ) . "'>" . esc_html( self::$_signupUrl ) . '</a>'
+            );
         }
-        $this->_secret=$secret;
+        $this->_secret = $secret;
     }
 
     /**
@@ -70,15 +73,14 @@ class WPUF_ReCaptcha
      *
      * @return string - encoded request.
      */
-    private function _encodeQS($data)
-    {
-        $req = "";
-        foreach ($data as $key => $value) {
-            $req .= $key . '=' . urlencode(stripslashes($value)) . '&';
+    private function _encodeQS( $data ) {
+        $req = '';
+        foreach ( $data as $key => $value ) {
+            $req .= $key . '=' . urlencode( stripslashes( $value ) ) . '&';
         }
 
         // Cut the last '&'
-        $req=substr($req, 0, strlen($req)-1);
+        $req = substr( $req, 0, strlen( $req ) - 1 );
         return $req;
     }
 
@@ -90,29 +92,30 @@ class WPUF_ReCaptcha
      *
      * @return array response
      */
-    private function _submitHTTPGet($path, $data)
-    {
-        $req = $this->_encodeQS($data);
+    private function _submitHTTPGet( $path, $data ) {
+        $req = $this->_encodeQS( $data );
         $url = $path . $req;
 
         // Use WordPress HTTP API instead of cURL
-        $response = wp_remote_get($url, array(
-            'timeout' => 3,
-            'sslverify' => true
-        ));
-        
-        if (is_wp_error($response)) {
+        $response = wp_remote_get(
+            $url, array(
+				'timeout' => 3,
+				'sslverify' => true,
+            )
+        );
+
+        if ( is_wp_error( $response ) ) {
             return false;
         }
-        
-        $response_code = wp_remote_retrieve_response_code($response);
-        $response_body = wp_remote_retrieve_body($response);
-        
+
+        $response_code = wp_remote_retrieve_response_code( $response );
+        $response_body = wp_remote_retrieve_body( $response );
+
         // Return false for non-200 responses or empty bodies
-        if ($response_code !== 200 || empty($response_body)) {
+        if ( $response_code !== 200 || empty( $response_body ) ) {
             return false;
         }
-        
+
         return $response_body;
     }
 
@@ -126,10 +129,9 @@ class WPUF_ReCaptcha
      *
      * @return WPUF_ReCaptchaResponse
      */
-    public function verifyResponse($remoteIp, $response)
-    {
+    public function verifyResponse( $remoteIp, $response ) {
         // Discard empty solution submissions
-        if ($response == null || strlen($response) == 0) {
+        if ( $response == null || strlen( $response ) == 0 ) {
             $recaptchaResponse = new WPUF_ReCaptchaResponse();
             $recaptchaResponse->success = false;
             $recaptchaResponse->errorCodes = 'missing-input';
@@ -138,14 +140,14 @@ class WPUF_ReCaptcha
 
         $getResponse = $this->_submitHttpGet(
             self::$_siteVerifyUrl,
-            array (
+            array(
                 'secret' => $this->_secret,
                 'remoteip' => $remoteIp,
                 'v' => self::$_version,
-                'response' => $response
+                'response' => $response,
             )
         );
-        $answers = json_decode($getResponse, true);
+        $answers = json_decode( $getResponse, true );
 
         // A token solved on another host is refused.
         if ( is_array( $answers ) && ! empty( $answers['success'] ) && ! ( function_exists( 'wpuf_captcha_hostname_matches' ) && wpuf_captcha_hostname_matches( $answers ) ) ) {
@@ -156,7 +158,7 @@ class WPUF_ReCaptcha
         }
         $recaptchaResponse = new WPUF_ReCaptchaResponse();
 
-        if (trim($answers ['success']) == true) {
+        if ( trim( $answers ['success'] ) == true ) {
             $recaptchaResponse->success = true;
         } else {
             $recaptchaResponse->success = false;
@@ -166,5 +168,3 @@ class WPUF_ReCaptcha
         return $recaptchaResponse;
     }
 }
-
-?>

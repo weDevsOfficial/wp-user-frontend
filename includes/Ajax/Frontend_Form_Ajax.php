@@ -38,7 +38,7 @@ class Frontend_Form_Ajax {
         add_filter( 'wpuf_form_fields', [ $this, 'add_field_settings' ] );
         @header( 'Content-Type: application/json; charset=' . get_option( 'blog_charset' ) );
 
-        $form_id               = isset( $_POST['form_id'] ) ? intval( wp_unslash( $_POST['form_id'] ) ) : 0;
+        $form_id = isset( $_POST['form_id'] ) ? intval( wp_unslash( $_POST['form_id'] ) ) : 0;
 
         // The nonce is action-wide, not bound to a form, so form_id is fully
         // attacker-controlled. Pointing it at an ordinary post/page id yields a

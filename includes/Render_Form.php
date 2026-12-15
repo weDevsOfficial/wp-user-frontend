@@ -1229,7 +1229,7 @@ class Render_Form {
 
     public function taxnomy_select( $terms, $attr ) {
         $selected           = $terms ? $terms : '';
-        $required           = sprintf( 'data-required="%s" data-type="select"', $attr['required'] );
+        $required           = sprintf( 'data-required="%s" data-type="select"', esc_attr( $attr['required'] ) );
         $taxonomy           = $attr['name'];
         $class              = ' wpuf_' . $attr['name'] . '_' . $selected;
         $exclude_type       = isset( $attr['exclude_type'] ) ? $attr['exclude_type'] : 'exclude';
@@ -1272,7 +1272,7 @@ class Render_Form {
             //'term_id'      => $selected
         ];
         $attr = apply_filters( 'wpuf_taxonomy_checklist_args', $attr ); ?>
-        <span data-taxonomy=<?php echo esc_attr( wp_json_encode( $attr ) ); ?>></span>
+        <span data-taxonomy="<?php echo esc_attr( wp_json_encode( $attr ) ); ?>"></span>
         <?php
     }
 

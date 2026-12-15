@@ -146,6 +146,14 @@ class WPUF_ReCaptcha
             )
         );
         $answers = json_decode($getResponse, true);
+
+        // A token solved on another host is refused.
+        if ( is_array( $answers ) && ! empty( $answers['success'] ) && ! ( function_exists( 'wpuf_captcha_hostname_matches' ) && wpuf_captcha_hostname_matches( $answers ) ) ) {
+            $answers = [
+                'success'     => false,
+                'error-codes' => 'hostname-mismatch',
+            ];
+        }
         $recaptchaResponse = new WPUF_ReCaptchaResponse();
 
         if (trim($answers ['success']) == true) {

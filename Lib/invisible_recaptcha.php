@@ -56,6 +56,14 @@ class Invisible_Recaptcha {
 		// get reCAPTCHA server response
 		$responses = json_decode($getResponse, true);
 
+		// A token solved on another host is refused.
+		if ( is_array( $responses ) && ! empty( $responses['success'] ) && ! ( function_exists( 'wpuf_captcha_hostname_matches' ) && wpuf_captcha_hostname_matches( $responses ) ) ) {
+			$responses = [
+				'success'     => false,
+				'error-codes' => 'hostname-mismatch',
+			];
+		}
+
 		if (isset($responses['success']) and $responses['success'] == true) {
 			$status = true;
 		} else {

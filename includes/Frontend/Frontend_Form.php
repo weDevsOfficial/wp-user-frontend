@@ -261,6 +261,11 @@ class Frontend_Form extends Frontend_Render_Form {
         // gated either, so re-checking here would stop someone whose pack has since
         // expired from editing content they already own.
         if ( ! isset( $_POST['post_id'] ) ) {
+            // The form's role rule, as for a submission.
+            if ( ! empty( $this->form_settings['post_permission'] ) && 'role_base' === $this->form_settings['post_permission'] && ! empty( $this->form_settings['roles'] ) && ! wpuf_user_has_roles( $this->form_settings['roles'] ) ) {
+                wp_send_json_error( [ 'message' => __( 'You do not have sufficient permissions to access this form.', 'wp-user-frontend' ) ] );
+            }
+
             [ $user_can_post, $submission_info ] = $form->is_submission_open( $form, $this->form_settings );
             $user_can_post                       = apply_filters( 'wpuf_can_post', $user_can_post, $form_id, $this->form_settings );
             $submission_info                     = apply_filters( 'wpuf_addpost_notice', $submission_info, $form_id, $this->form_settings );

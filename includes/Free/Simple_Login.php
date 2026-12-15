@@ -832,6 +832,11 @@ class Simple_Login {
         $cf_url = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
         $token  = ! empty( $_POST['cf-turnstile-response'] ) ? sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ) ) : '';
 
+        // No token, so refuse without asking Cloudflare.
+        if ( '' === $token ) {
+            return false;
+        }
+
         // Request data
         $data = [
             'secret'   => $secret,

@@ -84,6 +84,22 @@ class Upload_Ajax {
             'error'    => $wpuf_file['error'],
             'size'     => $wpuf_file['size'],
         ];
+        // The field's own size and file type limits (only checked in the browser before)
+        // and "Insert Photo" taking images only.
+        if ( $image_only ) {
+            $check = wp_check_filetype( (string) $upload['name'] );
+
+            if ( empty( $check['type'] ) || 0 !== strpos( $check['type'], 'image/' ) ) {
+                wp_send_json_error( __( 'File extension not allowed.', 'wp-user-frontend' ), 200 );
+            }
+        } else {
+            $limit_error = $this->check_field_limits( $upload, $form_id, $field_type );
+
+            if ( '' !== $limit_error ) {
+                wp_send_json_error( $limit_error, 200 );
+            }
+        }
+
         header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
         $attach = $this->handle_upload( $upload );
         if ( $attach['success'] ) {
@@ -212,6 +228,122 @@ class Upload_Ajax {
         $allowed_names = apply_filters( 'wpuf_upload_allowed_field_names', $allowed_names, $form_id, $field_type );
 
         return in_array( $field_type, (array) $allowed_names, true );
+    }
+
+    /**
+     * The upload field's own limits: `max_size` in kB (0 = none) and the allowed
+     * extension groups of wpuf_allowed_extensions() (empty = any)
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array  $file       Upload entry (`name`, `size`)
+     * @param int    $form_id    Form id
+     * @param string $field_type Field name
+     *
+     * @return string Error message, '' when the file is within the limits
+     */
+    private function check_field_limits( $file, $form_id, $field_type ) {
+        $field = $this->find_upload_field( wpuf_get_form_fields( $form_id ), (string) $field_type );
+
+        if ( ! $field ) {
+            return '';
+        }
+
+        $type       = ! empty( $field['input_type'] ) ? $field['input_type'] : ( ! empty( $field['template'] ) ? $field['template'] : '' );
+        $max_size   = isset( $field['max_size'] ) ? (int) $field['max_size'] : 0;
+        $extensions = 'file_upload' === $type
+            ? ( isset( $field['extension'] ) ? (array) $field['extension'] : [] )
+            : [ 'images' ];
+
+        /**
+         * Limits enforced for one upload: `max_size` in kB (0 = none) and the
+         * allowed groups of wpuf_allowed_extensions() (empty = any).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param array $limits  `max_size`, `extensions`
+         * @param array $field   Field settings
+         * @param int   $form_id Form id
+         */
+        $limits = apply_filters(
+            'wpuf_upload_field_limits',
+            [
+                'max_size'   => $max_size,
+                'extensions' => $extensions,
+            ],
+            $field,
+            $form_id
+        );
+
+        if ( ! empty( $limits['max_size'] ) && (int) $file['size'] > (int) $limits['max_size'] * 1024 ) {
+            /* translators: %d: size limit in kB */
+            return sprintf( __( 'File size is too big. The limit is %d kB.', 'wp-user-frontend' ), (int) $limits['max_size'] );
+        }
+
+        if ( ! empty( $limits['extensions'] ) ) {
+            $groups  = wpuf_allowed_extensions();
+            $allowed = [];
+
+            foreach ( (array) $limits['extensions'] as $group ) {
+                if ( isset( $groups[ $group ]['ext'] ) ) {
+                    $allowed = array_merge( $allowed, explode( ',', $groups[ $group ]['ext'] ) );
+                }
+            }
+
+            $ext = strtolower( (string) pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) );
+
+            if ( $allowed && ! in_array( $ext, $allowed, true ) ) {
+                return __( 'File extension not allowed.', 'wp-user-frontend' );
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * A field by name, including ones inside Column / Repeat fields
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array  $fields Form fields or a nested field list
+     * @param string $name   Field name
+     *
+     * @return array|null
+     */
+    private function find_upload_field( $fields, $name ) {
+        if ( ! is_array( $fields ) || '' === $name ) {
+            return null;
+        }
+
+        foreach ( $fields as $field ) {
+            if ( ! is_array( $field ) ) {
+                continue;
+            }
+
+            if ( ! isset( $field['input_type'] ) && ! isset( $field['template'] ) ) {
+                $found = $this->find_upload_field( $field, $name );
+
+                if ( $found ) {
+                    return $found;
+                }
+
+                continue;
+            }
+
+            if ( isset( $field['name'] ) && $name === $field['name'] ) {
+                return $field;
+            }
+
+            if ( ! empty( $field['inner_fields'] ) ) {
+                $found = $this->find_upload_field( $field['inner_fields'], $name );
+
+                if ( $found ) {
+                    return $found;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

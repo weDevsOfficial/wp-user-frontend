@@ -7271,3 +7271,31 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
 
     return true;
 }
+
+/**
+ * Whether a captcha verify answer (reCAPTCHA or Turnstile) was solved on this site
+ *
+ * Both services return the host the challenge was solved on. A token solved on
+ * another site that uses the same keys is refused.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $answer Decoded siteverify answer.
+ *
+ * @return bool
+ */
+function wpuf_captcha_hostname_matches( $answer ) {
+    $hostname = is_array( $answer ) && isset( $answer['hostname'] ) ? strtolower( (string) $answer['hostname'] ) : '';
+    $allowed  = [ wp_parse_url( home_url(), PHP_URL_HOST ), wp_parse_url( site_url(), PHP_URL_HOST ) ];
+
+    /**
+     * Hosts a captcha may be solved on (lower case), for sites served on more than one domain.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $allowed Host names.
+     */
+    $allowed = array_map( 'strtolower', array_filter( (array) apply_filters( 'wpuf_captcha_allowed_hostnames', $allowed ) ) );
+
+    return '' !== $hostname && in_array( $hostname, $allowed, true );
+}

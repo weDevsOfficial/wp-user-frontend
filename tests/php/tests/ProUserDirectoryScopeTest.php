@@ -1,0 +1,363 @@
+<?php
+/**
+ * Pro User Directory scope: profile tabs AJAX, public files, public search fields,
+ * the activity route and the profile preview routes. Runs with WPUF_TESTS_WITH_PRO=1.
+ *
+ * @package WP_User_Frontend
+ */
+
+use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
+use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
+
+class ProUserDirectoryScopeTest extends WP_UnitTestCase {
+
+    public static function wpSetUpBeforeClass( $factory ) {
+        if ( ! defined( 'WPUF_PRO_ROOT' ) ) {
+            return;
+        }
+
+        // The suite does not switch Pro modules on: load the module files the rules use.
+        $ud = WPUF_PRO_ROOT . '/modules/user-directory/';
+
+        foreach (
+            [
+                'WPUF\UserDirectory\Admin\FieldPrivacy'           => 'includes/Admin/FieldPrivacy.php',
+                'WPUF\UserDirectory\FieldVisibility'              => 'includes/FieldVisibility.php',
+                'WPUF\UserDirectory\Blocks'                       => 'includes/Blocks.php',
+                'WPUF\UserDirectory\UserTabsAjaxHandler'          => 'includes/UserTabsAjaxHandler.php',
+                'WPUF\UserDirectory\Api\WPUF_Pro_REST_Controller' => 'includes/Api/WPUF_Pro_REST_Controller.php',
+                'WPUF\UserDirectory\Api\User_Listing'             => 'includes/Api/User_Listing.php',
+                'WPUF\UserDirectory\Api\User_Profile'             => 'includes/Api/User_Profile.php',
+            ] as $class => $file
+        ) {
+            if ( ! class_exists( $class ) ) {
+                require_once $ud . $file;
+            }
+        }
+
+        if ( ! function_exists( 'wpuf_ud_is_listed_member' ) ) {
+            require_once $ud . 'functions/users.php';
+        }
+
+        if ( ! defined( 'WPUF_UD_TEMPLATES' ) ) {
+            define( 'WPUF_UD_TEMPLATES', $ud . 'templates' );
+        }
+
+        if ( ! function_exists( 'wpuf_get_block_wrapper_attributes' ) ) {
+            require_once $ud . 'functions/template-helpers.php';
+        }
+
+        if ( ! function_exists( 'wpuf_ud_show_contact_info' ) ) {
+            require_once $ud . 'includes/ProfileDataHelper.php';
+        }
+
+        if ( ! class_exists( 'WPUF_User_Activity' ) ) {
+            require_once WPUF_PRO_ROOT . '/modules/user-activity/user_activity.php';
+
+            // Only the class is wanted: the module's trackers would write to a table the suite does not create.
+            global $wp_filter;
+
+            foreach ( $wp_filter as $hook => $callbacks ) {
+                foreach ( $callbacks->callbacks as $priority => $items ) {
+                    foreach ( $items as $item ) {
+                        if ( is_array( $item['function'] ) && $item['function'][0] instanceof WPUF_User_Activity ) {
+                            remove_action( $hook, $item['function'], $priority );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public function set_up() {
+        parent::set_up();
+
+        if ( ! defined( 'WPUF_PRO_ROOT' ) || ! function_exists( 'wpuf_ud_is_listed_member' ) ) {
+            $this->markTestSkipped( 'Pro is not loaded (set WPUF_TESTS_WITH_PRO=1).' );
+        }
+
+        if ( ! post_type_exists( UserDirectoryStore::POST_TYPE ) ) {
+            register_post_type( UserDirectoryStore::POST_TYPE, [ 'public' => false ] );
+        }
+    }
+
+    public function tear_down() {
+        remove_filter( 'wpuf_ud_member_hidden_file_ids', 'wpuf_ud_hidden_file_ids', 10 );
+        parent::tear_down();
+    }
+
+    private function directory( array $settings ) {
+        $store = wpuf()->platform()->get( UserDirectoryStore::class );
+        $base  = wpuf()->platform()->get( DirectoryService::class )->defaults();
+
+        return (int) $store->create( 'Members', array_merge( $base, $settings ) );
+    }
+
+    public function test_member_is_listed_only_by_a_published_directory_or_block() {
+        $subscriber = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $author     = self::factory()->user->create( [ 'role' => 'author' ] );
+        $editor     = self::factory()->user->create( [ 'role' => 'editor' ] );
+
+        $this->directory( [ 'roles' => [ 'subscriber' ] ] );
+        self::factory()->post->create(
+            [
+                'post_type'    => 'page',
+                'post_content' => '<!-- wp:wpuf-ud/directory {"roles":"author"} /-->',
+            ]
+        );
+
+        wp_set_current_user( 0 );
+
+        $this->assertTrue( wpuf_ud_is_listed_member( $subscriber ) );
+        $this->assertTrue( wpuf_ud_is_listed_member( $author ) );
+        $this->assertFalse( wpuf_ud_is_listed_member( $editor ) );
+
+        // The member themself and user managers always.
+        wp_set_current_user( $editor );
+        $this->assertTrue( wpuf_ud_is_listed_member( $editor ) );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $this->assertTrue( wpuf_ud_is_listed_member( $subscriber ) );
+    }
+
+    public function test_files_tab_has_no_all_uploads_fallback_and_hides_private_field_files() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $post   = self::factory()->post->create( [ 'post_author' => $member ] );
+        $shown  = self::factory()->attachment->create( [ 'post_author' => $member, 'post_parent' => $post, 'post_mime_type' => 'image/png', 'file' => 'a.png' ] );
+        $hidden = self::factory()->attachment->create( [ 'post_author' => $member, 'post_parent' => $post, 'post_mime_type' => 'image/png', 'file' => 'b.png' ] );
+        $loose  = self::factory()->attachment->create( [ 'post_author' => $member, 'post_mime_type' => 'image/png', 'file' => 'c.png' ] );
+
+        // `address` is a field members control (a profile form opts it in) and set to "Only me".
+        // The same opted-in fields as UserDirectoryMemberPrivacyTest: FieldVisibility caches them per request.
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile', 'post_status' => 'publish' ] );
+
+        foreach ( [ 'wpuf_profile_phone', 'address', 'wpuf_social_linkedin' ] as $name ) {
+            self::factory()->post->create(
+                [
+                    'post_type'    => 'wpuf_input',
+                    'post_parent'  => $form,
+                    'post_status'  => 'publish',
+                    'post_content' => maybe_serialize( [ 'template' => 'text_field', 'name' => $name, 'label' => $name, 'is_meta' => 'yes', 'user_controls_visibility' => 'yes' ] ),
+                ]
+            );
+        }
+        update_user_meta( $member, 'address', (string) $hidden );
+        update_user_meta( $member, 'wpuf_field_visibility_address', 'only_me' );
+        add_filter( 'wpuf_ud_member_hidden_file_ids', 'wpuf_ud_hidden_file_ids', 10, 2 );
+
+        wp_set_current_user( 0 );
+
+        $this->assertSame( [ $shown ], array_map( 'intval', wpuf_ud_get_user_files( $member ) ) );
+        $this->assertSame( [], wpuf_ud_get_user_files( $member, 'empty_field' ) );
+        $this->assertNotContains( $loose, wpuf_ud_get_user_files( $member ) );
+
+        // The member still sees their own field's file.
+        wp_set_current_user( $member );
+        $this->assertContains( $hidden, array_map( 'intval', wpuf_ud_get_user_files( $member ) ) );
+    }
+
+    public function test_profile_field_uploads_stay_visible_unless_only_me() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $public = self::factory()->attachment->create( [ 'post_author' => $member, 'post_mime_type' => 'image/png', 'file' => 'd.png' ] );
+        $mine   = self::factory()->attachment->create( [ 'post_author' => $member, 'post_mime_type' => 'image/png', 'file' => 'e.png' ] );
+        $orphan = self::factory()->attachment->create( [ 'post_author' => $member, 'post_mime_type' => 'image/png', 'file' => 'f.png' ] );
+
+        // A public file field and an "Only me" one (`address`: opted in, as in UserDirectoryMemberPrivacyTest).
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile', 'post_status' => 'publish' ] );
+
+        foreach ( [ 'resume' => 'no', 'address' => 'yes', 'wpuf_profile_phone' => 'yes', 'wpuf_social_linkedin' => 'yes' ] as $name => $opt_in ) {
+            self::factory()->post->create(
+                [
+                    'post_type'    => 'wpuf_input',
+                    'post_parent'  => $form,
+                    'post_status'  => 'publish',
+                    'post_content' => maybe_serialize( [ 'template' => 'image_upload', 'input_type' => 'image_upload', 'name' => $name, 'label' => $name, 'is_meta' => 'yes', 'user_controls_visibility' => $opt_in ] ),
+                ]
+            );
+        }
+
+        update_user_meta( $member, 'resume', [ $public ] );
+        update_user_meta( $member, 'address', [ $mine ] );
+        update_user_meta( $member, 'wpuf_field_visibility_address', 'only_me' );
+        add_filter( 'wpuf_ud_member_hidden_file_ids', 'wpuf_ud_hidden_file_ids', 10, 2 );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+
+        $ids = array_map( 'intval', wpuf_ud_get_user_files( $member ) );
+
+        $this->assertContains( $public, $ids, 'a public profile field file stays visible' );
+        $this->assertNotContains( $mine, $ids, 'an "Only me" field file is hidden' );
+        $this->assertNotContains( $orphan, $ids, 'an upload no field holds is not listed' );
+
+        // The member sees their own "Only me" file.
+        wp_set_current_user( $member );
+        $this->assertContains( $mine, array_map( 'intval', wpuf_ud_get_user_files( $member ) ) );
+    }
+
+    public function test_tabs_accept_only_public_post_types() {
+        $handler = ( new ReflectionClass( 'WPUF\UserDirectory\UserTabsAjaxHandler' ) )->newInstanceWithoutConstructor();
+        $method  = new ReflectionMethod( $handler, 'public_post_type' );
+        $method->setAccessible( true );
+
+        $_POST['post_type'] = 'page';
+        $this->assertSame( 'page', $method->invoke( $handler, false ) );
+
+        $_POST['post_type'] = 'wpuf_input';
+        $this->assertSame( 'post', $method->invoke( $handler, false ) );
+
+        $_POST['post_type'] = 'all';
+        $this->assertSame( 'post', $method->invoke( $handler, false ) );
+        $this->assertSame( 'all', $method->invoke( $handler, true ) );
+
+        unset( $_POST['post_type'] );
+    }
+
+    public function test_public_search_uses_login_and_email_only_when_the_directory_lists_them() {
+        $listing = ( new ReflectionClass( 'WPUF\UserDirectory\Api\User_Listing' ) )->newInstanceWithoutConstructor();
+        $method  = new ReflectionMethod( $listing, 'is_search_field_listed' );
+        $method->setAccessible( true );
+
+        $scope = [ 'fields' => [ 'display_name', 'username' ] ];
+
+        $this->assertTrue( $method->invoke( $listing, 'display_name', $scope ) );
+        $this->assertTrue( $method->invoke( $listing, 'user_login', $scope ) );
+        $this->assertFalse( $method->invoke( $listing, 'user_email', $scope ) );
+        $this->assertFalse( $method->invoke( $listing, 'email', $scope ) );
+    }
+
+    public function test_activity_route_answers_only_for_listed_members() {
+        $listed   = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $unlisted = self::factory()->user->create( [ 'role' => 'editor' ] );
+
+        $this->directory( [ 'roles' => [ 'subscriber' ] ] );
+        wp_set_current_user( 0 );
+
+        $activity = ( new ReflectionClass( 'WPUF_User_Activity' ) )->newInstanceWithoutConstructor();
+        $request  = new WP_REST_Request( 'GET', '/wpuf/v1/user-activity/' . $listed );
+
+        $request['user_id'] = $listed;
+        $this->assertTrue( $activity->rest_can_read( $request ) );
+
+        $request['user_id'] = $unlisted;
+        $this->assertFalse( $activity->rest_can_read( $request ) );
+    }
+
+    /**
+     * The block preview (edit_posts) searches and sorts only public fields below `list_users`:
+     * no role, session or e-mail tests by search or sort order.
+     */
+    public function test_preview_searches_only_public_fields_below_list_users() {
+        $admin   = self::factory()->user->create( [ 'role' => 'administrator', 'display_name' => 'Zed' ] );
+        $listing = ( new ReflectionClass( 'WPUF\UserDirectory\Api\User_Listing' ) )->newInstanceWithoutConstructor();
+        $ids     = function ( array $params ) use ( $listing ) {
+            $request = new WP_REST_Request( 'GET', '/wpuf/v1/user_directory/preview' );
+
+            foreach ( $params as $key => $value ) {
+                $request->set_param( $key, $value );
+            }
+
+            return wp_list_pluck( $listing->get_users_preview( $request )->get_data()['users'], 'id' );
+        };
+        global $wpdb;
+        $by_role = [ 'search_by' => $wpdb->prefix . 'capabilities', 'search' => 'administrator', 'per_page' => 50 ];
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $this->assertNotContains( $admin, $ids( $by_role ) );
+        $this->assertNotContains( $admin, $ids( [ 'search_by' => 'user_email', 'search' => get_userdata( $admin )->user_email, 'per_page' => 50 ] ) );
+
+        wp_set_current_user( $admin );
+        $this->assertContains( $admin, $ids( $by_role ) );
+    }
+
+    /**
+     * Keys that hold account or login data are never shown to other members, whatever a column or block asks.
+     */
+    public function test_private_meta_keys_are_hidden_from_other_members() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $admin  = self::factory()->user->create( [ 'role' => 'administrator' ] );
+        $viewer = self::factory()->user->create( [ 'role' => 'author' ] );
+
+        $this->assertFalse( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, 'session_tokens', $viewer ) );
+        $this->assertFalse( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, 'wp_capabilities', $viewer ) );
+        $this->assertFalse( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, '_wpuf_subscription_pack', 0 ) );
+        $this->assertTrue( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, 'first_name', $viewer ) );
+        $this->assertTrue( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, 'city', $viewer ) );
+        $this->assertTrue( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, 'session_tokens', $admin ) );
+    }
+
+    public function test_profile_preview_routes_need_edit_posts() {
+        $profile = ( new ReflectionClass( 'WPUF\UserDirectory\Api\User_Profile' ) )->newInstanceWithoutConstructor();
+
+        wp_set_current_user( 0 );
+        $this->assertFalse( $profile->editor_permissions_check() );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $this->assertFalse( $profile->editor_permissions_check() );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $this->assertTrue( $profile->editor_permissions_check() );
+    }
+
+    /**
+     * The "User Contact Info" block shows a member's e-mail and phone only to
+     * viewers allowed to see contact details (logged in by default), like
+     * every other directory and profile path; the website stays public.
+     */
+    public function test_contact_info_block_hides_email_and_phone_from_visitors() {
+        $member = self::factory()->user->create(
+            [
+                'role'       => 'subscriber',
+                'user_email' => 'hidden-member@example.test',
+                'user_url'   => 'https://member.example.test',
+            ]
+        );
+        update_user_meta( $member, 'wpuf_profile_phone', '+1 555 0100' );
+
+        // The block's own template, as Blocks::render_user_contact_info_block() includes it.
+        $render = function () use ( $member ) {
+            $user       = get_userdata( $member );
+            $attributes = [ 'showFields' => [ 'all' ] ];
+            ob_start();
+            include WPUF_PRO_ROOT . '/modules/user-directory/templates/user-profile/blocks/user-contact-info.php';
+
+            return (string) ob_get_clean();
+        };
+
+        wp_set_current_user( 0 );
+        $visitor = $render();
+        $this->assertStringNotContainsString( 'hidden-member@example.test', $visitor );
+        $this->assertStringNotContainsString( '555 0100', $visitor );
+        $this->assertStringContainsString( 'member.example.test', $visitor, 'the website stays' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $this->assertStringContainsString( 'hidden-member@example.test', $render(), 'logged-in viewers still see it' );
+    }
+
+    /**
+     * A visitor cannot use a member's full e-mail address as a search key,
+     * whatever fields the request asks for, so the directory is no "is this
+     * address a member" lookup; a logged-in viewer still finds the member.
+     */
+    public function test_visitors_cannot_find_members_by_email() {
+        $member = self::factory()->user->create(
+            [
+                'role'         => 'subscriber',
+                'user_email'   => 'lookup-target@example.test',
+                'display_name' => 'Plain Name',
+            ]
+        );
+
+        $search = function ( array $how ) {
+            $found = wpuf_ud_get_users( array_merge( [ 'search' => 'lookup-target@example.test', 'roles' => 'all' ], $how ) );
+
+            return wp_list_pluck( (array) ( $found['users'] ?? [] ), 'ID' );
+        };
+
+        wp_set_current_user( 0 );
+        $this->assertNotContains( $member, $search( [ 'searchable_fields' => [ 'user_email' ] ] ), 'asked for the e-mail column' );
+        $this->assertNotContains( $member, $search( [ 'searchable_fields' => [ 'user_login', 'user_email', 'display_name' ] ] ), 'the default columns' );
+        $this->assertNotContains( $member, $search( [ 'search_meta_field' => 'user_email' ] ), 'as a meta key' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $this->assertContains( $member, $search( [ 'searchable_fields' => [ 'user_email' ] ] ) );
+    }
+}

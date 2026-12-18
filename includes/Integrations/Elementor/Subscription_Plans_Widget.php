@@ -285,12 +285,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'      => __( 'Gap Between Cards', 'wp-user-frontend' ),
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px' ],
-				'range'      => [
-					'px' => [
-						'min' => 0,
-						'max' => 100,
-					],
-				],
+				'range'      => [ 'px' => [ 'min' => 0, 'max' => 100 ] ],
 				'default'    => [
 					'size' => '20',
 					'unit' => 'px',
@@ -357,18 +352,9 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'     => __( 'Text Alignment', 'wp-user-frontend' ),
 				'type'      => Controls_Manager::CHOOSE,
 				'options'   => [
-					'left'   => [
-						'title' => __( 'Left', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-left',
-					],
-					'center' => [
-						'title' => __( 'Center', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-center',
-					],
-					'right'  => [
-						'title' => __( 'Right', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-right',
-					],
+					'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-left' ],
+					'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-center' ],
+					'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-right' ],
 				],
 				'default'   => 'left',
 				'selectors' => [
@@ -383,12 +369,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'      => __( 'Margin Bottom', 'wp-user-frontend' ),
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px' ],
-				'range'      => [
-					'px' => [
-						'min' => 0,
-						'max' => 50,
-					],
-				],
+				'range'      => [ 'px' => [ 'min' => 0, 'max' => 50 ] ],
 				'default'    => [
 					'size' => '16',
 					'unit' => 'px',
@@ -452,18 +433,9 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'     => __( 'Text Alignment', 'wp-user-frontend' ),
 				'type'      => Controls_Manager::CHOOSE,
 				'options'   => [
-					'left'   => [
-						'title' => __( 'Left', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-left',
-					],
-					'center' => [
-						'title' => __( 'Center', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-center',
-					],
-					'right'  => [
-						'title' => __( 'Right', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-right',
-					],
+					'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-left' ],
+					'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-center' ],
+					'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-right' ],
 				],
 				'default'   => 'left',
 				'selectors' => [
@@ -478,12 +450,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'      => __( 'Margin Bottom', 'wp-user-frontend' ),
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px' ],
-				'range'      => [
-					'px' => [
-						'min' => 0,
-						'max' => 50,
-					],
-				],
+				'range'      => [ 'px' => [ 'min' => 0, 'max' => 50 ] ],
 				'default'    => [
 					'size' => '16',
 					'unit' => 'px',
@@ -519,18 +486,9 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'     => __( 'Text Alignment', 'wp-user-frontend' ),
 				'type'      => Controls_Manager::CHOOSE,
 				'options'   => [
-					'left'   => [
-						'title' => __( 'Left', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-left',
-					],
-					'center' => [
-						'title' => __( 'Center', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-center',
-					],
-					'right'  => [
-						'title' => __( 'Right', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-right',
-					],
+					'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-left' ],
+					'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-center' ],
+					'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-right' ],
 				],
 				'default'   => 'left',
 				'selectors' => [
@@ -546,12 +504,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'      => __( 'Margin Bottom', 'wp-user-frontend' ),
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px' ],
-				'range'      => [
-					'px' => [
-						'min' => 0,
-						'max' => 50,
-					],
-				],
+				'range'      => [ 'px' => [ 'min' => 0, 'max' => 50 ] ],
 				'default'    => [
 					'size' => '20',
 					'unit' => 'px',
@@ -568,12 +521,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'      => __( 'Currency Symbol Size', 'wp-user-frontend' ),
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px', 'em' ],
-				'range'      => [
-					'px' => [
-						'min' => 8,
-						'max' => 80,
-					],
-				],
+				'range'      => [ 'px' => [ 'min' => 8, 'max' => 80 ] ],
 				'selectors'  => [
 					'{{WRAPPER}} .wpuf-sub-currency' => 'font-size: {{SIZE}}{{UNIT}};',
 				],
@@ -714,12 +662,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'      => __( 'Text Size', 'wp-user-frontend' ),
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px', 'em' ],
-				'range'      => [
-					'px' => [
-						'min' => 8,
-						'max' => 50,
-					],
-				],
+				'range'      => [ 'px' => [ 'min' => 8, 'max' => 50 ] ],
 				'selectors'  => [
 					'{{WRAPPER}} .wpuf-sub-trial-description' => 'font-size: {{SIZE}}{{UNIT}};',
 				],
@@ -732,18 +675,9 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'     => __( 'Text Alignment', 'wp-user-frontend' ),
 				'type'      => Controls_Manager::CHOOSE,
 				'options'   => [
-					'left'   => [
-						'title' => __( 'Left', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-left',
-					],
-					'center' => [
-						'title' => __( 'Center', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-center',
-					],
-					'right'  => [
-						'title' => __( 'Right', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-right',
-					],
+					'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-left' ],
+					'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-center' ],
+					'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-right' ],
 				],
 				'default'   => 'left',
 				'selectors' => [
@@ -801,12 +735,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'      => __( 'Icon Size', 'wp-user-frontend' ),
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px' ],
-				'range'      => [
-					'px' => [
-						'min' => 10,
-						'max' => 50,
-					],
-				],
+				'range'      => [ 'px' => [ 'min' => 10, 'max' => 50 ] ],
 				'default'    => [
 					'size' => '20',
 					'unit' => 'px',
@@ -839,18 +768,9 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'     => __( 'Text Alignment', 'wp-user-frontend' ),
 				'type'      => Controls_Manager::CHOOSE,
 				'options'   => [
-					'left'   => [
-						'title' => __( 'Left', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-left',
-					],
-					'center' => [
-						'title' => __( 'Center', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-center',
-					],
-					'right'  => [
-						'title' => __( 'Right', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-right',
-					],
+					'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-left' ],
+					'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-center' ],
+					'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-right' ],
 				],
 				'default'   => 'left',
 				'selectors' => [
@@ -866,12 +786,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'      => __( 'Line Spacing', 'wp-user-frontend' ),
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px' ],
-				'range'      => [
-					'px' => [
-						'min' => 0,
-						'max' => 50,
-					],
-				],
+				'range'      => [ 'px' => [ 'min' => 0, 'max' => 50 ] ],
 				'default'    => [
 					'size' => '12',
 					'unit' => 'px',
@@ -888,12 +803,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'      => __( 'Margin Bottom', 'wp-user-frontend' ),
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px' ],
-				'range'      => [
-					'px' => [
-						'min' => 0,
-						'max' => 50,
-					],
-				],
+				'range'      => [ 'px' => [ 'min' => 0, 'max' => 50 ] ],
 				'selectors'  => [
 					'{{WRAPPER}} .wpuf-sub-features-list' => 'margin-bottom: {{SIZE}}{{UNIT}};',
 				],
@@ -964,18 +874,9 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'     => __( 'Text Alignment', 'wp-user-frontend' ),
 				'type'      => Controls_Manager::CHOOSE,
 				'options'   => [
-					'left'   => [
-						'title' => __( 'Left', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-left',
-					],
-					'center' => [
-						'title' => __( 'Center', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-center',
-					],
-					'right'  => [
-						'title' => __( 'Right', 'wp-user-frontend' ),
-						'icon' => 'eicon-text-align-right',
-					],
+					'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-left' ],
+					'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-center' ],
+					'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-text-align-right' ],
 				],
 				'default'   => 'left',
 				'selectors' => [
@@ -990,12 +891,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'      => __( 'Margin Top', 'wp-user-frontend' ),
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px' ],
-				'range'      => [
-					'px' => [
-						'min' => 0,
-						'max' => 30,
-					],
-				],
+				'range'      => [ 'px' => [ 'min' => 0, 'max' => 30 ] ],
 				'default'    => [
 					'size' => '8',
 					'unit' => 'px',
@@ -1051,18 +947,9 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px', 'em', 'rem' ],
 				'range'      => [
-					'px' => [
-						'min' => 8,
-						'max' => 50,
-					],
-					'em' => [
-						'min' => 0.5,
-						'max' => 5,
-					],
-					'rem' => [
-						'min' => 0.5,
-						'max' => 5,
-					],
+					'px' => [ 'min' => 8, 'max' => 50 ],
+					'em' => [ 'min' => 0.5, 'max' => 5 ],
+					'rem' => [ 'min' => 0.5, 'max' => 5 ],
 				],
 				'default'    => [
 					'size' => '1',
@@ -1080,18 +967,9 @@ class Subscription_Plans_Widget extends Widget_Base {
 				'label'     => __( 'Alignment', 'wp-user-frontend' ),
 				'type'      => Controls_Manager::CHOOSE,
 				'options'   => [
-					'left'   => [
-						'title' => __( 'Left', 'wp-user-frontend' ),
-						'icon' => 'eicon-h-align-left',
-					],
-					'center' => [
-						'title' => __( 'Center', 'wp-user-frontend' ),
-						'icon' => 'eicon-h-align-center',
-					],
-					'right'  => [
-						'title' => __( 'Right', 'wp-user-frontend' ),
-						'icon' => 'eicon-h-align-right',
-					],
+					'left'   => [ 'title' => __( 'Left', 'wp-user-frontend' ), 'icon' => 'eicon-h-align-left' ],
+					'center' => [ 'title' => __( 'Center', 'wp-user-frontend' ), 'icon' => 'eicon-h-align-center' ],
+					'right'  => [ 'title' => __( 'Right', 'wp-user-frontend' ), 'icon' => 'eicon-h-align-right' ],
 				],
 				'default'   => 'center',
 				'selectors' => [
@@ -1270,10 +1148,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 			case 'custom':
 			default:
 				$args['meta_key'] = '_sort_order';
-				$args['orderby']  = [
-					'meta_value_num' => 'ASC',
-					'title' => 'ASC',
-				];
+				$args['orderby']  = [ 'meta_value_num' => 'ASC', 'title' => 'ASC' ];
 				break;
 		}
 
@@ -1424,7 +1299,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 			echo '<span class="wpuf-sub-amount">' . esc_html( $amount_formatted ) . '</span>';
 
 			if ( $recurring_pay ) {
-				$cycle_label = wpuf()->subscription->get_cycle_label( $cycle_period, $billing_cycle_number );
+				$cycle_label  = wpuf()->subscription->get_cycle_label( $cycle_period, $billing_cycle_number );
 				/* translators: %s: billing cycle number, %s: cycle period label */
 				$billing_text = sprintf( __( 'Every %s %s', 'wp-user-frontend' ), $billing_cycle_number, $cycle_label ); // phpcs:ignore WordPress.WP.I18n.UnorderedPlaceholdersText -- existing string, reordering would drop its translations.
 				echo '<span class="wpuf-sub-billing-cycle">' . esc_html( $billing_text ) . '</span>';
@@ -1491,12 +1366,11 @@ class Subscription_Plans_Widget extends Widget_Base {
 			];
 			$button_url = wp_registration_url();
 		} else {
-			// The nonce lets a member with another active pack switch to a free one from here.
 			$query_args = [
 				'action'  => 'wpuf_pay',
 				'type'    => 'pack',
 				'pack_id' => $pack->ID,
-			] + wpuf_free_pack_link_args( $pack->ID );
+			];
 			$button_url = get_permalink( wpuf_get_option( 'payment_page', 'wpuf_payment' ) );
 		}
 
@@ -1703,7 +1577,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 			}
 
 			// Post expiration
-			if ( isset( $pack->meta_value['_enable_post_expiration'] ) && 'yes' === $pack->meta_value['_enable_post_expiration'] ) {
+			if ( isset( $pack->meta_value['_enable_post_expiration'] ) && wpuf_is_checkbox_or_toggle_on( $pack->meta_value['_enable_post_expiration'] ) ) {
 				$expiry_period = isset( $pack->meta_value['_post_expiration_number'] ) ? intval( $pack->meta_value['_post_expiration_number'] ) : 0;
 				$expiry_type = isset( $pack->meta_value['_post_expiration_period'] ) ? $pack->meta_value['_post_expiration_period'] : 'day';
 
@@ -1734,7 +1608,7 @@ class Subscription_Plans_Widget extends Widget_Base {
 			}
 
 			// Mail notification on expiry
-			if ( isset( $pack->meta_value['_enable_mail_after_expired'] ) && 'yes' === $pack->meta_value['_enable_mail_after_expired'] ) {
+			if ( isset( $pack->meta_value['_enable_mail_after_expired'] ) && wpuf_is_checkbox_or_toggle_on( $pack->meta_value['_enable_mail_after_expired'] ) ) {
 				$features_list[] = __( 'Email notifications on post expiry', 'wp-user-frontend' );
 			}
 

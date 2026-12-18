@@ -3,8 +3,8 @@
 namespace WeDevs\Wpuf\Fields;
 
 /**
- * Textarea Field Class
- */
+  * Textarea Field Class
+  */
 class Form_Field_Textarea extends Field_Contract {
 
     public function __construct() {
@@ -13,16 +13,16 @@ class Form_Field_Textarea extends Field_Contract {
         $this->icon       = 'menu-alt-2';
     }
 
-    /**
-     * Render the Textarea field
-     *
-     * @param array  $field_settings
-     * @param int    $form_id
-     * @param string $type
-     * @param int    $post_id
-     *
-     * @return void
-     */
+     /**
+      * Render the Textarea field
+      *
+      * @param array  $field_settings
+      * @param int    $form_id
+      * @param string $type
+      * @param int    $post_id
+      *
+      * @return void
+      */
     public function render( $field_settings, $form_id, $type = 'post', $post_id = null ) {
         if ( isset( $post_id ) && $post_id != '0' ) {
             if ( $this->is_meta( $field_settings ) ) {
@@ -32,7 +32,7 @@ class Form_Field_Textarea extends Field_Contract {
             $value = $field_settings['default'];
         }
 
-        $req_class   = ( 'yes' === $field_settings['required'] ) ? 'required' : 'rich-editor';
+        $req_class   = ( wpuf_is_checkbox_or_toggle_on( $field_settings['required'] ) ) ? 'required' : 'rich-editor';
         $textarea_id = $field_settings['name'] ? $field_settings['name'] . '_' . $form_id : 'textarea_';
 
         $this->field_print_label( $field_settings, $form_id ); ?>
@@ -91,28 +91,28 @@ class Form_Field_Textarea extends Field_Contract {
                 }
                 ?>
                 <span class="wpuf-wordlimit-message"></span>
-                <?php
+                 <?php
                     $this->help_text( $field_settings );
-				if ( isset( $field_settings['content_restriction'] ) && $field_settings['content_restriction'] ) {
-							$this->check_content_restriction_func(
-								$field_settings['content_restriction'],
-								! empty( $field_settings['rich'] ) ? $field_settings['rich'] : 'no',
-								$field_settings['name'] . '_' . $form_id,
-								$field_settings['restriction_type'],
-								$field_settings['restriction_to']
-							);
-				}
-				?>
+                    if ( isset( $field_settings['content_restriction'] ) && $field_settings['content_restriction'] ) {
+                                $this->check_content_restriction_func(
+                                    $field_settings['content_restriction'],
+                                    ! empty( $field_settings['rich'] ) ? $field_settings['rich'] : 'no',
+                                    $field_settings['name'] . '_' . $form_id,
+                                    $field_settings['restriction_type'],
+                                    $field_settings['restriction_to']
+                                );
+                    }
+                    ?>
 
-        <?php
+         <?php
             $this->after_field_print_label();
     }
 
-    /**
-     * Get field options setting
-     *
-     * @return array
-     */
+     /**
+      * Get field options setting
+      *
+      * @return array
+      */
     public function get_options_settings() {
         $default_options      = $this->get_default_option_settings();
         $default_text_options = $this->get_default_textarea_option_settings();
@@ -120,11 +120,11 @@ class Form_Field_Textarea extends Field_Contract {
         return array_merge( $default_options, $default_text_options );
     }
 
-    /**
-     * Get the field props
-     *
-     * @return array
-     */
+     /**
+      * Get the field props
+      *
+      * @return array
+      */
     public function get_field_props() {
         $defaults = $this->default_attributes();
         $props    = [
@@ -146,13 +146,13 @@ class Form_Field_Textarea extends Field_Contract {
         return array_merge( $defaults, $props );
     }
 
-    /**
-     * Prepare entry
-     *
-     * @param $field
-     *
-     * @return mixed
-     */
+     /**
+      * Prepare entry
+      *
+      * @param $field
+      *
+      * @return mixed
+      */
     public function prepare_entry( $field ) {
         check_ajax_referer( 'wpuf_form_add' );
 
@@ -160,21 +160,21 @@ class Form_Field_Textarea extends Field_Contract {
         return trim( $field );
     }
 
-    /**
-     * Render textarea field data
-     *
-     * @since 3.3.0
-     *
-     * @param mixed $data
-     * @param array $field
-     *
-     * @return string
-     */
+     /**
+      * Render textarea field data
+      *
+      * @since 3.3.0
+      *
+      * @param mixed $data
+      * @param array $field
+      *
+      * @return string
+      */
     public function render_field_data( $data, $field ) {
         $data      = implode( ',', $data );
         $hide_label = isset( $field['hide_field_label'] )
-            ? wpuf_validate_boolean( $field['hide_field_label'] )
-            : false;
+           ? wpuf_validate_boolean( $field['hide_field_label'] )
+           : false;
 
         if ( empty( $data ) ) {
             return '';
@@ -185,25 +185,25 @@ class Form_Field_Textarea extends Field_Contract {
         ob_start();
         ?>
             <li class="<?php echo esc_attr( implode( ' ', $container_classnames ) ); ?>">
-                <?php if ( ! $hide_label ) : ?>
+               <?php if ( ! $hide_label ) : ?>
                     <label><?php echo esc_html( $field['label'] ); ?>:</label>
                 <?php endif; ?>
-                <?php echo wp_kses_post( wpautop( make_clickable( strip_shortcodes( $data ) ) ) ); ?>
+               <?php echo wp_kses_post( wpautop( make_clickable( strip_shortcodes( $data ) ) ) ); ?>
             </li>
-        <?php
+         <?php
             return ob_get_clean();
     }
 
-    /**
-     * Sanitize field data
-     *
-     * @since 3.3.1
-     *
-     * @param string $data
-     * @param array  $field
-     *
-     * @return string
-     */
+     /**
+      * Sanitize field data
+      *
+      * @since 3.3.1
+      *
+      * @param string $data
+      * @param array  $field
+      *
+      * @return string
+      */
     public function sanitize_field_data( $data, $field ) {
         return wpuf_strip_shortcodes_fully( wp_kses_post( $data ) );
     }

@@ -431,7 +431,7 @@ class Insights {
         //            return;
         //        }
 
-        // Own nonce action, not the generic '_wpnonce' other screens print.
+        // Changed for wpuf-pro#2003: own nonce action, not the generic '_wpnonce' other screens print.
         $optin_url  = wp_nonce_url( add_query_arg( $this->client->slug . '_tracker_optin', 'true' ), $this->client->slug . '_insights_optin' );
         $optout_url = wp_nonce_url( add_query_arg( $this->client->slug . '_tracker_optout', 'true' ), $this->client->slug . '_insights_optin' );
 
@@ -472,7 +472,7 @@ class Insights {
             return;
         }
 
-        // Only a site admin, with the notice's own nonce, opts the site in or out.
+        // Changed for wpuf-pro#2003: only a site admin, with the notice's own nonce, opts the site in or out.
         if ( ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), $this->client->slug . '_insights_optin' ) ) {
             return;
         }
@@ -828,7 +828,7 @@ class Insights {
             wp_send_json_error( 'You are not allowed for this task' );
         }
 
-        // Without the site's opt-in only the reason is sent, no tracking data.
+        // Changed for wpuf-pro#2003: without the site's opt-in only the reason is sent, no tracking data.
         $data                = $this->tracking_allowed() ? $this->get_tracking_data() : [ 'hash' => $this->client->hash ];
         $data['reason_id']   = sanitize_text_field( wp_unslash( $_POST['reason_id'] ) );
         $data['reason_info'] = isset( $_REQUEST['reason_info'] ) ? trim( sanitize_text_field( wp_unslash( $_REQUEST['reason_info'] ) ) ) : '';

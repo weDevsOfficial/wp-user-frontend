@@ -61,10 +61,10 @@ class Admin_Menu {
             __( 'User Directories', 'wp-user-frontend' ),
             'manage_options',
             'wpuf_userlisting',
-            [ $this, 'render_page' ]
+            [ $this, 'screen_render' ]
         );
 
-        add_action( 'load-' . $hook, [ $this, 'enqueue_scripts' ] );
+        add_action( 'load-' . $hook, [ $this, 'screen_load' ] );
 
         /**
          * Action fired after User Directory admin menu is registered
@@ -74,6 +74,64 @@ class Admin_Menu {
          * @param string $hook The hook suffix for the menu page.
          */
         do_action( 'wpuf_ud_admin_menu_registered', $hook );
+    }
+
+    /**
+     * The page's load step: the screen registry picks the new UI (the admin
+     * app route) or the classic page (enqueue_scripts()).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function screen_load() {
+        $registry = self::registry();
+
+        if ( $registry ) {
+            $registry->load( 'wpuf_userlisting' );
+
+            return;
+        }
+
+        $this->enqueue_scripts();
+    }
+
+    /**
+     * The page's render: the screen registry (classic: render_page()).
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function screen_render() {
+        $registry = self::registry();
+
+        if ( $registry ) {
+            $registry->render( 'wpuf_userlisting' );
+
+            return;
+        }
+
+        $this->render_page();
+    }
+
+    /**
+     * The admin screen registry when it knows this page.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return \WeDevs\Wpuf\Admin\Screens\Registry|null
+     */
+    public static function registry() {
+        $class = \WeDevs\Wpuf\Admin\Screens\Registry::class;
+
+        if ( ! function_exists( 'wpuf' ) || ! wpuf()->platform()->has( $class ) ) {
+            return null;
+        }
+
+        $registry = wpuf()->platform()->get( $class );
+
+        return $registry->get( 'wpuf_userlisting' ) ? $registry : null;
     }
 
     /**

@@ -1,0 +1,79 @@
+---
+id: wpuf-adr-0032
+title: "A pay-per-post post stays pending until its payment completes and then gets the form status"
+status: "Accepted (retroactive: documents existing code)"
+version: 5.0.0
+as_of: "free 6f5b6dec"
+scope: free
+ui: both
+areas: [payments, post-submission]
+related: [wpuf-adr-0018, wpuf-adr-0031, wpuf-adr-0038]
+supersedes: []
+superseded_by: []
+code_paths:
+  - wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php
+  - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
+last_verified: 2026-12-07
+---
+
+# A pay-per-post post stays pending until its payment completes and then gets the form status
+
+Status: Accepted (retroactive: documents existing code)
+
+## Summary
+
+A post submitted on a pay-per-post form, or on a force-pack form under the fallback cost, is saved as `pending` with an order id and payment status `pending`, the visitor is sent to the payment page, and when the payment is received the post gets the form `post_status`.
+
+## Context
+
+- Pay per post must not publish content before payment.
+
+## Rule
+
+- **[Free]** `Payment_Flow::set_pending()` forces `pending` for charged pay-per-post posts and for force-pack posts under the fallback (`free:includes/Admin/Subscriptions/Payment_Flow.php::set_pending()`).
+- **[Free]** `::monitor_new_post()` stores an order id and payment status `pending` for those posts.
+- **[Free]** On `wpuf_payment_received` for a post, `free:includes/Admin/Subscriptions/Payment_Flow.php::payment_received()` calls `free:includes/Admin/Subscriptions/Payment_Flow.php::handle_post_publish()`: payment status `completed`, and a non-published post gets the form `post_status` (`free:includes/Admin/Subscriptions/Payment_Flow.php::set_post_status()`).
+- **[Free]** An edit of a post still waiting for payment saves `pending` (ADR 0018).
+- **[Free]** The redirect to the payment page comes from `Payment_Flow::post_redirect()` on `wpuf_add_post_redirect` (new posts only): for a charged form when the member has no posts left or the pack expired, with an order id or the fallback cost, or always for pay per post; admins are never redirected (`free:includes/Admin/Subscriptions/Payment_Flow.php::post_redirect()`). The pay-per-post branch inside `Post_Form_Handler::send_mail_for_guest()` compares the on/off `payment_options` toggle with `enable_pay_per_post`, so it never runs.
+
+## Settings that change it
+
+| Setting | Where | Default | Effect |
+|---|---|---|---|
+| `wpuf_payment[payment_page]` | Settings > Payments | (none) | Page that renders the checkout. |
+| `pay_per_post_cost` | Post form > Settings > Payment | (none) | Amount charged. |
+
+## Worked example
+
+- A form charges 5.00 per post with `post_status` = `publish`. A member submits: the post is pending and they go to checkout. PayPal confirms the payment: the post is published.
+
+## Edge cases
+
+- A bank payment completes only when an admin accepts the order (ADR 0038).
+
+## Why
+
+- No paid content goes live unpaid.
+
+## Consequences and risks
+
+- Unpaid pending posts stay until an admin removes them.
+
+## Recommendations
+
+- None for 5.0.0.
+
+## Known gaps
+
+- None found while verifying.
+
+## Rules for agents
+
+- Do publish paid posts only from the payment-received path.
+- Do not publish a pending paid post from an edit.
+
+## Related
+
+- ADR 0018, ADR 0031, ADR 0038.
+
+_Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

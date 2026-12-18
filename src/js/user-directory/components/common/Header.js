@@ -15,7 +15,7 @@ const Header = ({ utm = 'wpuf-user-directory' }) => {
     const wpuf = window.wpuf_admin_script || {};
     const logoUrl = (wpuf.asset_url || '') + '/images/wpuf-icon-circle.svg';
     const upgradeUrl = (wpuf.upgradeUrl || 'https://wedevs.com/wp-user-frontend-pro/pricing/') + '?utm_source=' + utm + '&utm_medium=wpuf-header';
-    const supportUrl = wpuf.support_url || 'https://wedevs.com/account/tickets/';
+    const supportUrl = wpuf.support_url || 'https://my.wedevs.com/support';
     const version = wpuf.version || '';
     const isProActive = wpuf.isProActive || false;
     const plan = (isProActive && wpuf.plan)

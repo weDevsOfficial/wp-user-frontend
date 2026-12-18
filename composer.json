@@ -12,16 +12,19 @@
   "minimum-stability": "dev",
   "prefer-stable": true,
   "require": {
-    "php": ">=7.4",
+    "php": ">=8.0",
     "composer/installers": ">=1.4",
-    "wedevs/wp-utils": "^1.1"
+    "wedevs/wp-utils": "^1.1",
+    "pragmarx/google2fa": "^8.0.3",
+    "bacon/bacon-qr-code": "^2.0"
   },
   "require-dev": {
-    "wp-coding-standards/wpcs": "dev-develop",
-    "dealerdirect/phpcodesniffer-composer-installer": "0.7.0",
+    "wp-coding-standards/wpcs": "^3.4.1",
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.2",
     "tareq1988/wp-php-cs-fixer": "dev-master",
-    "phpcompatibility/phpcompatibility-wp": "dev-master",
-    "phpunit/phpunit": "^9.6"
+    "phpcompatibility/phpcompatibility-wp": "^2.1.8",
+    "phpunit/phpunit": "9.6.37",
+    "yoast/phpunit-polyfills": "^1.1"
   },
   "autoload": {
     "psr-4": {
@@ -35,11 +38,19 @@
     ],
     "phpcbf": [
       "phpcbf -p"
+    ],
+    "test": "phpunit",
+    "test:install": "tests/php/bin/install-wp-tests.sh wpuf_tests root '' localhost latest",
+    "post-install-cmd": [
+      "@php bin/patch-vendor-nullable.php"
+    ],
+    "post-update-cmd": [
+      "@php bin/patch-vendor-nullable.php"
     ]
   },
   "config": {
     "platform": {
-      "php": "7.4"
+      "php": "8.0"
     },
     "allow-plugins": {
       "composer/installers": true,

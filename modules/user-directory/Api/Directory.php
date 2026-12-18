@@ -15,6 +15,8 @@ use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 use WeDevs\Wpuf\Modules\User_Directory\User_Directory;
+use WeDevs\Wpuf\Platform\REST\Rate_Limit;
+use WeDevs\Wpuf\Platform\UserDirectory\MemberService;
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -332,7 +334,7 @@ class Directory extends WP_REST_Controller {
             'post_title'   => $post_title,
             'post_type'    => User_Directory::POST_TYPE,
             'post_status'  => 'publish',
-            'post_content' => wp_json_encode( $settings ),
+            'post_content' => wp_slash( wp_json_encode( $settings ) ),
         ] );
 
         if ( is_wp_error( $post_id ) ) {
@@ -399,7 +401,7 @@ class Directory extends WP_REST_Controller {
         $updated = wp_update_post( [
             'ID'           => $id,
             'post_title'   => $post_title,
-            'post_content' => wp_json_encode( $settings ),
+            'post_content' => wp_slash( wp_json_encode( $settings ) ),
         ] );
 
         if ( is_wp_error( $updated ) ) {
@@ -513,6 +515,11 @@ class Directory extends WP_REST_Controller {
         $avatar_size  = ! empty( $request['avatar_size'] ) ? absint( $request['avatar_size'] ) : 128;
         $base_url     = ! empty( $request['base_url'] ) ? esc_url_raw( $request['base_url'] ) : '';
 
+        // Searching walks the users table: keep scrapers to a human pace (as the React directory).
+        if ( '' !== $search && ! ( new Rate_Limit() )->allow( 'ud_search', 60 ) ) {
+            return new WP_Error( 'too_many_requests', __( 'Too many searches. Please wait a moment and try again.', 'wp-user-frontend' ), [ 'status' => 429 ] );
+        }
+
         // A published directory is required. Without it this public endpoint would
         // enumerate every registered user (including admins), so refuse the request
         // when no valid, published directory is supplied.
@@ -540,7 +547,8 @@ class Directory extends WP_REST_Controller {
 
         // Build user query args - check users_per_page first (admin setting), then per_page
         $settings_per_page = absint( $settings['users_per_page'] ?? ( $settings['per_page'] ?? 12 ) );
-        $per_page = $max_item > 0 ? $max_item : $settings_per_page;
+        // A visitor may ask for fewer users per page, never more than the directory shows.
+        $per_page = $max_item > 0 ? min( $max_item, max( 1, $settings_per_page ) ) : $settings_per_page;
         $offset   = ( $page - 1 ) * $per_page;
 
         // Map orderby values
@@ -552,6 +560,14 @@ class Directory extends WP_REST_Controller {
             'user_registered' => 'user_registered',
         ];
         $orderby = isset( $orderby_map[ strtolower( $orderby ) ] ) ? $orderby_map[ strtolower( $orderby ) ] : 'ID';
+
+        // Login name and email order only when the directory itself sorts by them
+        // (a visitor must not use them to probe accounts).
+        $directory_orderby = isset( $settings['orderby'] ) ? (string) $settings['orderby'] : 'ID';
+
+        if ( in_array( $orderby, [ 'user_login', 'user_email' ], true ) && $orderby !== $directory_orderby ) {
+            $orderby = 'ID';
+        }
 
         $args = [
             'number'  => $per_page,
@@ -577,7 +593,7 @@ class Directory extends WP_REST_Controller {
         // Search — exclude user_email from public search columns to prevent email harvesting
         if ( $search ) {
             $args['search'] = '*' . $search . '*';
-            $args['search_columns'] = [ 'user_login', 'user_nicename', 'display_name' ];
+            $args['search_columns'] = MemberService::shows_login( $settings ) ? [ 'user_login', 'user_nicename', 'display_name' ] : [ 'user_nicename', 'display_name' ];
         }
 
         // Execute query
@@ -648,6 +664,12 @@ class Directory extends WP_REST_Controller {
                 /* translators: %d: number of users found */
                 _n( '%d user found', '%d users found', $total, 'wp-user-frontend' ),
                 $total
+            ),
+            'count_label'     => sprintf(
+                /* translators: 1: number of members shown on this page, 2: total members matched */
+                _n( 'Showing %1$s of %2$s member', 'Showing %1$s of %2$s members', $total, 'wp-user-frontend' ),
+                number_format_i18n( count( $users ) ),
+                number_format_i18n( $total )
             ),
         ] );
     }

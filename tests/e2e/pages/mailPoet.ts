@@ -5,11 +5,11 @@ import { BasicLogoutPage } from './basicLogout';
 import { isMailPoetSubscriberInList } from '../utils/wpEnvCli';
 
 /**
- * Drives the WPUF Pro "Mailpoet 3" email-marketing module: enabling the module,
+ * Drives the WPUF Pro "MailPoet" email-marketing module: enabling the module,
  * turning on subscribe-on-registration for a registration form, and asserting a
  * newly registered visitor lands in the chosen MailPoet list.
  *
- * Requires the MailPoet plugin active and the wpuf-pro `mailpoet3` module present.
+ * Requires the MailPoet plugin active and the wpuf-pro `mailpoet` module present.
  */
 export class MailPoetPage extends Base {
     constructor(page: Page) {
@@ -17,7 +17,7 @@ export class MailPoetPage extends Base {
     }
 
     /**
-     * Enable the "Mailpoet 3" module from WPUF > Modules. Idempotent — if it is
+     * Enable the "MailPoet" module from WPUF > Modules. Idempotent — if it is
      * already active this is a no-op.
      */
     async enableMailPoetModule() {
@@ -25,16 +25,15 @@ export class MailPoetPage extends Base {
         await this.waitForLoading();
 
         const checkbox = this.page.locator(Selectors.regFormSettings.mailPoet.moduleCheckbox);
-        // The toggle's checkbox is display:none (only the slider is visible), so
-        // wait for it to be attached rather than visible.
-        await checkbox.waitFor({ state: 'attached' });
+        // React Modules page: the module card's plugin-ui switch (aria-checked).
+        await checkbox.waitFor({ state: 'visible' });
 
         if (!(await checkbox.isChecked())) {
             await this.validateAndClick(Selectors.regFormSettings.mailPoet.moduleToggle);
-            // The toggle activates the module over AJAX — wait for it to stick.
+            // The switch activates the module over REST: wait for it to stick.
             await expect(checkbox).toBeChecked({ timeout: 15000 });
         }
-        console.log('\x1b[32m%s\x1b[0m', '✅ Mailpoet 3 module enabled');
+        console.log('\x1b[32m%s\x1b[0m', '✅ MailPoet module enabled');
     }
 
     /**
@@ -64,7 +63,7 @@ export class MailPoetPage extends Base {
                 await this.validateAndClick(Selectors.regFormSettings.clickForm(formName));
             }
 
-            // Settings tab > Modules > Mailpoet 3.
+            // Settings tab > Modules > MailPoet.
             await this.validateAndClick(Selectors.regFormSettings.clickFormEditorSettings);
             await this.validateAndClick(Selectors.regFormSettings.mailPoet.settingsMenuItem);
 
@@ -81,7 +80,7 @@ export class MailPoetPage extends Base {
             await this.page.evaluate(
                 ({ sel, label }) => {
                     const el = document.querySelector(sel) as HTMLSelectElement | null;
-                    if (!el) return;
+                    if (!el || !el.options) return;
                     const opt = Array.from(el.options).find(o => o.text.trim() === label);
                     if (opt) {
                         el.value = opt.value;
@@ -90,6 +89,13 @@ export class MailPoetPage extends Base {
                 },
                 { sel: Selectors.regFormSettings.mailPoet.listSelect, label: listName }
             );
+
+            // React settings: the list is a dropdown (combobox), not a native <select>.
+            const listCombo = this.page.locator(`[role="combobox"]${Selectors.regFormSettings.mailPoet.listSelect}`);
+            if (await listCombo.count() > 0) {
+                await listCombo.first().click();
+                await this.page.locator('[role="option"]', { hasText: listName }).first().click();
+            }
 
             await this.validateAndClick(Selectors.regFormSettings.saveButton);
             flag = await this.waitForFormSaved(Selectors.regFormSettings.formSaved, Selectors.regFormSettings.saveButton);

@@ -219,6 +219,18 @@ class Frontend_Form_Ajax {
             && '0000-00-00 00:00:00' === get_post_field( 'post_date_gmt', $posted_post_id )
         );
 
+        // Changed in develop's copy: only a post this form made is an edit. Any other post (not made with a form, an
+        // own attachment) passes the submission gate and the entry limit like a new post, must
+        // have the form's post type, and is never published through a form that charges for
+        // posting (wpuf-pro#2075). An admin may still move a post.
+        if ( $posted_post_id && ! current_user_can( wpuf_admin_role() ) && ! ( (int) get_post_meta( $posted_post_id, self::$config_id, true ) && 'wpuf_forms' === get_post_type( (int) get_post_meta( $posted_post_id, self::$config_id, true ) ) ) ) {
+            $is_new_submission = true;
+
+            if ( get_post_type( $posted_post_id ) !== ( ! empty( $this->form_settings['post_type'] ) ? $this->form_settings['post_type'] : 'post' ) || $form->is_charging_enabled() || wpuf_is_checkbox_or_toggle_on( $this->form_settings['enable_pricing_payment'] ?? '' ) ) {
+                wpuf()->ajax->send_error( __( 'Invalid form.', 'wp-user-frontend' ) );
+            }
+        }
+
         if ( $is_new_submission ) {
             [ $user_can_post, $submission_info ] = $form->is_submission_open( $form, $this->form_settings );
             $user_can_post                       = apply_filters( 'wpuf_can_post', $user_can_post, $form_id, $this->form_settings );

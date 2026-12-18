@@ -1339,6 +1339,27 @@ function wpuf_registration_shortcode_role( $role ) {
         $role = '';
     }
 
+    // The page's author is trusted only for what they saved: text printed into the page from
+    // elsewhere (a comment or post excerpt in a Latest Comments / Latest Posts block) also runs
+    // through do_shortcode with this page as the current post (wpuf-pro#2079). The role must be
+    // in a [wpuf-registration] shortcode of the page itself (its content, or its Elementor or
+    // Beaver Builder data).
+    if ( '' !== $role && $post instanceof WP_Post ) {
+        $source  = (string) $post->post_content;
+        $builder = [ get_post_meta( $post->ID, '_elementor_data', true ), get_post_meta( $post->ID, '_fl_builder_data', true ) ];
+
+        foreach ( $builder as $data ) {
+            $source .= ' ' . ( is_string( $data ) ? $data : maybe_serialize( $data ) );
+        }
+
+        // [wpuf-registration ... role="editor" ...], the quotes possibly escaped in builder JSON.
+        $pattern = '/\[wpuf-registration\b[^\]]*\brole\s*=\s*\\\\{0,2}["\']?' . preg_quote( $role, '/' ) . '(?![\w-])/i';
+
+        if ( ! preg_match( $pattern, $source ) ) {
+            $role = '';
+        }
+    }
+
     /**
      * Filters the role a registration shortcode may hand out.
      *

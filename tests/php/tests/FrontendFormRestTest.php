@@ -606,6 +606,31 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
+     * wpuf-pro#2075: a post the form did not make is not an edit. An own attachment is never
+     * edited into a post, and a charging form never publishes a post it did not make.
+     */
+    public function test_a_post_the_form_did_not_make_is_not_edited_around_the_payment_gate() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id    = $this->form();
+        $attachment = self::factory()->attachment->create( [ 'post_author' => $user, 'post_title' => 'photo' ] );
+
+        $response = $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $attachment, $this->submission( $form_id, [ 'post_title' => 'Published for free' ] ) );
+        $this->assertGreaterThanOrEqual( 400, $response->get_status() );
+        $this->assertSame( 'attachment', get_post_type( $attachment ) );
+        $this->assertSame( 'photo', get_the_title( $attachment ) );
+
+        // An own post made without a form, edited through a pay-per-post form.
+        $paid = $this->form( [ 'payment_options' => 'true', 'choose_payment_option' => 'enable_pay_per_post', 'pay_per_post_cost' => '5' ] );
+        $post = self::factory()->post->create( [ 'post_author' => $user, 'post_status' => 'draft', 'post_title' => 'mine' ] );
+
+        $response = $this->request( 'PUT', '/wpuf/v1/forms/' . $paid . '/submissions/' . $post, $this->submission( $paid, [ 'post_title' => 'Published for free' ] ) );
+        $this->assertGreaterThanOrEqual( 400, $response->get_status() );
+        $this->assertSame( 'draft', get_post_status( $post ) );
+        $this->assertSame( 'mine', get_the_title( $post ) );
+    }
+
+    /**
      * A form field named after a reserved post meta key (WordPress's own, the WPUF state) is never saved.
      */
     public function test_submit_never_writes_a_reserved_post_meta_key() {

@@ -251,6 +251,31 @@ function wpuf_normalize_for_shortcode_check( $value ) {
     return (string) preg_replace( '/[\x00-\x1F\x7F]/', '', $value );
 }
 
+/**
+ * Escape the protected shortcodes in text a visitor wrote (comments, comment excerpts)
+ *
+ * Core prints comment text and excerpts into pages (the Latest Comments block)
+ * before the page's shortcodes run, so a `[wpuf-registration]` written in a
+ * comment ran with the page's author trusted (wpuf-pro#2079).
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $text Comment text or excerpt
+ *
+ * @return string
+ */
+function wpuf_escape_protected_shortcodes_in_comment( $text ) {
+    if ( ! is_string( $text ) || false === strpos( $text, '[' ) ) {
+        return $text;
+    }
+
+    foreach ( wpuf_get_protected_shortcodes() as $shortcode ) {
+        $text = preg_replace( '/\[(' . preg_quote( $shortcode, '/' ) . ')(?![\w-])/i', '&lbrack;$1', $text );
+    }
+
+    return $text;
+}
+
 function wpuf_get_protected_shortcodes() {
     return [
         'wpuf-registration',

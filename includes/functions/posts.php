@@ -1528,6 +1528,18 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
         );
     }
 
+    // Only content a form could have made: never an attachment, a revision, a menu item, a
+    // WordPress or WPUF internal type (wpuf-pro#2075: an own attachment was "edited" into a
+    // published post through a paid form).
+    $post_type = (string) $post->post_type;
+
+    if ( in_array( $post_type, [ 'attachment', 'revision', 'nav_menu_item', 'customize_changeset', 'oembed_cache', 'user_request', 'custom_css' ], true ) || 0 === strpos( $post_type, 'wp_' ) || 0 === strpos( $post_type, 'wpuf_' ) ) {
+        return new WP_Error(
+            'wpuf_unauthorized_edit',
+            __( 'You are not authorized to edit this post.', 'wp-user-frontend' )
+        );
+    }
+
     // Check WPUF-specific settings (only for non-admin users)
     if ( $check_settings && ! current_user_can( 'edit_others_posts' ) ) {
 

@@ -220,6 +220,11 @@ add_action( 'wpuf_before_form_render', 'wpuf_show_form_limit_message' );
 // @todo: move this to frontend class
 add_filter( 'the_content', 'wpuf_modify_shortcodes' );
 
+// Comment text and excerpts are printed into pages before their shortcodes run (wpuf-pro#2079).
+add_filter( 'comment_text', 'wpuf_escape_protected_shortcodes_in_comment', 1 );
+add_filter( 'get_comment_excerpt', 'wpuf_escape_protected_shortcodes_in_comment', 1 );
+add_filter( 'comment_excerpt', 'wpuf_escape_protected_shortcodes_in_comment', 1 );
+
 add_filter( 'wp_nav_menu_objects', 'wpuf_filter_logout_menu_items', 10, 1 );
 
 add_filter( 'render_block_core/navigation-link', 'wpuf_refresh_logout_navigation_link', 10, 2 );

@@ -33,12 +33,13 @@ class RegistrationShortcodeTest extends WP_UnitTestCase {
      * A visitor registers through `[wpuf-registration role="contributor"]`
      * shown on a page by the given author (none: a theme template).
      *
-     * @param int $page_author Author of the page holding the shortcode, 0 for none
+     * @param int    $page_author  Author of the page holding the shortcode, 0 for none
+     * @param string $page_content The page's saved content
      *
      * @return string[] The new user's roles
      */
-    private function register_on_a_page_by( $page_author ) {
-        $GLOBALS['post'] = $page_author ? get_post( self::factory()->post->create( [ 'post_type' => 'page', 'post_author' => $page_author ] ) ) : null;
+    private function register_on_a_page_by( $page_author, $page_content = '[wpuf-registration role="contributor"]' ) {
+        $GLOBALS['post'] = $page_author ? get_post( self::factory()->post->create( [ 'post_type' => 'page', 'post_author' => $page_author, 'post_content' => $page_content ] ) ) : null;
         wp_set_current_user( 0 );
 
         $html = do_shortcode( '[wpuf-registration role="contributor"]' );
@@ -89,5 +90,28 @@ class RegistrationShortcodeTest extends WP_UnitTestCase {
 
         $this->assertSame( [ 'contributor' ], $this->register_on_a_page_by( $admin ), 'page by an admin' );
         $this->assertSame( [ 'contributor' ], $this->register_on_a_page_by( 0 ), 'theme template' );
+    }
+
+    /**
+     * Text printed into an admin's page from elsewhere (a comment excerpt in a Latest Comments
+     * block) runs through the page's shortcodes too: its role is not the page author's (wpuf-pro#2079).
+     */
+    public function test_a_shortcode_the_page_itself_does_not_hold_registers_the_default_role() {
+        $admin = self::factory()->user->create( [ 'role' => 'administrator' ] );
+
+        $this->assertSame( [ 'subscriber' ], $this->register_on_a_page_by( $admin, '<!-- wp:latest-comments /-->' ) );
+        $this->assertSame( [ 'subscriber' ], $this->register_on_a_page_by( $admin, '[wpuf-registration role="editor"]' ), 'another role in the page' );
+    }
+
+    /**
+     * A comment's text and excerpt never carry a working [wpuf-registration] (wpuf-pro#2079).
+     */
+    public function test_comment_text_and_excerpts_escape_the_registration_shortcode() {
+        $post    = self::factory()->post->create();
+        $comment = self::factory()->comment->create( [ 'comment_post_ID' => $post, 'comment_content' => 'Hi [wpuf-registration role=editor]', 'comment_approved' => 1 ] );
+
+        $this->assertStringNotContainsString( '[wpuf-registration', get_comment_excerpt( $comment ) );
+        $this->assertStringNotContainsString( 'urhidden', do_shortcode( get_comment_excerpt( $comment ) ) );
+        $this->assertStringNotContainsString( '[wpuf-registration', apply_filters( 'comment_text', get_comment_text( $comment ), get_comment( $comment ), [] ) );
     }
 }

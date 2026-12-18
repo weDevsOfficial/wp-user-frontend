@@ -933,6 +933,14 @@ class Posting {
             return $post_id;
         }
 
+        // The fields of the form that made the post (the meta box shows that form), never another form's.
+        $stored_form_id  = (int) get_post_meta( $post_id, '_wpuf_form_id', true );
+        $wpuf_cf_form_id = $stored_form_id ? $stored_form_id : $wpuf_cf_form_id;
+
+        if ( 'wpuf_forms' !== get_post_type( $wpuf_cf_form_id ) ) {
+            return $post_id;
+        }
+
         list( $post_vars, $tax_vars, $meta_vars ) = self::get_input_fields( $wpuf_cf_form_id );
 
         $meta_vars = array_filter( $meta_vars, function( $field ) {

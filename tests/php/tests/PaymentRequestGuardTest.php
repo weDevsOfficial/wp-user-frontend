@@ -42,7 +42,8 @@ class PaymentRequestGuardTest extends WP_UnitTestCase {
 
     private function pay( array $extra ) {
         $pack = self::factory()->post->create( [ 'post_type' => 'wpuf_subscription', 'post_status' => 'publish', 'post_title' => 'Gold' ] );
-        update_post_meta( $pack, '_billing_amount', '9.99' );
+        update_post_meta( $pack, '_billing_amount', isset( $extra['billing_amount'] ) ? $extra['billing_amount'] : '9.99' );
+        unset( $extra['billing_amount'] );
 
         $_POST    = array_merge(
             [
@@ -91,5 +92,33 @@ class PaymentRequestGuardTest extends WP_UnitTestCase {
         $this->pay( [] );
 
         $this->assertNotNull( $this->sent );
+    }
+
+    /**
+     * A free plan is activated once from the plans page; the pay route handed it out again on every call.
+     */
+    public function test_a_free_plan_is_not_sent_to_a_gateway() {
+        try {
+            $this->pay( [ 'billing_amount' => '0' ] );
+            $this->fail( 'expected wp_die' );
+        } catch ( WPDieException $e ) {
+            $this->assertNull( $this->sent );
+        }
+    }
+
+    /**
+     * Only a post that waits for its payment is paid for: paying again republished a paid or unpublished post.
+     */
+    public function test_a_post_not_waiting_for_payment_is_refused() {
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish' ] );
+        $post = self::factory()->post->create( [ 'post_author' => get_current_user_id(), 'post_status' => 'draft' ] );
+        update_post_meta( $post, '_wpuf_form_id', $form );
+
+        try {
+            $this->pay( [ 'type' => 'post', 'post_id' => $post ] );
+            $this->fail( 'expected wp_die' );
+        } catch ( WPDieException $e ) {
+            $this->assertNull( $this->sent );
+        }
     }
 }

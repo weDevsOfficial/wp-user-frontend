@@ -606,6 +606,72 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
+     * A form field named after a reserved post meta key (WordPress's own, the WPUF state) is never saved.
+     */
+    public function test_submit_never_writes_a_reserved_post_meta_key() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $form_id = $this->form();
+
+        foreach ( [ '_wp_page_template', '_wpuf_form_id', 'city' ] as $i => $name ) {
+            wpuf_insert_form_field( $form_id, [ 'template' => 'text_field', 'input_type' => 'text', 'name' => $name, 'label' => $name, 'is_meta' => 'yes', 'required' => 'no', 'wpuf_cond' => null ], null, 10 + $i );
+        }
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id, [ '_wp_page_template' => '../../evil.php', '_wpuf_form_id' => '99999', 'city' => 'Dhaka' ] ) );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $post_id = (int) url_to_postid( $response->get_data()['redirect_to'] );
+        $this->assertSame( 'Dhaka', get_post_meta( $post_id, 'city', true ) );
+        $this->assertNotSame( '../../evil.php', get_post_meta( $post_id, '_wp_page_template', true ) );
+        $this->assertSame( (string) $form_id, get_post_meta( $post_id, '_wpuf_form_id', true ) );
+    }
+
+    /**
+     * Save Draft on a live post writes only the columns its form has, as text, and keeps the post type.
+     */
+    public function test_save_draft_on_a_live_post_writes_only_the_form_columns() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $post    = self::factory()->post->create(
+            [
+                'post_author'  => $user,
+                'post_status'  => 'publish',
+                'post_content' => 'Live body',
+                'post_excerpt' => 'Live excerpt',
+            ]
+        );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+
+        // No post_content sent, an excerpt the form has no field for, an array title.
+        $input = $this->submission( $form_id, [ 'post_id' => $post, 'post_excerpt' => 'Injected', 'post_title' => [ 'a' => [ 'b' ] ] ] );
+        unset( $input['post_content'] );
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $input );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $saved = get_post( $post );
+        $this->assertSame( 'Live body', $saved->post_content );
+        $this->assertSame( 'Live excerpt', $saved->post_excerpt );
+        $this->assertNotSame( 'Array', $saved->post_title );
+        $this->assertSame( 'post', $saved->post_type );
+    }
+
+    /**
+     * A draft keeps the type of the user's own post that no form made (the form's type is not forced on it).
+     */
+    public function test_save_draft_keeps_the_post_type_of_an_existing_post() {
+        $user = self::factory()->user->create( [ 'role' => 'editor' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $page    = self::factory()->post->create( [ 'post_author' => $user, 'post_type' => 'page', 'post_status' => 'draft' ] );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id, [ 'post_title' => 'Still a page', 'post_id' => $page ] ) );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertSame( 'page', get_post_type( $page ) );
+        $this->assertSame( 'Still a page', get_the_title( $page ) );
+    }
+
+    /**
      * The edit form fills a Text taxonomy field with the post's term names,
      * as the visitor types them, never with term ids.
      */

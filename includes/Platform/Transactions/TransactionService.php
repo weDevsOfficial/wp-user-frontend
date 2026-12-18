@@ -229,7 +229,7 @@ class TransactionService {
                 'user_id'          => isset( $info['user_info']['id'] ) ? (int) $info['user_info']['id'] : 0,
                 'subtotal'         => $subtotal,
                 'discount'         => ! empty( $info['discount'] ) ? $info['discount'] : 0,
-                'coupon_id'        => ! empty( $info['post_data']['coupon_id'] ) ? absint( $info['post_data']['coupon_id'] ) : 0,
+                'coupon_id'        => absint( array_key_exists( 'coupon_id', $info ) ? $info['coupon_id'] : ( isset( $info['post_data']['coupon_id'] ) ? $info['post_data']['coupon_id'] : 0 ) ), // The coupon Bank accepted, not the posted id.
                 'tax'              => $tax,
                 'cost'             => $cost,
                 'total'            => (float) $cost + floatval( $tax ),
@@ -614,7 +614,7 @@ class TransactionService {
             'status'           => 'completed',
             'subtotal'         => isset( $info['subtotal'] ) ? $info['subtotal'] : 0,
             'discount'         => ! empty( $info['discount'] ) ? $info['discount'] : 0,
-            'coupon_id'        => ! empty( $info['post_data']['coupon_id'] ) ? absint( $info['post_data']['coupon_id'] ) : 0,
+            'coupon_id'        => absint( array_key_exists( 'coupon_id', $info ) ? $info['coupon_id'] : ( isset( $info['post_data']['coupon_id'] ) ? $info['post_data']['coupon_id'] : 0 ) ), // The coupon Bank accepted, not the posted id.
             'tax'              => isset( $info['tax'] ) ? $info['tax'] : 0,
             // Cost is stored before tax, like every gateway; the tax has its own column (#1895).
             'cost'             => isset( $info['price'] ) ? floatval( $info['price'] ) : 0,

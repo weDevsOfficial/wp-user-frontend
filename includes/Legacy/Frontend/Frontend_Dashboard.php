@@ -122,6 +122,21 @@ class Frontend_Dashboard {
             unset( $args['author'] );
         }
         $args            = array_merge( $args, $attributes );
+
+        // Added to develop's copy: Below `edit_others_posts` the list never reaches other users' unpublished posts: the
+        // shortcode's attributes are page content, and `author`, `author_name` or `author__in`
+        // could name anyone. Named authors (`author__in`) still list their published posts.
+        if ( ! current_user_can( 'edit_others_posts' ) ) {
+            unset( $args['author_name'] );
+
+            if ( empty( $args['author__in'] ) ) {
+                $args['author'] = get_current_user_id();
+            } else {
+                unset( $args['author'] );
+                $args['post_status'] = [ 'publish' ];
+            }
+        }
+
         $original_post   = $post;
         $dashboard_query = new WP_Query( apply_filters( 'wpuf_dashboard_query', $args, $attributes ) );
         $post_type_obj   = [];

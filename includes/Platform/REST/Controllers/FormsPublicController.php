@@ -205,7 +205,8 @@ class FormsPublicController extends RestController {
             return $this->error( 'not_found', __( 'Your selected form is no longer available.', 'wp-user-frontend' ), 404 );
         }
 
-        if ( is_user_logged_in() || $this->guest_form( $form_id ) ) {
+        // On a network, a user who is not a member of this site counts as a visitor (Frontend_Form::may_post()).
+        if ( ( is_user_logged_in() && ( ! is_multisite() || is_user_member_of_blog() ) ) || $this->guest_form( $form_id ) ) {
             return true;
         }
 

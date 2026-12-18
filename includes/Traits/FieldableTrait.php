@@ -600,6 +600,13 @@ trait FieldableTrait {
 
     public function update_post_meta( $meta_vars, $post_id ) {
         // check_ajax_referer( 'wpuf_form_add' );
+        // A field with a reserved name (WordPress's own keys, the post's WPUF state) is never saved.
+        $meta_vars = array_filter(
+            (array) $meta_vars,
+            function ( $field ) {
+                return ! isset( $field['name'] ) || ! wpuf_is_reserved_post_meta_key( $field['name'] );
+            }
+        );
         // prepare the meta vars
         [ $meta_key_value, $multi_repeated, $files ] = self::prepare_meta_fields( $meta_vars );
         // set featured image if there's any
@@ -1150,7 +1157,7 @@ trait FieldableTrait {
             }
 
             if ( isset( $post_data['wpuf_files'][ $value['name'] ] ) ) {
-                $wpuf_files = isset( $post_data['wpuf_files'] ) ? array_map( 'absint', wp_unslash( $post_data['wpuf_files'][ $value['name'] ] ) ) : [];
+                $wpuf_files = isset( $post_data['wpuf_files'] ) ? array_map( 'absint', array_filter( (array) wp_unslash( $post_data['wpuf_files'][ $value['name'] ] ), 'is_scalar' ) ) : []; // A single value is a list of one, never a fatal after the post is saved.
             } else {
                 $wpuf_files = [];
             }
@@ -1230,8 +1237,11 @@ trait FieldableTrait {
 
                 case 'address':
                     if ( is_array( $value_name ) ) {
-                        foreach ( $value_name as $address_field => $field_value ) {
-                            $meta_key_value[ $value['name'] ][ $address_field ] = sanitize_text_field( $field_value );
+                        // Only the address parts, as text: no other keys from the request.
+                        foreach ( [ 'street_address', 'street_address2', 'city_name', 'state', 'zip', 'country_select' ] as $address_field ) {
+                            if ( isset( $value_name[ $address_field ] ) && is_scalar( $value_name[ $address_field ] ) ) {
+                                $meta_key_value[ $value['name'] ][ $address_field ] = sanitize_text_field( $value_name[ $address_field ] );
+                            }
                         }
                     }
 
@@ -1244,7 +1254,8 @@ trait FieldableTrait {
                     break;
 
                 case 'date':
-                    $meta_key_value[ $value['name'] ] = $value_name;
+                    // A date is one text value (an array broke every later render of the post).
+                    $meta_key_value[ $value['name'] ] = is_array( $value_name ) ? '' : $value_name;
                     break;
 
                 case 'textarea':
@@ -1258,11 +1269,22 @@ trait FieldableTrait {
                     $map_field_data = $value_name;
 
                     if ( ! empty( $map_field_data ) ) {
-                        if ( stripos( $map_field_data, '||' ) !== false ) {
+                        if ( ! is_string( $map_field_data ) ) { // A map value is one text value.
+                            $meta_key_value[ $value['name'] ] = '';
+                        } elseif ( stripos( $map_field_data, '||' ) !== false ) {
                             list( $data['address'], $data['lat'], $data['lng'] ) = explode( ' || ', $map_field_data );
                             $meta_key_value[ $value['name'] ]  = $data;
                         } else {
-                            $meta_key_value[ $value['name'] ] = json_decode( $map_field_data, true );
+                            // Only the address, latitude and longitude, as text (the decoded JSON could hold markup or other keys).
+                            $decoded = json_decode( $map_field_data, true );
+
+                            foreach ( [ 'address', 'lat', 'lng' ] as $map_key ) {
+                                if ( is_array( $decoded ) && isset( $decoded[ $map_key ] ) && is_scalar( $decoded[ $map_key ] ) ) {
+                                    $data[ $map_key ] = sanitize_text_field( (string) $decoded[ $map_key ] );
+                                }
+                            }
+
+                            $meta_key_value[ $value['name'] ] = $data;
                         }
                     }
                     break;

@@ -80,6 +80,65 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
     }
 
     /**
+     * The first submit of a saved draft is a new post (it carries the draft's id): it is held and sent to payment.
+     *
+     * @dataProvider copies
+     */
+    public function test_a_saved_draft_submitted_with_a_price_waits_until_paid( $class ) {
+        $payment  = new $class();
+        $settings = wpuf_get_form_settings( $this->form_id );
+        $draft    = self::factory()->post->create( [ 'post_status' => 'draft' ] );
+        update_post_meta( $draft, '_wpuf_draft_pending', '1' );
+        $_POST = [ 'form_id' => $this->form_id, 'post_id' => $draft, 'extras' => [ 'a' ] ];
+
+        $args = $payment->hold_until_paid( [ 'ID' => $draft, 'post_status' => 'publish' ], $this->form_id, $settings, [] );
+        $this->assertSame( 'pending', $args['post_status'] );
+
+        $response = $payment->redirect_to_payment( [ 'redirect_to' => '' ], $draft, $this->form_id, $settings );
+        $this->assertStringContainsString( 'wpuf_pay', $response['redirect_to'] );
+        $this->assertSame( 'pending', get_post_meta( $draft, '_wpuf_payment_status', true ) );
+
+        // An edit of a published post is not charged again.
+        $live = self::factory()->post->create( [ 'post_status' => 'publish' ] );
+        $_POST = [ 'form_id' => $this->form_id, 'post_id' => $live, 'extras' => [ 'a' ] ];
+        $this->assertSame( 'publish', $payment->hold_until_paid( [ 'ID' => $live, 'post_status' => 'publish' ], $this->form_id, $settings, [] )['post_status'] );
+    }
+
+    /**
+     * A guest post on a form with e-mail verification gets no payment redirect: its order is recorded
+     * at insert, and the verification link sends it to payment instead of publishing it.
+     *
+     * @dataProvider copies
+     */
+    public function test_a_verified_guest_post_with_a_price_waits_for_payment( $class ) {
+        $payment  = new $class();
+        $settings = wpuf_get_form_settings( $this->form_id );
+        $post_id  = self::factory()->post->create( [ 'post_status' => 'pending' ] );
+        wp_set_current_user( 0 );
+        $_POST = [ 'form_id' => $this->form_id, 'extras' => [ 'a' ] ];
+
+        $this->assertFalse( $payment->guest_post_awaits_payment( false, $post_id, $this->form_id ) );
+
+        $payment->hold_guest_post_payment( $post_id, $this->form_id, $settings );
+
+        $this->assertSame( 'pending', get_post_meta( $post_id, '_wpuf_payment_status', true ) );
+        $this->assertNotEmpty( get_post_meta( $post_id, '_wpuf_order_id', true ) );
+        $this->assertTrue( $payment->guest_post_awaits_payment( false, $post_id, $this->form_id ) );
+    }
+
+    /**
+     * A padded option value is priced as the option it is stored as.
+     *
+     * @dataProvider copies
+     */
+    public function test_a_padded_option_is_still_priced( $class ) {
+        $payment = new $class();
+        $_POST   = [ 'form_id' => $this->form_id, 'extras' => [ ' a ' ] ];
+
+        $this->assertSame( 'pending', $payment->hold_until_paid( [ 'post_status' => 'publish' ], $this->form_id, wpuf_get_form_settings( $this->form_id ), [] )['post_status'] );
+    }
+
+    /**
      * @dataProvider copies
      */
     public function test_nothing_to_pay_or_setting_off_is_not_held( $class ) {

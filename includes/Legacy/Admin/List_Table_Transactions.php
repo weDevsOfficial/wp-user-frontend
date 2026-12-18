@@ -436,7 +436,7 @@ class List_Table_Transactions extends WP_List_Table {
                     'status'           => 'completed',
                     'subtotal'         => $info['subtotal'],
                     'discount'         => ! empty( $info['discount'] ) ? $info['discount'] : 0,
-                    'coupon_id'        => ! empty( $info['post_data']['coupon_id'] ) ? absint( $info['post_data']['coupon_id'] ) : 0,
+                    'coupon_id'        => absint( array_key_exists( 'coupon_id', $info ) ? $info['coupon_id'] : ( isset( $info['post_data']['coupon_id'] ) ? $info['post_data']['coupon_id'] : 0 ) ), // Changed in develop's copy: the coupon Bank accepted, not the posted id.
                     'tax'              => $info['tax'],
                     'cost'             => $info['price'],
                     'post_id'          => $post_id,
@@ -451,7 +451,7 @@ class List_Table_Transactions extends WP_List_Table {
                 ];
                 do_action( 'wpuf_gateway_bank_order_complete', $transaction, $id );
                 Payment::insert_payment( $transaction );
-                $coupon_id = ! empty( $info['post_data']['coupon_id'] ) ? $info['post_data']['coupon_id'] : 0;
+                $coupon_id = absint( array_key_exists( 'coupon_id', $info ) ? $info['coupon_id'] : ( isset( $info['post_data']['coupon_id'] ) ? $info['post_data']['coupon_id'] : 0 ) ); // Changed in develop's copy: the coupon Bank accepted.
                 if ( $coupon_id ) {
                     $pre_usage = get_post_meta( $coupon_id, '_coupon_used', true );
                     $pre_usage = ( empty( $pre_usage ) ) ? 0 : $pre_usage;
@@ -495,7 +495,7 @@ class List_Table_Transactions extends WP_List_Table {
                         'status'           => 'completed',
                         'subtotal'         => $info['subtotal'],
                         'discount'         => ! empty( $info['discount'] ) ? $info['discount'] : 0,
-                        'coupon_id'        => ! empty( $info['post_data']['coupon_id'] ) ? absint( $info['post_data']['coupon_id'] ) : 0,
+                        'coupon_id'        => absint( array_key_exists( 'coupon_id', $info ) ? $info['coupon_id'] : ( isset( $info['post_data']['coupon_id'] ) ? $info['post_data']['coupon_id'] : 0 ) ), // Changed in develop's copy: the coupon Bank accepted, not the posted id.
                         'tax'              => $info['tax'],
                         'cost'             => $info['price'],
                         'post_id'          => $post_id,

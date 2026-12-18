@@ -1244,8 +1244,22 @@ class Form_Writer {
                 }
             }
         }
+        unset( $field );
 
-        return $fields;
+        // No field may carry a reserved meta name (the user's role or account state, WordPress's own post keys).
+        return array_values(
+            array_filter(
+                $fields,
+                function ( $field ) {
+                    // Below the WPUF admin role no field that runs code on render: an Action Hook fires any hook name, a Shortcode field any shortcode.
+                    if ( is_array( $field ) && isset( $field['template'] ) && in_array( $field['template'], [ 'action_hook', 'shortcode' ], true ) && ! current_user_can( wpuf_admin_role() ) ) {
+                        return false;
+                    }
+
+                    return ! is_array( $field ) || empty( $field['name'] ) || ! ( wpuf_is_reserved_user_meta_key( sanitize_key( $field['name'] ) ) || wpuf_is_reserved_post_meta_key( sanitize_key( $field['name'] ) ) );
+                }
+            )
+        );
     }
 
     /**
@@ -1265,7 +1279,8 @@ class Form_Writer {
             $type   = sanitize_key( $settings['post_type'] );
             $object = get_post_type_object( $type );
 
-            if ( $object && current_user_can( $object->cap->create_posts ) ) {
+            // Not media: an attachment's meta (its file path) is WordPress's own.
+            if ( $object && 'attachment' !== $type && current_user_can( $object->cap->create_posts ) ) {
                 $safe['post_type'] = $type;
             }
         }

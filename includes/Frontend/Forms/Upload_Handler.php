@@ -165,7 +165,8 @@ class Upload_Handler {
      * @return array
      */
     public function resolve_jfif_filetype( $data, $file, $filename, $mimes ) {
-        if ( empty( $data['ext'] ) && preg_match( '/\.jfif$/i', $filename ) ) {
+        // Only a real JPEG: any other content named .jfif stays refused (a server sends no type for .jfif, so a browser would sniff it).
+        if ( empty( $data['ext'] ) && preg_match( '/\.jfif$/i', $filename ) && 'image/jpeg' === wp_get_image_mime( $file ) ) {
             $data['ext']  = 'jfif';
             $data['type'] = 'image/jpeg';
         }

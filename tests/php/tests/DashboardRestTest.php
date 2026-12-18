@@ -65,6 +65,24 @@ class DashboardRestTest extends WP_UnitTestCase {
         $this->assertSame( 1, $page['total'] );
     }
 
+    public function test_shortcode_query_keys_never_reach_other_users_unpublished_posts() {
+        self::factory()->post->create( [ 'post_author' => $this->other, 'post_title' => 'Their draft', 'post_status' => 'draft' ] );
+        self::factory()->post->create( [ 'post_author' => $this->other, 'post_title' => 'Their live' ] );
+        wp_set_current_user( $this->author );
+        $service  = $this->service();
+        $nicename = get_userdata( $this->other )->user_nicename;
+        $titles   = function ( array $atts ) use ( $service ) {
+            return wp_list_pluck( $service->page( $service->attributes( $atts ) )['items'], 'title' );
+        };
+
+        $this->assertSame( [], $titles( [ 'author' => (string) $this->other, 'post_status' => 'draft,publish' ] ) );
+        $this->assertSame( [], $titles( [ 'author_name' => $nicename, 'post_status' => 'draft,publish' ] ) );
+        $this->assertSame( [ 'Their live' ], $titles( [ 'author__in' => $nicename, 'post_status' => 'draft,publish' ] ) );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+        $this->assertEqualsCanonicalizing( [ 'Their draft', 'Their live' ], $titles( [ 'author__in' => $nicename, 'post_status' => 'draft,publish' ] ) );
+    }
+
     public function test_routes_answer_with_the_rendered_signature_only() {
         self::factory()->post->create( [ 'post_author' => $this->author, 'post_title' => 'Mine' ] );
         self::factory()->post->create( [ 'post_author' => $this->other, 'post_title' => 'Their draft', 'post_status' => 'draft' ] );

@@ -326,5 +326,34 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $this->assertSame( 'Category is required.', $validator->validate( [ $field ], [ 'category' => '0' ] ) );
         $this->assertSame( '', $validator->validate( [ $field ], [ 'category' => [ (string) self::factory()->category->create() ] ] ) );
     }
-}
 
+    /**
+     * A malformed request is refused before anything is written: a single upload value or a
+     * too long website failed the save after the post or account existed.
+     */
+    public function test_request_shape_is_checked_before_anything_is_written() {
+        $validator = new Submission_Validator();
+        $title     = $this->field( 'post_title', 'post_title', [ 'required' => 'no' ] );
+
+        $this->assertNotSame( '', $validator->validate( [ $title ], [ 'wpuf_files' => '1' ] ) );
+        $this->assertNotSame( '', $validator->validate( [ $title ], [ 'wpuf_files' => [ 'photo' => '1' ] ] ) );
+        $this->assertNotSame( '', $validator->validate( [ $title ], [ 'wpuf_files' => [ 'photo' => [ [ '1' ] ] ] ] ) );
+        $this->assertSame( '', $validator->validate( [ $title ], [ 'wpuf_files' => [ 'photo' => [ '12' ] ] ] ) );
+
+        $this->assertNotSame( '', $validator->validate( [ $title ], [ 'user_url' => 'https://example.com/' . str_repeat( 'a', 100 ) ] ) );
+        $this->assertSame( '', $validator->validate( [ $title ], [ 'user_url' => 'https://example.com/' ] ) );
+    }
+
+    /**
+     * A conditional field may be left out, but what it posts must still be one of its options and one value.
+     */
+    public function test_a_conditional_field_still_checks_its_options_and_shape() {
+        $validator = new Submission_Validator();
+        $color     = $this->field( 'color', 'radio_field', [ 'input_type' => 'radio', 'options' => [ 'red' => 'Red', 'blue' => 'Blue' ], 'wpuf_cond' => [ 'condition_status' => 'yes' ] ] );
+
+        $this->assertSame( '', $validator->validate( [ $color ], [] ), 'left out: fine' );
+        $this->assertSame( '', $validator->validate( [ $color ], [ 'color' => 'red' ] ) );
+        $this->assertNotSame( '', $validator->validate( [ $color ], [ 'color' => 'green' ] ), 'not an option' );
+        $this->assertNotSame( '', $validator->validate( [ $color ], [ 'color' => [ 'red', 'blue' ] ] ), 'a radio posts one value' );
+    }
+}

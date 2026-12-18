@@ -241,6 +241,49 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
         $this->assertFalse( $activity->rest_can_read( $request ) );
     }
 
+    /**
+     * The block preview (edit_posts) searches and sorts only public fields below `list_users`:
+     * no role, session or e-mail tests by search or sort order.
+     */
+    public function test_preview_searches_only_public_fields_below_list_users() {
+        $admin   = self::factory()->user->create( [ 'role' => 'administrator', 'display_name' => 'Zed' ] );
+        $listing = ( new ReflectionClass( 'WPUF\UserDirectory\Api\User_Listing' ) )->newInstanceWithoutConstructor();
+        $ids     = function ( array $params ) use ( $listing ) {
+            $request = new WP_REST_Request( 'GET', '/wpuf/v1/user_directory/preview' );
+
+            foreach ( $params as $key => $value ) {
+                $request->set_param( $key, $value );
+            }
+
+            return wp_list_pluck( $listing->get_users_preview( $request )->get_data()['users'], 'id' );
+        };
+        global $wpdb;
+        $by_role = [ 'search_by' => $wpdb->prefix . 'capabilities', 'search' => 'administrator', 'per_page' => 50 ];
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $this->assertNotContains( $admin, $ids( $by_role ) );
+        $this->assertNotContains( $admin, $ids( [ 'search_by' => 'user_email', 'search' => get_userdata( $admin )->user_email, 'per_page' => 50 ] ) );
+
+        wp_set_current_user( $admin );
+        $this->assertContains( $admin, $ids( $by_role ) );
+    }
+
+    /**
+     * Keys that hold account or login data are never shown to other members, whatever a column or block asks.
+     */
+    public function test_private_meta_keys_are_hidden_from_other_members() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $admin  = self::factory()->user->create( [ 'role' => 'administrator' ] );
+        $viewer = self::factory()->user->create( [ 'role' => 'author' ] );
+
+        $this->assertFalse( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, 'session_tokens', $viewer ) );
+        $this->assertFalse( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, 'wp_capabilities', $viewer ) );
+        $this->assertFalse( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, '_wpuf_subscription_pack', 0 ) );
+        $this->assertTrue( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, 'first_name', $viewer ) );
+        $this->assertTrue( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, 'city', $viewer ) );
+        $this->assertTrue( \WPUF\UserDirectory\FieldVisibility::can_view_field( $member, 'session_tokens', $admin ) );
+    }
+
     public function test_profile_preview_routes_need_edit_posts() {
         $profile = ( new ReflectionClass( 'WPUF\UserDirectory\Api\User_Profile' ) )->newInstanceWithoutConstructor();
 

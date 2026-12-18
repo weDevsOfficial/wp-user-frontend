@@ -214,6 +214,16 @@ class Admin_Form_Handler {
             wp_die( esc_html( __( 'You do not have sufficient permissions to do this action', 'wp-user-frontend' ) ) );
         }
 
+        // Added to develop's copy: the ids must be profile forms (develop acted on any post id).
+        $ids = ! empty( $_GET['id'] ) ? [ wp_unslash( $_GET['id'] ) ] : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint() below.
+        $ids = ! empty( $_GET['post'] ) && is_array( $_GET['post'] ) ? array_merge( $ids, wp_unslash( $_GET['post'] ) ) : $ids; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint() below.
+
+        foreach ( $ids as $form_id ) {
+            if ( 'wpuf_profile' !== get_post_type( absint( $form_id ) ) ) {
+                wp_die( esc_html__( 'You do not have sufficient permissions to do this action', 'wp-user-frontend' ) );
+            }
+        }
+
         $profile_forms = new List_Table_Profile_Forms();
         $action        = $profile_forms->current_action();
 

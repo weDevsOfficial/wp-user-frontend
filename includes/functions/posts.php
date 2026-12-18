@@ -638,7 +638,7 @@ function wpuf_show_custom_fields( $content ) {
                                     $address_html .= '<label>' . esc_html( $attr['address'][ $field_key ]['label'] ) . ': </label> ';
                                 }
 
-                                $address_html .= ' ' . $value . '</li>';
+                                $address_html .= ' ' . esc_html( is_scalar( $value ) ? (string) $value : '' ) . '</li>';
                             }
                         }
                     }
@@ -767,7 +767,7 @@ function wpuf_show_custom_fields( $content ) {
                         $html .= '<label>' . esc_html( $attr['label'] ) . ':</label>';
                     }
 
-                    $html .= sprintf( ' %s</li>', make_clickable( strip_shortcodes( $value ) ) );
+                    $html .= sprintf( ' %s</li>', make_clickable( esc_html( strip_shortcodes( is_scalar( $value ) ? (string) $value : '' ) ) ) );
                     break;
 
                 case 'country_list':
@@ -785,7 +785,7 @@ function wpuf_show_custom_fields( $content ) {
                         $html .= '<label>' . esc_html( $attr['label'] ) . ':</label>';
                     }
 
-                    $html .= sprintf( ' %s</li>', make_clickable( strip_shortcodes( $value ) ) );
+                    $html .= sprintf( ' %s</li>', make_clickable( esc_html( strip_shortcodes( is_scalar( $value ) ? (string) $value : '' ) ) ) );
                     break;
 
                 default:
@@ -996,7 +996,14 @@ function wpuf_get_child_cats() {
 
     $allowed_tags = wp_kses_allowed_html( 'post' );
 
-    $taxonomy = $field_attr['name'];
+    $taxonomy = isset( $field_attr['name'] ) ? $field_attr['name'] : '';
+
+    // As wpuf_tag_suggestions(): only a taxonomy the visitor may see or assign terms of.
+    $taxonomy_object = $taxonomy ? get_taxonomy( $taxonomy ) : false;
+
+    if ( ! $taxonomy_object || ! ( $taxonomy_object->public || $taxonomy_object->show_ui || current_user_can( $taxonomy_object->cap->assign_terms ) ) ) {
+        wp_send_json_error( __( 'Permission denied', 'wp-user-frontend' ) );
+    }
 
     $terms  = null;
     $result = '';
@@ -1568,6 +1575,11 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
             );
         }
 
+        // A trashed post is not edited back to life from the frontend.
+        if ( 'trash' === $post->post_status ) {
+            return new WP_Error( 'wpuf_trashed_post', __( 'You\'re not allowed to edit this post.', 'wp-user-frontend' ) );
+        }
+
         // Check post status restrictions
         $disable_pending_edit = wpuf_get_option( 'disable_pending_edit', 'wpuf_dashboard', 'on' );
         $disable_publish_edit = wpuf_get_option( 'disable_publish_edit', 'wpuf_dashboard', 'off' );
@@ -1737,6 +1749,39 @@ function wpuf_author_meta_placeholder_allowed( $key ) {
      * @param string $key     User meta key.
      */
     return (bool) apply_filters( 'wpuf_author_meta_placeholder_allowed', $allowed, $key );
+}
+
+/**
+ * Whether a post meta key is reserved: a form field may never write it
+ *
+ * WordPress keeps its own keys (`_wp_attached_file`, `_wp_page_template`,
+ * `_thumbnail_id`, `_edit_lock`...) away from authors, and WPUF keeps the
+ * post's form, payment and lock state under `_wpuf_*`. A post form skips a
+ * field with such a name, whoever built the form (AI builder included).
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $key Post meta key.
+ *
+ * @return bool
+ */
+function wpuf_is_reserved_post_meta_key( $key ) {
+    $key = strtolower( trim( (string) $key ) );
+
+    $reserved = 0 === strpos( $key, '_wp_' )
+        || 0 === strpos( $key, '_wpuf_' )
+        || 0 === strpos( $key, '_edit_' )
+        || in_array( $key, [ '_thumbnail_id', '_encloseme', '_pingme' ], true );
+
+    /**
+     * Filter whether a post meta key is reserved (never written by a form field)
+     *
+     * @since WPUF_SINCE
+     *
+     * @param bool   $reserved Whether the key is reserved.
+     * @param string $key      Post meta key, lower case.
+     */
+    return (bool) apply_filters( 'wpuf_is_reserved_post_meta_key', $reserved, $key );
 }
 
 /**

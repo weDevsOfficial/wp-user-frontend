@@ -244,6 +244,11 @@ class Frontend_Form extends Frontend_Render_Form {
         $this->form_fields   = $form->get_fields();
         $pay_per_post        = $form->is_enabled_pay_per_post();
 
+        // Added to develop's copy: only a post form saves drafts.
+        if ( 'wpuf_forms' !== get_post_type( $form_id ) ) {
+            wp_send_json_error( [ 'message' => __( 'Invalid form.', 'wp-user-frontend' ) ] );
+        }
+
         // Early return: User must be logged in to save drafts
         $current_user_id = get_current_user_id();
 
@@ -312,7 +317,8 @@ class Frontend_Form extends Frontend_Render_Form {
 
         if ( ! empty( $this->form_fields ) ) {
             foreach ( $this->form_fields as $field ) {
-                if ( $field['template'] === 'taxonomy' ) {
+                // Added to develop's copy: only the Category field fills the categories, with terms it offers (as on submit).
+                if ( $field['template'] === 'taxonomy' && 'category' === $field['name'] && ( ! isset( $_POST['category'] ) || ! is_array( $_POST['category'] ) || ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->offers_terms( $field, wp_unslash( $_POST['category'] ) ) ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids only compared.
                     $category_name = $field['name'];
 
                     if ( isset( $_POST[ $category_name ] ) && is_array( $_POST[ $category_name ] ) ) { // WPCS: sanitization ok.
@@ -347,7 +353,8 @@ class Frontend_Form extends Frontend_Render_Form {
             }
         }
 
-        if ( isset( $_POST['tags'] ) ) {
+        // Added to develop's copy: tags only through the form's own Tags field.
+        if ( isset( $_POST['tags'] ) && is_string( $_POST['tags'] ) && in_array( 'tags', wp_list_pluck( (array) $this->form_fields, 'name' ), true ) ) {
             $postarr['tags_input'] = explode( ',', sanitize_text_field( wp_unslash( $_POST['tags'] ) ) );
         }
 
@@ -363,6 +370,16 @@ class Frontend_Form extends Frontend_Render_Form {
 
             $existing_post = get_post( $update_post_id );
 
+            // Added to develop's copy: a post is drafted with the form that made it and keeps its post type
+            // (another form would bring its own post type); an admin may still move a post.
+            $post_form_id = (int) get_post_meta( $update_post_id, self::$config_id, true );
+
+            if ( $post_form_id && $post_form_id !== $form_id && 'wpuf_forms' === get_post_type( $post_form_id ) && ! current_user_can( wpuf_admin_role() ) ) {
+                wp_send_json_error( [ 'message' => __( 'Invalid form.', 'wp-user-frontend' ) ] );
+            }
+
+            $postarr['post_type'] = $existing_post->post_type;
+
             $is_update                 = true;
             $postarr['ID']             = $update_post_id;
             $postarr['post_author']    = (int) $existing_post->post_author; // Preserve original author
@@ -373,6 +390,13 @@ class Frontend_Form extends Frontend_Render_Form {
             if ( ! in_array( $existing_post->post_status, [ 'draft', 'auto-draft' ], true ) ) {
                 $postarr['post_status']    = $existing_post->post_status;
                 $postarr['comment_status'] = $existing_post->comment_status;
+            }
+        }
+
+        // Added to develop's copy: only the columns the form has a field for, sent as text; on an existing post the others keep their value.
+        foreach ( [ 'post_title', 'post_content', 'post_excerpt' ] as $column ) {
+            if ( ! in_array( $column, wpuf_form_field_names( $this->form_fields ), true ) || ! isset( $_POST[ $column ] ) || ! is_string( $_POST[ $column ] ) ) {
+                $postarr[ $column ] = isset( $existing_post ) ? $existing_post->{$column} : '';
             }
         }
 
@@ -588,6 +612,31 @@ class Frontend_Form extends Frontend_Render_Form {
 
             update_post_meta( $post_id, self::$guest_verify_id, 'no' );
         } else {
+            /**
+             * Whether a verified guest post still waits for a payment the form's own
+             * charging does not cover (Pro pricing fields). Such a post goes to the
+             * payment page, as a pay-per-post one, and the link stays usable until it is paid.
+             *
+             * @since WPUF_SINCE
+             *
+             * @param bool $awaits  Whether the post waits for payment.
+             * @param int  $post_id Post id.
+             * @param int  $form_id Form id.
+             */
+            if ( apply_filters( 'wpuf_guest_post_awaits_payment', false, $post_id, $real_form_id ) ) { // Added to develop's copy: no publish before payment.
+                wp_safe_redirect(
+                    add_query_arg(
+                        [
+                            'action'  => 'wpuf_pay',
+                            'type'    => 'post',
+                            'post_id' => $post_id,
+                        ],
+                        get_permalink( wpuf_get_option( 'payment_page', 'wpuf_payment' ) )
+                    )
+                );
+                exit;
+            }
+
             $p_status = get_post_status( $post_id );
 
             // Use the token up before publishing, so two requests with the same link

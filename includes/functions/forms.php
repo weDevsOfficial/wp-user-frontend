@@ -1657,3 +1657,37 @@ function wpuf_kses_custom_html_fields( $fields ) {
 
     return $fields;
 }
+
+/**
+ * The names of a form's fields, the fields inside columns and repeat fields included
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $fields Form fields (settings arrays)
+ *
+ * @return string[]
+ */
+function wpuf_form_field_names( $fields ) {
+    $names = [];
+
+    foreach ( (array) $fields as $field ) {
+        if ( ! is_array( $field ) ) {
+            continue;
+        }
+
+        if ( isset( $field['name'] ) && is_scalar( $field['name'] ) && '' !== (string) $field['name'] ) {
+            $names[] = (string) $field['name'];
+        }
+
+        if ( ! empty( $field['inner_fields'] ) && is_array( $field['inner_fields'] ) ) {
+            $inner = $field['inner_fields'];
+
+            // A column field keeps its fields per column; a repeat field keeps one list.
+            foreach ( wp_is_numeric_array( $inner ) ? [ $inner ] : $inner as $list ) {
+                $names = array_merge( $names, wpuf_form_field_names( $list ) );
+            }
+        }
+    }
+
+    return array_values( array_unique( $names ) );
+}

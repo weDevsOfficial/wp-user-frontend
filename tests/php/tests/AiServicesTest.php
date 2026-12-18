@@ -201,6 +201,26 @@ class AiServicesTest extends WP_UnitTestCase {
     }
 
     /**
+     * A field named after a reserved user meta key (the role, account state) never reaches the stored form.
+     */
+    public function test_form_writer_drops_fields_with_a_reserved_meta_name() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+        $writer = wpuf()->platform()->get( Form_Writer::class );
+
+        $result = $writer->create(
+            [
+                'form_title'  => 'Profile',
+                'wpuf_fields' => [ $this->text_field( 'nickname' ), $this->text_field( 'wp_capabilities' ), $this->text_field( '_wpuf_subscription_pack' ), $this->text_field( '_wp_page_template' ), $this->text_field( '_thumbnail_id' ) ],
+            ],
+            'profile'
+        );
+
+        $this->assertTrue( $result['success'] );
+        $stored = wpuf()->platform()->get( FieldStore::class )->read( $result['form_id'] );
+        $this->assertSame( [ 'nickname' ], wp_list_pluck( $stored, 'name' ) );
+    }
+
+    /**
      * A field whose template and input type do not match is refused before any post exists.
      */
     public function test_form_writer_refuses_a_mismatched_field_without_creating_anything() {

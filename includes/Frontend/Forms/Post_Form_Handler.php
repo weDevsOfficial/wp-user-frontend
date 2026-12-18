@@ -69,7 +69,7 @@ class Post_Form_Handler {
         $this->form_fields     = $form->get_fields();
         $guest_mode            = isset( $this->form_settings['post_permission'] ) && 'guest_post' === $this->form_settings['post_permission'] ? $this->form_settings['post_permission'] : '';
         $guest_verify          = isset( $this->form_settings['guest_email_verify'] ) ? $this->form_settings['guest_email_verify'] : 'false';
-        $attachments_to_delete = isset( $_POST['delete_attachments'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['delete_attachments'] ) ) : [];
+        $attachments_to_delete = isset( $_POST['delete_attachments'] ) ? array_map( 'sanitize_text_field', array_filter( (array) wp_unslash( $_POST['delete_attachments'] ), 'is_scalar' ) ) : []; // A single id is a list of one.
 
         // Content limits (characters / words) are checked with the other field rules in
         // Submission_Validator, counted as the form counts them.
@@ -282,7 +282,7 @@ class Post_Form_Handler {
         $category = '';
 
         if ( $this->has_post_field( 'category' ) && isset( $_POST['category'] ) && is_array( $_POST['category'] ) ) {
-            $category = array_map( 'sanitize_text_field', wp_unslash( $_POST['category'] ) );
+            $category = array_map( 'sanitize_text_field', array_values( wp_unslash( $_POST['category'] ) ) );
         } elseif ( $this->has_post_field( 'category' ) && isset( $_POST['category'] ) ) {
             $category = sanitize_text_field( wp_unslash( $_POST['category'] ) );
         }
@@ -361,6 +361,13 @@ class Post_Form_Handler {
             } else {
                 $postarr['post_status'] = $this->form_settings['edit_post_status'] ?? '';
             }
+
+            // A private post stays private for a user who may not publish this post type.
+            $post_type_object = get_post_type_object( get_post_type( $post_id ) );
+
+            if ( 'private' === get_post_status( $post_id ) && ( ! $post_type_object || ! current_user_can( $post_type_object->cap->publish_posts ) ) ) {
+                $postarr['post_status'] = 'private';
+            }
             // handle for falback ppp
             if ( 'pending' === Stores::submissions()->payment_status( $post_id ) ) {
                 $postarr['post_status'] = 'pending';
@@ -422,6 +429,16 @@ class Post_Form_Handler {
         if ( ! empty( $error ) ) {
             wpuf()->ajax->send_error( $error );
         }
+        // Only the columns the form has a field for: another column keeps its text on an edit
+        // (it was emptied) and stays empty on a new post (it was filled from the request).
+        $form_names = wpuf_form_field_names( $this->form_fields );
+
+        foreach ( [ 'post_title', 'post_content', 'post_excerpt' ] as $column ) {
+            if ( ! in_array( $column, $form_names, true ) ) {
+                $postarr[ $column ] = ! empty( $postarr['ID'] ) ? get_post_field( $column, (int) $postarr['ID'] ) : '';
+            }
+        }
+
         // ############ It's Time to Save the World ###############
         if ( $is_update ) {
             $postarr = apply_filters( 'wpuf_update_post_args', $postarr, $form_id, $this->form_settings, $this->form_fields );
@@ -447,6 +464,11 @@ class Post_Form_Handler {
         if ( ! $post_id ) {
             // wp_insert_post() expects slashed data; slashing keeps the stored text identical to the checked text.
             $post_id = wp_insert_post( wp_slash( $postarr ) );
+        }
+
+        // Nothing was saved (WordPress refuses a post with no title, content or excerpt): say so, never carry on with no post.
+        if ( ! $post_id || is_wp_error( $post_id ) ) {
+            wpuf()->ajax->send_error( __( 'The post could not be saved. Please fill in the form and try again.', 'wp-user-frontend' ) );
         }
 
         // Hook for post type specific processing after post creation
@@ -1084,7 +1106,8 @@ class Post_Form_Handler {
                 ? strtotime( '+' . $post_expiration_time )
                 : false;
 
-            if ( $expire_timestamp ) {
+            // The expiry is set once, when the post is made: an edit does not push it back.
+            if ( $expire_timestamp && ! get_post_meta( $post_id, $this->post_expiration_date, true ) ) {
                 $expire_date = gmdate( 'Y-m-d', $expire_timestamp );
                 update_post_meta( $post_id, $this->post_expiration_date, $expire_date );
                 // save post status after expiration

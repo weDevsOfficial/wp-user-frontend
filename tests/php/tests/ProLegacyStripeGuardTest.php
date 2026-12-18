@@ -69,14 +69,18 @@ class ProLegacyStripeGuardTest extends WP_Ajax_UnitTestCase {
         return $pack;
     }
 
-    public function test_free_published_pack_is_activated() {
+    /**
+     * A free plan is activated once, from the plans page: the pay route granted it again on
+     * every call (resetting its post count and expiry).
+     */
+    public function test_free_published_pack_is_not_granted_by_the_pay_route() {
         $user = self::factory()->user->create();
         wp_set_current_user( $user );
 
         $response = $this->pay( [ 'type' => 'pack', 'pack_id' => $this->pack( 'publish', '0' ) ] );
 
-        $this->assertSame( 'succeed', $response['status'] );
-        $this->assertNotEmpty( get_user_meta( get_current_user_id(), '_wpuf_subscription_pack', true ) );
+        $this->assertFalse( $response['success'] );
+        $this->assertEmpty( get_user_meta( get_current_user_id(), '_wpuf_subscription_pack', true ) );
     }
 
     public function test_unpayable_requests_are_refused() {

@@ -455,8 +455,13 @@ class Frontend_Account {
                 wp_send_json_error( __( 'This email address is already registered.', 'wp-user-frontend' ) );
             }
             $user->user_email = $email;
+
+            // Added to develop's copy (as the new UI): a new email takes over password resets, so it needs the current password.
+            if ( strtolower( $email ) !== strtolower( $current_user->user_email ) && ( empty( $current_password ) || ! wp_check_password( wp_unslash( $_POST['current_password'] ), $current_user->user_pass, $current_user->ID ) ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a password is compared, never stored or printed.
+                wp_send_json_error( __( 'Enter your current password to change your email address.', 'wp-user-frontend' ) );
+            }
         }
-        if ( ! empty( $current_password ) && empty( $pass1 ) && empty( $pass2 ) ) {
+        if ( strtolower( $email ) === strtolower( $current_user->user_email ) && ! empty( $current_password ) && empty( $pass1 ) && empty( $pass2 ) ) {
             wp_send_json_error( __( 'Please fill out all password fields.', 'wp-user-frontend' ) );
             $save_pass = false;
         } elseif ( ! empty( $pass1 ) && empty( $current_password ) ) {

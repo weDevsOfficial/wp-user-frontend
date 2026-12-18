@@ -516,4 +516,84 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $this->assertSame( 'Cloudflare Turnstile verification failed. Please complete the challenge.', $result->get_error_message() );
         $this->assertFalse( get_user_by( 'email', $input['user_email'] ) );
     }
+
+    public function test_profile_update_never_writes_a_reserved_meta_key() {
+        $user_id = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $user_id );
+        $form_id = $this->form( [ 'profile_redirect_to' => 'same' ] );
+
+        // A field named after the role key (an address keeps an array value), as an editor's AI form could carry.
+        $this->add_field(
+            $form_id,
+            [
+                'template'   => 'address_field',
+                'input_type' => 'address',
+                'name'       => 'wp_capabilities',
+                'label'      => 'Address',
+                'required'   => 'no',
+                'address'    => [ 'street_address' => [ 'checked' => 'checked', 'type' => 'text', 'required' => '', 'label' => 'Street', 'value' => '', 'placeholder' => '' ] ],
+            ],
+            50
+        );
+        $this->add_field( $form_id, [ 'template' => 'text_field', 'input_type' => 'text', 'name' => '_wpuf_subscription_pack', 'label' => 'Pack', 'required' => 'no' ], 51 );
+
+        $response = $this->request(
+            'PUT', '/wpuf/v1/registration/' . $form_id . '/profile', [
+                'user_email'              => 'reserved-' . wp_rand() . '@example.com',
+                'pass1'                   => '',
+                'pass2'                   => '',
+                'wp_capabilities'         => [ 'administrator' => '1' ],
+                '_wpuf_subscription_pack' => 'forged',
+                'wpuf_nonce'              => wp_create_nonce( 'wpuf_form_add' ),
+            ]
+        );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        clean_user_cache( $user_id );
+        $this->assertSame( [ 'subscriber' ], get_userdata( $user_id )->roles );
+        $this->assertFalse( user_can( $user_id, 'manage_options' ) );
+        $this->assertSame( '', get_user_meta( $user_id, '_wpuf_subscription_pack', true ) );
+    }
+
+    public function test_profile_update_refuses_a_post_form() {
+        $user_id = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        wp_set_current_user( $user_id );
+        $post_form = wpuf_create_sample_form( 'Post Form', 'wpuf_forms' );
+
+        $response = $this->request(
+            'PUT', '/wpuf/v1/registration/' . $post_form . '/profile', [
+                'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ),
+            ]
+        );
+
+        $this->assertGreaterThanOrEqual( 400, $response->get_status() );
+    }
+
+    public function test_register_takes_the_display_name_only_from_its_field() {
+        $form_id  = $this->form();
+        $email    = 'dn-' . wp_rand() . '@example.com';
+        $response = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $this->registration( [ 'user_email' => $email, 'display_name' => 'Site Admin' ] ) );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertNotSame( 'Site Admin', get_user_by( 'email', $email )->display_name );
+    }
+
+    public function test_register_is_rate_limited_per_address() {
+        add_filter(
+            'wpuf_rate_limit',
+            function ( $limit, $key ) {
+                return 'guest_register' === $key ? 1 : $limit;
+            },
+            10,
+            2
+        );
+        $form_id = $this->form();
+
+        $first = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $this->registration() );
+        wp_set_current_user( 0 ); // The sign-up logged the visitor in.
+        $second = $this->request( 'POST', '/wpuf/v1/registration/' . $form_id . '/submissions', $this->registration() );
+
+        $this->assertSame( 200, $first->get_status(), wp_json_encode( $first->get_data() ) );
+        $this->assertSame( 429, $second->get_status() );
+    }
 }

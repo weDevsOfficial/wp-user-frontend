@@ -54,6 +54,9 @@ Bridge rules: output of third-party listeners is captured and shown inside the m
 | `wpuf-admin-subscriptions` | script handle | registered in `Assets.php`, enqueued by `Admin/Subscriptions/Pack_Screen` | no-file alias of `wpuf-subscriptions-screen`, enqueued with it, so data localized on the old handle still prints |
 | `window.wpuf_single_objects` | JS global | builder (`wpuf-form-builder-screen`, `Admin/Forms/Admin_Form_Builder`) | printed again as on develop (also under `wpuf_form_builder`) |
 | `wpuf_tec_form_fields` | filter | `Integrations/Events_Calendar/Templates/Event_Form_Template::get_form_fields()` (called by its constructor) | runs wherever the template registry is built (forms list, create from template, onboarding), not on the builder page |
+| `wpuf_is_reserved_user_meta_key` | filter | `wpuf_is_reserved_user_meta_key()` (`functions/users.php`), read by Pro `Profile_Form::update_user_meta()` (both copies) and the AI form writer | `( bool $reserved, string $key )`: user meta keys no form field may write (role and level keys, sessions, `_wpuf_*` account state, marketplace selling flags); security pass 2026-12-16 |
+| `wpuf_is_reserved_post_meta_key` | filter | `wpuf_is_reserved_post_meta_key()` (`functions/posts.php`), read by `FieldableTrait::update_post_meta()` (both copies) and the AI form writer | `( bool $reserved, string $key )`: post meta keys no form field may write (`_wp_*`, `_edit_*`, `_thumbnail_id`, `_wpuf_*`) |
+| `wpuf_guest_post_awaits_payment` | filter | `Frontend_Form::publish_guest_post()` (both copies) | `( bool $awaits, int $post_id, int $form_id )`: a verified guest post that still waits for a payment the form's charging does not cover goes to the payment page instead of being published; Pro pricing fields answer it |
 | handles whose file is gone | script/style | `Assets::existing_src()` | registered with `src` false, so dependents and localizations still work |
 
 ## Enqueue hooks on the builder

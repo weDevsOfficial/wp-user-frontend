@@ -186,31 +186,35 @@ class Submission_Service {
         }
 
         if ( ! empty( $this->form_fields ) ) {
+            $validator = new Submission_Validator();
+
             foreach ( $this->form_fields as $field ) {
-                if ( 'taxonomy' !== $field['template'] ) {
+                // Only the Category field fills the post's categories (other taxonomies are set below).
+                if ( 'taxonomy' !== $field['template'] || 'category' !== $field['name'] ) {
                     continue;
                 }
 
                 $category_name = $field['name'];
 
                 if ( isset( $input[ $category_name ] ) && is_array( $input[ $category_name ] ) ) {
-                    $category = array_map( 'sanitize_text_field', $input[ $category_name ] );
+                    $category = array_map( 'sanitize_text_field', array_filter( array_values( $input[ $category_name ] ), 'is_scalar' ) );
                 } else {
-                    $category = isset( $input[ $category_name ] ) ? sanitize_text_field( $input[ $category_name ] ) : '';
+                    $category = isset( $input[ $category_name ] ) && is_scalar( $input[ $category_name ] ) ? sanitize_text_field( $input[ $category_name ] ) : '';
                 }
 
-                if ( '' !== $category && '0' !== $category && '-1' !== $category[0] ) {
-                    if ( ! is_array( $category ) && is_string( $category ) ) {
-                        $cat_ids = [];
+                if ( is_string( $category ) && '' !== $category && '0' !== $category && '-1' !== $category ) {
+                    $cat_ids = [];
 
-                        foreach ( explode( ',', $category ) as $each_cat_string ) {
-                            $cat_ids[] = get_cat_ID( trim( $each_cat_string ) );
-                        }
-
-                        $postarr['post_category'] = $cat_ids;
-                    } else {
-                        $postarr['post_category'] = $category;
+                    foreach ( explode( ',', $category ) as $each_cat_string ) {
+                        $cat_ids[] = (string) get_cat_ID( trim( $each_cat_string ) );
                     }
+
+                    $category = $cat_ids;
+                }
+
+                // As on submit: only the terms the field offers (security pass 2026-12-10, B2).
+                if ( is_array( $category ) && $category && '-1' !== $category[0] && $validator->offers_terms( $field, $category ) ) {
+                    $postarr['post_category'] = $category;
                 }
             }
         }
@@ -244,6 +248,7 @@ class Submission_Service {
 
             $existing_post             = get_post( $update_post_id );
             $postarr['ID']             = $update_post_id;
+            $postarr['post_type']      = $existing_post->post_type;
             $postarr['post_author']    = (int) $existing_post->post_author;
             $postarr['comment_status'] = 'open';
 
@@ -253,6 +258,15 @@ class Submission_Service {
             if ( ! in_array( $existing_post->post_status, [ 'draft', 'auto-draft' ], true ) ) {
                 $postarr['post_status']    = $existing_post->post_status;
                 $postarr['comment_status'] = $existing_post->comment_status;
+            }
+        }
+
+        // Only the columns the form has a field for, sent as text; on an existing post the others keep their value.
+        $form_names = wpuf_form_field_names( $this->form_fields );
+
+        foreach ( [ 'post_title', 'post_content', 'post_excerpt' ] as $column ) {
+            if ( ! in_array( $column, $form_names, true ) || ! isset( $input[ $column ] ) || ! is_string( $input[ $column ] ) ) {
+                $postarr[ $column ] = isset( $existing_post ) ? $existing_post->{$column} : '';
             }
         }
 

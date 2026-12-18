@@ -55,6 +55,11 @@ class Bank {
      * @param array $data payment info
      */
     public function prepare_to_send( $data ) {
+        // Each order is a post and an admin mail: a few a minute per buyer (filter `wpuf_rate_limit`, key `bank_order`).
+        if ( wpuf()->platform()->has( \WeDevs\Wpuf\Platform\Contracts\Rate_Limiter::class ) && ! wpuf()->platform()->get( \WeDevs\Wpuf\Platform\Contracts\Rate_Limiter::class )->allow( 'bank_order', 10 ) ) {
+            wp_die( esc_html__( 'Too many orders. Please wait a minute and try again.', 'wp-user-frontend' ), '', [ 'response' => 429 ] );
+        }
+
         $order_id = wp_insert_post(
             [
 				'post_type'   => 'wpuf_order',

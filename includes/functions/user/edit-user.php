@@ -15,8 +15,8 @@ function wpuf_edit_users() {
 
             switch ( $action ) {
                 case 'edit':
-                    //if user exists
-                    if ( $user_id && $userdata ) {
+                    //if user exists, and is one this user may edit (core's per-user check: super admins, network users)
+                    if ( $user_id && $userdata && current_user_can( 'edit_user', $user_id ) ) {
                         // With Pro active there is no free loader: the same service from the platform.
                         $edit_profile = ! empty( wpuf()->free_loader->edit_profile ) ? wpuf()->free_loader->edit_profile : wpuf()->platform()->get( \WeDevs\Wpuf\Free\Edit_Profile::class );
 
@@ -82,7 +82,7 @@ function wpuf_show_users() {
         }
 
         //delete the user
-        if ( current_user_can( 'delete_users' ) && $delete_flag == true ) {
+        if ( current_user_can( 'delete_users' ) && $delete_flag == true && current_user_can( 'delete_user', $to_be_deleted ) ) {
             wp_delete_user( $to_be_deleted );
             echo wp_kses_post( '<div class="success">' . __( 'User Deleted', 'wp-user-frontend' ) . '</div>' );
         } else {
@@ -153,7 +153,8 @@ function wpuf_add_user() {
 
             $editable_roles = function_exists( 'get_editable_roles' ) ? get_editable_roles() : wp_roles()->get_names();
 
-            if ( ! isset( $editable_roles[ $role ] ) ) {
+            // A role other than the default is a promotion: core asks for promote_users.
+            if ( ! isset( $editable_roles[ $role ] ) || ( get_option( 'default_role' ) !== $role && ! current_user_can( 'promote_users' ) ) ) {
                 $error = new WP_Error( 'wpuf_invalid_role', __( 'Please choose a valid role.', 'wp-user-frontend' ) );
             } else {
                 $error = wpuf_register_new_user( $username, $email, $role );

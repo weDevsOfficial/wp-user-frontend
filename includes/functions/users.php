@@ -159,7 +159,7 @@ function wpuf_get_avatar( $avatar, $id_or_email, $size, $default, $alt, $args ) 
         return $avatar;
     }
 
-    return sprintf( '<img src="%1$s" alt="%2$s" height="%3$s" width="%3$s" class="avatar">', esc_url( $custom_avatar ), $alt, $size );
+    return sprintf( '<img src="%1$s" alt="%2$s" height="%3$s" width="%3$s" class="avatar">', esc_url( $custom_avatar ), esc_attr( $alt ), absint( $size ) );
 }
 
 /**
@@ -1258,6 +1258,61 @@ function wpuf_is_role_allowed_for_registration( $role ) {
     }
 
     return true;
+}
+
+/**
+ * Whether a user meta key is reserved: a form field may never write it
+ *
+ * Covers the keys that decide what a user is or may do: the role and level
+ * keys of every blog (`wp_capabilities`, `wp_2_user_level`), login sessions and
+ * application passwords, the WPUF account state (`_wpuf_*`: activation, pack,
+ * gateway ids, 2FA; `wpuf_user_status`, post locks, social login ids) and the
+ * marketplace selling and commission flags. Profile and registration forms skip
+ * a field with such a name, whoever built the form (AI builder included).
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $key User meta key.
+ *
+ * @return bool
+ */
+function wpuf_is_reserved_user_meta_key( $key ) {
+    $key = strtolower( trim( (string) $key ) );
+
+    $reserved_keys = [
+        'session_tokens',
+        '_application_passwords',
+        'primary_blog',
+        'source_domain',
+        'wpuf_user_status',
+        'wpuf_sub_validity',
+        'wpuf_postlock',
+        'wpuf_lock_cause',
+        'wpuf_edit_postlock',
+        'wpuf_edit_post_lock_cause',
+        'wpuf_guest_email_verified',
+        'dokan_enable_selling',
+        'dokan_publishing',
+        'dokan_admin_percentage',
+        'dokan_admin_percentage_type',
+        'dokan_feature_seller',
+    ];
+
+    $reserved = '' === $key
+        || (bool) preg_match( '/(capabilities|user_level)$/', $key )
+        || 0 === strpos( $key, '_wpuf_' )
+        || (bool) preg_match( '/^wpuf_social_[a-z0-9]+_id$/', $key )
+        || in_array( $key, $reserved_keys, true );
+
+    /**
+     * Filter whether a user meta key is reserved (never written by a form field)
+     *
+     * @since WPUF_SINCE
+     *
+     * @param bool   $reserved Whether the key is reserved.
+     * @param string $key      User meta key, lower case.
+     */
+    return (bool) apply_filters( 'wpuf_is_reserved_user_meta_key', $reserved, $key );
 }
 
 /**

@@ -198,7 +198,8 @@ class StoredValueSinksTest extends WP_UnitTestCase {
         foreach ( [ 'edd_price', '_regular_price', '_sale_price' ] as $name ) {
             $this->assertSame( 'Please enter a price of 0 or more.', $validator->validate( [ $price ], [ $name => '-0.01' ] ), $name );
             $this->assertSame( 'Please enter a price of 0 or more.', $validator->validate( [ $price ], [ $name => 'ten' ] ), $name );
-            $this->assertSame( 'Please enter a price of 0 or more.', $validator->validate( [ $price ], [ $name => [ '5' ] ] ), $name );
+            // A list is refused by the field's own one-value rule first (conditional fields are checked for their shape too).
+            $this->assertNotSame( '', $validator->validate( [ $price ], [ $name => [ '5' ] ] ), $name );
             $this->assertSame( '', $validator->validate( [ $price ], [ $name => '0' ] ), $name );
             $this->assertSame( '', $validator->validate( [ $price ], [ $name => '12.50' ] ), $name );
             $this->assertSame( '', $validator->validate( [ $price ], [ $name => '' ] ), $name );

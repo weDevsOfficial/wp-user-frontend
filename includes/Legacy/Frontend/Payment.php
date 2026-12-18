@@ -577,6 +577,8 @@ class Payment {
                     || 'wpuf_subscription' === $post->post_type
                     || 'wpuf_forms' !== get_post_type( $form_id )
                     || ( is_user_logged_in() && (int) $post->post_author !== get_current_user_id() )
+                    // Changed in develop's copy: only a post that waits for its payment (as Stripe): a paid or admin-unpublished post is not republished by paying again.
+                    || 'pending' !== get_post_meta( $post_id, '_wpuf_payment_status', true )
                 ) {
                     wp_die( esc_html__( 'Invalid payment request.', 'wp-user-frontend' ) );
                 }
@@ -598,6 +600,11 @@ class Payment {
 
                 if ( ! $pack ) {
                     wp_die( esc_html__( 'This subscription pack is not available.', 'wp-user-frontend' ) );
+                }
+
+                // Added to develop's copy: a free plan is activated once, from the plans page (Checkout's free pack rules), never through a gateway.
+                if ( (float) $pack->meta_value['billing_amount'] <= 0 ) {
+                    wp_die( esc_html__( 'This plan is free: choose it from the plans page.', 'wp-user-frontend' ) );
                 }
 
                 $custom      = $pack->meta_value;

@@ -67,6 +67,8 @@ class Submission_Validator {
      * Templates whose input posts one text value, never a list.
      */
     const SCALARS = [
+        'radio_field',
+        'dropdown_field',
         'post_title',
         'post_content',
         'post_excerpt',
@@ -117,6 +119,23 @@ class Submission_Validator {
      */
     public function validate( array $fields, array $posted, $form_id = 0, array $entry = [] ) {
         $this->entry = $entry;
+
+        // The request's shape first: uploads come as a list of ids per field. Any other shape
+        // failed the save after the post or user was already written (limits, mails, approval skipped).
+        if ( isset( $posted['wpuf_files'] ) && ( ! is_array( $posted['wpuf_files'] ) || array_filter(
+            $posted['wpuf_files'],
+            function ( $ids ) {
+                return ! is_array( $ids ) || array_filter( $ids, 'is_array' );
+            }
+        ) ) ) {
+            return __( 'The uploaded files could not be read. Please reload the page and try again.', 'wp-user-frontend' );
+        }
+
+        // WordPress keeps a website address to 100 characters: a longer one failed the user's
+        // update after the account was made (its approval and verification steps skipped).
+        if ( isset( $posted['user_url'] ) && is_string( $posted['user_url'] ) && mb_strlen( esc_url_raw( $posted['user_url'] ) ) > 100 ) {
+            return __( 'The website address is too long.', 'wp-user-frontend' );
+        }
 
         if ( $form_id ) {
             /** This filter is documented in includes/Admin/Forms/Field_Manager.php */
@@ -207,9 +226,14 @@ class Submission_Validator {
         $type     = isset( $field['input_type'] ) ? (string) $field['input_type'] : '';
 
         // A read-only field posts nothing (its input is disabled) and keeps its stored value.
-        if ( '' === $name || in_array( $template, self::PASSIVE, true ) || 'hidden' === $type || $this->is_conditional( $field ) || self::is_read_only( $field ) ) {
+        if ( '' === $name || in_array( $template, self::PASSIVE, true ) || 'hidden' === $type || self::is_read_only( $field ) ) {
             return '';
         }
+
+        // A field shown by conditional logic may be left out (it was hidden), but what it posts
+        // is still checked for its options and shape (a value typed before it was hidden is not refused).
+        $conditional = $this->is_conditional( $field );
+        $required    = ! $conditional && $this->is_required( $field );
 
         $label = isset( $field['label'] ) && '' !== trim( wp_strip_all_tags( (string) $field['label'] ) ) ? trim( wp_strip_all_tags( (string) $field['label'] ) ) : $name;
 
@@ -231,18 +255,18 @@ class Submission_Validator {
                 }
             }
 
-            return $this->is_required( $field ) && ! $files ? $this->required_message( $label ) : '';
+            return $required && ! $files ? $this->required_message( $label ) : '';
         }
 
         $value = array_key_exists( $name, $posted ) ? $posted[ $name ] : null;
 
         // Pro's signature posts the drawing as an SVG string; anything else is no signature.
         if ( 'signature_field' === $template ) {
-            return $this->is_required( $field ) && ( ! is_string( $value ) || ! preg_match( '/^\s*<svg/i', $value ) ) ? $this->required_message( $label ) : '';
+            return $required && ( ! is_string( $value ) || ! preg_match( '/^\s*<svg/i', $value ) ) ? $this->required_message( $label ) : '';
         }
 
         if ( $this->is_empty( $value, $template ) ) {
-            return $this->is_required( $field ) ? $this->required_message( $label ) : '';
+            return $required ? $this->required_message( $label ) : '';
         }
 
         // A taxonomy list takes only the terms the field offers (its Include / Exclude / Child of
@@ -261,6 +285,10 @@ class Submission_Validator {
         if ( is_array( $value ) ) {
             // The form posts one value here; a list would be stored as nothing.
             return in_array( $template, self::SCALARS, true ) || in_array( $type, [ 'email', 'url', 'numeric_text' ], true ) ? $this->invalid_message( $label ) : '';
+        }
+
+        if ( $conditional ) {
+            return '';
         }
 
         $limit_error = $this->check_limit( $field, (string) $value, $label );
@@ -449,13 +477,23 @@ class Submission_Validator {
     /**
      * Whether every posted term id is one the taxonomy field offers.
      *
+     * Public for the drafts route, which stores terms without the full validation.
+     *
+     * @since WPUF_SINCE
+     *
      * @param array $field Field settings
      * @param mixed $value Posted id or ids ('-1' = none)
      *
      * @return bool
      */
-    private function offers_terms( array $field, $value ) {
+    public function offers_terms( array $field, $value ) {
         $taxonomy = isset( $field['name'] ) ? (string) $field['name'] : '';
+
+        // A term id is a number: a nested array is never one.
+        if ( array_filter( (array) $value, 'is_array' ) ) {
+            return false;
+        }
+
         $ids      = array_filter(
             array_map( 'strval', (array) $value ),
             function ( $id ) {

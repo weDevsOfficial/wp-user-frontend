@@ -420,7 +420,7 @@ class ToolsService {
                     'post_type'            => isset( $post['post_type'] ) && in_array( $post['post_type'], self::FORM_TYPES, true ) ? $post['post_type'] : 'wpuf_forms',
                     'ping_status'          => isset( $post['ping_status'] ) ? $post['ping_status'] : '',
                     'comment_status'       => isset( $post['comment_status'] ) ? $post['comment_status'] : '',
-                    'fields'               => isset( $meta['fields'] ) && is_array( $meta['fields'] ) ? $meta['fields'] : [],
+                    'fields'               => isset( $meta['fields'] ) && is_array( $meta['fields'] ) ? wpuf_kses_custom_html_fields( $meta['fields'] ) : [], // As the builder saves them (D4).
                     'settings'             => isset( $meta['settings'] ) ? $meta['settings'] : null,
                     'store_empty_settings' => true,
                     'notifications'        => isset( $meta['notifications'] ) ? $meta['notifications'] : null,

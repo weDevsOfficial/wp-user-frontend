@@ -65,7 +65,7 @@ class Frontend_Form_Ajax {
         $this->form_fields     = $form->get_fields();
         $guest_mode            = isset( $this->form_settings['post_permission'] ) && 'guest_post' === $this->form_settings['post_permission'] ? $this->form_settings['post_permission'] : '';
         $guest_verify          = isset( $this->form_settings['guest_email_verify'] ) ? $this->form_settings['guest_email_verify'] : 'false';
-        $attachments_to_delete = isset( $_POST['delete_attachments'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['delete_attachments'] ) ) : [];
+        $attachments_to_delete = isset( $_POST['delete_attachments'] ) ? array_map( 'sanitize_text_field', array_filter( (array) wp_unslash( $_POST['delete_attachments'] ), 'is_scalar' ) ) : []; // Changed in develop's copy: a single id is a list of one.
 
         // check each form field for content restriction
         foreach ( $this->form_fields as $single_field ) {
@@ -398,6 +398,13 @@ class Frontend_Form_Ajax {
                 $postarr['post_status'] = get_post_field( 'post_status', $post_id );
             } else {
                 $postarr['post_status'] = $this->form_settings['edit_post_status'] ?? '';
+            }
+
+            // Added to develop's copy: a private post stays private for a user who may not publish this post type.
+            $post_type_object = get_post_type_object( get_post_type( $post_id ) );
+
+            if ( 'private' === get_post_status( $post_id ) && ( ! $post_type_object || ! current_user_can( $post_type_object->cap->publish_posts ) ) ) {
+                $postarr['post_status'] = 'private';
             }
             // handle for falback ppp
             if ( 'pending' === get_post_meta( $post_id, '_wpuf_payment_status', true ) ) {
@@ -1101,7 +1108,8 @@ class Frontend_Form_Ajax {
                 ? strtotime( '+' . $post_expiration_time )
                 : false;
 
-            if ( $expire_timestamp ) {
+            // Changed in develop's copy: the expiry is set once, when the post is made: an edit does not push it back.
+            if ( $expire_timestamp && ! get_post_meta( $post_id, $this->post_expiration_date, true ) ) {
                 $expire_date = gmdate( 'Y-m-d', $expire_timestamp );
                 update_post_meta( $post_id, $this->post_expiration_date, $expire_date );
                 // save post status after expiration

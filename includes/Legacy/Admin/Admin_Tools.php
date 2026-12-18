@@ -317,7 +317,8 @@ class Admin_Tools {
             if ( is_wp_error( $post_id ) ) {
                 $errors->add( $post_id->get_error_code(), $post_id->get_error_message() );
             } else {
-                foreach ( $value['meta_data']['fields'] as $order => $field ) {
+                // Added to develop's copy: Custom HTML as the builder saves it for users without unfiltered_html (D4).
+                foreach ( wpuf_kses_custom_html_fields( (array) $value['meta_data']['fields'] ) as $order => $field ) {
                     wpuf_insert_form_field( $post_id, $field, false, $order );
                 }
 

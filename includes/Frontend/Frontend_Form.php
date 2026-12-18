@@ -384,7 +384,10 @@ class Frontend_Form extends Frontend_Render_Form {
     private function may_post( $form_settings ) {
         $permission = ! empty( $form_settings['post_permission'] ) ? $form_settings['post_permission'] : '';
 
-        if ( ! is_user_logged_in() && $permission && 'guest_post' !== $permission ) {
+        // On a network, a user who is not a member of this site counts as a visitor here.
+        $member = is_user_logged_in() && ( ! is_multisite() || is_user_member_of_blog() );
+
+        if ( ! $member && $permission && 'guest_post' !== $permission ) {
             return false;
         }
 
@@ -507,6 +510,31 @@ class Frontend_Form extends Frontend_Render_Form {
 
             update_post_meta( $post_id, self::$guest_verify_id, 'no' );
         } else {
+            /**
+             * Whether a verified guest post still waits for a payment the form's own
+             * charging does not cover (Pro pricing fields). Such a post goes to the
+             * payment page, as a pay-per-post one, and the link stays usable until it is paid.
+             *
+             * @since WPUF_SINCE
+             *
+             * @param bool $awaits  Whether the post waits for payment.
+             * @param int  $post_id Post id.
+             * @param int  $form_id Form id.
+             */
+            if ( apply_filters( 'wpuf_guest_post_awaits_payment', false, $post_id, $real_form_id ) ) { // Paid content: no publish before payment.
+                wp_safe_redirect(
+                    add_query_arg(
+                        [
+                            'action'  => 'wpuf_pay',
+                            'type'    => 'post',
+                            'post_id' => $post_id,
+                        ],
+                        get_permalink( wpuf_get_option( 'payment_page', 'wpuf_payment' ) )
+                    )
+                );
+                exit;
+            }
+
             $p_status = get_post_status( $post_id );
 
             // Use the token up before publishing, so two requests with the same link

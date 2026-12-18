@@ -118,6 +118,7 @@ class MemberTagsRestTest extends WP_UnitTestCase {
 
         $this->assertSame( 400, $this->request( 'POST', '' )->get_status(), 'name is required' );
         $this->assertSame( 400, $this->request( 'POST', '', [ 'name' => '   ' ] )->get_status(), 'blank name' );
+        $this->assertSame( 400, $this->request( 'POST', '', [ 'name' => 'Go', 'slug' => [ 'a' => [ 'b' ] ] ] )->get_status(), 'an array slug is a 400, not a fatal' );
         $this->assertSame( 400, $this->request( 'POST', '', [ 'name' => 'Go', 'parent' => $tag ] )->get_status(), 'a tag is no group' );
         $this->assertSame( 400, $this->request( 'POST', '', [ 'name' => 'Go', 'parent' => $category ] )->get_status(), 'another taxonomy' );
         $this->assertSame( 400, $this->request( 'POST', '', [ 'name' => 'PHP', 'parent' => $group ] )->get_status(), 'duplicate in the group' );

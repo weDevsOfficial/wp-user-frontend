@@ -545,6 +545,87 @@ function wpuf_escape_shortcode_brackets( $text ) {
 }
 
 /**
+ * Add the WPUF shortcodes used in the content to the tags strip_shortcodes() removes
+ *
+ * WPUF registers its shortcodes on frontend requests only, so during an
+ * admin-ajax submission strip_shortcodes() did not know them and kept them.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array  $tags    Shortcode tags to remove
+ * @param string $content Content the shortcodes are removed from
+ *
+ * @return array
+ */
+function wpuf_add_own_shortcode_tagnames( $tags, $content ) {
+    preg_match_all( '/\[(wpuf[-_][\w-]+)/', $content, $matches );
+
+    return array_unique( array_merge( (array) $tags, $matches[1] ) );
+}
+
+/**
+ * Escape square brackets in the keys and text values of block attributes
+ *
+ * @since WPUF_SINCE
+ *
+ * @param mixed $value Attribute value
+ *
+ * @return mixed
+ */
+function wpuf_escape_block_attribute_brackets( $value ) {
+    if ( is_string( $value ) ) {
+        return wpuf_escape_shortcode_brackets( $value );
+    }
+
+    if ( ! is_array( $value ) ) {
+        return $value;
+    }
+
+    $escaped = [];
+
+    foreach ( $value as $key => $item ) {
+        $key             = is_string( $key ) ? wpuf_escape_shortcode_brackets( $key ) : $key;
+        $escaped[ $key ] = wpuf_escape_block_attribute_brackets( $item );
+    }
+
+    return $escaped;
+}
+
+/**
+ * Escape the shortcodes that block rendering would bring to life
+ *
+ * The core do_blocks() runs before do_shortcode(): it prints block attributes (the
+ * Search block label) into the page, and it removes the block comments, which
+ * joins a tag split by one ("[gall<!-- wp:x /-->ery]") (wpuf-pro#2080).
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $content
+ *
+ * @return string
+ */
+function wpuf_escape_shortcodes_in_blocks( $content ) {
+    $escape_attributes = function ( $block ) use ( &$escape_attributes ) {
+        $block['attrs']       = wpuf_escape_block_attribute_brackets( $block['attrs'] );
+        $block['innerBlocks'] = array_map( $escape_attributes, $block['innerBlocks'] );
+
+        return $block;
+    };
+
+    $content = serialize_blocks( array_map( $escape_attributes, parse_blocks( $content ) ) );
+    $parts   = preg_split( '/(<!--.*?-->)/s', $content, -1, PREG_SPLIT_DELIM_CAPTURE );
+
+    // Even parts are text, odd parts are comments. A "[" still open where a comment starts is escaped.
+    for ( $i = 0, $last = count( $parts ) - 1; $i < $last; $i += 2 ) {
+        $closed      = strrpos( $parts[ $i ], ']' );
+        $open_from   = false === $closed ? 0 : $closed + 1;
+        $parts[ $i ] = substr( $parts[ $i ], 0, $open_from ) . wpuf_escape_shortcode_brackets( substr( $parts[ $i ], $open_from ) );
+    }
+
+    return implode( '', $parts );
+}
+
+/**
  * Remove every registered shortcode from user input, until none is left
  *
  * The core strip_shortcodes() makes a single pass, so a shortcode split by another one
@@ -552,8 +633,9 @@ function wpuf_escape_shortcode_brackets( $text ) {
  * passes are capped so crafted nesting can not burn CPU; whatever still
  * changes after the cap gets its brackets escaped instead. Brackets inside HTML
  * tags are escaped too, because strip_shortcodes() skips attributes while
- * do_shortcode() still runs shortcodes found there. HTML comments are left as
- * they are: block markup keeps its JSON and do_shortcode() never runs inside them.
+ * do_shortcode() still runs shortcodes found there. Block markup is handled by
+ * wpuf_escape_shortcodes_in_blocks(); other HTML comments are left as they are,
+ * do_shortcode() never runs inside them.
  *
  * @since WPUF_SINCE
  *
@@ -568,21 +650,29 @@ function wpuf_strip_shortcodes_fully( $content ) {
 
     $passes = 0;
 
+    add_filter( 'strip_shortcodes_tagnames', 'wpuf_add_own_shortcode_tagnames', 10, 2 );
+
     do {
         $previous = $content;
         $content  = strip_shortcodes( $content );
         ++$passes;
     } while ( $content !== $previous && $passes < WPUF_STRIP_SHORTCODE_PASSES );
 
+    remove_filter( 'strip_shortcodes_tagnames', 'wpuf_add_own_shortcode_tagnames', 10 );
+
     if ( $content !== $previous ) {
         $content = wpuf_escape_shortcode_brackets( $content );
+    }
+
+    if ( false !== strpos( $content, '<!--' ) ) {
+        $content = wpuf_escape_shortcodes_in_blocks( $content );
     }
 
     if ( false !== strpos( $content, '<' ) ) {
         $content = preg_replace_callback(
             '/<!--.*?-->|<[^<>]*>/s',
             function ( $tag ) {
-                // Keep HTML comments (block markup JSON); WordPress escapes shortcodes in comments at render.
+                // Block attributes are escaped above; WordPress escapes shortcodes in other comments at render.
                 if ( 0 === strpos( $tag[0], '<!--' ) ) {
                     return $tag[0];
                 }

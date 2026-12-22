@@ -89,6 +89,47 @@ class LegacySubmitChecksTest extends WP_Ajax_UnitTestCase {
         return isset( $response['data']['error'] ) ? $response['data']['error'] : ( $response['error'] ?? '' );
     }
 
+    /**
+     * What the classic handler stores for a subscriber's content.
+     */
+    private function stored_content( $content ) {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        kses_init();
+
+        $this->submit( [ 'form_id' => $this->form(), 'post_title' => 'Shortcodes', 'post_content' => wp_slash( $content ) ] );
+
+        $posts = get_posts( [ 'post_type' => 'any', 'post_status' => 'any', 'title' => 'Shortcodes' ] );
+        $this->assertCount( 1, $posts, $this->_last_response );
+
+        return $posts[0]->post_content;
+    }
+
+    public function test_shortcodes_hidden_in_block_markup_do_not_run() {
+        add_shortcode(
+            'e2etest', function () {
+                return 'SHORTCODE_RAN';
+            }
+        );
+
+        $html = apply_filters( 'the_content', $this->stored_content( 'Text <!-- wp:search {"label":"[e2etest]"} /--> [e2e<!-- wp:spacer-x /-->test]' ) );
+        remove_shortcode( 'e2etest' );
+
+        $this->assertStringNotContainsString( 'SHORTCODE_RAN', $html );
+        $this->assertStringContainsString( 'e2etest', $html, 'the text itself is still shown' );
+    }
+
+    public function test_wpuf_shortcodes_the_ajax_request_did_not_register_are_removed() {
+        global $shortcode_tags;
+        $registered = $shortcode_tags;
+        unset( $shortcode_tags['wpuf_dashboard'], $shortcode_tags['wpuf-login'], $shortcode_tags['wpuf_form'] );
+
+        $stored         = $this->stored_content( 'A [wpuf_dashboard] B [wpuf-login] C [wpuf_[wpuf-login]form id="1"] D' );
+        $shortcode_tags = $registered; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- put back.
+
+        $this->assertStringNotContainsString( 'wpuf', $stored );
+        $this->assertFalse( has_filter( 'strip_shortcodes_tagnames', 'wpuf_add_own_shortcode_tagnames' ) );
+    }
+
     public function test_required_field_is_checked_on_the_server() {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
         $form_id = $this->form(

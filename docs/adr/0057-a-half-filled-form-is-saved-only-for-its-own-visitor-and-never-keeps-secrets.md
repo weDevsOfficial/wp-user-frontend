@@ -92,4 +92,4 @@ A guest fills in First Name and Password on a registration form and closes the t
 
 - ADR 0011, ADR 0012, ADR 0022, ADR 0055.
 
-_Verified on 2026-12-09: PHPUnit `SaveProgressTest`, e2e `formProgressTest.spec.ts` (SPR0001-SPR0003), browser checks of a guest registration and a logged-in post form on wps-site._
+_Verified on 2026-12-09: PHPUnit `SaveProgressTest`, e2e `formProgressTest.spec.ts` (SPR0001-SPR0003), browser checks of a guest registration and a logged-in post form on wpuf._

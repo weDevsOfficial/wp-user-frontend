@@ -86,4 +86,4 @@ A subscriber posted "Shop A" with a logo. On the next post form they open "Choos
 
 - ADR 0011, ADR 0012, ADR 0057.
 
-_Verified on 2026-12-10: PHPUnit `ImageMediaPickerTest`, e2e `formProgressTest.spec.ts` IPK0001, browser checks on wps-site (own images only for a subscriber with 65 images, lazy load 24 / 48 / 65, field limit, reuse keeps the first post, removed pick not deleted)._
+_Verified on 2026-12-10: PHPUnit `ImageMediaPickerTest`, e2e `formProgressTest.spec.ts` IPK0001, browser checks on wpuf (own images only for a subscriber with 65 images, lazy load 24 / 48 / 65, field limit, reuse keeps the first post, removed pick not deleted)._

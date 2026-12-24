@@ -185,6 +185,9 @@ on a fresh site with the built zip(s) and `wp/wpuf-ai-mock.php` in mu-plugins, P
   plugins per run, each with its own wp-env ports, `.env` (`QA_BASE_URL`), output dir and `SHARD_INDEX`; keep
   the API keys in one `.env` and copy it to each copy, never hand-edit a copy.
 - A fresh wp-env site needs the Pro licence seeded before setup (see `tests/e2e/CLAUDE.md`, "Fresh local site").
+- The free plugin's folder in a copy must be named `wp-user-frontend`. Pro's header says
+  `Requires Plugins: wp-user-frontend`, so under any other folder name WordPress keeps Pro inactive and the
+  setup project fails at LS0004 (no "License" submenu). That failure is the copy's layout, not the product.
 - **After a fix, rerun the failed test alone first** (`--grep @Test_<ID>`, plus the tests that create its state),
   then its CI group's spec files, then a full run. Do not start with the whole suite.
 - Fix the product, not the test, unless the test is wrong: compare with the last release (old UI) and the
@@ -217,13 +220,49 @@ Credentials for that site live with the owner, never in the repo or in a test fi
   in CI: run them locally before handoff.
 
 Release gating:
-- **Block releases on red tests**: related PHPUnit + jest green, the e2e workflow green on a
-  fork run of the release head, `releaseSmokeTest` green on the built package (Pro on and off).
+- **Block releases on red tests**: PHPUnit (free alone and with `WPUF_TESTS_WITH_PRO=1`) + jest green,
+  the full e2e suite green on the release head (all ten CI groups, run locally on fresh wp-env copies; a
+  green fork run of the same head counts too, but the fork workflow is not dispatched only to check a
+  release branch), `releaseSmokeTest` green on the built package (Pro on and off).
 - Store secrets in GitHub Actions secrets (`ACCESS_TOKEN`, `WPUF_PRO_LICENSE_KEY`,
   `QA_*`, reCAPTCHA / Turnstile / Maps keys, SMTP); never echo them.
 - The merged HTML report is uploaded as `playwright-report`; traces and screenshots are kept
   on failure (`trace: retain-on-failure`, `screenshot: only-on-failure`).
 - Keep CI Node/PHP aligned with the build (`.nvmrc`; the plugin needs PHP 8.0+, CI e2e runs 8.3, the release build 8.0) so test env == ship env.
+
+## Release QA sign-off
+
+For a major release, or when no human QA pass follows, the automated layers are not enough: they run on
+fresh sites, on the new UI, with Pro on. Add these on a site with real data, in this order, and report
+counts per layer.
+
+1. **Page crawl**: every page that holds a WPUF shortcode, as visitor, subscriber and admin, on the new and
+   the classic UI, with Pro on and off. Per load: HTTP status, PHP errors of that request, console errors,
+   failed same-origin requests, and whether the app mounted (a fatal, an error screen or an empty mount fails).
+2. **Admin crawl**: every screen of the plugin's menu, plus the in-app routes, in the same four combinations.
+3. **Targeted checks** for every change since the last signed-off build (security fixes first). Send the real
+   request the screen sends, judge by footprint (rows, meta, roles, cookies, mails), never by page text, and
+   pair each refusal with a control that must still work. Run each on both UIs and once with Pro off: a
+   security fix that holds on one UI only is a finding.
+4. **Money path**: one paid post end to end with the bank gateway on both UIs (held as pending, one order,
+   admin accepts, one completed transaction, post published, no second order on a repeat visit, another
+   member can neither see nor pay it). Live PayPal / Stripe need sandbox keys: say so when they were not run.
+5. **Package**: stamped zips from fresh clones, a fresh install and an update from the last release, then
+   `releaseSmokeTest` + `aiFormBuilderTest` with Pro on and off (docs/build-and-test.md, "Release build check").
+
+Harness rules:
+- Switch the UI and hide Pro **per request** (a cookie-gated mu-plugin on the `wpuf_ui` filter), never by
+  flipping the site option for a check. Mint login cookies with WP-CLI; log PHP errors per request tag.
+- Rule out the harness before calling a failure a bug. Seen: a form nonce taken from the wrong schema reads as
+  "session expired"; a sign-in request without `Origin` / `Referer` of the site is refused on purpose; the
+  newest row of a title can be its revision; a pattern that matches the test user's name; a site whose
+  payment settings were never saved has no payment page; a member whose pack ran out gets a notice, not the form.
+- Compare a finding with the last release before naming its cause: the classic copy is that code, so a classic
+  finding is usually older than the branch. It is still fixed when the new UI already has the rule.
+- Prefix every fixture, keep their ids, and remove them at the end; note every site setting changed and
+  restore it; delete the probe mu-plugin.
+- The report lists: totals per layer, each finding with severity, UI and whether the last release has it, the
+  documented gaps that were measured and left, and what could not be verified.
 
 ## Gotchas
 

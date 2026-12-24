@@ -68,6 +68,7 @@ test.beforeAll(async () => {
     });
 
     await new BasicLoginPage(page).basicLogin(Users.adminUsername, Users.adminPassword);
+    await new AiFormBuilderPage(page).skipIntro();
 });
 
 test.afterAll(async () => {
@@ -131,8 +132,10 @@ test.describe('Release smoke: React admin screens', () => {
         await expect(page.locator('#wpuf-post-forms-list-table-view').first()).toBeVisible({ timeout: 30000 });
         await page.evaluate(() => { (window as unknown as { wpufNoReload: boolean }).wpufNoReload = true; });
 
+        // Registration Forms is an in-app screen with and without Pro: the forms list, or free's own screen.
+        const pro = new AiFormBuilderPage(page).proActive();
         const rows = [
-            { menu: 'Registration Forms', ready: '#wpuf-profile-forms-list-table-view', pro: true },
+            { menu: 'Registration Forms', ready: pro ? '#wpuf-profile-forms-list-table-view' : '.wpuf-registration-free' },
             { menu: 'Subscriptions', ready: '#wpuf-subscription-page button' },
             { menu: 'Settings', ready: '#wpuf-settings-root nav button' },
             { menu: 'Post Forms', ready: '#wpuf-post-forms-list-table-view table' },
@@ -140,10 +143,6 @@ test.describe('Release smoke: React admin screens', () => {
 
         for (const row of rows) {
             const link = page.locator('#toplevel_page_wp-user-frontend a', { hasText: row.menu }).first();
-
-            if (row.pro && !((await link.getAttribute('href')) || '').includes('#/')) {
-                continue; // registration forms need Pro
-            }
 
             await link.click();
             await expect(page.locator(row.ready).first(), `${row.menu} opens`).toBeVisible({ timeout: 30000 });
@@ -158,8 +157,8 @@ test.describe('Release smoke: React admin screens', () => {
         test.skip(!(await page.evaluate(() => !!(window as unknown as { wpuf?: { app?: unknown } }).wpuf?.app)), 'admin app is off');
         await expect(page.locator('#wpuf-post-forms-list-table-view td a').first()).toBeVisible({ timeout: 30000 });
         const edit = await page.locator('#wpuf-post-forms-list-table-view td a').first().getAttribute('href');
-        const pro = await page.evaluate(() => !!(window as unknown as { wpufAdmin: { app: { routes: { id: string; mode: string }[] } } }).wpufAdmin.app.routes.find((r) => 'registration-forms' === r.id && 'app' === r.mode));
         const ai = new AiFormBuilderPage(page);
+        const pro = ai.proActive();
         ai.configureMock();
 
         const routes: { hash?: string; path?: string; ready: string }[] = [
@@ -168,7 +167,7 @@ test.describe('Release smoke: React admin screens', () => {
             { hash: '#/post-forms/ai', ready: 'h2:has-text("Create Form with AI")' },
             { hash: '#/subscriptions', ready: '#wpuf-subscription-page button' },
             { hash: '#/settings?tab=general', ready: '#wpuf-settings-root nav button' },
-            ...(pro ? [{ hash: '#/registration-forms', ready: '#wpuf-profile-forms-list-table-view' }] : []),
+            { hash: '#/registration-forms', ready: pro ? '#wpuf-profile-forms-list-table-view' : '.wpuf-registration-free' },
             // Old admin URLs land on their app route.
             { path: 'admin.php?page=wpuf-post-forms', ready: '#wpuf-post-forms-list-table-view table' },
             { path: 'admin.php?page=wpuf_subscription', ready: '#wpuf-subscription-page button' },

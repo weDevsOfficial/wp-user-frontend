@@ -19,6 +19,7 @@ test.beforeAll(async () => {
     await login.basicLogin(Users.adminUsername, Users.adminPassword);
 
     ai = new AiFormBuilderPage(page);
+    await ai.skipIntro();
     ai.configureMock();
 });
 

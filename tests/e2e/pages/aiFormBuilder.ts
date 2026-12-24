@@ -128,6 +128,17 @@ export class AiFormBuilderPage extends Base {
     }
 
     /** Open the post forms list (or the registration list) and click "AI Form Builder". */
+    /** A fresh site shows the first-visit intro over the admin app: skip it once (Esc), as a user would. */
+    async skipIntro() {
+        await this.navigateToURL(`${this.wpAdminPage}admin.php?page=wpuf-post-forms`);
+        const intro = this.page.locator('.wpuf-intro[role="dialog"]');
+
+        if (await intro.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)) {
+            await this.page.keyboard.press('Escape');
+            await expect(intro).toBeHidden();
+        }
+    }
+
     async openFromList(list: 'post' | 'profile' = 'post') {
         const slug = 'profile' === list ? 'wpuf-profile-forms' : 'wpuf-post-forms';
         await this.navigateToURL(`${this.wpAdminPage}admin.php?page=${slug}`);

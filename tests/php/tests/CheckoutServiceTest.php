@@ -152,6 +152,10 @@ class CheckoutServiceTest extends WP_UnitTestCase {
         $own = self::factory()->post->create( [ 'post_author' => $this->user ] );
         $this->request( [ 'type' => 'post', 'post_id' => $own ] );
         $this->assertSame( 'open', $this->resolve()['status'], 'the author' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+        $this->request( [ 'type' => 'post', 'post_id' => $post ] );
+        $this->assertSame( 'open', $this->resolve()['status'], 'a user who may edit the post' );
     }
 
     public function test_free_pack_is_activated_once_with_the_message_filters() {

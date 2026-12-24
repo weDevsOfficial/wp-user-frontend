@@ -136,6 +136,24 @@ class CheckoutServiceTest extends WP_UnitTestCase {
         $this->assertSame( 'no_page', $this->resolve()['status'] );
     }
 
+    public function test_a_post_is_offered_only_to_its_author_whatever_type_the_link_carries() {
+        $post = self::factory()->post->create(
+            [
+                'post_author' => self::factory()->user->create( [ 'role' => 'subscriber' ] ),
+                'post_status' => 'draft',
+            ]
+        );
+
+        foreach ( [ [ 'type' => 'post' ], [], [ 'type' => 'pack' ] ] as $link ) {
+            $this->request( $link + [ 'post_id' => $post ] );
+            $this->assertSame( 'skip', $this->resolve()['status'], 'another member, link: ' . wp_json_encode( $link ) );
+        }
+
+        $own = self::factory()->post->create( [ 'post_author' => $this->user ] );
+        $this->request( [ 'type' => 'post', 'post_id' => $own ] );
+        $this->assertSame( 'open', $this->resolve()['status'], 'the author' );
+    }
+
     public function test_free_pack_is_activated_once_with_the_message_filters() {
         $pack = $this->pack( 0 );
 

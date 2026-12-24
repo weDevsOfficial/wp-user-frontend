@@ -73,12 +73,11 @@ class LegacyPaymentPageOwnerTest extends WP_UnitTestCase {
         parent::tear_down();
     }
 
-    private function payment_page_as( $user_id ) {
+    private function payment_page_as( $user_id, array $link = [ 'type' => 'post' ] ) {
         wp_set_current_user( $user_id );
         $GLOBALS['post'] = get_post( $this->page_id );
-        $_GET            = [
+        $_GET            = $link + [
             'action'  => 'wpuf_pay',
-            'type'    => 'post',
             'post_id' => $this->post_id,
         ];
         $_REQUEST        = $_GET;
@@ -94,10 +93,12 @@ class LegacyPaymentPageOwnerTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'wpuf_payment_submit', $html );
     }
 
-    public function test_another_member_gets_the_page_content_only() {
-        $html = $this->payment_page_as( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+    public function test_another_member_gets_the_page_content_only_whatever_type_the_link_carries() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
 
-        $this->assertSame( 'PAGE CONTENT', $html );
+        foreach ( [ [ 'type' => 'post' ], [], [ 'type' => 'pack' ] ] as $link ) {
+            $this->assertSame( 'PAGE CONTENT', $this->payment_page_as( $member, $link ), 'link: ' . wp_json_encode( $link ) );
+        }
     }
 
     public function test_an_editor_of_the_post_still_gets_the_form() {

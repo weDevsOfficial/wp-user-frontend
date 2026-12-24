@@ -86,7 +86,7 @@ git config user.email hoquea57@gmail.com; git config user.name arifulhoque7
 # 3. Finish what the script does not cover, as a new commit, then move the unpushed tag:
 pnpm install --frozen-lockfile
 pnpm version:stamp            # bin/version-replace.mjs: WPUF_SINCE -> WPUF_VERSION from wpuf.php (or --version X.Y.Z),
-                              # in wpuf.php, wpuf-functions.php, includes, Lib, templates, admin, class, views, src,
+                              # in wpuf.php, wpuf-functions.php, uninstall.php, includes, Lib, templates, admin, class, views, src,
                               # modules/user-directory (the script only stamps includes/)
 pnpm version:check            # must list nothing (deploy-org.yml runs the same check and fails the tag)
 #   readme.txt: the script writes "= vX.Y.Z (...) =", shipped entries use "= X.Y.Z (...) =": fix it.

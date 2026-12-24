@@ -26,7 +26,7 @@ if ( ! version ) {
 }
 
 // Shipped PHP and JS sources only; never vendor, node_modules or generated assets.
-const roots = [ 'wpuf.php', 'wpuf-functions.php', 'includes', 'Lib', 'templates', 'admin', 'class', 'views', 'src', 'modules/user-directory' ];
+const roots = [ 'wpuf.php', 'wpuf-functions.php', 'uninstall.php', 'includes', 'Lib', 'templates', 'admin', 'class', 'views', 'src', 'modules/user-directory' ];
 const extensions = [ '.php', '.js', '.jsx', '.ts', '.tsx' ];
 const placeholder = /WPUF_SINCE/g;
 

@@ -159,6 +159,11 @@ class Payment {
                 return $content;
             }
 
+            // Added to develop's copy (as the new UI's checkout): another user's post is not shown or paid here; its title may be a draft's or a private post's.
+            if ( $post_id > 0 && (int) get_post_field( 'post_author', $post_id ) !== get_current_user_id() && ! current_user_can( 'edit_post', $post_id ) ) {
+                return $content;
+            }
+
             ob_start();
             if ( $pack_id && $is_free ) {
                 $wpuf_subscription = wpuf()->subscription;

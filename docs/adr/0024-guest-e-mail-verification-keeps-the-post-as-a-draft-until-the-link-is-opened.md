@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0024
 title: "Guest e-mail verification keeps the post as a draft until the link is opened"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-09 for the week's changes)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-09 for the week's changes; amended 2026-12-18 for security pass 3)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -14,12 +14,12 @@ code_paths:
   - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
   - wp-user-frontend/includes/Frontend/Frontend_Form.php
   - wp-user-frontend/includes/functions/posts.php
-last_verified: 2026-12-09
+last_verified: 2026-12-24
 ---
 
 # Guest e-mail verification keeps the post as a draft until the link is opened
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-09 for the week's changes)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-09 for the week's changes; amended 2026-12-18 for security pass 3)
 
 ## Summary
 
@@ -36,6 +36,7 @@ On a guest form with `guest_email_verify` on, a logged-out visitor's post is sav
 - **[Free]** The link is checked against the marker and the token by `Frontend_Form` before the post status changes (`free:includes/Frontend/Frontend_Form.php`).
 - **[Free] new UI.** The admin's new-post mail goes out only when the guest opens the verification link (`free:includes/Frontend/Frontend_Form.php::send_mail_to_admin_after_guest_mail_verified()`), not at submit (`free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`).
 - **[Free] classic UI.** Same flow in the 4.x copy (`free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::send_mail_for_guest()`).
+- **[Free] Amended 2026-12-18, both UIs.** When the verified post still waits for a payment the form's own charging does not cover (filter `wpuf_guest_post_awaits_payment`, answered by an add-on's pricing fields), the link sends the guest to the payment page and the post is not published; the link stays usable until the post is paid (`free:includes/Frontend/Frontend_Form.php::publish_guest_post()`, `free:includes/Legacy/Frontend/Frontend_Form.php::publish_guest_post()`).
 
 ## Settings that change it
 

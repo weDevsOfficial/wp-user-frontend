@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0019
 title: "Only the author or an editor may edit a post from the frontend and edit locks apply to authors"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -14,12 +14,12 @@ code_paths:
   - wp-user-frontend/includes/functions/posts.php
   - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
   - wp-user-frontend/includes/Platform/Stores/SubmissionStore.php
-last_verified: 2026-12-07
+last_verified: 2026-12-24
 ---
 
 # Only the author or an editor may edit a post from the frontend and edit locks apply to authors
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)
 
 ## Summary
 
@@ -37,6 +37,8 @@ A frontend edit is allowed only for a logged-in user who is the post author or c
 - **[Free] new UI.** The submit handler calls this check for every edit and also refuses an edit through a different form than the one that made the post, unless the user has `wpuf_admin_role()`.
 - **[Free] classic UI.** The 4.x copy calls the same function (`free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::submit_post()`).
 - **[Free]** Also for users without `edit_others_posts` (ADR 0047): a `pending` post is refused while `wpuf_dashboard[disable_pending_edit]` is `on` (default `on`); a `publish` post is refused unless `wpuf_dashboard[disable_publish_edit]` is `off` (default `off`); an expired pack refuses every edit; a draft or pending post whose payment status is set and not `completed` is refused (`free:includes/functions/posts.php::wpuf_user_can_edit_post()`).
+- **[Free] Amended 2026-12-18, both UIs.** `wpuf_user_can_edit_post()` refuses, for every user, a post of a type no form makes: `attachment`, `revision`, `nav_menu_item`, `customize_changeset`, `oembed_cache`, `user_request`, `custom_css` and every `wp_*` and `wpuf_*` type. For users without `edit_others_posts` it also refuses a trashed post.
+- **[Free] Amended 2026-12-18, both UIs.** For users below `wpuf_admin_role()`, a posted post id that no post form made is not an edit: it passes the submission gate and the entry limit as a new post does (ADR 0021, ADR 0031), must have the form's post type, and is refused on a form that charges or has the pricing payment on (`free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`, `free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::submit_post()`) (wpuf-pro#2075).
 
 ## Settings that change it
 
@@ -55,6 +57,7 @@ A frontend edit is allowed only for a logged-in user who is the post author or c
 
 - The time lock is set only on new posts, not on edits.
 - Admins and editors bypass the setting and every lock.
+- A user with `wpuf_admin_role()` may still move a post that no form made into a form.
 
 ## Why
 

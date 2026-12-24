@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0041
 title: "The free registration shortcode honours the site registration setting and never grants a site-control role"
-status: "Accepted (amended 2026-12-10, security pass)"
+status: "Accepted (amended 2026-12-10, security pass; amended 2026-12-18 for security pass 3)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -14,12 +14,13 @@ code_paths:
   - wp-user-frontend/includes/Frontend/Registration.php
   - wp-user-frontend/includes/functions/users.php
   - wp-user-frontend/includes/Legacy/Frontend/Registration.php
-last_verified: 2026-12-10
+  - wp-user-frontend/includes/functions/shortcodes.php
+last_verified: 2026-12-24
 ---
 
 # The free registration shortcode honours the site registration setting and never grants a site-control role
 
-Status: Accepted (amended 2026-12-10, security pass)
+Status: Accepted (amended 2026-12-10, security pass; amended 2026-12-18 for security pass 3)
 
 ## Summary
 
@@ -37,6 +38,7 @@ Status: Accepted (amended 2026-12-10, security pass)
 - **[Free]** Auto login only when `autologin_after_registration` is `on` and `wpuf_is_same_origin_request()` is true; then redirect to the posted `redirect_to` or the registration URL with `?success=yes`, filter `wpuf_registration_redirect`.
 - **[Free] classic UI.** The 4.x copy has the same checks (`free:includes/Legacy/Frontend/Registration.php::process_registration()`).
 - **[Free] Amended 2026-12-10.** The shortcode's `role` is honoured only when the post holding the shortcode was written by a user who may promote users (`promote_users`); on other posts, and as before when the role is refused, the default role applies. `wpuf_registration_shortcode_role( $role )` does this in both UIs, filter `wpuf_registration_shortcode_role( $role, $post )` (`free:includes/functions/users.php`). Before, an Author could put `role="editor"` on their own post and hand out Editor accounts.
+- **[Free] Amended 2026-12-18, both UIs.** The role must also be written on the page itself: `wpuf_registration_shortcode_role()` keeps it only when the post's saved content, or its Elementor (`_elementor_data`) or Beaver Builder (`_fl_builder_data`) data, holds a `[wpuf-registration]` shortcode with that role. Text printed into the page from elsewhere, such as a comment or an excerpt shown by a block, never sets a role. Protected shortcodes are also escaped in comment text and comment excerpts (`free:includes/functions/shortcodes.php::wpuf_escape_protected_shortcodes_in_comment()` on `comment_text`, `get_comment_excerpt` and `comment_excerpt`) (wpuf-pro#2079).
 
 ## Settings that change it
 
@@ -53,6 +55,7 @@ Status: Accepted (amended 2026-12-10, security pass)
 
 - A cross-site POST still creates the account but gets no login cookie (CVE-2026-17564).
 - A theme template or widget calls the shortcode outside a post: no post author to check, the role stays as given (the site owner wrote it).
+- A `[wpuf-registration role="..."]` kept outside the post itself (a synced pattern, a template part, a page builder other than Elementor or Beaver Builder that stores its content elsewhere) gets the default role; return the role from the filter `wpuf_registration_shortcode_role` for such a page.
 
 ## Why
 

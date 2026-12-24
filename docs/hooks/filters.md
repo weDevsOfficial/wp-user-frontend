@@ -866,7 +866,7 @@ This document contains all the filter hooks available in the WP User Frontend pl
 
 **Category**: Registration
 
-**Description**: Since 5.0.0 the shortcode's `role` attribute is honoured only on posts whose author may promote users (`promote_users`); on other posts the default role applies. Roles with site control are refused anyway at submit. Return a role to allow it where your site needs to.
+**Description**: Since 5.0.0 the shortcode's `role` attribute is honoured only on posts whose author may promote users (`promote_users`), and only when the post's own saved content (or its Elementor or Beaver Builder data) holds a `[wpuf-registration]` shortcode with that role; text printed into the page from elsewhere, such as a comment, never sets a role. On other posts the default role applies. Roles with site control are refused anyway at submit. Return a role to allow it where your site needs to.
 
 ## wpuf_free_pack_switch_allowed
 
@@ -896,3 +896,46 @@ This document contains all the filter hooks available in the WP User Frontend pl
 **Category**: Payments
 
 **Description**: A coupon id sent with a payment counts only when the same buyer applied the coupon's code to that item in the last two hours (the coupon box). Return `false` only for a custom checkout that proves the code another way.
+
+## wpuf_is_reserved_user_meta_key
+
+**Type**: Filter
+
+**Parameters**:
+- `$reserved` *(bool)*: Whether the key is reserved. (required)
+- `$key` *(string)*: The user meta key, lower case.
+
+**Return Value**: *(bool)* - Whether no form field may write this user meta key
+
+**Category**: User Management
+
+**Description**: Since 5.0.0 a profile or registration form field never writes a reserved user meta key, whoever built the form (the AI form builder included): the role and level keys of every site (`wp_capabilities`, `wp_user_level`), login sessions and application passwords, the WPUF account state (`_wpuf_*`, `wpuf_user_status`, the post lock keys, social login ids) and the marketplace selling and commission flags. Return `true` to reserve a key of your own, or `false` to let a form write a key again.
+
+## wpuf_is_reserved_post_meta_key
+
+**Type**: Filter
+
+**Parameters**:
+- `$reserved` *(bool)*: Whether the key is reserved. (required)
+- `$key` *(string)*: The post meta key, lower case.
+
+**Return Value**: *(bool)* - Whether no form field may write this post meta key
+
+**Category**: Post Management
+
+**Description**: Since 5.0.0 a post form field never writes a reserved post meta key: WordPress's own keys (`_wp_*`, `_edit_*`, `_thumbnail_id`, `_encloseme`, `_pingme`) and the post's WPUF state (`_wpuf_*`: its form, payment and lock). A field with such a name is skipped on save, and the AI form builder drops it.
+
+## wpuf_guest_post_awaits_payment
+
+**Type**: Filter
+
+**Parameters**:
+- `$awaits` *(bool)*: Whether the post still waits for a payment. Default `false`. (required)
+- `$post_id` *(int)*: The guest post id.
+- `$form_id` *(int)*: The form id.
+
+**Return Value**: *(bool)* - Whether to send the guest to the payment page instead of publishing the post
+
+**Category**: Payments
+
+**Description**: Runs when a guest opens the e-mail verification link of a post. Return `true` when the post still waits for a payment that the form's own charging does not cover (the Pro pricing fields answer it): the guest is sent to the payment page, the post is not published, and the link stays usable until the post is paid.

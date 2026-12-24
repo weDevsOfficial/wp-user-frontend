@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0035
 title: "Featured items are sticky posts counted against the pack"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -12,12 +12,12 @@ supersedes: []
 superseded_by: []
 code_paths:
   - wp-user-frontend/includes/User_Subscription.php
-last_verified: 2026-12-07
+last_verified: 2026-12-24
 ---
 
 # Featured items are sticky posts counted against the pack
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)
 
 ## Summary
 
@@ -32,6 +32,7 @@ A pack with featured items lets a member tick "feature" on a post: the post beco
 - **[Free]** `User_Subscription::handle_featured_item()` (`free:includes/User_Subscription.php::handle_featured_item()`): with a featured count > 0, a ticked `is_featured_item` on a non-sticky post calls `stick_post()` and decreases the count; an unticked box on a sticky post calls `unstick_post()` and increases the count.
 - **[Free]** It runs after each submission through `wpuf_user_subscription_pack()` and in `Payment_Flow::monitor_new_post()`.
 - **[Free]** When a non-recurring pack is cancelled with `remove_feature_item` on, the user's sticky posts are unstuck (ADR 0033).
+- **[Free] Amended 2026-12-18, both UIs.** A post the pack made sticky is marked with the post meta `_wpuf_pack_featured`; only a marked post is unstuck and gives its feature back when the box is unticked. A sticky post that was not featured through the pack (an admin's sticky post) is left alone.
 
 ## Settings that change it
 
@@ -47,6 +48,7 @@ A pack with featured items lets a member tick "feature" on a post: the post beco
 ## Edge cases
 
 - With a count of 0, unticking a sticky post does not give a count back.
+- A post featured through a pack before 5.0.0 has no mark: unticking the box leaves it sticky and gives no feature back.
 
 ## Why
 

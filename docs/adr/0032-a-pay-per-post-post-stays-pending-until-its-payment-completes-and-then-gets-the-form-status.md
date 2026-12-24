@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0032
 title: "A pay-per-post post stays pending until its payment completes and then gets the form status"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -13,12 +13,12 @@ superseded_by: []
 code_paths:
   - wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php
   - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
-last_verified: 2026-12-07
+last_verified: 2026-12-24
 ---
 
 # A pay-per-post post stays pending until its payment completes and then gets the form status
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)
 
 ## Summary
 
@@ -35,6 +35,7 @@ A post submitted on a pay-per-post form, or on a force-pack form under the fallb
 - **[Free]** On `wpuf_payment_received` for a post, `free:includes/Admin/Subscriptions/Payment_Flow.php::payment_received()` calls `free:includes/Admin/Subscriptions/Payment_Flow.php::handle_post_publish()`: payment status `completed`, and a non-published post gets the form `post_status` (`free:includes/Admin/Subscriptions/Payment_Flow.php::set_post_status()`).
 - **[Free]** An edit of a post still waiting for payment saves `pending` (ADR 0018).
 - **[Free]** The redirect to the payment page comes from `Payment_Flow::post_redirect()` on `wpuf_add_post_redirect` (new posts only): for a charged form when the member has no posts left or the pack expired, with an order id or the fallback cost, or always for pay per post; admins are never redirected (`free:includes/Admin/Subscriptions/Payment_Flow.php::post_redirect()`). The pay-per-post branch inside `Post_Form_Handler::send_mail_for_guest()` compares the on/off `payment_options` toggle with `enable_pay_per_post`, so it never runs.
+- **[Free] Amended 2026-12-18, both UIs.** The pay page takes a payment for a post only while the post's payment status (`_wpuf_payment_status`) is `pending`: a paid post, or one an admin unpublished, is not published again by paying again (`free:includes/Frontend/Payment.php::send_to_gateway()`, `free:includes/Legacy/Frontend/Payment.php::send_to_gateway()`).
 
 ## Settings that change it
 

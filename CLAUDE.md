@@ -71,7 +71,7 @@ Where to fix what:
 wp-user-frontend/
 ├── wpuf.php                # Main plugin file & bootstrap class
 ├── wpuf-functions.php      # Loads the includes/functions/<domain>.php helpers
-├── includes/               # PHP backend (286 files outside includes/Legacy/; Legacy/ = classic UI copy, ADR 0010)
+├── includes/               # PHP backend (323 files outside includes/Legacy/; Legacy/ = classic UI copy, ADR 0010)
 │   ├── Admin/              # Admin settings, menus, subscription management
 │   ├── Ajax/               # AJAX handlers (forms, uploads, addresses)
 │   ├── AI/                 # AI form builder (config, prompts, REST)
@@ -129,7 +129,7 @@ wp-user-frontend/
 - `includes/AI_Manager.php`: AI form builder orchestration
 
 ### Service Container
-The platform container (`WeDevs\Wpuf\Platform\Container`) builds every service: `wpuf()->platform()->get( Class::class )`. Service providers in `includes/Platform/Providers/` (`Plugin`, `Core`, `Store`, `Rest`, `Admin`, `Frontend`, `Ai`) register them; Pro adds its providers on `wpuf_platform_loaded`. Storage goes through the stores (`Platform\Stores\Stores::forms()`, `::fields()`, `::subscriptions()`, `::settings()`, `::transactions()`, `::subscribers()`, `::user_packs()`, `::submissions()`, `::users()`).
+The platform container (`WeDevs\Wpuf\Platform\Container`) builds every service: `wpuf()->platform()->get( Class::class )`. Service providers in `includes/Platform/Providers/` (`Plugin`, `Core`, `Store`, `Rest`, `Admin`, `Frontend`, `Ai`) register them; Pro adds its providers on `wpuf_platform_loaded`. Storage goes through the stores (`Platform\Stores\Stores::forms()`, `::fields()`, `::subscriptions()`, `::settings()`, `::transactions()`, `::subscribers()`, `::user_packs()`, `::submissions()`, `::users()`, `::user_directories()`, `::posts()`, `::partials()`).
 The legacy keys stay as an array with magic `__get()` (`wpuf()->service_name`), filled from the same container instances (`PluginServiceProvider::SERVICES`):
 `assets`, `subscription`, `fields`, `customize`, `bank`, `paypal`, `gateway_manager`, `api`, `integrations`, `ai_manager`, `post_form_block`, `admin`, `frontend`, `ajax`, `setup_wizard`, `pro_upgrades`, `privacy`, `widgets`, `tracker`, `free_loader`, `upgrades`
 
@@ -140,7 +140,7 @@ The legacy keys stay as an array with magic `__get()` (`wpuf()->service_name`), 
 - **CSS**: admin screens use Tailwind 4 with plain classes, scoped per screen (`tools/admin-css`); the React frontend uses Tailwind 4 plain classes scoped under `.wpuf-frontend` (`tools/admin-css/frontend.mjs` -> `assets/css/frontend/tw.css`) on the kit's UI primitives (`src/frontend/kit/ui/`), with hand-scoped CSS only where a primitive cannot own the look (docs/architecture.md, "Frontend UI (Tailwind)"); Tailwind 3 with DaisyUI is left only in the two classic Grunt sheets above
 
 ### REST API
-Namespace `wpuf/v1`. Controllers live in `includes/Platform/REST/Controllers/` on the `Platform\REST\RestController` base: the admin routes (`FormsController`, `ToolsController`, `TransactionsController`, `SubscribersController`, `OnboardingController`, `NoticesController` for notice dismiss and ACF tasks, `FreeModulesController` for free module toggles, `PostLockController` for clearing a frontend edit lock), the frontend routes (`FormsPublicController`, `AccountController`, `UploadsController`, `AuthController` for the Login widget, `LoginController` for the `[wpuf-login]` screens) and the frozen routes (`FormListController`, `SubscriptionController`, `SettingsController`). The AI form builder keeps its controller with its feature (`includes/AI/RestController.php`); Pro adds its own under `wpuf-pro/includes/Platform/<Feature>/`. `Platform\REST\Manager` registers all of them once on `rest_api_init`; permissions come from `Platform\Caps`.
+Namespace `wpuf/v1`. Controllers live in `includes/Platform/REST/Controllers/` on the `Platform\REST\RestController` base: the admin routes (`FormsController`, `ToolsController`, `TransactionsController`, `SubscribersController`, `OnboardingController`, `NoticesController` for notice dismiss and ACF tasks, `FreeModulesController` for free module toggles, `PostLockController` for clearing a frontend edit lock, `SetupController` for setup prerequisites, `AdminDashboardController` for the Dashboard numbers, `UserDirectoriesController`), the frontend routes (`FormsPublicController`, `AccountController`, `UploadsController`, `AuthController` for the Login widget, `LoginController` for the `[wpuf-login]` screens, `DashboardController` for the `[wpuf_dashboard]` posts list, `ProgressController` for save progress, `UserDirectoryMembersController`) and the frozen routes (`FormListController`, `SubscriptionController`, `SettingsController`). The AI form builder keeps its controller with its feature (`includes/AI/RestController.php`); Pro adds its own under `wpuf-pro/includes/Platform/<Feature>/`. `Platform\REST\Manager` registers all of them once on `rest_api_init`; permissions come from `Platform\Caps`.
 
 ### Payment System
 Payment gateways managed through `Lib/Gateway/`:

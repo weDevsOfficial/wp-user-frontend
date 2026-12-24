@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0043
 title: "Only administrators and editors may use the AI form builder and AI may change a form only for users who can edit it"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-18 for security pass 3)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -13,12 +13,12 @@ superseded_by: []
 code_paths:
   - wp-user-frontend/includes/AI/RestController.php
   - wp-user-frontend/includes/AI/Config.php
-last_verified: 2026-12-09
+last_verified: 2026-12-24
 ---
 
 # Only administrators and editors may use the AI form builder and AI may change a form only for users who can edit it
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-18 for security pass 3)
 
 ## Summary
 
@@ -38,6 +38,7 @@ The AI form builder routes need a logged-in user with `edit_posts` or `wpuf_crea
 - **[Free]** The Google key is sent in the `x-goog-api-key` header, never in the request URL (`free:includes/AI/Config.php::fetch_google_models()`, `free:includes/AI/FormGenerator.php::generate_with_google()`).
 - **[Free]** Providers in `AI\Config::get_providers()` are OpenAI, Anthropic and Google (`free:includes/AI/Config.php::get_providers()`), each with its own API key setting.
 - **[Free] both UIs.** The REST routes are the same; the classic UI has its own 4.x AI screen handler.
+- **[Free] Amended 2026-12-18.** The AI form writer drops a field whose name is a reserved meta key (ADR 0059), drops Action Hook and Shortcode fields for users below `wpuf_admin_role()`, and never sets the `attachment` post type on a form (`free:includes/AI/Services/Form_Writer.php::sanitize_form_fields()`, `::editor_settings()`).
 
 ## Settings that change it
 

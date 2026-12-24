@@ -43,7 +43,7 @@ Every site runs the new UI unless an admin switched it to the classic one (`wpuf
 | Platform container, providers, boot | `includes/Platform/{Container,ServiceProvider,Bootstrap}.php`, `includes/Platform/Providers/*` | Seven free providers: Plugin, Core, Admin, Frontend, Store, Rest, Ai |
 | Contracts | `includes/Platform/Contracts/` | `Hookable`, `RestRoute`, `DataStore`, `App_Renderer`, `Form_Schema_Provider`, `Rate_Limiter` |
 | Capabilities | `includes/Platform/Caps.php` | `MANAGE_FORMS`, `MANAGE_SUBSCRIPTIONS`, `MANAGE_SETTINGS` (map to `wpuf_admin_role()`), `MANAGE_SITE` (`manage_options`); filter `wpuf_capability` |
-| Stores (all storage access) | `includes/Platform/Stores/*`, facade `Stores::forms()`, `::fields()`, `::subscriptions()`, `::settings()`, `::transactions()`, `::subscribers()`, `::user_packs()`, `::submissions()`, `::users()` | Models in `Platform/Models` |
+| Stores (all storage access) | `includes/Platform/Stores/*`, facade `Stores::forms()`, `::fields()`, `::subscriptions()`, `::settings()`, `::transactions()`, `::subscribers()`, `::user_packs()`, `::submissions()`, `::users()`, `::user_directories()`, `::posts()`, `::partials()` | Models in `Platform/Models` |
 | REST | `includes/Platform/REST/{Manager,RestController,Rate_Limit}.php`, `Controllers/*Controller.php` | Namespace `wpuf/v1`; AI keeps `includes/AI/RestController.php` |
 | Domain services | `Platform/Tools/ToolsService`, `Platform/Transactions/TransactionService`, `Platform/Onboarding/*` | Built in providers, injected into controllers |
 | Admin app + screens | `includes/Admin/App/AppPage.php`, `includes/Admin/Screens/*` (+ `Registry`), `includes/Admin/Bundles.php` | One page `admin.php?page=wp-user-frontend`, hash routes |
@@ -205,7 +205,7 @@ if ( ! $this->limiter->allow( 'coupon_apply', 20 ) ) {
 }
 ```
 
-Applied today on login / lost / reset password, `auth/*`, Pro registration username check and coupon apply. `FormsPublicController` and `UploadsController` receive the limiter but do not apply it yet (parity with the classic path); a new public route that sends mail, calls a paid API or creates content must apply one.
+Applied today on login / lost / reset password, `auth/*`, Pro registration username check and coupon apply, guest submissions and uploads on the new UI (`Rate_Limit::allow_guest()` in `FormsPublicController`, `UploadsController` and `Upload_Handler`; signed-in uploads 60 a minute), save progress (`ProgressController`), user directory search and profile reads, AI provider calls and bank orders (`Bank::prepare_to_send()`). The classic admin-ajax submit and upload have no limit. A new public route that sends mail, calls a paid API or creates content must apply one.
 
 ## Admin screens
 

@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0018
 title: "A new post gets the form post status and an edit gets the form edit status"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -13,12 +13,12 @@ superseded_by: []
 code_paths:
   - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
   - wp-user-frontend/includes/Legacy/Frontend/Frontend_Form_Ajax.php
-last_verified: 2026-12-07
+last_verified: 2026-12-24
 ---
 
 # A new post gets the form post status and an edit gets the form edit status
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)
 
 ## Summary
 
@@ -36,6 +36,7 @@ A post submitted through a post form is saved with the form setting `post_status
 - **[Free] new UI.** When the post's payment status is `pending` an edit saves `pending`. In practice only editors and admins reach this line: an author is refused earlier, because `wpuf_user_can_edit_post()` refuses a draft or pending post whose payment is not completed (ADR 0019).
 - **[Free]** Guest posts with e-mail verification are held back first (ADR 0024); pay-per-post posts are held as `pending` (ADR 0032).
 - **[Free] classic UI.** The 4.x copy applies the same rule (`free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::submit_post()`).
+- **[Free] Amended 2026-12-18, both UIs.** On an edit a `private` post stays `private` when the user may not publish that post type (the type's `publish_posts` capability), whatever `edit_post_status` says (`free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`, `free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::submit_post()`).
 
 ## Settings that change it
 

@@ -10,7 +10,7 @@ areas: [security, permissions, privacy]
 related: [wpuf-adr-0005, wpuf-adr-0012, wpuf-adr-0041]
 code_paths:
   - wp-user-frontend/includes/Platform/Caps.php includes/Platform/REST/ includes/Platform/Http/ includes/functions/users.php includes/WPUF_Privacy.php
-last_verified: 2026-12-09
+last_verified: 2026-12-24
 ---
 
 # Security model
@@ -49,6 +49,12 @@ All new-UI writes go through `wpuf/v1` with `Caps` or per-object checks (ADR 001
 | Subscription cancel | nonce, owner or admin, on both UIs (ADR 0036) |
 | Captcha | verified on the server, solved on a host of this site (ADR 0055) |
 | AI provider calls | 20 a minute per user (ADR 0043) |
+| Meta keys a form field may write | never a reserved key: role and level keys, sessions, application passwords, WordPress's own post keys, WPUF state (`wpuf_is_reserved_user_meta_key()`, `wpuf_is_reserved_post_meta_key()`, ADR 0059) |
+| Frontend dashboard list | below `edit_others_posts` only the user's own posts; authors named by the shortcode list published posts only (`free:includes/Frontend/Dashboard/Dashboard_Service.php::query_args()`, classic `Frontend_Dashboard::post_listing()`) |
+| Account e-mail change | needs the current password, on both UIs (`free:includes/Frontend/Account/Account_Service.php::update_profile()`, classic `Frontend_Account::update_profile()`) |
+| `[wpuf-edit-users]` | `edit_user` and `delete_user` per user; a role other than the site default needs `promote_users` (`free:includes/functions/user/edit-user.php`) |
+| Pay page | a post payment only while it is pending, never a free plan (ADR 0032, ADR 0048); bank orders rate limited (ADR 0038) |
+| Submitted shortcodes | removed from submitted text, block markup and comments included (ADR 0041, ADR 0059) |
 
 ## 9. Classic UI
 The 4.x checks plus security fixes in the copy; a security fix must cover both UIs in one PR (ADR 0010).
@@ -62,6 +68,7 @@ WordPress capabilities and nonces.
 ## Known gaps
 - Guest submissions and uploads are rate limited per address on the new UI only; the classic admin-ajax paths are not (ADR 0012).
 - Fixed before release (2026-12-07), on both UIs where both run the code: wpuf-pro#1997 (ADR 0036), #1998 and #2008 (ADR 0055), #2003 (ADR 0053), #2005 (ADR 0005), #2006 (ADR 0043), #2029 (ADR 0015).
-- Open: the classic free directory module's keyword search also matches the e-mail column (ADR 0015).
+- Fixed before release (2026-12-14 to 2026-12-22), on both UIs where both run the code: the classic directory's e-mail search and sort for visitors (wpuf-pro#2065, ADR 0015); security pass 3 (ADR 0018, 0019, 0022, 0024, 0032, 0034, 0035, 0038, 0043, 0048, 0052, 0059); wpuf-pro#2075 (ADR 0019), #2079 (ADR 0041), #2080 (ADR 0059).
+- Open: the multisite membership check for posting is on the new UI only (ADR 0023).
 
 _Verified against free `6be7d1af` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

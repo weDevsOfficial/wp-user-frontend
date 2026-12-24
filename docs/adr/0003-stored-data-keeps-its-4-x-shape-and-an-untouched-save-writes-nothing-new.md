@@ -32,7 +32,7 @@ Status: Accepted (amended 2026-12-10, security pass)
 
 ## Rule
 
-- **[Free]** Existing post types, meta keys, option keys and value shapes keep their 4.x form; no migration for the revamp. 5.0.0 only adds storage that 4.x ignores (the `wpuf_webhook_log` table, the `wpuf_form_template` post type, the `wpuf_db_schema_version` option), and the schema sync adds missing table columns (`free:includes/Admin/Upgrades.php::maybe_sync_schema()`).
+- **[Free]** Existing post types, meta keys, option keys and value shapes keep their 4.x form; no migration for the revamp. 5.0.0 only adds storage that 4.x ignores (the `wpuf_webhook_log` table, the `wpuf_form_template` post type, the `wpuf_db_schema_version` option, the post meta `_wpuf_pack_featured` of ADR 0035), and the schema sync adds missing table columns (`free:includes/Admin/Upgrades.php::maybe_sync_schema()`).
 - **[Free] new UI.** `FieldStore::save()` inserts new fields and updates stored ones in place, and leaves unchanged fields alone (`free:includes/Platform/Stores/FieldStore.php::save()`).
 - **[Free] new UI.** `FormStore::save()` keeps `wpuf_form_settings` when no settings payload is posted (`free:includes/Platform/Stores/FormStore.php::save()`).
 - **[Free] new UI.** `SettingsStore::save()` writes only changed fields of known sections (`free:includes/Platform/Stores/SettingsStore.php::save()`).

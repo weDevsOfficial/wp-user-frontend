@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0038
 title: "Free offers PayPal and bank transfer and a bank order completes only when an admin accepts it"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the PayPal Orders v2 fields; amended 2026-12-18 for security pass 3)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -14,12 +14,12 @@ code_paths:
   - wp-user-frontend/Lib/Gateway/
   - wp-user-frontend/includes/Frontend/Payment.php
   - wp-user-frontend/includes/Platform/Transactions/TransactionService.php
-last_verified: 2026-12-09
+last_verified: 2026-12-24
 ---
 
 # Free offers PayPal and bank transfer and a bank order completes only when an admin accepts it
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the PayPal Orders v2 fields; amended 2026-12-18 for security pass 3)
 
 ## Summary
 
@@ -37,6 +37,8 @@ Free registers PayPal and bank transfer through `wpuf_payment_gateways`; a bank 
 - **[Free] classic UI.** The 4.x Transactions page accepts and rejects with `wpuf_gateway_bank_order_complete` and the reject hook, and records the payment through the shared `Payment::insert_payment()`, which fires `wpuf_payment_received` (`free:includes/Legacy/Admin/List_Table_Transactions.php`). Its accept sends no "Payment Received" mails: on a classic-UI site the mail listeners belong to the frontend payment service, which is not built in wp-admin requests. This is the 4.x behaviour, kept by the frozen-copy rule (wpuf-pro#2033).
 - **[Free] both UIs.** `Payment::insert_payment()` records each payment once: the check for the transaction id and the insert run under a MySQL named lock (`GET_LOCK`) per id, `wpuf_payment_received` fires only when the row is first inserted (never on an update), and a payment without a transaction id (a pack given from the user profile) is always a new row and is never matched against earlier rows (`free:includes/Frontend/Payment.php::insert_payment()`). Where the database refuses `GET_LOCK` the check runs without the lock, as in 4.x.
 - **[Free] both UIs.** PayPal webhooks: each signed event is handled once (`::claim_event()` claims its id atomically with an `INSERT IGNORE` into the options table, so two deliveries at the same moment cannot both run; claims older than 30 days are pruned, a claim is released when handling throws, and an event older than 30 days is acknowledged and skipped), and the body is verified once per request (`free:Lib/Gateway/Paypal.php::process_webhook()`). PayPal subscriptions carry this site's key (option `wpuf_paypal_site_key`, made on first use) as `s` in their `custom_id`; subscription events with another key are ignored, and a subscription started before the key existed is taken only when this site knows its subscription id for the same user (`::is_event_for_this_site()`). One-time orders carry the same key as `s` in their `custom_id` when it fits PayPal's 127 characters (`::one_time_custom_id()`); a capture whose key belongs to another site is ignored and logged. The amounts in `custom_id` are rounded to 2 decimals so the key fits; a very large order that still does not fit goes without it. A staging copy made from a live database shares the key: clear the `wpuf_paypal_site_key` option on the copy. A capture must match the currency, and the amount, that checkout stored for the order in `wpuf_paypal_order_amount_<order id>` (30 days); when that record has expired and the order carries this site's key, the amount must equal the pack or form price recomputed from `custom_id` (subtotal minus discount plus tax) (wpuf-pro#2014, `::process_payment_capture()`). A trial subscription sets the trial-used flag on activation, for every trial (wpuf-pro#2012). A renewal is never refused because the price changed (owner decision on wpuf-pro#2012).
+- **[Free] Amended 2026-12-14, both UIs.** One-time PayPal orders send the buyer settings (return and cancel URLs, brand name, `PAY_NOW`, `NO_SHIPPING`) in `payment_source.paypal.experience_context`, the Orders v2 field that replaced `application_context`; a `wpuf_paypal_order_data` filter that still sets `application_context` has its values moved over, so PayPal never gets both. The buyer goes to the `payer-action` link PayPal returns for such orders, or to the `approve` link. Webhook signatures are verified on `api-m.paypal.com` (sandbox: `api-m.sandbox.paypal.com`). Subscriptions keep `application_context` (`free:Lib/Gateway/Paypal.php`).
+- **[Free] Amended 2026-12-18, both UIs.** Bank orders are limited to 10 a minute per signed-in user or address through the `Rate_Limiter` contract, key `bank_order` (filter `wpuf_rate_limit`); over the limit the request answers 429 (`free:Lib/Gateway/Bank.php::prepare_to_send()`). A bank order's transaction records the coupon the order was accepted with, not a coupon id posted with a later request (`free:includes/Platform/Transactions/TransactionService.php`).
 
 ## Settings that change it
 

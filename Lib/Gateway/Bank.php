@@ -2,6 +2,8 @@
 
 namespace WeDevs\Wpuf\Lib\Gateway;
 
+use WeDevs\Wpuf\Platform\Stores\Stores;
+
 use WeDevs\Wpuf\Pro\Coupons;
 
 /**
@@ -53,6 +55,11 @@ class Bank {
      * @param array $data payment info
      */
     public function prepare_to_send( $data ) {
+        // Each order is a post and an admin mail: a few a minute per buyer (filter `wpuf_rate_limit`, key `bank_order`).
+        if ( wpuf()->platform()->has( \WeDevs\Wpuf\Platform\Contracts\Rate_Limiter::class ) && ! wpuf()->platform()->get( \WeDevs\Wpuf\Platform\Contracts\Rate_Limiter::class )->allow( 'bank_order', 10 ) ) {
+            wp_die( esc_html__( 'Too many orders. Please wait a minute and try again.', 'wp-user-frontend' ), '', [ 'response' => 429 ] );
+        }
+
         $order_id = wp_insert_post(
             [
 				'post_type'   => 'wpuf_order',
@@ -70,7 +77,7 @@ class Bank {
 
         // Check if pricing fields payment is enabled and update price accordingly
         if ( $post_id && $data['type'] === 'post' ) {
-            $form_id = get_post_meta( $post_id, '_wpuf_form_id', true );
+            $form_id = Stores::submissions()->form_id( $post_id );
             if ( $form_id ) {
                 $form_settings = wpuf_get_form_settings( $form_id );
                 $pricing_enabled = isset( $form_settings['enable_pricing_payment'] ) && wpuf_is_checkbox_or_toggle_on( $form_settings['enable_pricing_payment'] );
@@ -86,7 +93,7 @@ class Bank {
         // Resolve the base price after any pricing-field override, then apply the coupon.
         $original_price = floatval( $data['price'] );
 
-        $coupon_id = isset( $_POST['coupon_id'] ) ? absint( wp_unslash( $_POST['coupon_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        $coupon_id = isset( $_POST['coupon_id'] ) ? absint( wp_unslash( $_POST['coupon_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in Payment::send_to_gateway() before any gateway runs.
 
         // Coupons are a Pro feature; only run when Pro is active to avoid a fatal in free-only installs.
         if ( $coupon_id > 0 && wpuf_is_pro_active() && class_exists( Coupons::class ) ) {
@@ -94,8 +101,7 @@ class Bank {
             // discount() formats the price for the site (space before or after, comma decimals): make it a plain number.
             $discounted_price = str_replace( [ '&nbsp;', "\xC2\xA0", ' ', wpuf_get_price_decimal_separator() ], [ '', '', '', '.' ], (string) $discounted_price );
 
-            // A refused coupon (one this buyer did not apply by code) returns a message
-            // instead of an amount: keep the full price and drop the coupon.
+            // A refused coupon returns a message instead of an amount: keep the full price and drop the coupon.
             if ( is_numeric( $discounted_price ) ) {
                 $discounted_price  = floatval( $discounted_price );
                 $data['discount']  = $original_price - $discounted_price;
@@ -148,7 +154,7 @@ class Bank {
      */
     public function order_notify_user( $transaction, $order_id ) {
         // If Pro is active, do not send this email (invoice email will be sent)
-        if ( class_exists( 'WeDevs\Wpuf\Pro\Admin\Invoice' ) ) {
+        if ( wpuf_is_pro_active() && class_exists( 'WeDevs\Wpuf\Pro\Admin\Invoice' ) ) {
             wp_delete_post( $order_id, true );
             return;
         }

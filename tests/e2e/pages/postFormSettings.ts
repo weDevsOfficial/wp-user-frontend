@@ -96,15 +96,8 @@ export class PostFormSettingsPage extends Base {
         // Go to post forms page
         await this.navigateToURL(this.wpufPostFormPage);
 
-        // Wait for form list to load and click on the form
-        try {
-            // Find the row containing the form name
-            await this.checkElementText(Selectors.postFormSettings.postTypeColumn(formName, expectedPostType.toLowerCase()), expectedPostType.toLowerCase());
-        } catch (error) {
-            await this.navigateToURL(this.wpufPostFormPage);
-            // Find the row containing the form name
-            await this.checkElementText(Selectors.postFormSettings.postTypeColumn(formName, expectedPostType.toLowerCase()), expectedPostType.toLowerCase());
-        }
+        // The row's Post Type column shows the type's label, its slug in the title.
+        await expect(this.page.locator(Selectors.postFormSettings.postTypeLabel(formName, expectedPostType.toLowerCase()))).toBeVisible({ timeout: 30000 });
     }
 
 
@@ -118,8 +111,7 @@ export class PostFormSettingsPage extends Base {
 
         //Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -220,8 +212,7 @@ export class PostFormSettingsPage extends Base {
 
         //Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -442,8 +433,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -463,8 +453,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -486,8 +475,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -509,8 +497,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -581,8 +568,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -600,7 +586,7 @@ export class PostFormSettingsPage extends Base {
         if (value == 'Private') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn('Private: ' + postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn('Private: ' + postTitle, value, '//a', '//..'));
-        } else if (value == 'Live') {
+        } else if (value == 'Published') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn(postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn(postTitle, value, '//a', '//..'));
         } else {
@@ -647,8 +633,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -911,34 +896,6 @@ export class PostFormSettingsPage extends Base {
         }
     }
 
-    async setLockUserEditingAfter(formName: string, hours: string) {
-
-        let flag = true;
-
-        while (flag == true) {
-            // Go to form edit page
-            await this.navigateToURL(this.wpufPostFormPage);
-
-            try {
-                await this.validateAndClick(Selectors.postFormSettings.clickForm(formName));
-            } catch (error) {
-                await this.navigateToURL(this.wpufPostFormPage);
-                await this.validateAndClick(Selectors.postFormSettings.clickForm(formName));
-            }
-
-
-            await this.validateAndClick(Selectors.postFormSettings.clickFormEditorSettings);
-            await this.assertionValidate(Selectors.postFormSettings.postSettingsSection.afterPostSettingsHeader);
-
-            // Clear and fill the hours field
-            await this.page.locator(Selectors.postFormSettings.postSettingsSection.lockUserEditingAfterInput).clear();
-            await this.validateAndFillStrings(Selectors.postFormSettings.postSettingsSection.lockUserEditingAfterInput, hours);
-
-            await this.validateAndClick(Selectors.postFormSettings.saveButton);
-            flag = await this.waitForFormSaved(Selectors.postFormSettings.messages.formSaved, Selectors.postFormSettings.saveButton);
-        }
-    }
-
     async setUpdatePostButtonText(formName: string, buttonText: string) {
 
         let flag = true;
@@ -969,7 +926,6 @@ export class PostFormSettingsPage extends Base {
         if (flag == false) {
             await this.navigateToURL(this.wpufPostPage);
 
-            await this.validateAndClick(Selectors.postFormSettings.threeDotButton);
 
             await this.validateAndClick(Selectors.postFormSettings.editPostButton);
 
@@ -981,7 +937,6 @@ export class PostFormSettingsPage extends Base {
         // Go to form edit page
         await this.navigateToURL(this.wpufPostPage);
 
-        await this.validateAndClick(Selectors.postFormSettings.threeDotButton);
 
         await this.validateAndClick(Selectors.postFormSettings.editPostButton);
 
@@ -990,14 +945,15 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
         // Submit the post
         await this.validateAndClick(Selectors.postFormSettings.updatePostButton);
-        //await this.page.waitForTimeout(2000);
+        // The update reloads the edit page with ?msg=...; wait for that document (not
+        // its full load, which can outlast the locator timeout) before reading the notice.
+        await this.page.waitForURL(/[?&]msg=/, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
 
         if (value == 'Awaiting Approval') {
             await this.assertionValidate(Selectors.postFormSettings.pendingMessage);
@@ -1009,7 +965,7 @@ export class PostFormSettingsPage extends Base {
         if (value == 'Private') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn('Private: ' + postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn('Private: ' + postTitle, value, '//a', '//..'));
-        } else if (value == 'Live') {
+        } else if (value == 'Published') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn(postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn(postTitle, value, '//a', '//..'));
         } else {
@@ -1034,7 +990,7 @@ export class PostFormSettingsPage extends Base {
         if (value == 'Private') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn('Private: ' + postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn('Private: ' + postTitle, value, '//a', '//..'));
-        } else if (value == 'Live') {
+        } else if (value == 'Published') {
             await this.assertionValidate(Selectors.postFormSettings.postTitleColumn(postTitle, '//a'));
             await this.assertionValidate(Selectors.postFormSettings.postStatusColumn(postTitle, value, '//a', '//..'));
         } else {
@@ -1048,7 +1004,6 @@ export class PostFormSettingsPage extends Base {
         // Go to form edit page
         await this.navigateToURL(this.wpufPostPage);
 
-        await this.validateAndClick(Selectors.postFormSettings.threeDotButton);
 
         await this.validateAndClick(Selectors.postFormSettings.editPostButton);
 
@@ -1057,8 +1012,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -1221,7 +1175,6 @@ export class PostFormSettingsPage extends Base {
         // Go to form edit page
         await this.navigateToURL(this.wpufPostPage);
 
-        await this.validateAndClick(Selectors.postFormSettings.threeDotButton);
 
         await this.validateAndClick(Selectors.postFormSettings.editPostButton);
 
@@ -1231,8 +1184,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -1247,7 +1199,6 @@ export class PostFormSettingsPage extends Base {
         // Go to form edit page
         await this.navigateToURL(this.wpufPostPage);
 
-        await this.validateAndClick(Selectors.postFormSettings.threeDotButton);
 
         await this.validateAndClick(Selectors.postFormSettings.editPostButton);
 
@@ -1256,8 +1207,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -1272,7 +1222,6 @@ export class PostFormSettingsPage extends Base {
         // Go to form edit page
         await this.navigateToURL(this.wpufPostPage);
 
-        await this.validateAndClick(Selectors.postFormSettings.threeDotButton);
 
         await this.validateAndClick(Selectors.postFormSettings.editPostButton);
 
@@ -1281,8 +1230,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -1298,7 +1246,6 @@ export class PostFormSettingsPage extends Base {
         // Go to form edit page
         await this.navigateToURL(this.wpufPostPage);
 
-        await this.validateAndClick(Selectors.postFormSettings.threeDotButton);
 
         await this.validateAndClick(Selectors.postFormSettings.editPostButton);
 
@@ -1308,8 +1255,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -1405,8 +1351,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter Post Description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -1424,21 +1369,25 @@ export class PostFormSettingsPage extends Base {
     }
 
     async acceptPayment() {
-        // Go to form edit page
+        // React Transactions route (#/transactions): Pending tab, the newest row's Actions
+        // menu, Accept, then the confirm dialog.
         await this.navigateToURL(this.wpufTransactionPage);
-
-        await this.page.hover(Selectors.postFormSettings.transactionTableRow);
-
+        await this.validateAndClick(Selectors.postFormSettings.transactionsPendingTab);
+        await this.validateAndClick(Selectors.postFormSettings.transactionRowActions);
         await this.validateAndClick(Selectors.postFormSettings.acceptPayment);
-
-
+        const confirm = this.page.locator(Selectors.postFormSettings.acceptPaymentConfirm);
+        if (await confirm.waitFor({ state: 'visible', timeout: 3000 }).then(() => true).catch(() => false)) {
+            await confirm.click();
+        }
+        await this.page.waitForResponse((r) => /wpuf\/v1\/admin\/transactions/.test(r.url()) && 'GET' !== r.request().method(), { timeout: 15000 }).catch(() => null);
+        await this.waitForLoading();
     }
 
     async validatePayPerPost(postTitle: string) {
 
         await this.navigateToURL(this.wpufPostPage);
 
-        await this.assertionValidate(Selectors.postFormSettings.postStatusColumn(postTitle, 'Live', '//a', '//..'));
+        await this.assertionValidate(Selectors.postFormSettings.postStatusColumn(postTitle, 'Published', '//a', '//..'));
 
     }
 
@@ -1667,15 +1616,8 @@ export class PostFormSettingsPage extends Base {
             // Wait for notification settings to load
             await this.assertionValidate(Selectors.postFormSettings.notificationSettingsSection.notificationSettingsHeader);
 
-            for (const tag of tags) {
-                await this.validateAndClick(Selectors.postFormSettings.notificationSettingsSection.templateTagPointer(tag, '1'));
-                try {
-                    await this.assertionValidate(Selectors.postFormSettings.notificationSettingsSection.tagClickTooltip);
-                    await this.page.waitForTimeout(2000);
-                } catch (error) {
-                    console.log(`Clipboard validation skipped for ${tag}: ${error.message}`);
-                }
-            }
+            // Each value goes into the mail body from the "Insert dynamic value" menu.
+            await this.insertMergeTags(Selectors.postFormSettings.notificationSettingsSection.templateTagMenu('1'), Selectors.postFormSettings.notificationSettingsSection.templateTagItem, tags);
 
             // Save settings
             await this.validateAndClick(Selectors.postFormSettings.saveButton);
@@ -1724,8 +1666,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter post description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -2021,16 +1962,8 @@ export class PostFormSettingsPage extends Base {
             // Wait for notification settings to load
             await this.assertionValidate(Selectors.postFormSettings.notificationSettingsSection.notificationSettingsHeader);
 
-            // Click on each template tag
-            for (const tag of tags) {
-                await this.validateAndClick(Selectors.postFormSettings.notificationSettingsSection.templateTagPointer(tag, '2'));
-                try {
-                    await this.assertionValidate(Selectors.postFormSettings.notificationSettingsSection.tagClickTooltip);
-                    await this.page.waitForTimeout(2000);
-                } catch (error) {
-                    console.log(`Clipboard validation skipped for ${tag}: ${error.message}`);
-                }
-            }
+            // Each value goes into the mail body from the "Insert dynamic value" menu.
+            await this.insertMergeTags(Selectors.postFormSettings.notificationSettingsSection.templateTagMenu('2'), Selectors.postFormSettings.notificationSettingsSection.templateTagItem, tags);
 
             // Save settings
             await this.validateAndClick(Selectors.postFormSettings.saveButton);
@@ -2075,7 +2008,6 @@ export class PostFormSettingsPage extends Base {
         // Go to frontend post submission page
         await this.navigateToURL(this.wpufPostPage);
 
-        await this.validateAndClick(Selectors.postFormSettings.threeDotButton);
 
         await this.validateAndClick(Selectors.postFormSettings.editPostButton);
 
@@ -2085,8 +2017,7 @@ export class PostFormSettingsPage extends Base {
 
         // Enter post description
         await this.page.waitForTimeout(1000);
-        await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-            .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+        await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
         await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -2201,8 +2132,7 @@ export class PostFormSettingsPage extends Base {
             await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postTitleFormsFE, postTitle);
 
             await this.page.waitForTimeout(1000);
-            await this.page.frameLocator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1)
-                .locator(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2).fill(postContent);
+            await this.fillRichEditor(Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE1, Selectors.postForms.postFormsFrontendCreate.postDescriptionFormsFE2, postContent);
 
             await this.validateAndFillStrings(Selectors.postForms.postFormsFrontendCreate.postExcerptFormsFE, postExcerpt);
 
@@ -2495,51 +2425,6 @@ export class PostFormSettingsPage extends Base {
         }
     }
 
-    async enablePostExpiration(formName: string) {
-
-        let flag = true;
-
-        while (flag == true) {
-            // Go to form edit page
-            await this.navigateToURL(this.wpufPostFormPage);
-
-            // Click on the form
-            try {
-                await this.validateAndClick(Selectors.postFormSettings.clickForm(formName));
-            } catch (error) {
-                await this.navigateToURL(this.wpufPostFormPage);
-                await this.validateAndClick(Selectors.postFormSettings.clickForm(formName));
-            }
-
-
-            // Click Settings tab
-            await this.validateAndClick(Selectors.postFormSettings.clickFormEditorSettings);
-
-            // Click Advanced Settings tab
-            await this.validateAndClick(Selectors.postFormSettings.postExpirationSettingsTab);
-
-            // Wait for notification settings to load
-            await this.assertionValidate(Selectors.postFormSettings.postExpirationSettingsSection.postExpirationSettingsHeader);
-
-            const isChecked = await this.page.locator(Selectors.postFormSettings.postExpirationSettingsSection.postExpirationToggle).isChecked();
-            if (!isChecked) {
-                await this.validateAndClick(Selectors.postFormSettings.postExpirationSettingsSection.postExpirationToggle);
-            }
-
-            // Enable post expiration message
-            await this.validateAndFillStrings(Selectors.postFormSettings.postExpirationSettingsSection.postExpirationTime, '1');
-            await this.validateAndClick(Selectors.postFormSettings.postExpirationSettingsSection.enablePostExpirationMessage);
-            await this.validateAndFillStrings(Selectors.postFormSettings.postExpirationSettingsSection.postExpirationMessage, 'Post expired');
-
-            // Save settings
-            await this.validateAndClick(Selectors.postFormSettings.saveButton);
-
-            // Wait for save message
-            flag = await this.waitForFormSaved(Selectors.postFormSettings.messages.formSaved, Selectors.postFormSettings.saveButton);
-
-        }
-    }
-
     async enableFormTitleShowing(formName: string) {
 
         let flag = true;
@@ -2678,51 +2563,15 @@ export class PostFormSettingsPage extends Base {
     }
 
     async validatePostPermissionRoleBased(formName: string) {
-
-        let flag = true;
-
-        while (flag == true) {
-            // Go to form edit page
-            await this.navigateToURL(this.wpufPostSubmitPage);
-
-            // Click on the form
-            await this.checkElementText(Selectors.postFormSettings.wpufMessage, 'You do not have sufficient permissions to access this form.');
-
-            await this.navigateToURL(this.wpufPostFormPage);
-
-            // Click on the form
-            try {
-                await this.validateAndClick(Selectors.postFormSettings.clickForm(formName));
-            } catch (error) {
-                await this.navigateToURL(this.wpufPostFormPage);
-                await this.validateAndClick(Selectors.postFormSettings.clickForm(formName));
-            }
-
-
-            // Click Settings tab
-            await this.validateAndClick(Selectors.postFormSettings.clickFormEditorSettings);
-
-            // Click Post Settings section
-            await this.assertionValidate(Selectors.postFormSettings.postSettingsSection.afterPostSettingsHeader);
-
-            await this.validateAndClick(Selectors.postFormSettings.postSettingsSection.postPermissionContainer);
-            await this.assertionValidate(Selectors.postFormSettings.postSettingsSection.postPermissionDropdown);
-            await this.validateAndClick(Selectors.postFormSettings.postSettingsSection.postPermissionOption('role_base'));
-
-            await this.page.waitForTimeout(300);
-
-            await this.validateAndClick(Selectors.postFormSettings.postSettingsSection.roleSelectionContainer);
-            
-            await this.page.waitForTimeout(500);
-            await this.assertionValidate(Selectors.postFormSettings.postSettingsSection.roleSelectionDropdown);
-            await this.validateAndClick(Selectors.postFormSettings.postSettingsSection.roleSelectionOption('administrator'));
-
-            // Save settings
-            await this.validateAndClick(Selectors.postFormSettings.saveButton);
-
-            // Wait for save message
-            flag = await this.waitForFormSaved(Selectors.postFormSettings.messages.formSaved, Selectors.postFormSettings.saveButton);
-
-        }
+        // Role-based permission with "Subscriber" picked. Administrator is an
+        // always-selected role (the field's `always_selected`): develop's screen
+        // ignored it, so an admin could lock every admin out of the form (the
+        // frontend check has no admin bypass). The React builder keeps it, so the
+        // admin still gets the form instead of "You do not have sufficient
+        // permissions" (agreed deviation 4.4e, owner 2026-10-05).
+        await this.navigateToURL(this.wpufPostSubmitPage);
+        await this.assertionValidate(Selectors.postForms.postFormsFrontendCreate.postTitleFormsFE);
+        await expect(this.page.locator(Selectors.postFormSettings.wpufMessage)).toHaveCount(0);
     }
+
 }

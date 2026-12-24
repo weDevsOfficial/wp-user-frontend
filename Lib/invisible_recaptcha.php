@@ -1,5 +1,5 @@
 <?php
-// phpcs:disable WordPress.NamingConventions.ValidVariableName -- legacy 4.x code, renaming would break callers.
+// phpcs:disable WordPress.NamingConventions.ValidVariableName -- third-party library, its property names are public.
 
 /**
 * Name:  Google Invisible reCAPTCHA
@@ -58,7 +58,7 @@ class Invisible_Recaptcha {
 		// get reCAPTCHA server response
 		$responses = json_decode( $getResponse, true );
 
-		// A token solved on another host is refused.
+		// Changed for wpuf-pro#2008: a token solved on another host is refused.
 		if ( is_array( $responses ) && ! empty( $responses['success'] ) && ! ( function_exists( 'wpuf_captcha_hostname_matches' ) && wpuf_captcha_hostname_matches( $responses ) ) ) {
 			$responses = [
 				'success'     => false,
@@ -66,7 +66,7 @@ class Invisible_Recaptcha {
 			];
 		}
 
-		if ( isset( $responses['success'] ) && $responses['success'] == true ) {
+		if ( ! empty( $responses['success'] ) ) {
 			$status = true;
 		} else {
 			$status = false;
@@ -83,11 +83,11 @@ class Invisible_Recaptcha {
 
 	private function getIPAddress() {
 		if ( ! empty( $_SERVER['HTTP_CLIENT_IP'] ) ) {
-			$ip = $_SERVER['HTTP_CLIENT_IP']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
 		} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-			$ip = $_SERVER['HTTP_X_FORWARDED_FOR']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
 		} else {
-			$ip = $_SERVER['REMOTE_ADDR']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 		}
 
 		return $ip;

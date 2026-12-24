@@ -1,10 +1,15 @@
-# WPUF Post Form — functionality, features, and test plan
+# WPUF Post Form: functionality, features, and test plan
 
 Reference build: form **#10992 "Sample Form"** on `dokantesting.test`
 (`wp-admin/admin.php?page=wpuf-post-forms&action=edit&id=10992`), WPUF + WPUF Pro,
 new (Vue) form-editor UI.
 
-> State when documented: form #10992 has **no fields saved** — the canvas opens on the
+> Status: written against the 4.x Vue form editor. Since 5.0.0 the post form builder is React
+> (classic UI: develop's Vue builder under `includes/Legacy/`); the settings, field options and
+> test plan below still describe what the form does, but screen paths and control names follow
+> the React builder now (see `tests/e2e/CLAUDE.md` for locators).
+
+> State when documented: form #10992 has **no fields saved**: the canvas opens on the
 > "Add fields and build your desired form" empty state. Any test that assumes fields
 > exist must build them first.
 
@@ -39,11 +44,11 @@ Two top-level tabs: **Form Editor** and **Settings**.
 
 ### 2.1 Form Editor
 
-- **Canvas** (left) — the live field stage. Each field row exposes on hover: drag handle,
+- **Canvas** (left): the live field stage. Each field row exposes on hover: drag handle,
   **Edit**, **Copy**, **Remove**. Fields reorder by drag.
-- **Add Fields** panel (right) — searchable field catalogue, grouped (see §3). Click adds
+- **Add Fields** panel (right): searchable field catalogue, grouped (see §3). Click adds
   the field to the end of the canvas.
-- **Field Options** panel (right) — options of the currently selected field (click a field
+- **Field Options** panel (right): options of the currently selected field (click a field
   or its **Edit** action).
 
 First time a *custom* field is added, an info modal appears: *"Do you want to show custom
@@ -51,7 +56,7 @@ field data inside your post?"* → points to **WPUF → Settings → Frontend Po
 custom fields on post content area** plus the per-field **Show Data in Post** option.
 Buttons: **Okay** / **Don't show again**.
 
-### 2.2 Field Options — common option set
+### 2.2 Field Options: common option set
 
 Basic (varies by field type):
 
@@ -67,13 +72,13 @@ Basic (varies by field type):
 Advanced Options (collapsed by default):
 
 - Placeholder text, Default value
-- Content restriction — restricted type (**Minimum** / **Maximum**) × restricted by
+- Content restriction: restricted type (**Minimum** / **Maximum**) × restricted by
   (**Character** / **Word**) × count
-- Field Size — Small / Medium / Large
+- Field Size: Small / Medium / Large
 - CSS Class Name
 - **Show Data in Post** (custom fields) and **Hide Field Label in Post**
-- **Visibility** — Everyone / Hidden / Logged-in users only / Subscription users only
-- **Conditional Logic** — Yes/No, then show/hide this field based on another field's value
+- **Visibility**: Everyone / Hidden / Logged-in users only / Subscription users only
+- **Conditional Logic**: Yes/No, then show/hide this field based on another field's value
 
 ---
 
@@ -81,15 +86,15 @@ Advanced Options (collapsed by default):
 
 Matches `tests/e2e/utils/fieldTypes.ts` (slug = builder `data-form-field`). ★ = Pro.
 
-**Post Fields** — Post Title, Post Content, Post Excerpt, Featured Image
-**Taxonomies** — Category (`taxonomy`), Tags (`post_tags`)
-**Custom Fields** — Text, Textarea, Dropdown, Multi Select, Radio, Checkbox, Website URL,
+**Post Fields**: Post Title, Post Content, Post Excerpt, Featured Image
+**Taxonomies**: Category (`taxonomy`), Tags (`post_tags`)
+**Custom Fields**: Text, Textarea, Dropdown, Multi Select, Radio, Checkbox, Website URL,
 Email Address, Hidden Field, Image Upload, Repeat Field ★, Date / Time ★, Time Field ★,
 File Upload ★, Country List ★, Numeric Field ★, Phone Field ★, Address Field ★,
 Google Map ★, Step Start ★, Embed ★
-**Pricing Fields** ★ — Price, Pricing Checkbox, Pricing Radio, Pricing Dropdown,
+**Pricing Fields** ★: Price, Pricing Checkbox, Pricing Radio, Pricing Dropdown,
 Pricing Multi-Select, Cart Total
-**Others** — Columns ★, Section Break, Custom HTML, reCaptcha, Cloudflare Turnstile,
+**Others**: Columns ★, Section Break, Custom HTML, reCaptcha, Cloudflare Turnstile,
 Shortcode, Action Hook, Terms & Conditions ★, Ratings ★, Really Simple Captcha ★,
 Math Captcha ★
 
@@ -108,33 +113,34 @@ Action Hook.
 ## 4. Settings tab
 
 Sidebar: **General · Payment Settings · Notification Settings · Display Settings · Advanced ·
-Post Expiration · AI Review · N8N · Modules**. Every panel has **Cancel** / **Save Form**.
+Post Expiration · AI Review · N8N · Modules**. The settings save with the header's **Save**
+(one Save for the Form Editor and Settings tabs); the tab has no Save row of its own.
 
 ### 4.1 General
 
-**Before Post Settings** — behaviour up to submission:
+**Before Post Settings**: behaviour up to submission:
 - Show Form Title, Form Description
 - **Post Type** (default `post`; any registered CPT)
 - Default Categories
-- **Successful Redirection** — Newly created post / Same page / Another page / To a URL
-- **Post Submission Status** — Published / Draft / Pending / Private
+- **Successful Redirection**: Newly created post / Same page / Another page / To a URL
+- **Post Submission Status**: Published / Draft / Pending / Private
 - Enable saving as draft
 - Submit Post Button Text
 - Choose Form Template
 - **Enable Multi-Step** (pairs with the Step Start field)
 
-**After Post Settings** — behaviour on edit/update:
+**After Post Settings**: behaviour on edit/update:
 - Post Update Status (Published / Draft / Pending / Private / No change)
 - Successful Redirection (default: same page)
 - Post Update Message
 - **Lock User Editing After** *N* Hours
 - Update Post Button Text
 
-**Posting Control** — `post_permission`: who may submit. Includes guest posting
+**Posting Control**: `post_permission`: who may submit. Includes guest posting
 (`guest_post`, handled in `Frontend_Form::publish_guest_post()` with email verification)
 and role-based restriction.
 
-**View Control** — who may *see* the rendered form:
+**View Control**: who may *see* the rendered form:
 - Restrict by user roles → allowed roles + Unauthorized Message (Roles)
 - Restrict by subscription packs → allowed packs + Unauthorized Message (Subscription)
 
@@ -143,17 +149,20 @@ and role-based restriction.
 - Enable Pricing Fields Payment
 
 ### 4.3 Notification Settings
-- **New Post Notification** — enable, To, Subject, Email Body
-- **Update Post Notification** — enable + same fields
+- **New Post Notification**: enable, To, Subject, Email Body
+- **Update Post Notification**: enable + same fields
 
 Placeholders usable in To/Subject/Body: `{post_title}`, `{post_content}`, `{post_excerpt}`,
 `{tags}`, `{category}`, `{author}`, `{author_email}`, `{author_bio}`, `{sitename}`,
-`{siteurl}`, `{permalink}`, `{editlink}`, `{custom_{META_KEY}}` (e.g. `{custom_website_url}`).
+`{siteurl}`, `{permalink}`, `{editlink}`, `{dashboard_link}` (link to the account page), `{custom_meta_key}` (e.g. `{custom_website_url}`),
+`{taxonomy_slug}` (e.g. `{taxonomy_post_tag}`: comma-separated term names),
+`{author_meta_meta_key}` (e.g. `{author_meta_billing_phone}`: a user meta value of the post author;
+keys that can hold private data, such as `_*`, `*pass*`, `*token*`, `*key*` or `wp_capabilities`, print nothing).
 
 ### 4.4 Display Settings
 - Choose Form Style (form-template gallery)
 - Use Theme CSS
-- Label Position — Above Element / left / right / hidden
+- Label Position: Above Element / left / right / hidden
 
 ### 4.5 Advanced
 - Enable User Comment (comment status on created post: Open/Closed)
@@ -166,11 +175,11 @@ Enable Post Expiration → Expiration Time + Duration Type (Day(s)/Month(s)/Year
 Post Status after expiry (default Draft) → Send post expiration email to author.
 
 ### 4.7 AI Review
-"Review Submitted Posts by AI" — routes submissions through the AI moderation flow
+"Review Submitted Posts by AI": routes submissions through the AI moderation flow
 (`includes/AI/`).
 
 ### 4.8 N8N
-Enable N8N Integration — POSTs submitted post data to an n8n webhook.
+Enable N8N Integration: POSTs submitted post data to an n8n webhook.
 
 ### 4.9 Modules
 Lists WPUF modules affecting this form. On #10992: *"No modules have been activated yet."*
@@ -200,7 +209,7 @@ links back to the post itself (see `BUGS-FOUND.md` §20).
 ## 6. Test plan
 
 Existing coverage lives in `tests/e2e/` (IDs in `features-map/features-map.yml`); post-form
-settings already have many mapped cases — check there before adding new ones. Below is the
+settings already have many mapped cases: check there before adding new ones. Below is the
 full surface with what to assert.
 
 ### 6.1 Builder (editor UI)
@@ -217,7 +226,7 @@ full surface with what to assert.
 | B8 | Custom-field info modal | shows on first custom field; **Don't show again** suppresses it |
 | B9 | Save + reload | every field and option round-trips |
 | B10 | Preview | opens the rendered form for the current (saved) state |
-| B11 | Pro-gated fields | on Lite, Pro fields are absent/upsell — no JS error |
+| B11 | Pro-gated fields | on Lite, Pro fields are absent/upsell: no JS error |
 
 ### 6.2 Field options
 
@@ -234,7 +243,7 @@ full surface with what to assert.
 | F9 | Visibility: Hidden / Logged-in only / Subscription only | field hidden for the wrong audience |
 | F10 | Conditional logic | field shows/hides as the controlling field changes |
 
-### 6.3 Settings — General
+### 6.3 Settings: General
 
 | # | Case | Assert |
 |---|---|---|
@@ -252,7 +261,7 @@ full surface with what to assert.
 | G12 | Posting control: role restriction | disallowed role blocked |
 | G13 | View control: roles / subscription packs | correct unauthorized message shown |
 
-### 6.4 Settings — other panels
+### 6.4 Settings: other panels
 
 | # | Case | Assert |
 |---|---|---|
@@ -277,11 +286,11 @@ full surface with what to assert.
 ### 6.5 Regression / environment notes
 
 - Google Map, reCaptcha, Turnstile, Really Simple Captcha, Cart Total are **environment
-  dependent** — report/skip rather than fail when unconfigured (see `tests/e2e/CLAUDE.md`).
+  dependent**: report/skip rather than fail when unconfigured (see `tests/e2e/CLAUDE.md`).
 - Repeat Field is a known defect: saved as `input_type "repeat"` but registered as
   `repeat_field`, so it never renders (`BUGS-FOUND.md`).
 - Frontend dashboard Edit requires **Settings → Frontend Posting → Edit Page**
-  (`BUGS-FOUND.md` §20) — set it in setup before dashboard-edit tests.
+  (`BUGS-FOUND.md` §20): set it in setup before dashboard-edit tests.
 - Free/Pro split: gate every ★ case behind a Pro check so Lite runs stay green.
 
 ---
@@ -323,7 +332,7 @@ What is **not** covered today:
 |---|---|
 | Section Break / Custom HTML | HTML actually rendered on the frontend, and escaped where it should be |
 | Shortcode field | the embedded shortcode is executed on the rendered form |
-| Action Hook field | `do_action( '<hook>' )` fires — attach a probe and assert output |
+| Action Hook field | `do_action( '<hook>' )` fires: attach a probe and assert output |
 | Columns ★ | dropping fields into columns, column layout on the frontend |
 | Terms & Conditions ★ | required-accept blocks submit (only "Open in New Window" is covered) |
 | Ratings ★ | option set + submitted rating value stored in meta |
@@ -331,32 +340,32 @@ What is **not** covered today:
 | Hidden Field | value persisted to post meta after submit |
 | File Upload ★ | allowed file types / max size rejection (only Max Files covered) |
 | Checkbox / Radio / Multi Select | option-list editing (only Dropdown options are covered), inline-list, default selections |
-| Repeat Field ★ | still `test.fail()` on a known bug — needs a real case once fixed |
+| Repeat Field ★ | still `test.fail()` on a known bug: needs a real case once fixed |
 
 ### 7.4 Lifecycle / frontend gaps
 
-- **Authorization on edit**: opening `[wpuf_edit]?pid=` for a post you don't own — must be rejected. Untested.
+- **Authorization on edit**: opening `[wpuf_edit]?pid=` for a post you don't own: must be rejected. Untested.
 - **Draft resume**: save-as-draft → reopen from dashboard → publish. Only the draft creation is covered.
 - **Multi-step validation**: Next blocked while a required field on the current step is empty; back navigation retains values.
 - **Conditional logic depth**: per-field multi-condition and chained (field A → B → C); only submit-button any/all and a single field rule are covered.
-- **Form list screen**: duplicate form, trash/restore, search, bulk actions — **no coverage at all**.
+- **Form list screen**: duplicate form, trash/restore, search, bulk actions: **no coverage at all**.
 
 ### 7.5 Security / API gaps
 
-- No REST/AJAX coverage for **post-form CRUD** — only `GET /wpuf_form` list. Missing: form save with a bad/missing nonce, save as a non-admin (capability check), malformed field payload.
+- No REST/AJAX coverage for **post-form CRUD**: only `GET /wpuf_form` list. Missing: form save with a bad/missing nonce, save as a non-admin (capability check), malformed field payload.
 - XSS coverage is limited to the **form title**. Field label, help text, placeholder, Custom HTML and the unauthorized messages are unverified.
-- Captcha fields (reCaptcha, Turnstile, Really Simple Captcha) are env-gated and therefore effectively **unverified** — needs a CI environment with test keys, or the spam path stays untested.
+- Captcha fields (reCaptcha, Turnstile, Really Simple Captcha) are env-gated and therefore effectively **unverified**: needs a CI environment with test keys, or the spam path stays untested.
 
 ### 7.6 Priority
 
-1. View Control (roles + subscription) — user-visible access control, zero coverage.
-2. Edit authorization (`pid` of another user's post) — security.
-3. Post form save nonce/capability negative tests — security.
-4. Post Expiration end-to-end + Lock User Editing — silent data/behaviour bugs.
-5. Form Scheduling, Label Position, Use Theme CSS — cheap, purely deterministic.
+1. View Control (roles + subscription): user-visible access control, zero coverage.
+2. Edit authorization (`pid` of another user's post): security.
+3. Post form save nonce/capability negative tests: security.
+4. Post Expiration end-to-end + Lock User Editing: silent data/behaviour bugs.
+5. Form Scheduling, Label Position, Use Theme CSS: cheap, purely deterministic.
 6. Form list screen actions (duplicate/trash/search).
 7. Pricing fields payment + Cart Total.
-8. AI Review / N8N — new subsystems, currently untested.
+8. AI Review / N8N: new subsystems, currently untested.
 
 ---
 
@@ -385,18 +394,18 @@ Side effects with no UI surface (post meta, expiry cron, seeded roles/packs) go 
 `utils/wpEnvCli.ts`; those tests self-skip when no wp-env CLI container is reachable, the
 same way the Pro- and key-gated cases self-skip.
 
-### 8.1 View Control (§7.1) — Pri 1
+### 8.1 View Control (§7.1): Pri 1
 
 | ID | Case | Steps | Expected |
 |---|---|---|---|
-| PFG0001 | Restrict by roles — allowed role sees the form | Settings → General → View Control → **Restrict by user roles** on, allow `editor` → Save → log in as an editor → open the form page | Form renders normally; submit works |
-| PFG0002 | Restrict by roles — disallowed role blocked | Same setup → log in as a subscriber → open the form page | Form is not rendered; the configured **Unauthorized Message (Roles)** is shown verbatim |
-| PFG0003 | Restrict by roles — logged-out visitor | Same setup → open the page logged out | Blocked, message shown, no form markup in DOM |
-| PFG0004 | Restrict by subscription packs — subscriber with the pack | Create a free pack → View Control → **Restrict by subscription packs** on, select that pack → user buys the pack → open the form page | Form renders |
-| PFG0005 | Restrict by subscription packs — user without the pack | Same setup → a user with no pack opens the page | Blocked with **Unauthorized Message (Subscription)** |
+| PFG0001 | Restrict by roles: allowed role sees the form | Settings → General → View Control → **Restrict by user roles** on, allow `editor` → Save → log in as an editor → open the form page | Form renders normally; submit works |
+| PFG0002 | Restrict by roles: disallowed role blocked | Same setup → log in as a subscriber → open the form page | Form is not rendered; the configured **Unauthorized Message (Roles)** is shown verbatim |
+| PFG0003 | Restrict by roles: logged-out visitor | Same setup → open the page logged out | Blocked, message shown, no form markup in DOM |
+| PFG0004 | Restrict by subscription packs: subscriber with the pack | Create a free pack → View Control → **Restrict by subscription packs** on, select that pack → user buys the pack → open the form page | Form renders |
+| PFG0005 | Restrict by subscription packs: user without the pack | Same setup → a user with no pack opens the page | Blocked with **Unauthorized Message (Subscription)** |
 | PFG0006 | Both restrictions on | Roles = editor **and** pack = X → editor without the pack | Blocked (both gates must pass); message identifies the failing gate |
 
-### 8.2 Display Settings (§7.1) — Pri 2
+### 8.2 Display Settings (§7.1): Pri 2
 
 | ID | Case | Steps | Expected |
 |---|---|---|---|
@@ -407,7 +416,7 @@ same way the Pro- and key-gated cases self-skip.
 | PFG0014 | Label Position = Hidden | Set → Save → frontend | No visible label text (still accessible to screen readers if aria/label kept) |
 | PFG0015 | Form style selection | Pick a non-default form style → Save → reload editor → frontend | Style persists in the editor and the frontend wrapper carries the style's class |
 
-### 8.3 Advanced → Form Scheduling (§7.1) — Pri 2
+### 8.3 Advanced → Form Scheduling (§7.1): Pri 2
 
 | ID | Case | Steps | Expected |
 |---|---|---|---|
@@ -416,7 +425,7 @@ same way the Pro- and key-gated cases self-skip.
 | PFG0022 | After the window closes | Start = −7 days, end = yesterday → Save → open form page | Form hidden; expired-schedule message shown |
 | PFG0023 | Scheduling off | Disable → Save → open form page | Form always renders regardless of the stored dates |
 
-### 8.4 Payment — pricing fields (§7.1) — Pri 2 ★Pro
+### 8.4 Payment, pricing fields (§7.1): Pri 2 ★Pro
 
 | ID | Case | Steps | Expected |
 |---|---|---|---|
@@ -425,17 +434,17 @@ same way the Pro- and key-gated cases self-skip.
 | PFG0032 | Charged amount matches the cart | Submit → payment screen | Amount due equals Cart Total; post stays unpublished until payment is accepted |
 | PFG0033 | Pricing payment disabled | Turn the setting off → submit | No payment step; post created directly |
 
-### 8.5 AI Review / N8N / Modules (§7.1) — Pri 3
+### 8.5 AI Review / N8N / Modules (§7.1): Pri 3
 
 | ID | Case | Steps | Expected |
 |---|---|---|---|
-| PFG0040 | AI Review enabled | Settings → AI Review → Review Submitted Posts by AI on → Save → submit a post from the frontend | Setting persists; submission routed through AI moderation — post status / review meta reflects the verdict, no PHP notice in the log |
+| PFG0040 | AI Review enabled | Settings → AI Review → Review Submitted Posts by AI on → Save → submit a post from the frontend | Setting persists; submission routed through AI moderation: post status / review meta reflects the verdict, no PHP notice in the log |
 | PFG0041 | AI Review disabled | Toggle off → submit | Normal flow, no review meta written |
 | PFG0042 | N8N enabled | Settings → N8N → enable, webhook URL = local receiver → Save → submit a post | Receiver gets one POST; payload contains post ID, title and the custom-field values |
 | PFG0043 | N8N bad/unreachable URL | Set an unreachable URL → submit | Submission still succeeds (post created); failure is logged, not fatal |
 | PFG0044 | Modules panel empty state | Settings → Modules on a site with no modules active | "No modules have been activated yet." + **Go To Module Page** links to the WPUF Modules screen |
 
-### 8.6 Post Expiration & edit lock (§7.2) — Pri 1
+### 8.6 Post Expiration & edit lock (§7.2): Pri 1
 
 | ID | Case | Steps | Expected |
 |---|---|---|---|
@@ -444,10 +453,10 @@ same way the Pro- and key-gated cases self-skip.
 | PFG0052 | Duration types | Repeat PFG0051 for Month(s) and Year(s) | Stored expiry date matches the chosen unit |
 | PFG0053 | Expiration email | With "Send post expiration email to author" on, trigger expiry | Author receives the expiration mail once |
 | PFG0054 | Expiration disabled | Disable → submit | No expiry meta written; post stays published |
-| PFG0055 | Lock editing — inside the window | Lock User Editing After = 2 hours → submit a post → open it from the dashboard immediately | Edit form loads and updates save |
-| PFG0056 | Lock editing — after the window | Same form, backdate the post beyond the lock → open Edit from the dashboard | Editing blocked with the lock message; no edit form rendered |
+| PFG0055 | Lock editing: inside the window | Lock User Editing After = 2 hours → submit a post → open it from the dashboard immediately | Edit form loads and updates save |
+| PFG0056 | Lock editing: after the window | Same form, backdate the post beyond the lock → open Edit from the dashboard | Editing blocked with the lock message; no edit form rendered |
 
-### 8.7 Guest posting & form setup (§7.2) — Pri 1–2
+### 8.7 Guest posting & form setup (§7.2): Pri 1–2
 
 | ID | Case | Steps | Expected |
 |---|---|---|---|
@@ -460,7 +469,7 @@ same way the Pro- and key-gated cases self-skip.
 | PFG0066 | Plain custom post type | Register a test CPT → Post Type = that CPT → submit | Post created under the CPT; appears in its admin list |
 | PFG0067 | Copy field meta key uniqueness | Add a Text field with meta key `foo` → **Copy** → Save → submit with different values | Duplicate carries a distinct meta key; both values stored, neither overwritten |
 
-### 8.8 Field behaviour (§7.3) — Pri 2
+### 8.8 Field behaviour (§7.3): Pri 2
 
 | ID | Case | Steps | Expected |
 |---|---|---|---|
@@ -475,9 +484,9 @@ same way the Pro- and key-gated cases self-skip.
 | PFG0078 | Hidden Field persists | Hidden Field with meta key + default value → submit | Value written to post meta (not visible on the form) |
 | PFG0079 ★ | File Upload restrictions | Set allowed types = pdf, max size small → try a .exe and an oversized file | Both rejected with the field's error; a valid pdf uploads |
 | PFG0080 | Checkbox / Radio / Multi Select option lists | Configure options + defaults + inline list for each of the three | Options, default selection and inline layout render on the frontend; selected values round-trip |
-| PFG0081 ★ | Repeat Field renders | Add Repeat Field, save, open frontend | Field renders and repeats — currently fails (`input_type` mismatch, see `BUGS-FOUND.md`); flip from `test.fail()` when fixed |
+| PFG0081 ★ | Repeat Field renders | Add Repeat Field, save, open frontend | Field renders and repeats: currently fails (`input_type` mismatch, see `BUGS-FOUND.md`); flip from `test.fail()` when fixed |
 
-### 8.9 Lifecycle / frontend (§7.4) — Pri 1–2
+### 8.9 Lifecycle / frontend (§7.4): Pri 1–2
 
 | ID | Case | Steps | Expected |
 |---|---|---|---|
@@ -488,11 +497,11 @@ same way the Pro- and key-gated cases self-skip.
 | PFG0094 | Multi-step back keeps values | Fill step 1 → Next → Back | Step 1 values retained |
 | PFG0095 | Chained conditional logic | Field B shows when A = x; field C shows when B = y | Setting A reveals B; setting B reveals C; resetting A hides both |
 | PFG0096 | Multi-condition field rule (any / all) | One field with two conditions in "any" then "all" mode | Visibility matches the mode |
-| PFG0097 | Form list — duplicate | Post Forms list → duplicate a form | Copy created with the same fields/settings and a new ID; original untouched |
-| PFG0098 | Form list — trash / restore / delete | Trash a form, restore it, then delete permanently | List counts update at each step; a page holding the deleted form's shortcode degrades gracefully |
-| PFG0099 | Form list — search & pagination | Search by form title; page through the list | Only matching forms shown; empty-search state handled |
+| PFG0097 | Form list: duplicate | Post Forms list → duplicate a form | Copy created with the same fields/settings and a new ID; original untouched |
+| PFG0098 | Form list: trash / restore / delete | Trash a form, restore it, then delete permanently | List counts update at each step; a page holding the deleted form's shortcode degrades gracefully |
+| PFG0099 | Form list: search & pagination | Search by form title; page through the list | Only matching forms shown; empty-search state handled |
 
-### 8.10 Security / API (§7.5) — Pri 1
+### 8.10 Security / API (§7.5): Pri 1
 
 | ID | Case | Steps | Expected |
 |---|---|---|---|
@@ -502,5 +511,5 @@ same way the Pro- and key-gated cases self-skip.
 | PFG0103 | Malformed field payload | Save with a field object missing `input_type` / with an unknown type | Rejected or ignored safely; no fatal, no corrupted form meta |
 | PFG0104 | XSS in field label / help text / placeholder | Set `<script>alert(1)</script>` in each → frontend | Escaped as text, script never executes |
 | PFG0105 | XSS in unauthorized messages | Script payload in the roles/subscription unauthorized message → blocked viewer | Escaped when displayed |
-| PFG0106 | XSS in Custom HTML field | Script payload in Custom HTML | Documented behaviour asserted explicitly (allowed for admins / stripped) — pick one and lock it in |
+| PFG0106 | XSS in Custom HTML field | Script payload in Custom HTML | Documented behaviour asserted explicitly (allowed for admins / stripped): pick one and lock it in |
 | PFG0107 | Captcha env-gated spam path | With test keys configured in CI, submit with a missing/invalid captcha token | Submission rejected; with a valid token it succeeds. Skip-with-report when keys are absent |

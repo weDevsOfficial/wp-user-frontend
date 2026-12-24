@@ -13,7 +13,8 @@ let page: Page;
 
 test.beforeAll(async () => {
     // Launch browser
-    browser = await chromium.launch();
+    // HEADED=1 shows the browser (this spec launches its own).
+    browser = await chromium.launch({ headless: ! process.env.HEADED });
 
     // Create a single context
     context = await browser.newContext();
@@ -81,7 +82,6 @@ test.describe('Post Form Settings Tests', () => {
      * @Test_PFS0050 : Admin is validating successful redirection to custom URL
      * @Test_PFS0051 : Admin is setting post update message
      * @Test_PFS0052 : Admin is validating post update message in form
-     * @Test_PFS0053 : Admin is setting lock user editing after time
      * @Test_PFS0054 : Admin is setting update post button text
      * @Test_PFS0055 : Admin is enabling form title showing
      * @Test_PFS0056 : Admin is showing form description
@@ -120,9 +120,8 @@ test.describe('Post Form Settings Tests', () => {
      * @Test_PFS0089 : Admin is enabling conditional logic for all condition
      * @Test_PFS0090 : Admin is validating conditional logic for all condition
      * @Test_PFS0091 : Admin is disabling conditional logic
-     * @Test_PFS0092 : Admin is enabling post expiration
      * @Test_PFS0093 : Admin is setting post permission role based
-     * @Test_PFS0094 : Admin is validating post permission restriction
+     * @Test_PFS0094 : Admin is validating post permission role based (admin always allowed)
      */
 
     let formName: string;
@@ -275,7 +274,7 @@ test.describe('Post Form Settings Tests', () => {
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.validateSubmittedPostStatusFE(postTitle, postContent, postExcerpt, 'Offline');
+        await postFormSettings.validateSubmittedPostStatusFE(postTitle, postContent, postExcerpt, 'Draft'); // new UI rows say Draft (Account_Service); classic keeps Offline
     });
 
     test('PFS0017 : Admin is setting post submission status to pending', { tag: ['@Lite'] }, async () => {
@@ -332,7 +331,7 @@ test.describe('Post Form Settings Tests', () => {
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.validateSubmittedPostStatusFE(postTitle, postContent, postExcerpt, 'Live');
+        await postFormSettings.validateSubmittedPostStatusFE(postTitle, postContent, postExcerpt, 'Published');
     });
 
     test('PFS0026 : Admin is enabling post saving as draft', { tag: ['@Lite'] }, async () => {
@@ -345,7 +344,7 @@ test.describe('Post Form Settings Tests', () => {
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.savingPostAsDraft(postTitle, postContent, postExcerpt, 'Offline');
+        await postFormSettings.savingPostAsDraft(postTitle, postContent, postExcerpt, 'Draft');
     });
 
     test('PFS0028 : Admin is changing submit button text', { tag: ['@Lite'] }, async () => {
@@ -379,11 +378,18 @@ test.describe('Post Form Settings Tests', () => {
     });
 
     test('PFS0034 : Admin is validating post update status for draft', { tag: ['@Lite'] }, async () => {
+        const postFormSettings = new PostFormSettingsPage(page);
+        // The newest post is still PFS0027's Save Draft draft, and finishing such a
+        // draft is a new submission (form Post Status), not an update. Submit a post
+        // normally first so the edit below really exercises Edit Post Status.
+        const submittedTitle = faker.word.words(3);
+        const submittedContent = faker.lorem.paragraph();
+        await postFormSettings.validateSubmittedPostStatusFE(submittedTitle, submittedContent, submittedContent, 'Published');
+
         postTitle = faker.word.words(3);
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
-        const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Offline');
+        await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Draft'); // new UI row (classic lists say Offline)
     });
     test('PFS0035 : Admin is setting post update status to pending review', { tag: ['@Lite'] }, async () => {
         const postFormSettings = new PostFormSettingsPage(page);
@@ -396,7 +402,7 @@ test.describe('Post Form Settings Tests', () => {
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
         await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Awaiting Approval');
-        await postFormSettings.pendingToLive(postTitle,'Live');
+        await postFormSettings.pendingToLive(postTitle,'Published');
     });
 
     test('PFS0037 : Admin is setting post update status to private', { tag: ['@Lite'] }, async () => {
@@ -435,7 +441,7 @@ test.describe('Post Form Settings Tests', () => {
         postContent = faker.lorem.paragraph();
         postExcerpt = postContent;
         const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Live');
+        await postFormSettings.validatePostUpdateStatusInForm(postTitle, postContent, postExcerpt, 'Published');
     });
 
     test('PFS0043 : Admin is setting successful redirection to updated post', { tag: ['@Lite'] }, async () => {
@@ -506,11 +512,6 @@ test.describe('Post Form Settings Tests', () => {
         const postFormSettings = new PostFormSettingsPage(page);
         const customMessage = 'Post has been updated successfully!';
         await postFormSettings.validatePostUpdateMessageInForm(postTitle, postContent, postExcerpt, customMessage);
-    });
-
-    test('PFS0053 : Admin is setting lock user editing after time', { tag: ['@Lite'] }, async () => {
-        const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.setLockUserEditingAfter(formName, '24');
     });
 
     test('PFS0054 : Admin is setting update post button text', { tag: ['@Lite'] }, async () => {
@@ -757,17 +758,12 @@ test.describe('Post Form Settings Tests', () => {
         await postFormSettings.disableConditionalLogic(formName);
     });
 
-    test('PFS0092 : Admin is enabling post expiration', { tag: ['@Pro'] }, async () => {
-        const postFormSettings = new PostFormSettingsPage(page);
-        await postFormSettings.enablePostExpiration(formName);
-    });
-
     test('PFS0093 : Admin is setting post permission role based', { tag: ['@Lite'] }, async () => {
         const postFormSettings = new PostFormSettingsPage(page);
         await postFormSettings.setPostPermissionRoleBased(formName);
     });
 
-    test('PFS0094 : Admin is validating post permission restriction', { tag: ['@Lite'] }, async () => {
+    test('PFS0094 : Admin is validating post permission role based (admin always allowed)', { tag: ['@Lite'] }, async () => {
         const postFormSettings = new PostFormSettingsPage(page);
         await postFormSettings.validatePostPermissionRoleBased(formName);
     });

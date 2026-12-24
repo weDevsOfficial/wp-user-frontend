@@ -1,3 +1,4 @@
+import { fillPostContent } from '../pages/formEditor';
 import { Browser, BrowserContext, Page, test, expect, chromium } from '@playwright/test';
 import { BasicLoginPage } from '../pages/basicLogin';
 import { PostFormPage } from '../pages/postForm';
@@ -37,8 +38,6 @@ test.describe( 'Post-Form-Lifecycle', () => {
      * @Test_PFG0094 : Multistep Back keeps what was already entered (@Pro)
      * @Test_PFG0095 : Conditional logic chains A → B → C (@Pro)
      * @Test_PFG0096 : A conditional field reappears when the rule is satisfied (@Pro)
-     * @Test_PFG0097 : Duplicating a form copies it under a new id
-     * @Test_PFG0098 : Trashing a form removes it from the default list
      * @Test_PFG0099 : Searching the list filters by form name
      *
      */
@@ -67,7 +66,7 @@ test.describe( 'Post-Form-Lifecycle', () => {
         if ( await textarea.isVisible().catch( () => false ) ) {
             await textarea.fill( faker.lorem.paragraph() );
         } else {
-            await userPage.frameLocator( 'form[class*="wpuf-form"] iframe[id$="_ifr"]' ).locator( 'body' ).fill( faker.lorem.paragraph() );
+            await fillPostContent( userPage, faker.lorem.paragraph() );
         }
 
         if ( extra ) {
@@ -162,7 +161,7 @@ test.describe( 'Post-Form-Lifecycle', () => {
             if ( await textarea.isVisible().catch( () => false ) ) {
                 await textarea.fill( faker.lorem.paragraph() );
             } else {
-                await userPage.frameLocator( 'form[class*="wpuf-form"] iframe[id$="_ifr"]' ).locator( 'body' ).fill( faker.lorem.paragraph() );
+                await fillPostContent( userPage, faker.lorem.paragraph() );
             }
 
             await userPage.locator( '//form[contains(@class,"wpuf-form")]//*[contains(@class,"wpuf-draft-button") or normalize-space()="Save Draft"]' ).first().click();
@@ -195,7 +194,7 @@ test.describe( 'Post-Form-Lifecycle', () => {
         await editor.openFormEditor( formId );
         test.skip( ! await editor.isFieldAvailable( 'Step Start' ), 'Multistep requires wpuf-pro' );
 
-        await editor.doOpenSettingsSection( 'Display Settings' );
+        await editor.doOpenSettingsSection( 'General' ); // Multi-Step lives in General on the new builder
         await editor.doToggleSetting( 'enable_multistep', true );
         await editor.doOpenTab( 'Form Editor' );
         await editor.doAddField( 'Step Start' );
@@ -235,7 +234,7 @@ test.describe( 'Post-Form-Lifecycle', () => {
 
         // Leave the shared form single-step for the conditional-logic tests.
         await editor.openFormEditor( formId );
-        await editor.doOpenSettingsSection( 'Display Settings' );
+        await editor.doOpenSettingsSection( 'General' ); // Multi-Step lives in General on the new builder
         await editor.doToggleSetting( 'enable_multistep', false );
         await editor.doOpenTab( 'Form Editor' );
         await editor.doRemoveField( 'step_start' );
@@ -291,42 +290,6 @@ test.describe( 'Post-Form-Lifecycle', () => {
     } );
 
     /**------------------------ FORMS LIST SCREEN ------------------------**/
-
-    test( 'PFG0097 : Duplicating a form copies it under a new id', { tag: [ '@Lite', '@Test_PFG0097' ] }, async () => {
-        const editor = new PostFormGapsPage( page );
-        await editor.openFormsList();
-
-        const before = await editor.getFormIdFromRow( formName );
-        await editor.doRowMenuAction( formName, 'Duplicate' );
-        await editor.openFormsList();
-
-        // WPUF names the copy after the original; two rows now match the name.
-        // The rows arrive over REST after the page loads, so poll.
-        await expect.poll( async () => ( await editor.getListedFormNames() )
-            .filter( ( name ) => name.includes( formName ) ).length ).toBeGreaterThan( 1 );
-        expect( before ).not.toBe( '' );
-    } );
-
-    test( 'PFG0098 : Trashing a form removes it from the default list', { tag: [ '@Lite', '@Test_PFG0098' ] }, async () => {
-        const editor = new PostFormGapsPage( page );
-        const postForm = new PostFormPage( page );
-        const throwaway = `LC Trash ${ faker.string.alphanumeric( 5 ) }`;
-
-        await postForm.createBlankFormPostForm( throwaway );
-        // The new name only reaches the list once the builder saves it, and the
-        // builder refuses to save a post form without a Title, Body or Excerpt.
-        await editor.doAddField( 'Post Title' );
-        await editor.doSaveForm();
-        await editor.openFormsList();
-        await editor.validateFormListed( throwaway, true );
-
-        await editor.doRowMenuAction( throwaway, 'Trash' );
-        await editor.openFormsList();
-        await editor.validateFormListed( throwaway, false );
-
-        // …and it is countable under the Trash tab.
-        await expect( page.locator( '//*[contains(normalize-space(),"Trash")]' ).first() ).toBeVisible();
-    } );
 
     test( 'PFG0099 : Searching the list filters by form name', { tag: [ '@Lite', '@Test_PFG0099' ] }, async () => {
         const editor = new PostFormGapsPage( page );

@@ -21,9 +21,6 @@ on:
         required: false
         default: 'develop'
         type: string
-  schedule:
-    # 1:00 AM Bangladesh Time
-    - cron: '0 19 * * 0'
   push:
     branches: ['develop']
   pull_request:
@@ -36,13 +33,156 @@ permissions:
 
 # Coalesce runs so overlapping suites never mutate a shared wp-env at once.
 # Only PR runs auto-cancel a superseded run (new push to the same PR); manual
-# dispatches and branch/schedule runs get a unique group (run_id) so they run to
+# dispatches and branch runs get a unique group (run_id) so they run to
 # completion instead of cancelling each other.
 concurrency:
   group: e2e-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Build free and Pro ONCE for every group (was: each group built both, ~5 min
+  # per runner). The built plugins are cached by the two commit SHAs, so a rerun
+  # or another dispatch of the same commits skips the build entirely, and handed
+  # to the groups as one artifact.
+  build:
+    name: build plugins
+    if: github.repository != 'weDevsOfficial/wp-user-frontend' && github.repository != 'weDevsOfficial/wpuf-pro'
+    timeout-minutes: 30
+    # ubuntu-22.04 on purpose: on ubuntu-24.04 `playwright install chromium
+    # --with-deps` (1.57) hangs right after the download (run 48249865912, all
+    # ten groups); 22.04 installs it in under a minute.
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout testing repo
+        uses: actions/checkout@v4
+
+      - name: Clone wpuf-pro
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.inputs.pro_repo || 'weDevsOfficial/wpuf-pro' }}
+          token: ${{ secrets.ACCESS_TOKEN }}
+          path: plugins/wpuf-pro
+          ref: ${{ github.event.inputs.pro_ref || 'develop' }}
+
+      # Build inputs of both plugins: every tracked file except tests, docs, Markdown
+      # and workflows (PHP counts: Tailwind scans it; no build step reads the excluded
+      # paths). The lockfiles and .nvmrc are inputs too. A commit that only changes
+      # the e2e specs reuses the built assets; bump v2 when the cached set changes.
+      - name: Build cache key (build inputs)
+        id: key
+        run: |
+          inputs() { git -C "$1" ls-files -s -- . ':!:tests' ':!:docs' ':!:*.md' ':!:.github' | sha1sum | cut -c1-20; }
+          echo "key=e2e-assets-v3-${{ runner.os }}-$(inputs .)-$(inputs plugins/wpuf-pro)" >> "$GITHUB_OUTPUT"
+
+      # Only the generated (gitignored) build output is cached; the plugin code
+      # always comes from this run's checkout.
+      - name: Restore built assets
+        id: built-cache
+        uses: actions/cache@v4
+        with:
+          path: assets.tar.gz
+          key: ${{ steps.key.outputs.key }}
+
+      # PHP for Composer: the plugins' minimum (composer.json config.platform.php).
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.0"
+          tools: composer
+
+      - name: Setup pnpm
+        if: steps.built-cache.outputs.cache-hit != 'true'
+        uses: pnpm/action-setup@v4
+
+      # pnpm builds git-hosted packages inside its store; a store under a
+      # node_modules path makes wp-scripts' `exclude: /node_modules/` skip their
+      # sources (FlyHR e2e.yml). Keep the store elsewhere.
+      - name: Move the pnpm store off a node_modules path
+        if: steps.built-cache.outputs.cache-hit != 'true'
+        run: pnpm config set store-dir "$HOME/.pnpm-store"
+
+      - name: Use desired version of NodeJS
+        if: steps.built-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            plugins/wpuf-pro/pnpm-lock.yaml
+
+      # The free build runs `npm ci` for its user-directory module.
+      - name: Cache npm (user-directory module)
+        if: steps.built-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('modules/user-directory/package-lock.json', 'plugins/wpuf-pro/modules/user-directory/package-lock.json') }}
+          restore-keys: ${{ runner.os }}-npm-
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock', 'plugins/wpuf-pro/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Composer install (both plugins)
+        run: |
+          composer i --no-dev -o
+          composer -d plugins/wpuf-pro i --no-dev -o
+          # Pro's User Directory module loads only with its own Composer autoloader
+          # (gitignored), as release.yml builds it; without it the module stays off.
+          # Its require-dev trips Composer's advisory and stability checks: relaxed in
+          # this throwaway checkout only, --no-dev keeps the tooling out.
+          composer -d plugins/wpuf-pro/modules/user-directory config --no-plugins policy.advisories.block false
+          composer -d plugins/wpuf-pro/modules/user-directory config --no-plugins minimum-stability dev
+          composer -d plugins/wpuf-pro/modules/user-directory config --no-plugins prefer-stable true
+          composer -d plugins/wpuf-pro/modules/user-directory i --no-dev -o
+
+      - name: Build WPUF-pro
+        if: steps.built-cache.outputs.cache-hit != 'true'
+        working-directory: plugins/wpuf-pro
+        run: |
+          # v5 Pro: pnpm workspace (tools/*), self-contained build, nothing read from lite.
+          pnpm install --frozen-lockfile
+          pnpm run build
+          # User Directory is its own webpack project with gitignored output (as in release.yml).
+          npm --prefix modules/user-directory ci
+          npm --prefix modules/user-directory run build
+
+      - name: Build wpuf-lite
+        if: steps.built-cache.outputs.cache-hit != 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # Every file the build wrote in both plugins: all untracked files, ignored or
+      # not (a new output path is never missed), outside node_modules and vendor.
+      - name: Save built assets
+        if: steps.built-cache.outputs.cache-hit != 'true'
+        run: |
+          generated() { git -C "$1" ls-files --others | grep -vE '(^|/)(node_modules|vendor)/|^plugins/|\.tar\.gz$' | sed "s#^#$2#"; }
+          { generated . ''; generated plugins/wpuf-pro plugins/wpuf-pro/; } > "$RUNNER_TEMP/generated.txt"
+          wc -l < "$RUNNER_TEMP/generated.txt"
+          tar -czf assets.tar.gz -T "$RUNNER_TEMP/generated.txt"
+
+      - name: Unpack cached built assets
+        if: steps.built-cache.outputs.cache-hit == 'true'
+        run: tar -xzf assets.tar.gz
+
+      # One archive of both built plugins, without node_modules / .git (the groups
+      # install only the e2e tooling).
+      - name: Pack built plugins
+        run: tar --exclude=node_modules --exclude=.git --exclude=assets.tar.gz -czf "$RUNNER_TEMP/built.tar.gz" . && mv "$RUNNER_TEMP/built.tar.gz" built.tar.gz
+
+      - name: Upload built plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: built-plugins
+          path: built.tar.gz
+          retention-days: 1
+
   # Feature-grouped shards: each job runs a set of RELATED spec files (its own
   # wp-env + the setup project runs first within the shard). Grouping keeps a
   # feature's files together on one runner (post-* together, reg-* together) so
@@ -60,6 +200,7 @@ jobs:
   # are pure overhead for a job that never touches them.
   e2e:
     name: e2e (${{ matrix.group }})
+    needs: [build]
     if: github.repository != 'weDevsOfficial/wp-user-frontend' && github.repository != 'weDevsOfficial/wpuf-pro'
     timeout-minutes: 120
     runs-on: ubuntu-22.04
@@ -82,7 +223,7 @@ jobs:
             extra_plugins: 'wc-vendors wc-multivendor-membership mailpoet'
           # 82 tests. postFormTest submits to the EDD `download` post type.
           - group: post-forms
-            files: tests/postFormTest.spec.ts tests/postFormDisplayAdvancedTest.spec.ts tests/postFormFieldBehaviourTest.spec.ts tests/postFormLifecycleTest.spec.ts tests/postFormGuestSetupTest.spec.ts tests/postFormSecurityTest.spec.ts
+            files: tests/postFormTest.spec.ts tests/postFormDisplayAdvancedTest.spec.ts tests/postFormFieldBehaviourTest.spec.ts tests/postFormLifecycleTest.spec.ts tests/postFormGuestSetupTest.spec.ts tests/postFormSecurityTest.spec.ts tests/businessQaTest.spec.ts tests/formProgressTest.spec.ts
             extra_plugins: 'easy-digital-downloads'
           # 72 tests — form builder + every field type.
           - group: form-editor
@@ -92,59 +233,58 @@ jobs:
           - group: monetization
             files: tests/subscriptionTest.spec.ts tests/postFormPricingTestPro.spec.ts tests/postFormExpirationTestPro.spec.ts tests/postFormViewControlTestPro.spec.ts
             extra_plugins: ''
+          # The React AI form builder and the release smoke checks.
+          - group: ai-smoke
+            files: tests/aiFormBuilderTest.spec.ts tests/releaseSmokeTest.spec.ts
+            extra_plugins: ''
+          # The React admin app screens (lists, Submissions page, builder "+",
+          # settings, welcome) and the Pro QR field: their own runner so the
+          # other groups do not get slower as the app tests grow.
+          - group: admin-app
+            files: tests/adminAppTest.spec.ts tests/settingsScreenTest.spec.ts tests/welcomeTest.spec.ts tests/qrCodeFieldTestPro.spec.ts tests/moduleScreensTest.spec.ts tests/modulesQuickSetupTest.spec.ts tests/userDirectoryTest.spec.ts tests/uiSwitchTest.spec.ts tests/settingsSwitchTest.spec.ts tests/uiParityTest.spec.ts tests/udParityTest.spec.ts
+            extra_plugins: ''
+          # Onboarding reruns the setup wizard (pages, settings): alone, so it
+          # cannot change what another group's specs expect.
+          - group: onboarding
+            files: tests/onboardingTest.spec.ts
+            extra_plugins: ''
+          # The Post Form block (classic render, its styles, the block editor)
+          # next to the React shortcode: seeds and removes its own form and pages.
+          - group: blocks
+            files: tests/blockFormTest.spec.ts
+            extra_plugins: ''
 
     steps:
-      # Setup PHP
+      # Setup PHP (runner-side WP-CLI; WordPress itself runs on wp-env's PHP)
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
+          tools: wp-cli
 
-      # Checkout WP-User-Frontend repo
-      - name: Checkout testing repo
-        id: clone-wp-user-frontend
-        uses: actions/checkout@v4
+      - name: Download built plugins
+        uses: actions/download-artifact@v4
+        with:
+          name: built-plugins
 
-      # Use desired version of NodeJS
+      - name: Unpack built plugins
+        run: tar -xzf built.tar.gz && rm built.tar.gz
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      # pnpm builds git-hosted packages inside its store; a store under a
+      # node_modules path makes wp-scripts' `exclude: /node_modules/` skip their
+      # sources (FlyHR e2e.yml). Keep the store elsewhere.
+      - name: Move the pnpm store off a node_modules path
+        run: pnpm config set store-dir "$HOME/.pnpm-store"
+
       - name: Use desired version of NodeJS
         uses: actions/setup-node@v4
         with:
-            node-version: 22
-            cache: npm
-
-      # Clone wpuf-pro
-      - name: Clone wpuf-pro
-        id: clone-wpuf-pro
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.inputs.pro_repo || 'weDevsOfficial/wpuf-pro' }}
-          token: ${{ secrets.ACCESS_TOKEN }}
-          path: plugins/wpuf-pro
-          ref: ${{ github.event.inputs.pro_ref || 'develop' }}
-
-      # Build wpuf-pro
-      - name: Build WPUF-pro
-        working-directory: plugins/wpuf-pro
-        run: |
-          composer i --no-dev -o
-          npm i --legacy-peer-deps
-          # The reg-forms admin app bundle (assets/js/forms-list.min.js) is emitted by
-          # vite — NOT grunt — and is gitignored (built in CI, never committed). Vite
-          # imports lite's Header.vue via ../../../../wp-user-frontend and needs lite's
-          # node_modules, exactly like the pro release workflow. Put lite where that
-          # import expects it (sibling at plugins/wp-user-frontend) + install its deps,
-          # then run the vite build. Without forms-list.min.js the reg-forms Vue app
-          # never mounts and the page stays stuck on "Loading…" (RFS0001/RF0002).
-          ln -sfn "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/plugins/wp-user-frontend"
-          ( cd "$GITHUB_WORKSPACE" && npm i --legacy-peer-deps )
-          npm run build
-          grunt --force
-          # Drop the self-referencing symlink now that vite is done. Leaving it
-          # makes the workspace contain itself; lite's later `grunt` makepot
-          # recursively scans PHP files, follows the cycle, and exhausts the
-          # runner (~14 min hang, then SIGTERM/exit 143). wp-env maps lite from
-          # the repo root directly, so nothing after this needs the symlink.
-          rm -f "$GITHUB_WORKSPACE/plugins/wp-user-frontend"
+            node-version-file: .nvmrc
+            cache: pnpm
+            cache-dependency-path: tests/e2e/pnpm-lock.yaml
 
       # The default grunt build ships no appsero_key.php, so wpuf-pro falls back
       # to the dev product hash (958afc63) and the AppSumo license key — issued
@@ -153,20 +293,10 @@ jobs:
       - name: Pin WPUF-pro Appsero product hash for licensed e2e
         run: echo '<?php return "4561d782-e4c2-42f8-9eb4-d1eec7c2effb";' > plugins/wpuf-pro/includes/appsero_key.php
 
-       # Build wp-user-frontend
-      - name: Build wpuf-lite
-        run: |
-          composer i --no-dev -o
-          npm i
-          npm run build
-          grunt release --force
-          grunt --force
-
-      # Install test dependencies with performance optimizations
       - name: Install test dependencies
         working-directory: tests/e2e
         run: |
-            npm ci --prefer-offline --no-audit --no-fund
+            pnpm install --frozen-lockfile
 
       - name: Install Plugins
         working-directory: plugins/
@@ -269,9 +399,42 @@ jobs:
             timeout_minutes: 4
             max_attempts: 2
             retry_on: error
+            # A failed first start (e.g. MySQL not ready yet) leaves root-owned files in
+            # wp-env's folder, so the retry could not rewrite the mu-plugins (EACCES).
+            on_retry_command: sudo chmod -R a+rwX "$HOME/wp-env" || true
             command: |
               cd tests/e2e
               npx wp-env start
+
+      # wp-env runs its `wp plugin activate` commands in parallel. Each one reads
+      # active_plugins, runs the plugin's activation hook, then saves the list, so a
+      # slow hook (WPUF, WPUF Pro) saves an old list over the others: WP Mail Log and
+      # Dokan came out inactive (PFS0069 / RFS0041 got a 404 on the mail log). One
+      # sequential activate on both sites fixes it; the list goes to the log.
+      - name: Activate this group's plugins (wp-env activates them in parallel)
+        working-directory: tests/e2e
+        env:
+          EXTRA_PLUGINS: ${{ matrix.extra_plugins }}
+        run: |
+          # --skip-plugins: with the active plugins loaded, a first WP-CLI run after a
+          # fresh install (Easy Digital Downloads creating its tables) exited 0 before
+          # activating anything, leaving wp-mail-log and dokan-lite off.
+          plugins="wpuf-pro wp-user-frontend wp-mail-log woocommerce dokan-lite $EXTRA_PLUGINS"
+          for site in cli tests-cli; do
+            npx wp-env run "$site" wp --skip-plugins --skip-themes plugin activate $plugins
+          done
+          npx wp-env run tests-cli wp plugin list --fields=name,status,version
+          for p in $plugins; do
+            npx wp-env run tests-cli wp --skip-plugins --skip-themes plugin is-active "$p" || { echo "::error::$p is not active"; exit 1; }
+          done
+          # Docker creates wp-content/mu-plugins as root when wp-env bind-mounts the
+          # two mu-plugin files into it, so WP-CLI (the runner's user) cannot add the
+          # specs' probe mu-plugin there (PFG0073: PROBE_FAILED). Open it up as root
+          # in both WordPress containers (they share the WordPress files).
+          for c in $(docker ps --format '{{.Names}}' | grep -E -- '-(tests-)?wordpress-1$'); do
+            docker exec -u 0 "$c" chmod 0777 /var/www/html/wp-content/mu-plugins
+            docker exec -u 0 "$c" ls -ld /var/www/html/wp-content/mu-plugins
+          done
 
       # Cache browser binaries, cache key is based on Playwright version and OS
       - name: Cache playwright binaries
@@ -280,9 +443,8 @@ jobs:
         with:
             path: |
                 ~/.cache/ms-playwright
-            key: ${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}
-            restore-keys: |
-                ${{ runner.os }}-playwright-
+            # Keyed by the e2e lockfile (it pins the Playwright version).
+            key: ${{ runner.os }}-playwright-${{ hashFiles('tests/e2e/pnpm-lock.yaml') }}
 
       # setup-php adds the ondrej/php PPA; its InRelease Label later changed, so
       # apt-get update fails (exit 100) and 'playwright install --with-deps' dies.
@@ -293,11 +455,21 @@ jobs:
 
       # Install browser binaries & OS dependencies if cache missed
       - name: Install Playwright browser binaries & OS dependencies
+        timeout-minutes: 10
         id: pw-install
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: tests/e2e
         run: |
             npx playwright install chromium --with-deps
+
+      # OS libraries are not in the cache: install them when the binaries came from it.
+      - name: Install Playwright OS dependencies
+        timeout-minutes: 10
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: tests/e2e
+        run: |
+            sudo apt-get update --allow-releaseinfo-change
+            npx playwright install-deps chromium
 
       # Run Playwright tests/e2e for this shard
       - name: 🧪 Run e2e tests (${{ matrix.group }})
@@ -322,13 +494,22 @@ jobs:
           # Site reset/config first, then ONLY this group's spec files — that is
           # the whole point of the matrix. `test:all:ci` here made every job run
           # the full suite (3x the work, past the 120-min budget with workers:1).
-          npm run test:setup:ci
+          pnpm run test:setup:ci
           npx playwright test --config=playwright.config.ts --project=e2e ${{ matrix.files }}
           # REST layer is browserless and quick; run it once, in the post-forms
           # group. Must name a group that exists in the matrix above or the API
           # suite silently never runs.
-          if [ "${{ matrix.group }}" = "post-forms" ]; then npm run test:api:ci; fi
+          if [ "${{ matrix.group }}" = "post-forms" ]; then pnpm run test:api:ci; fi
         # continue-on-error: true
+
+      # On a failed group, print the test site's plugin and module state (no secrets:
+      # the licence prints only its plan title).
+      - name: Site state after a failure
+        if: failure()
+        working-directory: tests/e2e
+        run: |
+          npx wp-env run tests-cli wp plugin list --fields=name,status,version || true
+          npx wp-env run tests-cli wp eval '$l = get_option( "wpuf_license" ); echo wp_json_encode( [ "ui" => wpuf_get_option( "admin_ui", "wpuf_general", "" ), "modules" => get_option( "wpuf_pro_active_modules" ), "plan" => function_exists( "wpuf_pro_current_plan" ) ? wpuf_pro_current_plan() : null, "licence_title" => is_array( $l ) ? ( $l["title"] ?? "" ) : "", "licence_status" => is_array( $l ) ? ( $l["status"] ?? "" ) : "", "feature_lock" => function_exists( "wpuf_pro" ) && ! empty( wpuf_pro()->feature_lock ), "user_tag_taxonomy" => taxonomy_exists( "wpuf_user_tag" ), "ud_module" => class_exists( "WPUF\\UserDirectory\\Tags" ), "permalinks" => get_option( "permalink_structure" ) ], JSON_PRETTY_PRINT );' || true
 
       # Upload this shard's blob report so the merge job can combine all shards
       - name: Upload blob report
@@ -348,57 +529,48 @@ jobs:
       - name: Checkout testing repo
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      # pnpm builds git-hosted packages inside its store; a store under a
+      # node_modules path makes wp-scripts' `exclude: /node_modules/` skip their
+      # sources (FlyHR e2e.yml). Keep the store elsewhere.
+      - name: Move the pnpm store off a node_modules path
+        run: pnpm config set store-dir "$HOME/.pnpm-store"
+
       - name: Use desired version of NodeJS
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: tests/e2e/pnpm-lock.yaml
 
       - name: Install test dependencies
         working-directory: tests/e2e
-        run: npm ci --prefer-offline --no-audit --no-fund
+        run: pnpm install --frozen-lockfile
 
-      # Download every shard's blob report into one folder
+      # Every group's blob reports, one folder per group (blob-reports/blob-report-<group>/).
       - name: Download blob reports
         uses: actions/download-artifact@v4
         with:
-          path: tests/e2e/all-blob-reports
+          path: tests/e2e/blob-reports
           pattern: blob-report-*
-          merge-multiple: true
 
+      # One HTML report of every group (the blob file names carry the group).
       - name: Merge into HTML report
-        working-directory: tests/e2e
-        run: npm run merge-reports
-
-      # Post a pass/fail table to the run's Summary tab (restores the visible
-      # sharded summary that used to be generated per-parallel-config).
-      - name: Write run summary
         if: always()
         working-directory: tests/e2e
         run: |
-          npx playwright merge-reports --reporter json ./all-blob-reports > merged-results.json 2>/dev/null || true
-          node -e '
-            const fs = require("fs");
-            let d;
-            try { d = JSON.parse(fs.readFileSync("merged-results.json", "utf8")); } catch (e) { process.exit(0); }
-            const s = { passed: 0, failed: 0, flaky: 0, skipped: 0 };
-            const failed = [];
-            const walkSpecs = (specs = []) => specs.forEach((sp) => (sp.tests || []).forEach((t) => {
-              if (t.status === "expected") s.passed++;
-              else if (t.status === "unexpected") { s.failed++; failed.push(sp.title); }
-              else if (t.status === "flaky") s.flaky++;
-              else if (t.status === "skipped") s.skipped++;
-            }));
-            const walk = (suites = []) => suites.forEach((su) => { walkSpecs(su.specs); walk(su.suites); });
-            walk(d.suites);
-            const total = s.passed + s.failed + s.flaky + s.skipped;
-            let md = "## 🧪 E2E Test Summary\n\n";
-            md += "| Total | ✅ Passed | ❌ Failed | ⚠️ Flaky | ⏭️ Skipped |\n";
-            md += "|---|---|---|---|---|\n";
-            md += `| ${total} | ${s.passed} | ${s.failed} | ${s.flaky} | ${s.skipped} |\n`;
-            if (failed.length) { md += "\n### ❌ Failed tests\n" + failed.map((t) => "- " + t).join("\n") + "\n"; }
-            if (process.env.GITHUB_STEP_SUMMARY) { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md); }
-          '
+          mkdir -p all-blob-reports
+          find blob-reports -name '*.zip' -exec cp {} all-blob-reports/ \;
+          npx playwright merge-reports --reporter html ./all-blob-reports
+
+      # The run's Summary tab: result per group (passed / failed / flaky / skipped /
+      # time), every failed test with file:line and its first error line, flaky tests.
+      - name: Write run summary
+        if: always()
+        working-directory: tests/e2e
+        run: node utils/ci-run-summary.mjs blob-reports "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
       - name: Upload merged HTML report
         if: always()

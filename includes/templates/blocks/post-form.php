@@ -212,7 +212,7 @@ $ms_inactive   = '';
 if ( $form_id > 0 ) {
     $form_settings_meta = get_post_meta( $form_id, 'wpuf_form_settings', true );
     $is_multistep       = ! empty( $form_settings_meta['enable_multistep'] )
-        && in_array( $form_settings_meta['enable_multistep'], [ 'on', 'yes' ], true );
+        && wpuf_is_checkbox_or_toggle_on( $form_settings_meta['enable_multistep'] );
 
     if ( $is_multistep ) {
         $ms_active_bg  = $block_config['ms_active_bg_color'] ?: ( $form_settings_meta['ms_active_bgcolor'] ?? '#00a0d2' );
@@ -308,7 +308,12 @@ $style_output .= $scope . ' .wpuf-el.dropdown select, ' . $scope . ' .wpuf-el.mu
 
     <?php if ( $form_id > 0 ) : ?>
         <?php
-        $shortcode_output = do_shortcode( '[wpuf_form id="' . intval( $form_id ) . '"]' );
+        $shortcode_output = \WeDevs\Wpuf\Frontend\Renderer::with_source(
+            'block',
+            function () use ( $form_id ) {
+                return do_shortcode( '[wpuf_form id="' . intval( $form_id ) . '"]' );
+            }
+        );
 
         if ( $is_editor_preview ) {
             // Strip inline scripts so multistep/conditional JS does not execute

@@ -4,6 +4,8 @@
 
 namespace WeDevs\Wpuf\Blocks;
 
+use WeDevs\Wpuf\Platform\Stores\Stores;
+
 /**
  * Post Form Gutenberg block
  *
@@ -118,8 +120,8 @@ class PostForm {
         $forms_list = [];
 
         foreach ( $post_forms as $form ) {
-            $settings     = get_post_meta( $form->ID, 'wpuf_form_settings', true );
-            $is_multistep = ! empty( $settings['enable_multistep'] ) && in_array( $settings['enable_multistep'], [ 'on', 'yes' ], true );
+            $settings     = Stores::forms()->read_settings( $form->ID );
+            $is_multistep = ! empty( $settings['enable_multistep'] ) && wpuf_is_checkbox_or_toggle_on( $settings['enable_multistep'] );
 
             $forms_list[] = [
                 'id'           => $form->ID,
@@ -351,7 +353,7 @@ class PostForm {
         $block_config = [
             'label_font_size'             => $this->sanitize_css_length( $attributes['labelFontSize'] ),
             'label_color'                 => sanitize_hex_color( $attributes['labelColor'] ) ?? '',
-            'label_font_weight'           => sanitize_text_field( $attributes['labelFontWeight'] ),
+            'label_font_weight'           => $this->sanitize_font_weight( $attributes['labelFontWeight'] ),
             'label_font_family'           => $this->sanitize_font_family( $attributes['labelFontFamily'] ),
             'label_font_style'            => $this->sanitize_font_style( $attributes['labelFontStyle'] ),
             'help_text_color'             => sanitize_hex_color( $attributes['helpTextColor'] ) ?? '',

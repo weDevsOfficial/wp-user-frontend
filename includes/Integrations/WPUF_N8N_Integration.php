@@ -88,7 +88,7 @@ if ( ! class_exists( 'WeDevs\Wpuf\Integrations\WPUF_N8N_Integration' ) ) {
             [ $meta_key_value, $multi_repeated, $files ] = self::prepare_meta_fields( $meta_vars );
 
             foreach ( $meta_key_value as $meta_key => $meta_value ) {
-                $post_data[$meta_key] = $meta_value;
+                $post_data[ $meta_key ] = $meta_value;
             }
 
             // Get global N8N settings for authentication
@@ -147,6 +147,8 @@ if ( ! class_exists( 'WeDevs\Wpuf\Integrations\WPUF_N8N_Integration' ) ) {
                     'body'    => wp_json_encode( $post_data ),
                 ]
             );
+
+            wpuf_log_outgoing_webhook( 'n8n', 'post submitted', $response, sprintf( 'Post #%1$d (form #%2$d)', $post_id, $form_id ) );
         }
 
         /**
@@ -236,7 +238,7 @@ if ( ! class_exists( 'WeDevs\Wpuf\Integrations\WPUF_N8N_Integration' ) ) {
                         'desc'     => __(
                             'Enter the value for the Header Auth authentication.',
                             'wp-user-frontend'
-                            ),
+                        ),
                         'type'     => 'text',
                         'callback' => 'wpuf_settings_password_preview',
                         'depends_on' => 'authentication_type',
@@ -269,7 +271,7 @@ if ( ! class_exists( 'WeDevs\Wpuf\Integrations\WPUF_N8N_Integration' ) ) {
                         'callback' => 'wpuf_settings_password_preview',
                         'depends_on' => [
                             'authentication_type' => 'jwt_auth',
-                            'jwt_key_type' => 'passphrase'
+                            'jwt_key_type' => 'passphrase',
                         ],
                     ],
                     [
@@ -365,22 +367,26 @@ if ( ! class_exists( 'WeDevs\Wpuf\Integrations\WPUF_N8N_Integration' ) ) {
          */
         private function create_jwt_token( $secret_key ) {
             // Simple JWT implementation - you might want to use a proper JWT library
-            $header = json_encode( [
-                'typ' => 'JWT',
-                'alg' => 'HS256'
-            ] );
+            $header = json_encode(
+                [
+					'typ' => 'JWT',
+					'alg' => 'HS256',
+				]
+            );
 
-            $payload = json_encode( [
-                'iat' => time(),
-                'exp' => time() + 3600, // 1 hour expiration
-                'iss' => get_site_url(),
-            ] );
+            $payload = json_encode(
+                [
+					'iat' => time(),
+					'exp' => time() + 3600, // 1 hour expiration
+					'iss' => get_site_url(),
+				]
+            );
 
-            $base64_header = str_replace( ['+', '/', '='], ['-', '_', ''], base64_encode( $header ) );
-            $base64_payload = str_replace( ['+', '/', '='], ['-', '_', ''], base64_encode( $payload ) );
+            $base64_header = str_replace( [ '+', '/', '=' ], [ '-', '_', '' ], base64_encode( $header ) );
+            $base64_payload = str_replace( [ '+', '/', '=' ], [ '-', '_', '' ], base64_encode( $payload ) );
 
             $signature = hash_hmac( 'sha256', $base64_header . '.' . $base64_payload, $secret_key, true );
-            $base64_signature = str_replace( ['+', '/', '='], ['-', '_', ''], base64_encode( $signature ) );
+            $base64_signature = str_replace( [ '+', '/', '=' ], [ '-', '_', '' ], base64_encode( $signature ) );
 
             return $base64_header . '.' . $base64_payload . '.' . $base64_signature;
         }

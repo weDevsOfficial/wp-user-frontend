@@ -1,6 +1,11 @@
 <?php
 
-$post_type = ! empty( $_GET['section'] ) ? sanitize_text_field( wp_unslash( $_GET['section'] ) ) : 'post';
+// $current_section is passed in by Frontend_Account::posts_section() and already falls back to the Default Active Tab.
+if ( ! empty( $current_section ) && is_string( $current_section ) ) {
+    $post_type = $current_section;
+} else {
+    $post_type = ! empty( $_GET['section'] ) ? sanitize_text_field( wp_unslash( $_GET['section'] ) ) : 'post';
+}
 
 global $userdata;
 
@@ -18,12 +23,12 @@ if ( $action == 'del' ) {
         return ;
     }
 
-    // The link obeys the "allow delete" setting the list obeys.
+    // The link obeys the "allow delete" setting the list obeys (wpuf-pro#2028).
     $delete_on = wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) );
 
     //check, if the requested user is the post author
     $pid  = isset( $_REQUEST['pid'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['pid'] ) ) : '';
-    $type = isset( $_REQUEST['section'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['section'] ) ) : '';
+    $type = $post_type;
     $maybe_delete = get_post( $pid );
     $is_author    = $maybe_delete instanceof WP_Post && (int) $maybe_delete->post_author === (int) $userdata->ID;
 
@@ -78,7 +83,7 @@ if ( $action == 'del' ) {
         'author'         => get_current_user_id(),
         'post_status'    => ['draft', 'future', 'pending', 'publish', 'private'],
         'post_type'      => $post_type,
-        'posts_per_page' => wpuf_get_option( 'per_page', 'wpuf_dashboard', 5 ),
+        'posts_per_page' => wpuf_get_option( 'per_page', 'wpuf_dashboard', 10 ), // The setting's default.
         'paged'          => $pagenum,
     ];
 
@@ -152,7 +157,7 @@ if ( $action == 'del' ) {
                     while ( $dashboard_query->have_posts() ) {
                         $dashboard_query->the_post();
                         $show_link        = !in_array( $post->post_status, ['draft', 'future', 'pending'] );
-                        $payment_status   = get_post_meta( $post->ID, '_wpuf_payment_status', true );
+                        $payment_status   = \WeDevs\Wpuf\Platform\Stores\Stores::submissions()->payment_status( $post->ID );
                         $is_featured      = in_array( intval( $post->ID ), $stickies, true ) ? ' - ' . esc_html__( 'Featured', 'wp-user-frontend' ) . ucfirst( $post_type ) : '';
                         $title            = wp_trim_words( get_the_title(), 5 ) . $is_featured;
                         ?>
@@ -172,7 +177,7 @@ if ( $action == 'del' ) {
                                     ?>
                                 </td>
                             <?php } ?>
-                            <td data-label="<?php esc_attr_e( 'Title: ', 'wp-user-frontend' ); ?>" class="wpuf-px-6 wpuf-py-4 <?php echo 'on' === $featured_img ? 'data-column' : '' ; ?>" style="border-bottom: 1px solid #E5E7EB;">
+                            <td data-label="<?php esc_attr_e( 'Title: ', 'wp-user-frontend' ); ?>" class="wpuf-px-6 wpuf-py-4 <?php echo wpuf_is_checkbox_or_toggle_on( $featured_img ) ? 'data-column' : '' ; ?>" style="border-bottom: 1px solid #E5E7EB;">
                                 <?php if ( ! $show_link ) { ?>
 
                                     <?php echo esc_html( $title ); ?>
@@ -239,7 +244,7 @@ if ( $action == 'del' ) {
                                                 <?php
                                             }
 
-                                            if ( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) == 'yes' ) {
+                                            if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) ) ) {
                                                 $del_url = add_query_arg( ['action' => 'del', 'pid' => $post->ID] );
                                                 $message = __( 'Are you sure to delete?', 'wp-user-frontend' );
                                                 ?>

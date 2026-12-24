@@ -15,12 +15,31 @@
 /src
 /bin
 /tests
+/tools
 /build
 /node_modules
+/assets/less
 
-# Nested build inputs for the user-directory module (keep its built output)
-modules/user-directory/src
-modules/user-directory/node_modules
+# The user-directory module's own npm project: ship its PHP and views, not its
+# build setup (its bundle is built into assets/).
+/modules/user-directory/node_modules
+/modules/user-directory/package.json
+/modules/user-directory/package-lock.json
+/modules/user-directory/webpack.config.js
+/modules/user-directory/tailwind.config.js
+/modules/user-directory/postcss.config.js
+
+# Local work folders that can sit in a checkout (never in git, never shipped)
+/dist
+/.playwright-mcp
+/openspec
+/qa-stories
+/RELEASE_NOTES.md
+/log.txt
+/plugins
+
+# The classic UI's develop baseline (bin/build.sh --legacy reads it; ADR 0010)
+/includes/Legacy/DEVELOP_REF
 
 # Dotfiles / dev config (root-anchored)
 /.babelrc
@@ -28,15 +47,13 @@ modules/user-directory/node_modules
 /.eslintrc
 /.eslintrc.js
 /.eslintrc.json
-/.jshintrc
 /.prettierrc
 /.gitignore
 /.gitattributes
 /.distignore
-/.svnignore
 /.nvmrc
 /.travis.yml
-/.php_cs.dist
+/.phpunit.result.cache
 /phpcs.xml
 /phpcs.xml.dist
 /phpunit.xml
@@ -46,13 +63,19 @@ modules/user-directory/node_modules
 # Build / tooling config (root-anchored)
 /Gruntfile.js
 /gruntfile.js
-/vite.config.mjs
-/vite.config.js
+/webpack.admin.config.js
+/webpack.config.js
+/webpack.wpuf-externals.js
+/webpack.frontend.config.js
 /tailwind.config.js
 /postcss.config.js
 /postcss.user-directory.config.js
+/postcss.config.admin.js
+/postcss.config.frontend.js
 /package.json
 /package-lock.json
+/pnpm-lock.yaml
+/pnpm-workspace.yaml
 /composer.json
 /composer.lock
 /appsero.json
@@ -63,10 +86,27 @@ modules/user-directory/node_modules
 /README.md
 /CHANGELOG.md
 /CLAUDE.md
-/docs.md
 /docs
+/rf-*
 
-# Match anywhere (safe — these never appear inside required vendor paths)
+# Composer packages' own development files (anchored to vendor/<vendor>/<package>/,
+# so no runtime code is touched; LICENSE files stay for license compliance).
+/vendor/*/*/test/
+/vendor/*/*/tests/
+/vendor/*/*/.github/
+/vendor/*/*/README.md
+/vendor/*/*/CHANGELOG.md
+/vendor/*/*/CONTRIBUTING.md
+/vendor/*/*/composer.json
+/vendor/*/*/composer.lock
+/vendor/*/*/phpunit.xml.dist
+/vendor/*/*/.php-cs-fixer.dist.php
+/vendor/*/*/.gitignore
+
+# Match anywhere (safe: none of these is needed at runtime, vendor included)
 .DS_Store
 *.zip
 *.log
+*.map
+CLAUDE.md
+AGENTS.md

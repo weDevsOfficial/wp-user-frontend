@@ -25,9 +25,9 @@ if ( ! version ) {
     process.exit( 1 );
 }
 
-// Shipped PHP and JS sources only; never vendor, node_modules or generated assets.
-const roots = [ 'wpuf.php', 'wpuf-functions.php', 'uninstall.php', 'includes', 'Lib', 'templates', 'admin', 'class', 'views', 'src', 'modules/user-directory' ];
-const extensions = [ '.php', '.js', '.jsx', '.ts', '.tsx' ];
+// Shipped PHP, JS and CSS sources (assets/js holds the hand-written scripts; a source sheet's comment reaches the built CSS); never vendor or node_modules.
+const roots = [ 'wpuf.php', 'wpuf-functions.php', 'uninstall.php', 'includes', 'Lib', 'templates', 'admin', 'class', 'views', 'src', 'assets/js', 'modules/user-directory' ];
+const extensions = [ '.php', '.js', '.jsx', '.ts', '.tsx', '.css' ];
 const placeholder = /WPUF_SINCE/g;
 
 function walk( path, out ) {

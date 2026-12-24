@@ -87,7 +87,7 @@ git config user.email hoquea57@gmail.com; git config user.name arifulhoque7
 pnpm install --frozen-lockfile
 pnpm version:stamp            # bin/version-replace.mjs: WPUF_SINCE -> WPUF_VERSION from wpuf.php (or --version X.Y.Z),
                               # in wpuf.php, wpuf-functions.php, uninstall.php, includes, Lib, templates, admin, class, views, src,
-                              # modules/user-directory (the script only stamps includes/)
+                              # assets/js, modules/user-directory; .php, .js, .jsx, .ts, .tsx and .css (the script only stamps includes/)
 pnpm version:check            # must list nothing (deploy-org.yml runs the same check and fails the tag)
 #   readme.txt: the script writes "= vX.Y.Z (...) =", shipped entries use "= X.Y.Z (...) =": fix it.
 #   readme.txt: add "= X.Y.Z =" with the upgrade notice at the top of "== Upgrade Notice ==" when admins must

@@ -6,5 +6,5 @@ if ( empty( $message ) ) {
         __( 'This page is restricted. Please %s to view this page.', 'wp-user-frontend' ), wp_loginout( get_permalink(), false ) ) . '</div>';
     echo wp_kses_post( apply_filters( 'wpuf_account_unauthorized', $msg ) );
 } else {
-    echo esc_html( $message );
+    echo wp_kses_post( $message );
 }

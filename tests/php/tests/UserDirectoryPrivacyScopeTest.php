@@ -100,4 +100,27 @@ class UserDirectoryPrivacyScopeTest extends WP_UnitTestCase {
         $this->assertSame( 'directory_required', $controller->search_users( $request )->get_error_code() );
         $this->assertSame( 'too_many_requests', $controller->search_users( $request )->get_error_code() );
     }
+
+    /**
+     * The classic directory's search answers without the e-mail when its "Show email" setting is off,
+     * also for a logged-in member.
+     */
+    public function test_classic_search_leaves_out_the_email_the_directory_hides() {
+        if ( ! class_exists( \WeDevs\Wpuf\Modules\User_Directory\Api\Directory::class ) ) {
+            $this->markTestSkipped( 'The free User Directory module is not loaded.' );
+        }
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber', 'user_email' => 'listed-member@example.test' ] ) );
+
+        foreach ( [ true, false ] as $shown ) {
+            $request = new WP_REST_Request( 'GET', '/wpuf/v1/user_directory/search' );
+            $request->set_param(
+                'directory_id',
+                self::factory()->post->create( [ 'post_type' => \WeDevs\Wpuf\Modules\User_Directory\User_Directory::POST_TYPE, 'post_status' => 'publish', 'post_content' => wp_json_encode( [ 'show_email' => $shown ] ) ] )
+            );
+
+            $answer = ( new \WeDevs\Wpuf\Modules\User_Directory\Api\Directory() )->search_users( $request );
+            $this->assertSame( $shown, false !== strpos( wp_json_encode( $answer ), 'listed-member@example.test' ) );
+        }
+    }
 }

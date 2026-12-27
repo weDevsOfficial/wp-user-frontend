@@ -404,7 +404,8 @@ class Payment {
                 <?php
             }
 
-            return ob_get_clean();
+            // Changed in develop's copy: the page's shortcodes run after this filter, a post title or an address must not bring its own.
+            return wpuf_escape_output_shortcodes( ob_get_clean() );
         }
 
         return $content;

@@ -152,4 +152,69 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
         $settings['enable_pricing_payment'] = 'off';
         $this->assertSame( 'publish', $payment->hold_until_paid( [ 'post_status' => 'publish' ], $this->form_id, $settings, [] )['post_status'] );
     }
+
+    private function add_field( array $field ) {
+        self::factory()->post->create( [ 'post_type' => 'wpuf_input', 'post_parent' => $this->form_id, 'post_status' => 'publish', 'menu_order' => 5, 'post_content' => maybe_serialize( $field + [ 'is_meta' => 'yes', 'label' => 'F' ] ) ] );
+        clean_post_cache( $this->form_id );
+    }
+
+    /**
+     * The price comes from the form's fields: a price field left out of the request still costs, unless
+     * conditional logic may have hidden it.
+     *
+     * @dataProvider copies
+     */
+    public function test_a_price_field_left_out_of_the_request_still_costs( $class ) {
+        $this->add_field( [ 'input_type' => 'price_field', 'template' => 'price_field', 'name' => 'fee', 'price_input_mode' => 'fixed', 'default' => '25' ] );
+        $this->add_field( [ 'input_type' => 'price_field', 'template' => 'price_field', 'name' => 'maybe', 'price_input_mode' => 'fixed', 'default' => '7', 'wpuf_cond' => [ 'condition_status' => 'yes' ] ] );
+        $payment = new $class();
+
+        $this->assertEquals( 25, $payment->calculate_pricing_cost( 0, [ 'form_id' => $this->form_id ] ) );
+        $this->assertEquals( 44, $payment->calculate_pricing_cost( 0, [ 'form_id' => $this->form_id, 'fee' => '0', 'maybe' => '0', 'extras' => [ 'a' ] ] ) );
+    }
+
+    /**
+     * A pricing field inside a column is priced like any other.
+     *
+     * @dataProvider copies
+     */
+    public function test_a_pricing_field_inside_a_column_costs( $class ) {
+        $this->add_field(
+            [
+                'input_type'   => 'column_field',
+                'template'     => 'column_field',
+                'name'         => 'cols',
+                'inner_fields' => [
+                    'column-1' => [ [ 'input_type' => 'pricing_radio', 'template' => 'pricing_radio', 'name' => 'plan', 'options' => [ 'gold' => 'Gold' ], 'prices' => [ 'gold' => '30' ] ] ],
+                    'column-2' => [],
+                ],
+            ]
+        );
+
+        $this->assertEquals( 30, ( new $class() )->calculate_pricing_cost( 0, [ 'form_id' => $this->form_id, 'plan' => 'gold' ] ) );
+    }
+
+    /**
+     * A price field in a column hidden from the user by the column's visibility was never shown: no charge.
+     *
+     * @dataProvider copies
+     */
+    public function test_a_price_field_in_a_hidden_column_costs_nothing( $class ) {
+        $this->add_field(
+            [
+                'input_type'      => 'column_field',
+                'template'        => 'column_field',
+                'name'            => 'cols',
+                'css'             => '',
+                'wpuf_visibility' => [ 'selected' => 'logged_in', 'choices' => [ 'administrator' ] ],
+                'inner_fields'    => [ 'column-1' => [ [ 'input_type' => 'price_field', 'template' => 'price_field', 'name' => 'fee', 'price_input_mode' => 'fixed', 'default' => '25' ] ] ],
+            ]
+        );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $this->assertEquals( 0, ( new $class() )->calculate_pricing_cost( 0, [ 'form_id' => $this->form_id ] ) );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $this->assertEquals( 25, ( new $class() )->calculate_pricing_cost( 0, [ 'form_id' => $this->form_id ] ), 'shown to this user' );
+    }
 }

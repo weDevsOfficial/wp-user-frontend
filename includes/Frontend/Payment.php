@@ -148,11 +148,8 @@ class Payment {
             return '<div class="wpuf-frontend wpuf-form-gate wpuf-checkout-gate"><div class="wpuf-info">' . esc_html__( 'No Payment gateway found', 'wp-user-frontend' ) . $hint . '</div></div>';
         }
 
-        if ( $checkout->renders_react( $post ) ) {
-            return $checkout->react_markup( $resolved );
-        }
-
-        return $this->classic_checkout( $resolved );
+        // The page's shortcodes run after this filter: a post title or an address must not bring its own.
+        return wpuf_escape_output_shortcodes( $checkout->renders_react( $post ) ? $checkout->react_markup( $resolved ) : $this->classic_checkout( $resolved ) );
     }
 
     /**

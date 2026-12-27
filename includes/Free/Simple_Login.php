@@ -229,17 +229,11 @@ class Simple_Login {
     public static function check_wp_login_recaptcha( $user ) {
         global $pagenow;
 
-        static $verified = [];
-
         if ( self::$form_sign_in || is_wp_error( $user ) || 'wp-login.php' !== $pagenow ) {
             return $user;
         }
 
-        $private_key = (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general', '' );
-
-        if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' ) )
-            || '' === (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general', '' )
-            || '' === $private_key ) {
+        if ( ! self::login_recaptcha_on() ) {
             return $user;
         }
 
@@ -260,6 +254,48 @@ class Simple_Login {
             return $user;
         }
 
+        $solved = self::check_recaptcha_token( $token );
+
+        return is_wp_error( $solved ) ? $solved : $user;
+    }
+
+    /**
+     * Whether the login forms ask for reCAPTCHA (the setting and both keys)
+     *
+     * @since WPUF_SINCE
+     *
+     * @return bool
+     */
+    private static function login_recaptcha_on() {
+        return wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'login_form_recaptcha', 'wpuf_profile', 'off' ) )
+            && '' !== (string) wpuf_get_option( 'recaptcha_public', 'wpuf_general', '' )
+            && '' !== (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general', '' );
+    }
+
+    /**
+     * Whether the login forms ask for Cloudflare Turnstile
+     *
+     * @since WPUF_SINCE
+     *
+     * @return bool
+     */
+    private static function login_turnstile_on() {
+        return wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_turnstile', 'wpuf_general', 'off' ) )
+            && wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'login_form_turnstile', 'wpuf_profile', 'off' ) );
+    }
+
+    /**
+     * Ask Google once per request whether a reCAPTCHA token is solved
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $token Posted token
+     *
+     * @return true|WP_Error
+     */
+    private static function check_recaptcha_token( $token ) {
+        static $verified = [];
+
         if ( '' === $token ) {
             return new WP_Error( 'WPUFLoginCaptchaError', __( 'Empty reCaptcha Field.', 'wp-user-frontend' ) );
         }
@@ -270,15 +306,53 @@ class Simple_Login {
             }
 
             $remote_addr        = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-            $answer             = ( new \WPUF_ReCaptcha( $private_key ) )->verifyResponse( $remote_addr, $token );
+            $answer             = ( new \WPUF_ReCaptcha( (string) wpuf_get_option( 'recaptcha_private', 'wpuf_general', '' ) ) )->verifyResponse( $remote_addr, $token );
             $verified[ $token ] = ! empty( $answer->success );
         }
 
-        if ( ! $verified[ $token ] ) {
-            return new WP_Error( 'WPUFLoginCaptchaError', __( 'noCaptcha reCAPTCHA validation failed', 'wp-user-frontend' ) );
+        return $verified[ $token ] ? true : new WP_Error( 'WPUFLoginCaptchaError', __( 'noCaptcha reCAPTCHA validation failed', 'wp-user-frontend' ) );
+    }
+
+    /**
+     * The captchas of the login form, checked for the Ajax Login widget (both UIs)
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $recaptcha Posted `g-recaptcha-response`
+     * @param string $turnstile Posted `cf-turnstile-response`
+     *
+     * @return true|WP_Error
+     */
+    public static function check_widget_captcha( $recaptcha, $turnstile ) {
+        if ( self::login_turnstile_on() ) {
+            $context = (object) [ 'cf_messages' => [] ];
+
+            if ( ! self::is_turnstile_token_valid( $turnstile, $context ) ) {
+                return new WP_Error( 'WPUFLoginCaptchaError', __( 'Cloudflare Turnstile verification failed. Please try again.', 'wp-user-frontend' ) );
+            }
         }
 
-        return $user;
+        return self::login_recaptcha_on() ? self::check_recaptcha_token( $recaptcha ) : true;
+    }
+
+    /**
+     * Turnstile inside the Ajax Login widget's form; reCAPTCHA is already there
+     * (add_custom_fields_to_login_form()). Cloudflare's script draws it.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $content Markup printed in the middle of the form
+     *
+     * @return string
+     */
+    public static function add_turnstile_to_widget( $content ) {
+        if ( ! self::login_turnstile_on() ) {
+            return $content;
+        }
+
+        wp_enqueue_script( 'wpuf-turnstile' );
+
+        return $content . '<div class="cf-turnstile" data-sitekey="' . esc_attr( wpuf_get_option( 'turnstile_site_key', 'wpuf_general', '' ) ) . '"></div>';
     }
 
     /**
@@ -819,6 +893,20 @@ class Simple_Login {
             return false;
         }
 
+        return self::is_turnstile_token_valid( ! empty( $_POST['cf-turnstile-response'] ) ? sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ) ) : '', $context );
+    }
+
+    /**
+     * Ask Cloudflare whether a Turnstile token is solved, on this site
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $token   Posted token
+     * @param object $context Holder of `cf_messages`, the reasons of a failure
+     *
+     * @return bool
+     */
+    private static function is_turnstile_token_valid( $token, $context ) {
         $secret = wpuf_get_option( 'turnstile_secret_key', 'wpuf_general', '' );
 
         if ( empty( $secret ) ) {
@@ -830,7 +918,6 @@ class Simple_Login {
         ) : '';
 
         $cf_url = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-        $token  = ! empty( $_POST['cf-turnstile-response'] ) ? sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ) ) : '';
 
         // No token, so refuse without asking Cloudflare.
         if ( '' === $token ) {
@@ -876,6 +963,31 @@ class Simple_Login {
     }
 
     /**
+     * The rate limit of the login routes (LoginController) for the same forms
+     * posted without JavaScript: per account and, looser, per address.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $key     What is limited, the same key as the route
+     * @param mixed  $account Posted user name or e-mail
+     * @param int    $limit   Attempts per account and minute
+     *
+     * @return bool False with an error for the form
+     */
+    private function attempt_allowed( $key, $account, $limit ) {
+        $limiter = wpuf()->platform()->get( \WeDevs\Wpuf\Platform\REST\Rate_Limit::class );
+        $account = is_scalar( $account ) ? strtolower( trim( wp_unslash( (string) $account ) ) ) : '';
+
+        if ( $limiter->allow( $key . '_address', $limit * 6 ) && $limiter->allow( $key . '|' . md5( $account ), $limit ) ) {
+            return true;
+        }
+
+        $this->login_errors[] = __( 'Too many attempts. Please wait a minute and try again.', 'wp-user-frontend' );
+
+        return false;
+    }
+
+    /**
      * Process login form
      *
      * @return void
@@ -896,6 +1008,11 @@ class Simple_Login {
         // and is handled by the 2FA controller from `init`@8.
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         if ( ! empty( $_POST['wpuf_2fa_token'] ) || ! empty( $_POST['wpuf_2fa_selector_token'] ) ) {
+            return;
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput -- only counted.
+        if ( ! $this->attempt_allowed( 'login_form', $_POST['log'] ?? '', 10 ) ) {
             return;
         }
 
@@ -1163,12 +1280,22 @@ class Simple_Login {
 
         // process lost password form
         if ( isset( $_POST['user_login'] ) && isset( $_POST['_wpnonce'] ) ) {
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only counted.
+            if ( ! $this->attempt_allowed( 'login_lost_password', $_POST['user_login'], 5 ) ) {
+                return;
+            }
+
             // phpcs:enable WordPress.Security.NonceVerification.Missing
             if ( $this->request_reset() ) {
                 wp_redirect( $this->reset_requested_url() );
                 exit;
             }
 
+            return;
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput -- only counted.
+        if ( ! $this->attempt_allowed( 'login_reset_password', $_POST['login'] ?? '', 10 ) ) {
             return;
         }
 

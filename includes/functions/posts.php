@@ -690,15 +690,15 @@ function wpuf_show_custom_fields( $content ) {
                                     // Handle different field types
                                     if ( 'checkbox' === $inner_field['input_type'] && is_array( $inner_field_value ) ) {
                                         // For checkbox fields, join multiple values
-                                        $repeat_html .= '<span>' . make_clickable( strip_shortcodes( implode( ', ', $inner_field_value ) ) ) . '</span>';
+                                        $repeat_html .= '<span>' . wp_kses_post( make_clickable( strip_shortcodes( implode( ', ', $inner_field_value ) ) ) ) . '</span>';
                                     } elseif ( 'multiselect' === $inner_field['input_type'] && is_array( $inner_field_value ) ) {
-                                        $repeat_html .= '<span>' . make_clickable( strip_shortcodes( implode( ', ', $inner_field_value ) ) ) . '</span>';
+                                        $repeat_html .= '<span>' . wp_kses_post( make_clickable( strip_shortcodes( implode( ', ', $inner_field_value ) ) ) ) . '</span>';
                                     } elseif ( 'radio' === $inner_field['input_type'] || 'select' === $inner_field['input_type'] ) {
                                         // For radio and select fields, display single value
-                                        $repeat_html .= '<span>' . make_clickable( strip_shortcodes( $inner_field_value ) ) . '</span>';
+                                        $repeat_html .= '<span>' . wp_kses_post( make_clickable( strip_shortcodes( is_scalar( $inner_field_value ) ? (string) $inner_field_value : '' ) ) ) . '</span>';
                                     } else {
                                         // For text and other fields
-                                        $repeat_html .= '<span>' . make_clickable( strip_shortcodes( $inner_field_value ) ) . '</span>';
+                                        $repeat_html .= '<span>' . wp_kses_post( make_clickable( strip_shortcodes( is_scalar( $inner_field_value ) ? (string) $inner_field_value : '' ) ) ) . '</span>';
                                     }
 
                                     $repeat_html .= '</li>';
@@ -806,7 +806,7 @@ function wpuf_show_custom_fields( $content ) {
                                 $html .= '<label>' . esc_html( $attr['label'] ) . ':</label>';
                             }
 
-                            $html .= sprintf( ' %s</li>', make_clickable( strip_shortcodes( $modified_value ) ) );
+                            $html .= sprintf( ' %s</li>', wp_kses_post( make_clickable( strip_shortcodes( $modified_value ) ) ) );
                         }
                     } elseif ( ( 'checkbox' === $attr['input_type'] || 'multiselect' === $attr['input_type'] ) && is_array( $value[0] ) ) {
                         if ( ! empty( $value[0] ) ) {
@@ -819,7 +819,7 @@ function wpuf_show_custom_fields( $content ) {
                                     $html .= '<label>' . esc_html( $attr['label'] ) . ':</label>';
                                 }
 
-                                $html .= sprintf( ' %s</li>', make_clickable( strip_shortcodes( $modified_value ) ) );
+                                $html .= sprintf( ' %s</li>', wp_kses_post( make_clickable( strip_shortcodes( $modified_value ) ) ) );
                             }
                         }
                     } else {
@@ -832,7 +832,7 @@ function wpuf_show_custom_fields( $content ) {
                                 $html .= '<label>' . esc_html( $attr['label'] ) . ':</label>';
                             }
 
-                            $html .= sprintf( ' %s</li>', make_clickable( strip_shortcodes( $new ) ) );
+                            $html .= sprintf( ' %s</li>', wp_kses_post( make_clickable( strip_shortcodes( $new ) ) ) );
                         }
                     }
 
@@ -843,7 +843,8 @@ function wpuf_show_custom_fields( $content ) {
 
     $html .= '</ul>';
 
-    return $content . $html;
+    // The page's shortcodes run after this filter: a stored value must not bring its own.
+    return $content . wpuf_escape_output_shortcodes( $html );
 }
 
 /**

@@ -43,6 +43,17 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
             define( 'WPUF_UD_TEMPLATES', $ud . 'templates' );
         }
 
+        if ( ! defined( 'WPUF_UD_ROOT' ) ) {
+            define( 'WPUF_UD_ROOT', untrailingslashit( $ud ) );
+            define( 'WPUF_UD_ROOT_URI', plugins_url( '', $ud . 'userlisting.php' ) );
+            define( 'WPUF_UD_ASSET_URI', WPUF_UD_ROOT_URI . '/assets' );
+            define( 'WPUF_UD_VERSION', '2.0.0' );
+        }
+
+        if ( ! function_exists( 'wpuf_get_user_meta_fields' ) ) {
+            require_once $ud . 'functions/common.php';
+        }
+
         if ( ! function_exists( 'wpuf_get_block_wrapper_attributes' ) ) {
             require_once $ud . 'functions/template-helpers.php';
         }
@@ -359,5 +370,111 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
 
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
         $this->assertContains( $member, $search( [ 'searchable_fields' => [ 'user_email' ] ] ) );
+    }
+
+    private function bare( $class ) {
+        return ( new ReflectionClass( $class ) )->newInstanceWithoutConstructor();
+    }
+
+    private function call( $object, $method, ...$args ) {
+        $reflection = new ReflectionMethod( $object, $method );
+        $reflection->setAccessible( true );
+
+        return $reflection->invoke( $object, ...$args );
+    }
+
+    /**
+     * A shortcode in a member's name or bio does not run when the page's shortcodes run over the
+     * directory and profile blocks.
+     */
+    public function test_a_shortcode_in_a_members_data_does_not_run_in_the_blocks() {
+        add_shortcode( 'wpuf_test_canary', fn() => 'CANARY_FIRED' );
+        $member = get_userdata( self::factory()->user->create( [ 'role' => 'subscriber', 'display_name' => 'Ann [wpuf_test_canary]', 'description' => 'Bio [wpuf_test_canary]' ] ) );
+        $blocks = $this->bare( 'WPUF\UserDirectory\Blocks' );
+
+        foreach ( [ 'name', 'bio' ] as $name ) {
+            $html = $this->call( $blocks, 'render_parsed_block_with_context', [ 'blockName' => 'wpuf-ud/' . $name, 'attrs' => [] ], [ 'wpuf-ud/userObject' => $member ] );
+            $this->assertStringContainsString( 'wpuf_test_canary', $html, $name );
+            $this->assertStringNotContainsString( 'CANARY_FIRED', do_shortcode( $html ), $name );
+        }
+
+        $table = $blocks->render_user_directory_block( [ 'directory_layout' => 'table', 'table_columns' => [ 'display_name' ], 'enable_search' => false ], '', new WP_Block( [ 'blockName' => 'core/paragraph', 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ] ) );
+        $this->assertStringContainsString( 'wpuf_test_canary', $table );
+        $this->assertStringNotContainsString( 'CANARY_FIRED', do_shortcode( $table ) );
+        remove_shortcode( 'wpuf_test_canary' );
+    }
+
+    /**
+     * The table shows a phone number only to viewers allowed to see contact details, as the e-mail.
+     */
+    public function test_the_block_table_hides_the_phone_from_visitors() {
+        $member = get_userdata( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        update_user_meta( $member->ID, 'wpuf_profile_phone', '+1 555 0100' );
+        $blocks = $this->bare( 'WPUF\UserDirectory\Blocks' );
+
+        wp_set_current_user( 0 );
+        $this->assertStringNotContainsString( '555 0100', $this->call( $blocks, 'render_table_cell', $member, 'wpuf_profile_phone' ) );
+        wp_set_current_user( $member->ID );
+        $this->assertStringContainsString( '555 0100', $this->call( $blocks, 'render_table_cell', $member, 'wpuf_profile_phone' ) );
+    }
+
+    /**
+     * `?search_by=` and `?orderby=` take only the fields the directory offers: no test of a hidden value.
+     */
+    public function test_the_page_address_cannot_search_or_sort_by_a_hidden_field() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        update_user_meta( $member, 'secret_code', 'zq81' );
+        $seen = [];
+        add_filter(
+            'wpuf_ud_user_query_args',
+            function ( $args ) use ( &$seen ) {
+                $seen[] = $args;
+
+                return $args;
+            }
+        );
+        wp_set_current_user( 0 );
+
+        require_once WPUF_PRO_ROOT . '/modules/user-directory/includes/ShortCode.php';
+        $shortcode = $this->bare( 'WPUF\UserDirectory\ShortCode' );
+        $atts      = $this->call( $shortcode, 'parse_attributes', [] );
+
+        $_GET = [ 'search' => 'zq81', 'search_by' => 'secret_code' ];
+        $this->call( $shortcode, 'prepare_template_data', $atts, 'x' );
+        $this->assertStringNotContainsString( 'secret_code', wp_json_encode( $seen ) );
+
+        $_GET = [ 'search' => 'zq81', 'search_by' => 'first_name' ];
+        $this->call( $shortcode, 'prepare_template_data', $atts, 'x' );
+        $this->assertStringContainsString( 'first_name', wp_json_encode( $seen ), 'an offered field still works' );
+
+        $seen  = [];
+        $block = new WP_Block( [ 'blockName' => 'core/paragraph', 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ] );
+
+        foreach ( [ 'secret_code' => false, 'user_email' => false, 'display_name' => true ] as $orderby => $allowed ) {
+            $_GET = [ 'orderby' => $orderby ];
+            $seen = [];
+            $this->bare( 'WPUF\UserDirectory\Blocks' )->render_user_directory_block( [ 'enable_search' => false ], '', $block );
+            $this->assertSame( $allowed, false !== strpos( wp_json_encode( $seen[0] ), $orderby ), $orderby );
+        }
+
+        $_GET = [];
+    }
+
+    /**
+     * The first render of a profile lists only comments on published posts without a password, as its tabs route does.
+     */
+    public function test_profile_comments_leave_out_private_and_password_posts() {
+        $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+
+        foreach ( [ 'open' => [], 'private' => [ 'post_status' => 'private' ], 'locked' => [ 'post_password' => 'x' ] ] as $name => $post ) {
+            self::factory()->comment->create( [ 'comment_post_ID' => self::factory()->post->create( $post ), 'user_id' => $member, 'comment_content' => 'on-' . $name, 'comment_approved' => 1 ] );
+        }
+
+        wp_set_current_user( 0 );
+        $html = $this->call( $this->bare( 'WPUF\UserDirectory\Blocks' ), 'render_parsed_block_with_context', [ 'blockName' => 'wpuf-ud/tabs', 'attrs' => [ 'enabledTabs' => [ 'comments' ] ] ], [ 'wpuf-ud/userObject' => get_userdata( $member ) ] );
+
+        $this->assertStringContainsString( 'on-open', $html );
+        $this->assertStringNotContainsString( 'on-private', $html );
+        $this->assertStringNotContainsString( 'on-locked', $html );
     }
 }

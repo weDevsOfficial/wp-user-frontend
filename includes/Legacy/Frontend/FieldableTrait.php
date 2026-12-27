@@ -823,6 +823,11 @@ trait FieldableTrait {
                 }
             }
 
+            // Added to develop's copy: only the terms the field offers, or the post already has.
+            if ( isset( $taxonomy_name ) && 'text' !== $taxonomy['type'] && ! ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->may_store_terms( $taxonomy, $taxonomy_name, $post_id ) ) {
+                continue;
+            }
+
             // At this point $taxonomy_name should be a single id or array of ids
             if ( isset( $taxonomy_name ) && $taxonomy_name != 0 && $taxonomy_name != -1 ) {
                 // Auto-register post_tag taxonomy for tribe_events if not already registered

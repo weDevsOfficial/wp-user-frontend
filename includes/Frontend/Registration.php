@@ -226,6 +226,16 @@ class Registration {
             if ( ! get_option( 'users_can_register' ) ) {
                 return;
             }
+
+            // Each sign-up makes an account and sends mail: a few a minute per address (as Pro's registration route).
+            $limiter = wpuf()->platform()->get( \WeDevs\Wpuf\Platform\REST\Rate_Limit::class );
+
+            if ( ! $limiter->allow( 'guest_register', 5, MINUTE_IN_SECONDS ) || ! $limiter->allow( 'guest_register_hour', 30, HOUR_IN_SECONDS ) ) {
+                $this->registration_errors[] = __( 'Too many attempts. Please wait a minute and try again.', 'wp-user-frontend' );
+
+                return;
+            }
+
             $validation_error = new WP_Error();
             $reg_fname  = isset( $_POST['reg_fname'] ) ? sanitize_text_field( wp_unslash( $_POST['reg_fname'] ) ) : '';
             $reg_lname  = isset( $_POST['reg_lname'] ) ? sanitize_text_field( wp_unslash( $_POST['reg_lname'] ) ) : '';

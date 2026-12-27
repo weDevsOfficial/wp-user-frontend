@@ -14,7 +14,7 @@ code_paths:
   - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
   - wp-user-frontend/includes/functions/posts.php
   - wp-user-frontend/includes/Frontend/Forms/Submission_Service.php
-last_verified: 2026-12-24
+last_verified: 2026-12-27
 ---
 
 # A saved draft counts as a new submission until its first submit
@@ -39,6 +39,7 @@ A post saved with Save Draft carries `_wpuf_draft_pending`; its first Submit is 
 - **[Free] both UIs.** Save Draft uses no pack post: the pack counter (`Admin\Subscription::reset_user_subscription_data()`) listens only on `wpuf_add_post_after_insert`, which the first Submit fires, not on `wpuf_draft_post_after_insert` (`free:includes/Admin/Subscription.php::__construct()`). A draft saved by an earlier version already carries the quota flag `new_draft`, so its first Submit does not count it again (ADR 0030).
 - **[Free]** Save Draft fires `wpuf_draft_post_after_insert`: on a charged form with pay per post (or force pack with fallback and no posts left) the draft gets an order id and payment status `pending` (`free:includes/Admin/Subscriptions/Payment_Flow.php::monitor_new_draft_post()`), and the author cannot edit or submit it until it is paid (ADR 0019).
 - **[Free] Amended 2026-12-18, both UIs.** Save Draft on an existing post keeps its post type, writes the title, content and excerpt only for the fields the form has and only as text, and stores only terms the Category field offers (ADR 0059) (`free:includes/Frontend/Forms/Submission_Service.php::save_draft()`, `free:includes/Legacy/Frontend/Frontend_Form.php::draft_post()`).
+- **[Free] Amended 2026-12-27, both UIs.** Save Draft on a published or scheduled post follows the form's edit rules: with `edit_post_status` pending, draft or private the post gets that status; otherwise it stays live and the request has to pass `Submission_Validator::validate()` like an edit. A post of any other status keeps it. This replaces "keeps the post status" of 2026-12-11 for live posts. A draft passes the form's role rule and stores categories and tags only through a field the user is shown (`wpuf_shown_form_fields()`, `wpuf_submitted_category_ids()`); when the request may not set categories the post keeps its own.
 
 ## Settings that change it
 

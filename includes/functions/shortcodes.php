@@ -252,9 +252,9 @@ function wpuf_normalize_for_shortcode_check( $value ) {
 }
 
 /**
- * Escape the protected shortcodes in text a visitor wrote (comments, comment excerpts)
+ * Escape the protected shortcodes in text a visitor wrote (comments, comment excerpts, author names)
  *
- * Core prints comment text and excerpts into pages (the Latest Comments block)
+ * Core prints comment text, excerpts and author names into pages (the Latest Comments block)
  * before the page's shortcodes run, so a `[wpuf-registration]` written in a
  * comment ran with the page's author trusted (wpuf-pro#2079).
  *
@@ -531,8 +531,9 @@ function wpuf_builder_layout_has_shortcode( $shortcode, $post_id ) {
 /**
  * Escape square brackets as HTML entities so do_shortcode() can not find a tag
  *
- * The browser shows the same text; WordPress never decodes the entities before
- * it parses shortcodes.
+ * The browser shows the same text. The hex form matters: do_shortcode() ends by
+ * turning `&#91;` and `&#93;` back into brackets, so a second pass over the same
+ * text (a page builder, a Query Loop in a page) would run the shortcode.
  *
  * @since WPUF_SINCE
  *
@@ -541,7 +542,70 @@ function wpuf_builder_layout_has_shortcode( $shortcode, $post_id ) {
  * @return string
  */
 function wpuf_escape_shortcode_brackets( $text ) {
-    return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], (string) $text );
+    return str_replace( [ '[', ']', '&#91;', '&#93;' ], [ '&#x5B;', '&#x5D;', '&#x5B;', '&#x5D;' ], (string) $text );
+}
+
+/**
+ * Keep the shortcodes in finished WPUF markup from running
+ *
+ * Markup printed by a block, a page builder widget or an early `the_content`
+ * filter goes through the page's do_shortcode() afterwards, so a shortcode in a
+ * member's bio, a post title or a search term in it would run. Only a bracket
+ * that opens a registered shortcode changes, and the browser shows the same text.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $html Finished markup
+ *
+ * @return string
+ */
+function wpuf_escape_output_shortcodes( $html ) {
+    global $shortcode_tags;
+
+    if ( ! is_string( $html ) || empty( $shortcode_tags ) || ( false === strpos( $html, '[' ) && false === strpos( $html, '&#91;' ) ) ) {
+        return $html;
+    }
+
+    $tags = [];
+
+    foreach ( array_keys( $shortcode_tags ) as $tag ) {
+        $tags[] = preg_quote( (string) $tag, '/' );
+    }
+
+    $pattern = '/(?:\[|&#91;)(?=(?:' . implode( '|', $tags ) . ')(?![\w-]))/';
+
+    // Entities mean nothing inside a JSON boot script: the bracket gets its JSON escape there.
+    $parts = preg_split( '/(<script\b[^>]*application\/json[^>]*>[^<]*<\/script>)/i', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+
+    if ( ! is_array( $parts ) ) {
+        return wpuf_escape_shortcode_brackets( $html );
+    }
+
+    foreach ( $parts as $index => $part ) {
+        // Odd parts are the JSON scripts.
+        $parts[ $index ] = preg_replace( $pattern, $index % 2 ? '\\\\u005b' : '&#x5B;', $part );
+    }
+
+    return implode( '', $parts );
+}
+
+/**
+ * Keep the output of a WPUF shortcode from running shortcodes in a second pass
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $output Shortcode output
+ * @param string $tag    Shortcode tag
+ *
+ * @return string
+ */
+function wpuf_escape_own_shortcode_output( $output, $tag ) {
+    // The restriction shortcodes wrap the page author's own text, whose shortcodes may still have to run.
+    if ( 0 !== strpos( (string) $tag, 'wpuf' ) || in_array( $tag, [ 'wpuf_restrict', 'wpuf_partial_restriction' ], true ) ) {
+        return $output;
+    }
+
+    return wpuf_escape_output_shortcodes( $output );
 }
 
 /**
@@ -649,6 +713,9 @@ function wpuf_strip_shortcodes_fully( $content ) {
     }
 
     $passes = 0;
+
+    // do_shortcode() turns these entities into brackets, for a second pass to run.
+    $content = str_replace( [ '&#91;', '&#93;' ], [ '&#x5B;', '&#x5D;' ], $content );
 
     add_filter( 'strip_shortcodes_tagnames', 'wpuf_add_own_shortcode_tagnames', 10, 2 );
 

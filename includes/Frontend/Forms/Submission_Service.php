@@ -138,7 +138,15 @@ class Submission_Service {
             return new WP_Error( 'wpuf_draft_login', __( 'You must be logged in to save drafts.', 'wp-user-frontend' ), [ 'status' => 401 ] );
         }
 
-        if ( ! isset( $input['post_id'] ) ) {
+        // A post no form made is not this form's entry: it passes the form's rules like a new
+        // one, and is not tied to the form, or the next submit would pass as an edit and skip
+        // the pack, the entry limit and the captcha (as on submit, wpuf-pro#2075).
+        $is_form_post = isset( $input['post_id'] ) && (
+            'wpuf_forms' === get_post_type( Stores::submissions()->form_id( intval( $input['post_id'] ) ) )
+            || current_user_can( wpuf_admin_role() )
+        );
+
+        if ( ! $is_form_post ) {
             // The form's role rule, as for a submission (Frontend_Form::may_post()).
             if ( ! empty( $this->form_settings['post_permission'] ) && 'role_base' === $this->form_settings['post_permission'] && ! empty( $this->form_settings['roles'] ) && ! wpuf_user_has_roles( $this->form_settings['roles'] ) ) {
                 return new WP_Error( 'wpuf_draft_role', __( 'You do not have sufficient permissions to access this form.', 'wp-user-frontend' ), [ 'status' => 403 ] );
@@ -185,46 +193,26 @@ class Submission_Service {
             );
         }
 
-        if ( ! empty( $this->form_fields ) ) {
-            $validator = new Submission_Validator();
+        // As on submit: only through a Category field this user is shown, with the terms it offers;
+        // otherwise the post keeps its own.
+        $category = wpuf_submitted_category_ids( $this->form_fields, $input, isset( $input['post_id'] ) ? intval( $input['post_id'] ) : 0 );
 
-            foreach ( $this->form_fields as $field ) {
-                // Only the Category field fills the post's categories (other taxonomies are set below).
-                if ( 'taxonomy' !== $field['template'] || 'category' !== $field['name'] ) {
-                    continue;
-                }
+        if ( null === $category && isset( $input['post_id'] ) ) {
+            $category = wp_get_post_categories( intval( $input['post_id'] ) );
+        }
 
-                $category_name = $field['name'];
-
-                if ( isset( $input[ $category_name ] ) && is_array( $input[ $category_name ] ) ) {
-                    $category = array_map( 'sanitize_text_field', array_filter( array_values( $input[ $category_name ] ), 'is_scalar' ) );
-                } else {
-                    $category = isset( $input[ $category_name ] ) && is_scalar( $input[ $category_name ] ) ? sanitize_text_field( $input[ $category_name ] ) : '';
-                }
-
-                if ( is_string( $category ) && '' !== $category && '0' !== $category && '-1' !== $category ) {
-                    $cat_ids = [];
-
-                    foreach ( explode( ',', $category ) as $each_cat_string ) {
-                        $cat_ids[] = (string) get_cat_ID( trim( $each_cat_string ) );
-                    }
-
-                    $category = $cat_ids;
-                }
-
-                // As on submit: only the terms the field offers (security pass 2026-12-10, B2).
-                if ( is_array( $category ) && $category && '-1' !== $category[0] && $validator->offers_terms( $field, $category ) ) {
-                    $postarr['post_category'] = $category;
-                }
-            }
+        if ( $category && ! is_wp_error( $category ) ) {
+            $postarr['post_category'] = $category;
         }
 
         if ( ! isset( $postarr['post_category'] ) && isset( $this->form_settings['default_cat'] ) && is_object_in_taxonomy( $this->form_settings['post_type'], 'category' ) ) {
             $postarr['post_category'] = is_array( $this->form_settings['default_cat'] ) ? $this->form_settings['default_cat'] : [ $this->form_settings['default_cat'] ];
         }
 
-        // Tags only through the form's own Tags field (security pass 2026-12-10).
-        if ( isset( $input['tags'] ) && is_string( $input['tags'] ) && in_array( 'tags', wp_list_pluck( (array) $this->form_fields, 'name' ), true ) ) {
+        // Tags only through the form's own Tags field, when this user is shown it.
+        $form_names = array_column( wpuf_shown_form_fields( $this->form_fields ), 'name' );
+
+        if ( isset( $input['tags'] ) && is_string( $input['tags'] ) && in_array( 'tags', $form_names, true ) ) {
             $postarr['tags_input'] = explode( ',', sanitize_text_field( $input['tags'] ) );
         }
 
@@ -259,10 +247,25 @@ class Submission_Service {
                 $postarr['post_status']    = $existing_post->post_status;
                 $postarr['comment_status'] = $existing_post->comment_status;
             }
+
+            // A live post whose form sends edits to review goes there from Save Draft too; one that
+            // stays live has to pass the form's checks like any edit.
+            if ( in_array( $existing_post->post_status, [ 'publish', 'future' ], true ) ) {
+                $edit_status = $this->form_settings['edit_post_status'] ?? '';
+
+                if ( in_array( $edit_status, [ 'pending', 'draft', 'private' ], true ) ) {
+                    $postarr['post_status'] = $edit_status;
+                } else {
+                    $error = ( new Submission_Validator() )->validate( $this->form_fields, $input, $form_id, [ 'post_id' => $update_post_id ] );
+
+                    if ( '' !== $error ) {
+                        return new WP_Error( 'wpuf_draft_invalid', $error, [ 'status' => 400 ] );
+                    }
+                }
+            }
         }
 
         // Only the columns the form has a field for, sent as text; on an existing post the others keep their value.
-        $form_names = wpuf_form_field_names( $this->form_fields );
 
         foreach ( [ 'post_title', 'post_content', 'post_excerpt' ] as $column ) {
             if ( ! in_array( $column, $form_names, true ) || ! isset( $input[ $column ] ) || ! is_string( $input[ $column ] ) ) {
@@ -278,7 +281,10 @@ class Submission_Service {
 
         if ( $post_id ) {
             self::update_post_meta( $meta_vars, $post_id );
-            Stores::submissions()->set_form_id( $post_id, $form_id );
+
+            if ( $is_form_post || ! isset( $input['post_id'] ) ) {
+                Stores::submissions()->set_form_id( $post_id, $form_id );
+            }
 
             // Only a newly created draft is flagged: Save Draft on an existing post keeps it an edit,
             // and a draft that is already flagged keeps its flag until it is submitted.

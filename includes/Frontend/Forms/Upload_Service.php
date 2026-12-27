@@ -60,11 +60,16 @@ class Upload_Service {
             return false;
         }
 
-        if ( is_user_logged_in() ) {
-            return true;
-        }
-
         $form_settings = wpuf_get_form_settings( $form_id );
+
+        if ( is_user_logged_in() ) {
+            // A role based form takes files from its roles, as it takes posts; also from who may edit its
+            // posts: an editor, or a member whose own post came from this form (their role changed since).
+            return empty( $form_settings['post_permission'] ) || 'role_base' !== $form_settings['post_permission'] || empty( $form_settings['roles'] )
+                || wpuf_user_has_roles( (array) $form_settings['roles'] )
+                || current_user_can( 'edit_others_posts' )
+                || Stores::submissions()->user_has_entry( get_current_user_id(), $form_id );
+        }
 
         if ( isset( $form_settings['post_permission'] ) && 'guest_post' === $form_settings['post_permission'] ) {
             return true;

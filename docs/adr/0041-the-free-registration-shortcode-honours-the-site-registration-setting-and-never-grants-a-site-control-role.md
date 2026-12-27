@@ -15,7 +15,7 @@ code_paths:
   - wp-user-frontend/includes/functions/users.php
   - wp-user-frontend/includes/Legacy/Frontend/Registration.php
   - wp-user-frontend/includes/functions/shortcodes.php
-last_verified: 2026-12-24
+last_verified: 2026-12-27
 ---
 
 # The free registration shortcode honours the site registration setting and never grants a site-control role
@@ -39,6 +39,7 @@ Status: Accepted (amended 2026-12-10, security pass; amended 2026-12-18 for secu
 - **[Free] classic UI.** The 4.x copy has the same checks (`free:includes/Legacy/Frontend/Registration.php::process_registration()`).
 - **[Free] Amended 2026-12-10.** The shortcode's `role` is honoured only when the post holding the shortcode was written by a user who may promote users (`promote_users`); on other posts, and as before when the role is refused, the default role applies. `wpuf_registration_shortcode_role( $role )` does this in both UIs, filter `wpuf_registration_shortcode_role( $role, $post )` (`free:includes/functions/users.php`). Before, an Author could put `role="editor"` on their own post and hand out Editor accounts.
 - **[Free] Amended 2026-12-18, both UIs.** The role must also be written on the page itself: `wpuf_registration_shortcode_role()` keeps it only when the post's saved content, or its Elementor (`_elementor_data`) or Beaver Builder (`_fl_builder_data`) data, holds a `[wpuf-registration]` shortcode with that role. Text printed into the page from elsewhere, such as a comment or an excerpt shown by a block, never sets a role. Protected shortcodes are also escaped in comment text and comment excerpts (`free:includes/functions/shortcodes.php::wpuf_escape_protected_shortcodes_in_comment()` on `comment_text`, `get_comment_excerpt` and `comment_excerpt`) (wpuf-pro#2079).
+- **[Free] Amended 2026-12-27, both UIs.** With no post loaded the role is dropped while a content, widget or comment filter runs (`wpuf_registration_shortcode_role()`), and a comment author's name is escaped like the comment text (`get_comment_author`). Output of every `wpuf` shortcode except the two restriction shortcodes has the brackets of registered shortcodes escaped as hex entities, so a second `do_shortcode()` pass (block themes, page builders) does not run member text (`wpuf_escape_own_shortcode_output()` on `do_shortcode_tag`).
 
 ## Settings that change it
 

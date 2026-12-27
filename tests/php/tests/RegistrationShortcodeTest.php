@@ -114,4 +114,31 @@ class RegistrationShortcodeTest extends WP_UnitTestCase {
         $this->assertStringNotContainsString( 'urhidden', do_shortcode( get_comment_excerpt( $comment ) ) );
         $this->assertStringNotContainsString( '[wpuf-registration', apply_filters( 'comment_text', get_comment_text( $comment ), get_comment( $comment ), [] ) );
     }
+
+    /**
+     * On a page without a post (a 404, an empty search) a widget prints a visitor's text, such as a
+     * comment author's name: a [wpuf-registration] in it registers the default role.
+     */
+    public function test_a_widget_on_a_page_without_a_post_registers_the_default_role() {
+        $role = null;
+        add_filter(
+            'wpuf_registration_shortcode_role',
+            function ( $given ) use ( &$role ) {
+                $role = $given;
+
+                return $given;
+            }
+        );
+        $GLOBALS['post'] = null;
+
+        apply_filters( 'widget_block_content', '<input value="x"> [wpuf-registration role="editor"]', [], null );
+
+        $this->assertSame( '', $role );
+    }
+
+    public function test_a_comment_authors_name_escapes_the_registration_shortcode() {
+        $comment = self::factory()->comment->create( [ 'comment_post_ID' => self::factory()->post->create(), 'comment_author' => '[wpuf-registration role=editor]', 'comment_approved' => 1 ] );
+
+        $this->assertStringNotContainsString( '[wpuf-registration', get_comment_author( $comment ) );
+    }
 }

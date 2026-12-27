@@ -11,6 +11,21 @@ jQuery( function($) {
         return error && error.message ? error.message : '';
     }
 
+    /**
+     * A captcha answer works once: ask for a new one after a refused login.
+     */
+    function resetCaptchas( form ) {
+        form.find('.cf-turnstile').each( function() {
+            if ( window.turnstile ) {
+                window.turnstile.reset( this );
+            }
+        } );
+
+        if ( form.find('.g-recaptcha').length && window.grecaptcha && window.grecaptcha.reset ) {
+            window.grecaptcha.reset( $('.g-recaptcha').index( form.find('.g-recaptcha') ) );
+        }
+    }
+
     login_widget.on('click', '#wpuf-ajax-login-url', function(e) {
         e.preventDefault();
 
@@ -29,6 +44,7 @@ jQuery( function($) {
     login_widget.find( '#wpuf_ajax_login_form' ).on('submit', function(e) {
         e.preventDefault();
 
+        var form   = $(this);
         var errors = $('.wpuf-ajax-login-form .wpuf-ajax-errors');
         var body   = window.wpufRest.formBody( $(this).serialize() ) + '&wpuf_nonce=' + encodeURIComponent( wpuf_ajax.nonce );
 
@@ -40,6 +56,7 @@ jQuery( function($) {
             } )
             .catch( function( error ) {
                 errors.html( errorMessage( error ) );
+                resetCaptchas( form );
             } );
     });
 

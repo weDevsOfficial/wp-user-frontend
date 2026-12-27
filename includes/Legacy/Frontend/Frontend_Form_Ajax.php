@@ -329,26 +329,15 @@ class Frontend_Form_Ajax {
         }
 
         // // Changed in develop's copy: Category and tags only through the form's own fields (security pass 2026-12-10).
-        $category = '';
+        $category = wpuf_submitted_category_ids( $this->form_fields, wp_unslash( $_POST ), $posted_post_id ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized in the function.
 
-        if ( $this->has_post_field( 'category' ) && isset( $_POST['category'] ) && is_array( $_POST['category'] ) ) {
-            $category = array_map( 'sanitize_text_field', wp_unslash( $_POST['category'] ) );
-        } elseif ( $this->has_post_field( 'category' ) && isset( $_POST['category'] ) ) {
-            $category = sanitize_text_field( wp_unslash( $_POST['category'] ) );
+        // Changed in develop's copy: the post's own categories stay when this request may not set them (WordPress would file it under the default one).
+        if ( null === $category && $posted_post_id ) {
+            $category = wp_get_post_categories( $posted_post_id );
         }
 
-        if ( $category !== '' && $category !== '0' && $category[0] !== '-1' ) {
-            if ( ! is_array( $category ) && is_string( $category ) ) {
-                $category_strings = explode( ',', $category );
-                $cat_ids          = [];
-
-                foreach ( $category_strings as $key => $each_cat_string ) {
-                    $cat_ids[]                = get_cat_ID( trim( $each_cat_string ) );
-                    $postarr['post_category'] = $cat_ids;
-                }
-            } else {
-                $postarr['post_category'] = $category;
-            }
+        if ( $category && ! is_wp_error( $category ) ) {
+            $postarr['post_category'] = $category;
         }
 
         if ( $this->has_post_field( 'tags' ) && isset( $_POST['tags'] ) && is_string( $_POST['tags'] ) ) {
@@ -923,11 +912,8 @@ class Frontend_Form_Ajax {
      * @return bool
      */
     private function has_post_field( $name ) {
-        return null !== $this->find_form_field(
-            function ( $field ) use ( $name ) {
-                return isset( $field['name'] ) && $name === $field['name'];
-            }
-        );
+        // Changed in develop's copy: only a field this user is shown.
+        return in_array( $name, array_column( wpuf_shown_form_fields( $this->form_fields ), 'name' ), true );
     }
 
     /**

@@ -356,4 +356,23 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $this->assertNotSame( '', $validator->validate( [ $color ], [ 'color' => 'green' ] ), 'not an option' );
         $this->assertNotSame( '', $validator->validate( [ $color ], [ 'color' => [ 'red', 'blue' ] ] ), 'a radio posts one value' );
     }
+
+    /**
+     * A pricing choice the form does not offer has no price: it is refused, not taken for free.
+     */
+    public function test_a_pricing_choice_the_form_does_not_offer_is_refused() {
+        $validator = new Submission_Validator();
+
+        foreach ( [ 'pricing_radio', 'pricing_dropdown', 'pricing_checkbox', 'pricing_multiselect' ] as $template ) {
+            $field = $this->field( 'plan', $template, [ 'input_type' => $template, 'options' => [ 'gold' => 'Gold' ], 'prices' => [ 'gold' => '10' ] ] );
+
+            $this->with_field_type(
+                $template,
+                function () use ( $validator, $field, $template ) {
+                    $this->assertSame( '', $validator->validate( [ $field ], [ 'plan' => 'gold' ] ), $template );
+                    $this->assertNotSame( '', $validator->validate( [ $field ], [ 'plan' => 'none' ] ), $template );
+                }
+            );
+        }
+    }
 }

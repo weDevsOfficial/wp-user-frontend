@@ -1659,6 +1659,80 @@ function wpuf_kses_custom_html_fields( $fields ) {
 }
 
 /**
+ * The fields of a form the current user is shown, those inside columns in line
+ *
+ * A field, or its column, hidden by the visibility setting is not theirs to set.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $fields Form fields (settings arrays)
+ *
+ * @return array
+ */
+function wpuf_shown_form_fields( $fields ) {
+    $shown = [];
+
+    foreach ( (array) $fields as $field ) {
+        if ( ! is_array( $field ) || ! wpuf()->fields->check_field_visibility( $field ) ) {
+            continue;
+        }
+
+        if ( isset( $field['input_type'] ) && 'column_field' === $field['input_type'] ) {
+            foreach ( (array) ( $field['inner_fields'] ?? [] ) as $column ) {
+                $shown = array_merge( $shown, wpuf_shown_form_fields( $column ) );
+            }
+
+            continue;
+        }
+
+        $shown[] = $field;
+    }
+
+    return $shown;
+}
+
+/**
+ * The categories a submission or draft may store
+ *
+ * Only through a Category field the user is shown and may change, and only the
+ * terms it offers or the post already has.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $fields  Form fields (settings arrays)
+ * @param array $posted  Posted values, unslashed
+ * @param int   $post_id The post being edited, 0 for a new one
+ *
+ * @return int[]|null Term ids, [] when the field was cleared, null when the request may not set them
+ */
+function wpuf_submitted_category_ids( $fields, $posted, $post_id = 0 ) {
+    $validator = new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator();
+
+    foreach ( wpuf_shown_form_fields( $fields ) as $field ) {
+        if ( ! isset( $field['name'] ) || 'category' !== $field['name'] || ! isset( $posted['category'] ) || $validator::is_read_only( $field ) ) {
+            continue;
+        }
+
+        $value = is_array( $posted['category'] ) ? $posted['category'] : explode( ',', (string) $posted['category'] );
+
+        if ( array_filter( $value, 'is_array' ) ) {
+            return null;
+        }
+
+        $value = array_values( array_diff( array_map( 'trim', array_map( 'sanitize_text_field', $value ) ), [ '', '0', '-1' ] ) );
+
+        // A Text field takes typed names; the missing ones are created with the other taxonomies.
+        if ( isset( $field['type'] ) && 'text' === $field['type'] ) {
+            return array_values( array_filter( array_map( 'get_cat_ID', $value ) ) );
+        }
+
+        return $validator->may_store_terms( $field, $value, $post_id ) ? array_map( 'intval', $value ) : null;
+    }
+
+    return null;
+}
+
+/**
  * The names of a form's fields, the fields inside columns and repeat fields included
  *
  * @since WPUF_SINCE

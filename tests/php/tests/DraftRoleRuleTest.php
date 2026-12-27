@@ -55,8 +55,8 @@ class DraftRoleRuleTest extends WP_Ajax_UnitTestCase {
         return rest_do_request( $request );
     }
 
-    private function classic_draft() {
-        $_POST    = array_merge( $this->values(), [ '_wpnonce' => wp_create_nonce( 'wpuf_form_add' ) ] );
+    private function classic_draft( array $extra = [] ) {
+        $_POST    = array_merge( $this->values(), [ '_wpnonce' => wp_create_nonce( 'wpuf_form_add' ) ], $extra );
         $_REQUEST = $_POST;
 
         $this->_last_response = '';
@@ -102,5 +102,45 @@ class DraftRoleRuleTest extends WP_Ajax_UnitTestCase {
         $this->assertLessThan( 300, $this->rest_draft()->get_status() );
         $this->assertTrue( $this->classic_draft()['success'] );
         $this->assertCount( 2, $this->drafts() );
+    }
+
+    /**
+     * Classic UI: an own post no form made passes the form's role rule too, and a draft saved into
+     * it does not tie it to the form (the next submit would count as an edit).
+     */
+    public function test_a_classic_draft_into_an_own_post_passes_the_rules_and_is_not_tied_to_the_form() {
+        foreach ( [ 'author' => 'mine', 'editor' => 'Draft title' ] as $role => $title ) {
+            $user = self::factory()->user->create( [ 'role' => $role ] );
+            $post = self::factory()->post->create( [ 'post_author' => $user, 'post_status' => 'draft', 'post_title' => 'mine' ] );
+            wp_set_current_user( $user );
+
+            $this->assertSame( 'editor' === $role, $this->classic_draft( [ 'post_id' => $post ] )['success'], $role );
+            $this->assertSame( $title, get_the_title( $post ), $role );
+            $this->assertSame( '', get_post_meta( $post, '_wpuf_form_id', true ), $role );
+        }
+    }
+
+    /**
+     * Classic UI: Save Draft sends a live post to review when the form does so with edits, and keeps the
+     * categories the form may not change.
+     */
+    public function test_a_classic_draft_on_a_live_post_follows_the_forms_edit_rules() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+        update_post_meta( $this->form_id, 'wpuf_form_settings', array_merge( (array) wpuf_get_form_settings( $this->form_id ), [ 'edit_post_status' => 'pending' ] ) );
+        $offered = self::factory()->category->create();
+        $old     = self::factory()->category->create( [ 'name' => 'Staff Only' ] );
+        wpuf_legacy_insert_form_field( $this->form_id, [ 'template' => 'taxonomy', 'input_type' => 'taxonomy', 'name' => 'category', 'type' => 'checkbox', 'label' => 'Category', 'is_meta' => 'no', 'required' => 'no', 'css' => '', 'exclude_type' => 'include', 'exclude' => [ $offered ] ], null, 20 );
+
+        $post = self::factory()->post->create( [ 'post_author' => get_current_user_id(), 'post_category' => [ $old ] ] );
+        update_post_meta( $post, '_wpuf_form_id', $this->form_id );
+
+        $this->assertTrue( $this->classic_draft( [ 'post_id' => $post, 'category' => [ (string) $old, (string) $offered ] ] )['success'] );
+        $this->assertSame( 'pending', get_post_status( $post ) );
+        $this->assertEqualSets( [ $old, $offered ], wp_get_post_categories( $post ) );
+
+        $new = self::factory()->post->create( [ 'post_author' => get_current_user_id(), 'post_status' => 'draft', 'post_category' => [ $offered ] ] );
+        update_post_meta( $new, '_wpuf_form_id', $this->form_id );
+        $this->classic_draft( [ 'post_id' => $new, 'category' => 'Staff Only' ] );
+        $this->assertSame( [ $offered ], wp_get_post_categories( $new ), 'a term sent by name' );
     }
 }

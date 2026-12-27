@@ -265,7 +265,14 @@ class Frontend_Form extends Frontend_Render_Form {
         // Editing an existing draft is deliberately not re-gated: [wpuf_edit] is not
         // gated either, so re-checking here would stop someone whose pack has since
         // expired from editing content they already own.
-        if ( ! isset( $_POST['post_id'] ) ) {
+        // Added to develop's copy: a post no form made passes the form's rules like a new one and is not
+        // tied to the form, or the next submit would pass as an edit (as on submit, wpuf-pro#2075).
+        $is_form_post = isset( $_POST['post_id'] ) && (
+            'wpuf_forms' === get_post_type( (int) get_post_meta( intval( wp_unslash( $_POST['post_id'] ) ), self::$config_id, true ) )
+            || current_user_can( wpuf_admin_role() )
+        );
+
+        if ( ! $is_form_post ) {
             // The form's role rule, as for a submission.
             if ( ! empty( $this->form_settings['post_permission'] ) && 'role_base' === $this->form_settings['post_permission'] && ! empty( $this->form_settings['roles'] ) && ! wpuf_user_has_roles( $this->form_settings['roles'] ) ) {
                 wp_send_json_error( [ 'message' => __( 'You do not have sufficient permissions to access this form.', 'wp-user-frontend' ) ] );
@@ -315,33 +322,17 @@ class Frontend_Form extends Frontend_Render_Form {
             );
         }
 
-        if ( ! empty( $this->form_fields ) ) {
-            foreach ( $this->form_fields as $field ) {
-                // Added to develop's copy: only the Category field fills the categories, with terms it offers (as on submit).
-                if ( $field['template'] === 'taxonomy' && 'category' === $field['name'] && ( ! isset( $_POST['category'] ) || ! is_array( $_POST['category'] ) || ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->offers_terms( $field, wp_unslash( $_POST['category'] ) ) ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ids only compared.
-                    $category_name = $field['name'];
+        // Changed in develop's copy: only through a Category field this user is shown, with the terms it
+        // offers (as on submit); otherwise the post keeps its own.
+        $draft_post_id = isset( $_POST['post_id'] ) ? intval( wp_unslash( $_POST['post_id'] ) ) : 0;
+        $category      = wpuf_submitted_category_ids( $this->form_fields, wp_unslash( $_POST ), $draft_post_id ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized in the function.
 
-                    if ( isset( $_POST[ $category_name ] ) && is_array( $_POST[ $category_name ] ) ) { // WPCS: sanitization ok.
-                        $category = isset( $_POST[ $category_name ] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST[ $category_name ] ) ) : [];
-                    } else {
-                        $category = isset( $_POST[ $category_name ] ) ? sanitize_text_field( wp_unslash( $_POST[ $category_name ] ) ) : '';
-                    }
+        if ( null === $category && $draft_post_id ) {
+            $category = wp_get_post_categories( $draft_post_id );
+        }
 
-                    if ( $category !== '' && $category !== '0' && $category[0] !== '-1' ) {
-                        if ( ! is_array( $category ) && is_string( $category ) ) {
-                            $category_strings = explode( ',', $category );
-                            $cat_ids          = [];
-
-                            foreach ( $category_strings as $key => $each_cat_string ) {
-                                $cat_ids[]                = get_cat_ID( trim( $each_cat_string ) );
-                                $postarr['post_category'] = $cat_ids;
-                            }
-                        } else {
-                            $postarr['post_category'] = $category;
-                        }
-                    }
-                }
-            }
+        if ( $category && ! is_wp_error( $category ) ) {
+            $postarr['post_category'] = $category;
         }
 
         // set default post category if it's not been set yet and if post type supports
@@ -353,8 +344,10 @@ class Frontend_Form extends Frontend_Render_Form {
             }
         }
 
-        // Added to develop's copy: tags only through the form's own Tags field.
-        if ( isset( $_POST['tags'] ) && is_string( $_POST['tags'] ) && in_array( 'tags', wp_list_pluck( (array) $this->form_fields, 'name' ), true ) ) {
+        // Added to develop's copy: tags only through the form's own Tags field, when this user is shown it.
+        $form_names = array_column( wpuf_shown_form_fields( $this->form_fields ), 'name' );
+
+        if ( isset( $_POST['tags'] ) && is_string( $_POST['tags'] ) && in_array( 'tags', $form_names, true ) ) {
             $postarr['tags_input'] = explode( ',', sanitize_text_field( wp_unslash( $_POST['tags'] ) ) );
         }
 
@@ -391,11 +384,27 @@ class Frontend_Form extends Frontend_Render_Form {
                 $postarr['post_status']    = $existing_post->post_status;
                 $postarr['comment_status'] = $existing_post->comment_status;
             }
+
+            // Added to develop's copy: a live post whose form sends edits to review goes there from Save
+            // Draft too; one that stays live has to pass the form's checks like any edit.
+            if ( in_array( $existing_post->post_status, [ 'publish', 'future' ], true ) ) {
+                $edit_status = $this->form_settings['edit_post_status'] ?? '';
+
+                if ( in_array( $edit_status, [ 'pending', 'draft', 'private' ], true ) ) {
+                    $postarr['post_status'] = $edit_status;
+                } else {
+                    $error = ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->validate( $this->form_fields, wp_unslash( $_POST ), $form_id, [ 'post_id' => $update_post_id ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- values only compared, never stored.
+
+                    if ( '' !== $error ) {
+                        wp_send_json_error( [ 'message' => $error ] );
+                    }
+                }
+            }
         }
 
         // Added to develop's copy: only the columns the form has a field for, sent as text; on an existing post the others keep their value.
         foreach ( [ 'post_title', 'post_content', 'post_excerpt' ] as $column ) {
-            if ( ! in_array( $column, wpuf_form_field_names( $this->form_fields ), true ) || ! isset( $_POST[ $column ] ) || ! is_string( $_POST[ $column ] ) ) {
+            if ( ! in_array( $column, $form_names, true ) || ! isset( $_POST[ $column ] ) || ! is_string( $_POST[ $column ] ) ) {
                 $postarr[ $column ] = isset( $existing_post ) ? $existing_post->{$column} : '';
             }
         }
@@ -412,7 +421,9 @@ class Frontend_Form extends Frontend_Render_Form {
             self::update_post_meta( $meta_vars, $post_id );
 
             // set the post form_id for later usage
-            update_post_meta( $post_id, self::$config_id, $form_id );
+            if ( $is_form_post || ! isset( $_POST['post_id'] ) ) {
+                update_post_meta( $post_id, self::$config_id, $form_id );
+            }
 
             // Mark the draft as still awaiting submission. submit_post() reads this to tell
             // a draft being finished (which must pass the submission gate) apart from an

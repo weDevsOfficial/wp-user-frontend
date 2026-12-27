@@ -153,9 +153,11 @@ class AuthController extends RestController {
 
         $result = $this->widget->login(
             [
-                'log'        => $request->get_param( 'log' ),
-                'pwd'        => $request->get_param( 'pwd' ),
-                'rememberme' => $request->get_param( 'rememberme' ),
+                'log'                   => $request->get_param( 'log' ),
+                'pwd'                   => $request->get_param( 'pwd' ),
+                'rememberme'            => $request->get_param( 'rememberme' ),
+                'g-recaptcha-response'  => $request->get_param( 'g-recaptcha-response' ),
+                'cf-turnstile-response' => $request->get_param( 'cf-turnstile-response' ),
             ]
         );
 

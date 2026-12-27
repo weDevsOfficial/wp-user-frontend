@@ -449,6 +449,7 @@ class PostForm {
             include $template_file;
         }
 
-        return ob_get_clean();
+        // The page's shortcodes run over this block's markup: a value in it must not bring its own.
+        return wpuf_escape_output_shortcodes( ob_get_clean() );
     }
 }

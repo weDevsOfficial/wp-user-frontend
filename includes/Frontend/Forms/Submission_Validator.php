@@ -95,7 +95,7 @@ class Submission_Validator {
     /**
      * Templates whose value must be one of the field's options.
      */
-    const CHOICES = [ 'dropdown_field', 'radio_field', 'checkbox_field', 'multiple_select' ];
+    const CHOICES = [ 'dropdown_field', 'radio_field', 'checkbox_field', 'multiple_select', 'pricing_radio', 'pricing_dropdown', 'pricing_checkbox', 'pricing_multiselect' ];
 
     /**
      * The post or user being edited (`post_id` / `user_id`), for the values already stored.
@@ -272,7 +272,7 @@ class Submission_Validator {
         // A taxonomy list takes only the terms the field offers (its Include / Exclude / Child of
         // setting): a posted id outside it filed the post under a term the form hides.
         // Text input fields keep typing names (4.x behaviour).
-        if ( 'taxonomy' === $template && ( ! isset( $field['type'] ) || 'text' !== $field['type'] ) && ! $this->offers_terms( $field, $value ) ) {
+        if ( 'taxonomy' === $template && ( ! isset( $field['type'] ) || 'text' !== $field['type'] ) && ! $this->may_store_terms( $field, $value, $this->entry['post_id'] ?? 0 ) ) {
             /* translators: %s: field label */
             return sprintf( __( 'Choose one of the options in %s.', 'wp-user-frontend' ), $label );
         }
@@ -529,6 +529,30 @@ class Submission_Validator {
         }
 
         return ! array_diff( array_map( 'intval', $ids ), array_map( 'intval', $offered ) );
+    }
+
+    /**
+     * Whether a post may be filed under these terms: the ones the field offers,
+     * and any the post already has (a term the field stopped offering stays).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field   Taxonomy field settings
+     * @param mixed $value   Posted term id or ids
+     * @param int   $post_id The post being edited, 0 for a new one
+     *
+     * @return bool
+     */
+    public function may_store_terms( array $field, $value, $post_id = 0 ) {
+        $value = (array) $value;
+
+        if ( array_filter( $value, 'is_array' ) ) {
+            return false;
+        }
+
+        $stored = $post_id && ! empty( $field['name'] ) ? wp_get_object_terms( (int) $post_id, $field['name'], [ 'fields' => 'ids' ] ) : [];
+
+        return $this->offers_terms( $field, is_wp_error( $stored ) ? $value : array_diff( array_map( 'strval', $value ), array_map( 'strval', $stored ) ) );
     }
 
     /**

@@ -382,6 +382,29 @@ class SubmissionStore implements DataStore {
     }
 
     /**
+     * Whether a user is the author of a post this form made.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $user_id User id
+     * @param int $form_id Form id
+     *
+     * @return bool
+     */
+    public function user_has_entry( $user_id, $form_id ) {
+        return (bool) get_posts(
+            [
+                'post_type'      => array_values( get_post_types() ), // 'any' skips the types hidden from search.
+                'post_status'    => array_values( get_post_stati() ),
+                'author'         => (int) $user_id,
+                'posts_per_page' => 1,
+                'fields'         => 'ids',
+                'meta_query'     => $this->by_form( $form_id ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the plugin's own meta.
+            ]
+        );
+    }
+
+    /**
      * Set when the lock was set ('' clears it).
      *
      * @since WPUF_SINCE

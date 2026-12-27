@@ -15,13 +15,13 @@ $total_comments_args = [
     'status'  => 'approve',
     'count'   => true
 ];
-$total_comments_count = get_comments( $total_comments_args );
+$total_comments_count = wpuf_get_public_comments( $total_comments_args );
 
 // Calculate offset
 $offset = ( $comments_page - 1 ) * $comments_per_page;
 
 // Get paginated comments
-$comments = get_comments([
+$comments = wpuf_get_public_comments([
     'user_id' => $user->ID,
     'status'  => 'approve',
     'orderby' => 'comment_date',

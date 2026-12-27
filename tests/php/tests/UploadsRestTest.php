@@ -227,4 +227,23 @@ class UploadsRestTest extends WP_UnitTestCase {
         $this->assertSame( 'wpuf_upload_bad_type', $service->check_field_limits( [ 'name' => 'a.pdf', 'size' => 10 ], $form_id, 'photo' )->get_error_code(), 'image fields take images only' );
         $this->assertTrue( $service->check_field_limits( [ 'name' => 'a.zip', 'size' => 99999999 ], $form_id, 'any' ), 'no limits set: WordPress rules only' );
     }
+
+    /**
+     * A role based form takes files from its roles, from editors, and from a member whose own post it made.
+     */
+    public function test_a_role_based_form_takes_files_only_from_who_may_use_it() {
+        $form_id = wpuf_create_sample_form( 'Upload Form', 'wpuf_forms' );
+        update_post_meta( $form_id, 'wpuf_form_settings', array_merge( (array) wpuf_get_form_settings( $form_id ), [ 'post_permission' => 'role_base', 'roles' => [ 'contributor' ] ] ) );
+        $uploads = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Forms\Upload_Service::class );
+
+        foreach ( [ 'subscriber' => false, 'contributor' => true, 'editor' => true ] as $role => $allowed ) {
+            wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
+            $this->assertSame( $allowed, $uploads->can_upload( $form_id ), $role );
+        }
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $post = self::factory()->post->create( [ 'post_author' => get_current_user_id(), 'post_status' => 'pending' ] );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+        $this->assertTrue( $uploads->can_upload( $form_id ), 'editing an own post of this form' );
+    }
 }

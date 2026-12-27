@@ -199,7 +199,6 @@ trait FieldableTrait {
             'post_content'   => 'post_content',
             'post_excerpt'   => 'post_excerpt',
             'tags'           => 'tags_input',
-            'category'       => 'post_category',
             'featured_image' => '_thumbnail_id',
         ];
         $fields  = [];
@@ -225,7 +224,7 @@ trait FieldableTrait {
 
             // wp_insert_post() fills a missing title / content / excerpt with '', so those
             // are set to the stored text; missing terms and thumbnail are left as they are.
-            if ( 0 === strpos( $column, 'post_' ) && 'post_category' !== $column ) {
+            if ( 0 === strpos( $column, 'post_' ) ) {
                 $postarr[ $column ] = get_post_field( $column, (int) $postarr['ID'], 'raw' );
             } else {
                 unset( $postarr[ $column ] );
@@ -1031,6 +1030,11 @@ trait FieldableTrait {
 
                     $taxonomy_name = array_filter( $terms );
                 }
+            }
+
+            // Only the terms the field offers, or the post already has.
+            if ( isset( $taxonomy_name ) && 'text' !== $taxonomy['type'] && ! ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->may_store_terms( $taxonomy, $taxonomy_name, $post_id ) ) {
+                continue;
             }
 
             // At this point $taxonomy_name should be a single id or array of ids

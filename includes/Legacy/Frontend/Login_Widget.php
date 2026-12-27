@@ -51,6 +51,16 @@ class Login_Widget extends WP_Widget {
         if ( empty( $user_login ) || empty( $user_pass ) ) {
             wp_send_json_error( [ 'message' => __( 'Please fill all form fields', 'wp-user-frontend' ) ] );
         } else {
+            // Added to develop's copy: the widget shows the login form's captcha, so it is checked like there.
+            $captcha = \WeDevs\Wpuf\Free\Simple_Login::check_widget_captcha(
+                isset( $_POST['g-recaptcha-response'] ) ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '',
+                isset( $_POST['cf-turnstile-response'] ) ? sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ) ) : ''
+            );
+
+            if ( is_wp_error( $captcha ) ) {
+                wp_send_json_error( [ 'message' => $captcha->get_error_message() ] );
+            }
+
             $user = wp_signon(
                 [
                     'user_login' => $user_login,
@@ -258,7 +268,10 @@ class Login_Widget extends WP_Widget {
                     <p><?php echo wp_kses_post( $log_in_header ); ?></p>
 
                     <?php
+                    // Changed in develop's copy: Turnstile too, when the login form asks for it.
+                    add_filter( 'login_form_middle', [ \WeDevs\Wpuf\Free\Simple_Login::class, 'add_turnstile_to_widget' ] );
                     wp_login_form( $login_args );
+                    remove_filter( 'login_form_middle', [ \WeDevs\Wpuf\Free\Simple_Login::class, 'add_turnstile_to_widget' ] );
 
                     if ( get_option( 'users_can_register' ) ) {
                         $registration_url = sprintf( '<a href="%s">%s</a>', esc_url( wp_registration_url() ), __( 'Register', 'wp-user-frontend' ) );

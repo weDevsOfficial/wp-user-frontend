@@ -1316,12 +1316,41 @@ function wpuf_is_reserved_user_meta_key( $key ) {
 }
 
 /**
+ * A member's comments a visitor may see: on published posts without a password
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $args get_comments() arguments
+ *
+ * @return array|int
+ */
+function wpuf_get_public_comments( $args ) {
+    $args['post_status']  = 'publish';
+    $args['cache_domain'] = 'wpuf_public'; // Not shared with the same query without the clause below.
+
+    $no_password = function ( $clauses ) {
+        global $wpdb;
+
+        $clauses['where'] .= " AND {$wpdb->posts}.post_password = ''";
+
+        return $clauses;
+    };
+
+    add_filter( 'comments_clauses', $no_password );
+    $comments = get_comments( $args );
+    remove_filter( 'comments_clauses', $no_password );
+
+    return $comments;
+}
+
+/**
  * The role a `[wpuf-registration role="..."]` shortcode may hand out.
  *
  * Anyone who can publish a post can put the shortcode on it, so the role is
  * honoured only when the post's author may give users roles themselves
- * (`promote_users`); otherwise the site's default role applies. Output outside
- * a post (theme templates, widgets) is set by the site admin and kept.
+ * (`promote_users`); otherwise the site's default role applies. A theme template
+ * that runs the shortcode itself is kept; with no post loaded (a 404 page, an
+ * empty search) text coming through a content, widget or comment filter is not.
  * Roles with site control are refused anyway at submit
  * (wpuf_is_role_allowed_for_registration()).
  *
@@ -1336,6 +1365,12 @@ function wpuf_registration_shortcode_role( $role ) {
     $post = get_post();
 
     if ( '' !== $role && $post instanceof WP_Post && ! user_can( (int) $post->post_author, 'promote_users' ) ) {
+        $role = '';
+    }
+
+    // No post to check: a widget may hold a visitor's text (a comment author's name in Latest
+    // Comments, the search term in a Search block) and runs its shortcodes too.
+    if ( ! $post instanceof WP_Post && array_filter( [ 'the_content', 'the_excerpt', 'widget_text', 'widget_text_content', 'widget_custom_html_content', 'widget_block_content', 'render_block', 'comment_text' ], 'doing_filter' ) ) {
         $role = '';
     }
 

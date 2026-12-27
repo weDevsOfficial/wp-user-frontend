@@ -13,7 +13,7 @@ superseded_by: []
 code_paths:
   - wp-user-frontend/includes/Platform/REST/Controllers/LoginController.php
   - wp-user-frontend/includes/Free/Simple_Login.php
-last_verified: 2026-12-07
+last_verified: 2026-12-27
 ---
 
 # Lost and reset password run on the WPUF login page and are rate limited on the new UI
@@ -31,6 +31,7 @@ The `[wpuf-login]` page also serves the lost password and reset password steps; 
 ## Rule
 
 - **[Free] new UI.** `LoginController::lost_password()` and `::reset_password()` are public routes with rate limits (`free:includes/Platform/REST/Controllers/LoginController.php::lost_password()`, `::reset_password()`).
+- **[Free] Amended 2026-12-27, new UI.** The same forms posted without JavaScript (`Simple_Login::process_login()`, `::process_reset_password()`, `Registration::process_registration()` on `init`) use the same limiter: per account and, six times looser, per address (`Simple_Login::attempt_allowed()`); registration 5 a minute and 30 an hour per address. The classic copies are unchanged (owner, 2026-12-07).
 - **[Free]** `Simple_Login::retrieve_password()` and `::reset_password()` keep WordPress's key checks; the reset mail can be filtered (`free:includes/Free/Simple_Login.php::retrieve_password()`, `::email_reset_pass()`).
 - **[Free] classic UI.** The 4.x copy handles `?action=lostpassword` and `?action=rp` in PHP (`free:includes/Legacy/Frontend/Simple_Login.php::process_reset_password()`), without the REST rate limit.
 

@@ -108,9 +108,9 @@ class StoredValueSinksTest extends WP_UnitTestCase {
         $html = do_shortcode( wpuf_show_custom_fields( '' ) );
 
         $this->assertStringNotContainsString( 'CANARY_FIRED', $html );
-        $this->assertStringContainsString( 'Caption &#91;wpuf_test_canary&#93;', $html );
-        $this->assertStringContainsString( 'About &#91;wpuf_test_canary&#93;', $html );
-        $this->assertStringContainsString( 'Doc &#91;wpuf_test_canary&#93;', $html );
+        $this->assertStringContainsString( 'Caption &#x5B;wpuf_test_canary&#x5D;', $html );
+        $this->assertStringContainsString( 'About &#x5B;wpuf_test_canary&#x5D;', $html );
+        $this->assertStringContainsString( 'Doc &#x5B;wpuf_test_canary&#x5D;', $html );
     }
 
     public function test_product_price_drops_negative_and_non_numeric_values() {
@@ -204,5 +204,91 @@ class StoredValueSinksTest extends WP_UnitTestCase {
             $this->assertSame( '', $validator->validate( [ $price ], [ $name => '12.50' ] ), $name );
             $this->assertSame( '', $validator->validate( [ $price ], [ $name => '' ] ), $name );
         }
+    }
+
+    /**
+     * A page builder, a Query Loop or a block runs the page's shortcodes once more over what WPUF
+     * printed: a value in it (a title, a bio, a search term) never brings its own shortcode, also
+     * typed as entities, which do_shortcode() turns back into brackets.
+     */
+    public function test_wpuf_output_brings_no_shortcode_to_a_second_pass() {
+        add_shortcode( 'wpuf_test_canary', fn() => 'CANARY_FIRED' );
+        add_shortcode( 'wpuf_test_printer', fn() => '<input value="[wpuf_test_canary]"><p>&#91;wpuf_test_canary&#93; [not_a_shortcode]</p>' . wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Renderer::class )->markup( 'account', [ 'name' => 'Ann "[wpuf_test_canary]"', 'list' => [ 1, true ] ] ) );
+
+        $page = do_shortcode( '[wpuf_test_printer]' );
+        $html = do_shortcode( $page . ' [wpuf_test_canary]' );
+
+        $this->assertSame( 1, substr_count( $html, 'CANARY_FIRED' ), 'only the shortcode the page itself holds' );
+        $this->assertStringContainsString( '<input value="&#x5B;wpuf_test_canary]">', $html );
+        $this->assertStringContainsString( '[not_a_shortcode]', $html, 'other text is untouched' );
+
+        preg_match( '#class="wpuf-boot">(.*?)</script>#s', $html, $boot );
+        $this->assertSame( [ 'name' => 'Ann "[wpuf_test_canary]"', 'list' => [ 1, true ] ], json_decode( $boot[1], true ), 'the app still reads its data' );
+
+        remove_shortcode( 'wpuf_test_printer' );
+        remove_shortcode( 'wpuf_test_canary' );
+    }
+
+    /**
+     * Custom fields shown under a post: a stored value (a contributor can edit it in wp-admin) prints
+     * no script and runs no shortcode.
+     */
+    public function test_custom_fields_under_a_post_print_no_script_and_run_no_shortcode() {
+        add_shortcode( 'wpuf_test_canary', fn() => 'CANARY_FIRED' );
+        update_option( 'wpuf_frontend_posting', [ 'cf_show_front' => 'on' ] );
+
+        $form_id = self::factory()->post->create( [ 'post_type' => 'wpuf_forms' ] );
+        $common  = [ 'label' => 'F', 'is_meta' => 'yes', 'show_in_post' => 'yes', 'hide_field_label' => 'no' ];
+        wpuf_legacy_insert_form_field( $form_id, [ 'input_type' => 'time', 'template' => 'time_field', 'name' => 'when' ] + $common );
+        wpuf_legacy_insert_form_field( $form_id, [ 'input_type' => 'repeat', 'template' => 'repeat_field', 'name' => 'rows', 'inner_fields' => [ [ 'input_type' => 'text', 'template' => 'text_field', 'name' => 'note' ] + $common ] ] + $common );
+
+        $post_id = self::factory()->post->create();
+        update_post_meta( $post_id, '_wpuf_form_id', $form_id );
+        $bad = '<b>ok</b><script>alert(1)</script><img src=x onerror=alert(1)> [wpuf_test[wpuf_test_canary]_canary]';
+        update_post_meta( $post_id, 'when', $bad );
+        update_post_meta( $post_id, 'rows', [ [ 'note' => $bad ] ] );
+        $this->as_current_post( $post_id );
+
+        $html = do_shortcode( wpuf_show_custom_fields( '' ) );
+
+        $this->assertSame( 2, substr_count( $html, '<b>ok</b>' ), 'both values are shown' );
+        $this->assertStringNotContainsString( '<script', $html );
+        $this->assertStringNotContainsString( 'onerror', $html );
+        $this->assertStringNotContainsString( 'CANARY_FIRED', $html );
+        remove_shortcode( 'wpuf_test_canary' );
+    }
+
+    /**
+     * The restriction shortcodes wrap the page author's own text: its shortcodes still run in a page builder.
+     */
+    public function test_a_shortcode_the_author_put_in_restricted_content_still_runs() {
+        add_shortcode( 'wpuf_test_canary', fn() => 'CANARY_FIRED' );
+
+        foreach ( [ 'wpuf_restrict', 'wpuf_partial_restriction' ] as $tag ) {
+            $this->assertStringContainsString( 'CANARY_FIRED', do_shortcode( apply_filters( 'do_shortcode_tag', 'Members: [wpuf_test_canary]', $tag, [], [] ) ), $tag );
+        }
+
+        remove_shortcode( 'wpuf_test_canary' );
+    }
+
+    /**
+     * Public comments: on published posts without a password, whatever the post type, and never mixed
+     * up in the cache with the same query without that rule.
+     */
+    public function test_public_comments_leave_out_password_posts_of_every_type() {
+        register_post_type( 'wpuf_quiet', [ 'public' => true, 'exclude_from_search' => true ] );
+        $user = self::factory()->user->create();
+        $ids  = [];
+
+        foreach ( [ 'open' => [], 'locked' => [ 'post_password' => 'x' ], 'private' => [ 'post_status' => 'private' ] ] as $name => $args ) {
+            $post         = self::factory()->post->create( $args + [ 'post_type' => 'wpuf_quiet' ] );
+            $ids[ $name ] = self::factory()->comment->create( [ 'comment_post_ID' => $post, 'user_id' => $user, 'comment_approved' => 1 ] );
+        }
+
+        $args = [ 'user_id' => $user, 'fields' => 'ids', 'post_status' => 'publish' ];
+        $this->assertEqualSets( [ $ids['open'] ], wpuf_get_public_comments( $args ) );
+        $this->assertEqualSets( [ $ids['open'], $ids['locked'] ], get_comments( $args ) );
+        $this->assertSame( 1, wpuf_get_public_comments( [ 'user_id' => $user, 'count' => true ] ) );
+        unregister_post_type( 'wpuf_quiet' );
     }
 }

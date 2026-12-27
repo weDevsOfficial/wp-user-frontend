@@ -328,4 +328,81 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
         $this->assertStringStartsWith( 'window.fetch(', $js );
         $this->assertStringContainsString( 'X-WP-Nonce', $js );
     }
+
+    /**
+     * The Ajax Login widget shows the login form's captcha and its route checks it.
+     */
+    public function test_widget_login_needs_the_captcha_the_login_form_asks_for() {
+        self::factory()->user->create( [ 'user_login' => 'captcha_user', 'user_pass' => 'secret-pass-1' ] );
+        wp_set_current_user( 0 );
+
+        $solved = false;
+        add_filter(
+            'pre_http_request',
+            function () use ( &$solved ) {
+                return [ 'body' => wp_json_encode( [ 'success' => $solved, 'error-codes' => [], 'hostname' => wp_parse_url( home_url(), PHP_URL_HOST ) ] ), 'response' => [ 'code' => 200 ] ];
+            }
+        );
+        $login = function ( array $extra ) {
+            wp_set_current_user( 0 );
+
+            return $this->request( 'POST', '/wpuf/v1/auth/login', $extra + [ 'wpuf_nonce' => wp_create_nonce( 'wpuf_lost_pass' ), 'log' => 'captcha_user', 'pwd' => 'secret-pass-1' ] )->get_status();
+        };
+
+        foreach (
+            [
+                'g-recaptcha-response'  => [ [ 'recaptcha_public' => 'pub', 'recaptcha_private' => 'priv' ], [ 'login_form_recaptcha' => 'on' ], 'g-recaptcha' ],
+                'cf-turnstile-response' => [ [ 'enable_turnstile' => 'on', 'turnstile_site_key' => 'site', 'turnstile_secret_key' => 'secret' ], [ 'login_form_turnstile' => 'on' ], 'cf-turnstile' ],
+            ] as $token => $row
+        ) {
+            update_option( 'wpuf_general', $row[0] );
+            update_option( 'wpuf_profile', $row[1] );
+
+            $solved = false;
+            $this->assertSame( 400, $login( [] ), $token . ' left out' );
+            $this->assertSame( 400, $login( [ $token => 'forged-' . $token ] ), $token . ' forged' );
+
+            $solved = true;
+            $this->assertSame( 200, $login( [ $token => 'solved-' . $token ] ), $token . ' solved' );
+
+            wp_set_current_user( 0 );
+            ob_start();
+            the_widget( \WeDevs\Wpuf\Widgets\Login_Widget::class, [ 'title' => '', 'log_in_header' => '', 'pwd_reset_header' => '', 'uname_label' => '', 'pwd_label' => '', 'remember_label' => '', 'log_in_label' => '', 'pass_reset_label' => '' ] );
+            $this->assertStringContainsString( 'class="' . $row[2] . '"', ob_get_clean(), 'the widget shows it' );
+        }
+
+        update_option( 'wpuf_general', [] );
+        update_option( 'wpuf_profile', [] );
+        $this->assertSame( 200, $login( [] ), 'no captcha asked for' );
+    }
+
+    /**
+     * The login, reset and registration forms posted without JavaScript have the limit of their routes.
+     */
+    public function test_forms_posted_without_javascript_are_rate_limited() {
+        wp_set_current_user( 0 );
+        update_option( 'users_can_register', 1 );
+        add_filter( 'wpuf_rate_limit', fn( $limit, $key ) => false === strpos( $key, '_address' ) ? 1 : $limit, 10, 2 );
+        $forms = [
+            [ wpuf()->frontend->simple_login, 'process_login', 'login_errors', [ 'wpuf_login' => 'true', 'wpuf-login-nonce' => 'x', 'log' => 'someone', 'pwd' => 'x' ] ],
+            [ wpuf()->frontend->simple_login, 'process_reset_password', 'login_errors', [ 'wpuf_reset_password' => 'true', '_wpnonce' => 'x', 'user_login' => 'someone' ] ],
+            [ wpuf()->frontend->registration, 'process_registration', 'registration_errors', [ 'wpuf_registration' => 'true', '_wpnonce' => wp_create_nonce( 'wpuf_registration_action' ) ] ],
+        ];
+
+        foreach ( $forms as $form ) {
+            $errors = new ReflectionProperty( $form[0], $form[2] );
+            $errors->setAccessible( true );
+            $_POST = $form[3];
+
+            foreach ( [ false, true ] as $limited ) {
+                $errors->setValue( $form[0], [] );
+                $form[0]->{$form[1]}();
+                $this->assertSame( $limited, false !== strpos( implode( ' ', $errors->getValue( $form[0] ) ), 'Too many attempts' ), $form[1] );
+            }
+
+            $errors->setValue( $form[0], [] );
+        }
+
+        $_POST = [];
+    }
 }

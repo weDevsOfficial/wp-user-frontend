@@ -179,4 +179,18 @@ class SubscriptionDomainStoresTest extends WP_UnitTestCase {
         $this->assertNull( $tx->transaction_id_for_pack( 8, 10 ) );
         $this->assertSame( '', $tx->last_completed_gateway( 8 ) );
     }
+
+    /**
+     * The pack a gateway charges from has its trial only for a user who never used one.
+     */
+    public function test_a_used_trial_is_gone_from_the_pack_the_gateways_read() {
+        $pack = self::factory()->post->create( [ 'post_type' => 'wpuf_subscription' ] );
+        update_post_meta( $pack, '_trial_status', 'yes' );
+        update_post_meta( $pack, '_trial_duration', '7' );
+        wp_set_current_user( self::factory()->user->create() );
+
+        $this->assertSame( 'yes', wpuf()->subscription->get_subscription( $pack )->meta_value['trial_status'] );
+        update_user_meta( get_current_user_id(), '_wpuf_used_trial', 'yes' );
+        $this->assertArrayNotHasKey( 'trial_status', wpuf()->subscription->get_subscription( $pack )->meta_value );
+    }
 }

@@ -651,16 +651,16 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
-     * Save Draft on a live post writes only the columns its form has, as text, and keeps the post type.
+     * Save Draft on an existing post writes only the columns its form has, as text, and keeps the post type.
      */
-    public function test_save_draft_on_a_live_post_writes_only_the_form_columns() {
+    public function test_save_draft_on_an_existing_post_writes_only_the_form_columns() {
         $user = self::factory()->user->create( [ 'role' => 'author' ] );
         wp_set_current_user( $user );
         $form_id = $this->form();
         $post    = self::factory()->post->create(
             [
                 'post_author'  => $user,
-                'post_status'  => 'publish',
+                'post_status'  => 'draft',
                 'post_content' => 'Live body',
                 'post_excerpt' => 'Live excerpt',
             ]
@@ -791,6 +791,191 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         $this->assertSame( '2024-08-20 00:07:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( '20/08/2024 12:07 am', 'dd/mm/yy' ) ) );
         $this->assertSame( '2024-08-20 00:00:00', gmdate( 'Y-m-d H:i:s', wpuf_publish_time_timestamp( 'August 20, 2024', 'MM d, yy' ) ) );
         $this->assertFalse( wpuf_publish_time_timestamp( 'not a date 02:07', 'mm/dd/yy' ) );
+    }
+
+    /**
+     * Save Draft on an own post no form made does not tie it to the form: the next submit still passes
+     * the form's gate instead of counting as an edit (wpuf-pro#2075, through the draft route).
+     */
+    public function test_save_draft_does_not_turn_an_own_post_into_an_entry_of_the_form() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form( [ 'post_status' => 'pending', 'edit_post_status' => 'publish' ] );
+        $post    = self::factory()->post->create( [ 'post_author' => $user, 'post_status' => 'draft' ] );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id, [ 'post_id' => $post ] ) );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertSame( '', get_post_meta( $post, '_wpuf_form_id', true ) );
+
+        $response = $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post, $this->submission( $form_id ) );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertSame( 'pending', get_post_status( $post ), 'moderated like a new post' );
+    }
+
+    /**
+     * A closed form (here: its role rule) takes no draft into an own post it did not make.
+     */
+    public function test_save_draft_on_an_own_post_needs_the_forms_role() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form( [ 'post_permission' => 'role_base', 'roles' => [ 'editor' ] ] );
+        $post    = self::factory()->post->create( [ 'post_author' => $user, 'post_status' => 'draft', 'post_title' => 'mine' ] );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id, [ 'post_id' => $post ] ) );
+
+        $this->assertSame( 403, $response->get_status() );
+        $this->assertSame( 'mine', get_the_title( $post ) );
+    }
+
+    /**
+     * A draft files the post only under terms the field offers.
+     */
+    public function test_save_draft_keeps_out_a_term_the_field_does_not_offer() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $offered = self::factory()->category->create();
+        $hidden  = self::factory()->category->create();
+        $form_id = $this->form();
+        wpuf_insert_form_field( $form_id, [ 'template' => 'taxonomy', 'input_type' => 'taxonomy', 'name' => 'category', 'type' => 'checkbox', 'label' => 'Category', 'is_meta' => 'no', 'required' => 'no', 'exclude_type' => 'include', 'exclude' => [ $offered ], 'wpuf_cond' => null ], null, 20 );
+
+        foreach ( [ $hidden => false, $offered => true ] as $term => $stored ) {
+            $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id, [ 'category' => [ (string) $term ] ] ) );
+            $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+            $this->assertSame( $stored, has_category( $term, $response->get_data()['post_id'] ) );
+        }
+    }
+
+    /**
+     * A Category field hidden from this user by its visibility setting is not theirs to set.
+     */
+    public function test_submit_ignores_a_category_field_hidden_from_the_user() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $term    = self::factory()->category->create();
+        $form_id = $this->form();
+        wpuf_insert_form_field( $form_id, [ 'template' => 'taxonomy', 'input_type' => 'taxonomy', 'name' => 'category', 'type' => 'checkbox', 'label' => 'Category', 'is_meta' => 'no', 'required' => 'no', 'css' => '', 'wpuf_cond' => null, 'wpuf_visibility' => [ 'selected' => 'logged_in', 'choices' => [ 'administrator' ] ] ], null, 20 );
+
+        $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id, [ 'category' => [ (string) $term ] ] ) );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $this->assertFalse( has_category( $term, (int) url_to_postid( $response->get_data()['redirect_to'] ) ) );
+    }
+
+    private function category_form( array $field = [], array $settings = [] ) {
+        $form_id = $this->form( $settings );
+        wpuf_insert_form_field( $form_id, array_merge( [ 'template' => 'taxonomy', 'input_type' => 'taxonomy', 'name' => 'category', 'type' => 'checkbox', 'label' => 'Category', 'is_meta' => 'no', 'required' => 'no', 'css' => '', 'wpuf_cond' => null ], $field ), null, 20 );
+
+        return $form_id;
+    }
+
+    private function own_post( $form_id, array $args = [] ) {
+        $post = self::factory()->post->create( array_merge( [ 'post_author' => get_current_user_id() ], $args ) );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+
+        return $post;
+    }
+
+    private function categories( $post ) {
+        $ids = wp_get_post_categories( $post );
+        sort( $ids );
+
+        return $ids;
+    }
+
+    /**
+     * A term is picked by id: its name sent as text files no post, on a draft or on a submit whose
+     * field sits in a conditional step (the validator skips those).
+     */
+    public function test_a_category_sent_by_name_is_not_stored() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $offered = self::factory()->category->create();
+        $hidden  = self::factory()->category->create( [ 'name' => 'Staff Only' ] );
+        $form_id = $this->category_form( [ 'exclude_type' => 'include', 'exclude' => [ $offered ] ] );
+        wpuf_insert_form_field( $form_id, [ 'template' => 'step_start', 'input_type' => 'step_start', 'name' => 'step', 'label' => 'Step', 'wpuf_cond' => [ 'condition_status' => 'yes' ] ], null, 19 );
+
+        foreach ( [ 'drafts', 'submissions' ] as $way ) {
+            $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/' . $way, $this->submission( $form_id, [ 'category' => 'Staff Only' ] ) );
+            $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+            $post = get_posts( [ 'post_type' => 'post', 'post_status' => 'any', 'fields' => 'ids', 'orderby' => 'ID', 'numberposts' => 1 ] )[0];
+            $this->assertNotContains( $hidden, $this->categories( $post ), $way );
+        }
+    }
+
+    /**
+     * A post keeps the categories it has: one the field stopped offering (the form sends it back), and
+     * all of them when the field is hidden from the user or read-only.
+     */
+    public function test_an_edit_keeps_the_categories_the_form_may_not_change() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $offered = self::factory()->category->create();
+        $old     = self::factory()->category->create();
+        $limits  = [ 'exclude_type' => 'include', 'exclude' => [ $offered ] ];
+        $hidden  = [ 'wpuf_visibility' => [ 'selected' => 'logged_in', 'choices' => [ 'administrator' ] ] ];
+
+        foreach (
+            [
+                'no longer offered' => [ $limits, [ (string) $old, (string) $offered ], [ $offered, $old ] ],
+                'a foreign term'    => [ $limits, [ (string) self::factory()->category->create() ], [ $old ] ],
+                'hidden field'      => [ $hidden, [ (string) $offered ], [ $old ] ],
+                'read-only field'   => [ [ 'read_only' => true ], [ (string) $offered ], [ $old ] ],
+            ] as $case => $row
+        ) {
+            $form_id = $this->category_form( $row[0], [ 'edit_post_status' => 'publish' ] );
+
+            foreach ( [ 'drafts', 'submissions' ] as $way ) {
+                if ( 'a foreign term' === $case && 'submissions' === $way ) {
+                    continue; // Submit answers with an error there.
+                }
+
+                $post     = $this->own_post( $form_id, [ 'post_status' => 'drafts' === $way ? 'draft' : 'publish', 'post_category' => [ $old ] ] );
+                $input    = $this->submission( $form_id, [ 'post_id' => $post, 'category' => $row[1] ] );
+                $response = 'drafts' === $way ? $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $input ) : $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post, $input );
+
+                $this->assertSame( 200, $response->get_status(), $case . $way . wp_json_encode( $response->get_data() ) );
+                $this->assertSame( $row[2], $this->categories( $post ), $case . ', ' . $way );
+            }
+        }
+    }
+
+    /**
+     * Unticking every category still clears them.
+     */
+    public function test_an_edit_can_clear_the_categories() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $form_id = $this->category_form( [], [ 'edit_post_status' => 'publish' ] );
+        $old     = self::factory()->category->create();
+        $post    = $this->own_post( $form_id, [ 'post_category' => [ $old ] ] );
+
+        $response = $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post, $this->submission( $form_id, [ 'category' => '0' ] ) );
+
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertNotContains( $old, $this->categories( $post ) );
+    }
+
+    /**
+     * Save Draft on a live post follows the form's rules for edits: to review when the form sends edits
+     * there, else the post stays live and has to pass the form's checks.
+     */
+    public function test_save_draft_on_a_live_post_follows_the_forms_edit_rules() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+
+        $review = $this->form( [ 'edit_post_status' => 'pending' ] );
+        $post   = $this->own_post( $review );
+        $this->assertSame( 200, $this->request( 'POST', '/wpuf/v1/forms/' . $review . '/drafts', $this->submission( $review, [ 'post_id' => $post ] ) )->get_status() );
+        $this->assertSame( 'pending', get_post_status( $post ) );
+
+        foreach ( [ 'publish', '_nochange' ] as $status ) {
+            $form = $this->form( [ 'edit_post_status' => $status ] );
+            $post = $this->own_post( $form, [ 'post_title' => 'Live' ] );
+            $this->assertSame( 400, $this->request( 'POST', '/wpuf/v1/forms/' . $form . '/drafts', $this->submission( $form, [ 'post_id' => $post, 'post_title' => '' ] ) )->get_status(), $status );
+            $this->assertSame( 'Live', get_the_title( $post ), $status );
+            $this->assertSame( 200, $this->request( 'POST', '/wpuf/v1/forms/' . $form . '/drafts', $this->submission( $form, [ 'post_id' => $post ] ) )->get_status(), $status );
+            $this->assertSame( 'publish', get_post_status( $post ), $status );
+        }
+
+        // A post waiting for review is never published by Save Draft.
+        $form = $this->form( [ 'edit_post_status' => 'publish' ] );
+        $post = $this->own_post( $form, [ 'post_status' => 'pending' ] );
+        $this->request( 'POST', '/wpuf/v1/forms/' . $form . '/drafts', $this->submission( $form, [ 'post_id' => $post ] ) );
+        $this->assertSame( 'pending', get_post_status( $post ) );
     }
 }
 

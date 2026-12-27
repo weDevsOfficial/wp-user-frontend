@@ -61,6 +61,9 @@ class Upload_Ajax {
             if ( ! $guest_post ) {
                 die( 'error' );
             }
+        } elseif ( ! wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Forms\Upload_Service::class )->can_upload( $form_id ) ) {
+            // Added to develop's copy: a role based form takes files only from who may use it, as the new UI.
+            die( 'error' );
         }
 
         // Bind the request to a real upload-capable field in the form. The client

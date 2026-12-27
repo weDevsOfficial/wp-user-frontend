@@ -48,6 +48,16 @@ class Login_Widget extends WP_Widget {
             return new WP_Error( 'wpuf_login_empty', __( 'Please fill all form fields', 'wp-user-frontend' ), [ 'status' => 400 ] );
         }
 
+        // The widget shows the login form's captcha, so it is checked like there.
+        $captcha = Simple_Login::check_widget_captcha(
+            isset( $input['g-recaptcha-response'] ) && is_string( $input['g-recaptcha-response'] ) ? sanitize_text_field( $input['g-recaptcha-response'] ) : '',
+            isset( $input['cf-turnstile-response'] ) && is_string( $input['cf-turnstile-response'] ) ? sanitize_text_field( $input['cf-turnstile-response'] ) : ''
+        );
+
+        if ( is_wp_error( $captcha ) ) {
+            return new WP_Error( 'wpuf_login_captcha', $captcha->get_error_message(), [ 'status' => 400 ] );
+        }
+
         $user = wp_signon(
             [
                 'user_login'    => $user_login,
@@ -253,7 +263,9 @@ class Login_Widget extends WP_Widget {
                     <p><?php echo wp_kses_post( $log_in_header ); ?></p>
 
                     <?php
+                    add_filter( 'login_form_middle', [ Simple_Login::class, 'add_turnstile_to_widget' ] );
                     wp_login_form( $login_args );
+                    remove_filter( 'login_form_middle', [ Simple_Login::class, 'add_turnstile_to_widget' ] );
 
                     if ( get_option( 'users_can_register' ) ) {
                         $registration_url = sprintf( '<a href="%s">%s</a>', esc_url( wp_registration_url() ), __( 'Register', 'wp-user-frontend' ) );

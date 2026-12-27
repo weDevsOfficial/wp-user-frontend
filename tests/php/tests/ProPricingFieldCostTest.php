@@ -87,7 +87,8 @@ class ProPricingFieldCostTest extends WP_UnitTestCase {
     }
 
     private function cost( $class, array $data ) {
-        $_POST = array_merge( [ 'form_id' => $this->form_id ], $data );
+        // The form always sends its two price inputs; empty they cost 5 (the minimum) and 20 (fixed).
+        $_POST = array_merge( [ 'form_id' => $this->form_id, 'amount' => '', 'fee' => '' ], $data );
 
         return ( new $class() )->calculate_pricing_cost( 0, $_POST );
     }
@@ -96,21 +97,21 @@ class ProPricingFieldCostTest extends WP_UnitTestCase {
      * @dataProvider copies
      */
     public function test_valid_amounts_are_charged_as_entered( $class ) {
-        $this->assertEqualsWithDelta( 12.5, $this->cost( $class, [ 'amount' => '12.5' ] ), 0.001 );
-        $this->assertEqualsWithDelta( 20.0, $this->cost( $class, [ 'fee' => '20' ] ), 0.001 );
-        $this->assertEqualsWithDelta( 3.0, $this->cost( $class, [ 'plan' => 'a' ] ), 0.001 );
-        $this->assertEqualsWithDelta( 8.0, $this->cost( $class, [ 'seats' => 'a', 'seats_qty' => '4' ] ), 0.001, 'quantity input on' );
+        $this->assertEqualsWithDelta( 32.5, $this->cost( $class, [ 'amount' => '12.5' ] ), 0.001 );
+        $this->assertEqualsWithDelta( 25.0, $this->cost( $class, [ 'fee' => '20' ] ), 0.001 );
+        $this->assertEqualsWithDelta( 28.0, $this->cost( $class, [ 'plan' => 'a' ] ), 0.001 );
+        $this->assertEqualsWithDelta( 33.0, $this->cost( $class, [ 'seats' => 'a', 'seats_qty' => '4' ] ), 0.001, 'quantity input on' );
     }
 
     /**
      * @dataProvider copies
      */
     public function test_posted_amounts_stay_inside_the_field_settings( $class ) {
-        $this->assertEqualsWithDelta( 20.0, $this->cost( $class, [ 'fee' => '0.01' ] ), 0.001, 'fixed mode costs the default' );
-        $this->assertEqualsWithDelta( 5.0, $this->cost( $class, [ 'amount' => '1' ] ), 0.001, 'below min' );
-        $this->assertEqualsWithDelta( 5.0, $this->cost( $class, [ 'amount' => '-100' ] ), 0.001, 'negative' );
-        $this->assertEqualsWithDelta( 50.0, $this->cost( $class, [ 'amount' => '9999' ] ), 0.001, 'above max' );
-        $this->assertEqualsWithDelta( 3.0, $this->cost( $class, [ 'plan' => 'a', 'plan_qty' => '0' ] ), 0.001 );
-        $this->assertEqualsWithDelta( 3.0, $this->cost( $class, [ 'plan' => 'a', 'plan_qty' => '50' ] ), 0.001, 'no quantity input, quantity 1' );
+        $this->assertEqualsWithDelta( 25.0, $this->cost( $class, [ 'fee' => '0.01' ] ), 0.001, 'fixed mode costs the default' );
+        $this->assertEqualsWithDelta( 25.0, $this->cost( $class, [ 'amount' => '1' ] ), 0.001, 'below min' );
+        $this->assertEqualsWithDelta( 25.0, $this->cost( $class, [ 'amount' => '-100' ] ), 0.001, 'negative' );
+        $this->assertEqualsWithDelta( 70.0, $this->cost( $class, [ 'amount' => '9999' ] ), 0.001, 'above max' );
+        $this->assertEqualsWithDelta( 28.0, $this->cost( $class, [ 'plan' => 'a', 'plan_qty' => '0' ] ), 0.001 );
+        $this->assertEqualsWithDelta( 28.0, $this->cost( $class, [ 'plan' => 'a', 'plan_qty' => '50' ] ), 0.001, 'no quantity input, quantity 1' );
     }
 }

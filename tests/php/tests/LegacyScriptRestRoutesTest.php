@@ -369,6 +369,7 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
             ob_start();
             the_widget( \WeDevs\Wpuf\Widgets\Login_Widget::class, [ 'title' => '', 'log_in_header' => '', 'pwd_reset_header' => '', 'uname_label' => '', 'pwd_label' => '', 'remember_label' => '', 'log_in_label' => '', 'pass_reset_label' => '' ] );
             $this->assertStringContainsString( 'class="' . $row[2] . '"', ob_get_clean(), 'the widget shows it' );
+            $this->assertTrue( wp_script_is( 'wpuf-ajax_login', 'enqueued' ), 'the widget loads its script, so the form posts to the route' );
         }
 
         update_option( 'wpuf_general', [] );

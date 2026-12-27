@@ -214,9 +214,9 @@ class Login_Widget extends WP_Widget {
      * @return void
      */
     public function widget( $args, $instance ) {
-        wp_enqueue_script( 'wpuf_ajax_login' );
+        wp_enqueue_script( 'wpuf-ajax_login' ); // The handle Assets registers; the old name loaded nothing, so the form posted to wp-login.php.
         wp_localize_script(
-            'wpuf_ajax_login',
+            'wpuf-ajax_login',
             'wpuf_ajax', [
                 'rest'    => wpuf_rest_script_data(),
                 'nonce'   => wp_create_nonce( 'wpuf_lost_pass' ),

@@ -875,7 +875,8 @@ class Frontend_Form extends Frontend_Render_Form {
 
         if ( $replace ) {
             foreach ( $replace as $index => $meta_key ) {
-                $value = get_post_meta( $post_id, $meta_key, false );
+                $value      = get_post_meta( $post_id, $meta_key, false );
+                $input_type = $this->get_field_input_type( $meta_key );
 
                 if ( isset( $value[0] ) && is_array( $value[0] ) ) {
                     $new_value = implode( '; ', $value[0] );
@@ -890,23 +891,13 @@ class Frontend_Form extends Frontend_Render_Form {
                     $is_first = true;
 
                     foreach ( $value as $val ) {
-                        if ( $is_first ) {
-                            if ( get_post_mime_type( (int) $val ) ) {
-                                $meta_val = wp_get_attachment_url( $val );
-                            } else {
-                                $meta_val = $val;
-                            }
-                            $is_first = false;
-                        } elseif ( get_post_mime_type( (int) $val ) ) {
-                                $meta_val = $meta_val . ', ' . wp_get_attachment_url( $val );
-						} else {
-							$meta_val = $meta_val . ', ' . $val;
-                        }
+                        $resolved = $this->maybe_attachment_url( $val, $input_type );
 
-                        if ( get_post_mime_type( (int) $val ) ) {
-                            $meta_val = $meta_val . ',' . wp_get_attachment_url( $val );
+                        if ( $is_first ) {
+                            $meta_val = $resolved;
+                            $is_first = false;
                         } else {
-                            $meta_val = $meta_val . ',' . $val;
+                            $meta_val = $meta_val . ', ' . $resolved;
                         }
                     }
                     $original_value = $original_value . $meta_val;
@@ -916,11 +907,7 @@ class Frontend_Form extends Frontend_Render_Form {
                         $new_value = implode( ', ', $value );
                     }
 
-                    if ( get_post_mime_type( (int) $new_value ) ) {
-                        $original_value = wp_get_attachment_url( $new_value );
-                    } else {
-                        $original_value = $new_value;
-                    }
+                    $original_value = $this->maybe_attachment_url( $new_value, $input_type );
                 }
 
                 $content = str_replace( $search[ $index ], $original_value, $content );

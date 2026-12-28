@@ -194,6 +194,11 @@ class Post_Form_Handler {
         }
 
         if ( $is_new_submission ) {
+            // Also the first Submit of a saved draft, which comes through the edit route.
+            if ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( wpuf_admin_role() ) ) {
+                wpuf()->ajax->send_error( __( 'Invalid form.', 'wp-user-frontend' ) );
+            }
+
             [ $user_can_post, $submission_info ] = $form->is_submission_open( $form, $this->form_settings );
             $user_can_post                       = apply_filters( 'wpuf_can_post', $user_can_post, $form_id, $this->form_settings );
             $submission_info                     = apply_filters( 'wpuf_addpost_notice', $submission_info, $form_id, $this->form_settings );

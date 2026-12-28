@@ -286,6 +286,35 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         $this->assertSame( (string) $form_id, get_post_meta( $data['post_id'], '_wpuf_form_id', true ) );
     }
 
+    /**
+     * The first Submit of a saved draft is a new entry: a form unpublished in between takes it no more,
+     * while a post the form already took stays editable.
+     */
+    public function test_an_unpublished_form_takes_no_first_submit_of_a_draft() {
+        $user = self::factory()->user->create( [ 'role' => 'editor' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form( [ 'draft_post' => 'true', 'post_status' => 'publish', 'edit_post_status' => '_nochange' ] );
+        $draft   = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id ) )->get_data()['post_id'];
+        $post    = self::factory()->post->create( [ 'post_author' => $user ] );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+        wp_update_post( [ 'ID' => $form_id, 'post_status' => 'draft' ] );
+
+        $new = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id ) );
+        $this->assertSame( 404, $new->get_status() );
+
+        $path     = '/wpuf/v1/forms/' . $form_id . '/submissions/';
+        $response = $this->request( 'PUT', $path . $draft, $this->submission( $form_id ) );
+        $this->assertSame( 'Invalid form.', $response->get_data()['message'] ?? '', wp_json_encode( $response->get_data() ) );
+        $this->assertSame( 'draft', get_post_status( $draft ) );
+
+        $response = $this->request( 'PUT', $path . $post, $this->submission( $form_id, [ 'post_title' => 'Changed' ] ) );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+        $this->assertSame( 'Changed', get_the_title( $post ) );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $this->assertSame( 200, $this->request( 'PUT', $path . $draft, $this->submission( $form_id ) )->get_status() );
+    }
+
     public function test_draft_needs_a_logged_in_user() {
         wp_set_current_user( 0 );
         $form_id = $this->form( [ 'post_permission' => 'guest_post' ] );

@@ -154,7 +154,6 @@ class DraftRoleRuleTest extends WP_Ajax_UnitTestCase {
      * An unpublished form saves no drafts, except for an admin who tests it.
      */
     public function test_an_unpublished_form_saves_no_drafts() {
-        ( new \WeDevs\Wpuf\Admin\Forms\Admin_Form() )->register_post_type();
         update_post_meta( $this->form_id, 'wpuf_form_settings', array_merge( (array) wpuf_get_form_settings( $this->form_id ), [ 'post_permission' => 'everyone' ] ) );
         wp_update_post( [ 'ID' => $this->form_id, 'post_status' => 'draft' ] );
 
@@ -169,9 +168,6 @@ class DraftRoleRuleTest extends WP_Ajax_UnitTestCase {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
         $this->assertSame( 200, $this->rest_draft()->get_status() );
         $this->assertTrue( $this->classic_draft()['success'] );
-
-        unregister_post_type( 'wpuf_forms' );
-        unregister_post_type( 'wpuf_profile' );
     }
 
     /**

@@ -215,7 +215,8 @@ class FormsPublicController extends RestController {
 
     /**
      * Saving a draft: logged in, and (as `can_submit`) a draft or trashed form takes no
-     * entries; its editors may still test it.
+     * entries; an admin may still test it (the form post type is not registered in a REST
+     * request, so `edit_post` on the form cannot be checked).
      *
      * @since WPUF_SINCE
      *
@@ -232,7 +233,7 @@ class FormsPublicController extends RestController {
 
         $form_id = (int) $request['id'];
 
-        if ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( 'edit_post', $form_id ) ) {
+        if ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( wpuf_admin_role() ) ) {
             return $this->error( 'not_found', __( 'Your selected form is no longer available.', 'wp-user-frontend' ), 404 );
         }
 
@@ -256,10 +257,10 @@ class FormsPublicController extends RestController {
             return $read;
         }
 
-        // A draft or trashed form takes no entries (its schema is refused too); its editors may still test it.
+        // A draft or trashed form takes no entries (its schema is refused too); an admin may still test it.
         $form_id = (int) $request['id'];
 
-        if ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( 'edit_post', $form_id ) ) {
+        if ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( wpuf_admin_role() ) ) {
             return $this->error( 'not_found', __( 'Your selected form is no longer available.', 'wp-user-frontend' ), 404 );
         }
 

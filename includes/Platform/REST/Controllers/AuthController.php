@@ -156,6 +156,7 @@ class AuthController extends RestController {
                 'log'                   => $request->get_param( 'log' ),
                 'pwd'                   => $request->get_param( 'pwd' ),
                 'rememberme'            => $request->get_param( 'rememberme' ),
+                'redirect_to'           => $request->get_param( 'redirect_to' ),
                 'g-recaptcha-response'  => $request->get_param( 'g-recaptcha-response' ),
                 'cf-turnstile-response' => $request->get_param( 'cf-turnstile-response' ),
             ]

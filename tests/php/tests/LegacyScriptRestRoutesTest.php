@@ -147,6 +147,36 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
         $this->assertSame( 400, $this->request( 'POST', '/wpuf/v1/auth/login', [ 'wpuf_nonce' => wp_create_nonce( 'wpuf_lost_pass' ) ] )->get_status(), 'logged in already' );
     }
 
+    /**
+     * A widget login goes where wp-login.php would send it: the page the form was on, the page of
+     * the "Default Login Redirect" setting, or what another plugin answers, never another site.
+     */
+    public function test_widget_login_follows_the_default_login_redirect() {
+        self::factory()->user->create( [ 'user_login' => 'redirect_user', 'user_pass' => 'secret-pass-1' ] );
+        $page  = self::factory()->post->create( [ 'post_type' => 'page' ] );
+        $here  = home_url( '/news/' );
+        $login = function ( $from ) {
+            wp_set_current_user( 0 );
+            $response = $this->request( 'POST', '/wpuf/v1/auth/login', [ 'wpuf_nonce' => wp_create_nonce( 'wpuf_lost_pass' ), 'log' => 'redirect_user', 'pwd' => 'secret-pass-1', 'redirect_to' => $from ] );
+            $this->assertSame( 200, $response->get_status() );
+
+            return $response->get_data()['redirect'];
+        };
+
+        update_option( 'wpuf_profile', [ 'redirect_after_login_page' => $page ] );
+        $this->assertSame( $here, $login( $here ), 'setting off: the page the form was on' );
+
+        update_option( 'wpuf_profile', [ 'redirect_after_login_page' => $page, 'wp_default_login_redirect' => 'on' ] );
+        $this->assertSame( get_permalink( $page ), $login( $here ), 'setting on: the chosen page' );
+
+        update_option( 'wpuf_profile', [] );
+        $this->assertSame( '', $login( 'https://elsewhere.example/' ), 'another site' );
+        $this->assertSame( '', $login( [ $here ] ), 'not a text' );
+
+        add_filter( 'login_redirect', fn( $to, $requested, $user ) => home_url( '/member/' . $user->user_login . '/' ), 20, 3 );
+        $this->assertSame( home_url( '/member/redirect_user/' ), $login( $here ), 'another plugin' );
+    }
+
     public function test_widget_lost_password_sends_the_mail_and_answers_errors_as_html() {
         self::factory()->user->create(
             [
@@ -369,6 +399,7 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
             ob_start();
             the_widget( \WeDevs\Wpuf\Widgets\Login_Widget::class, [ 'title' => '', 'log_in_header' => '', 'pwd_reset_header' => '', 'uname_label' => '', 'pwd_label' => '', 'remember_label' => '', 'log_in_label' => '', 'pass_reset_label' => '' ] );
             $this->assertStringContainsString( 'class="' . $row[2] . '"', ob_get_clean(), 'the widget shows it' );
+            $this->assertTrue( wp_script_is( 'wpuf-ajax_login', 'registered' ), 'the script exists' );
             $this->assertTrue( wp_script_is( 'wpuf-ajax_login', 'enqueued' ), 'the widget loads its script, so the form posts to the route' );
         }
 

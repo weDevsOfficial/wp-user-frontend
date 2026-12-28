@@ -26,9 +26,9 @@ class Login_Widget extends WP_Widget {
      *
      * @since WPUF_SINCE
      *
-     * @param array $input `log`, `pwd`, `rememberme`
+     * @param array $input `log`, `pwd`, `rememberme`, `redirect_to` and the captcha answers
      *
-     * @return array|WP_Error `message`, or the error
+     * @return array|WP_Error `message` and `redirect` (empty: stay on the page), or the error
      */
     public function login( array $input ) {
         $user_login = isset( $input['log'] ) ? sanitize_text_field( $input['log'] ) : '';
@@ -80,7 +80,14 @@ class Login_Widget extends WP_Widget {
             return new WP_Error( 'wpuf_login_failed', $message, [ 'status' => 403 ] );
         }
 
-        return [ 'message' => __( 'Login successful!', 'wp-user-frontend' ) ];
+        // The page wp-login.php would open next: "Default Login Redirect" and other plugins hook this core filter.
+        $requested = isset( $input['redirect_to'] ) && is_string( $input['redirect_to'] ) ? esc_url_raw( $input['redirect_to'] ) : '';
+        $redirect  = apply_filters( 'login_redirect', $requested, $requested, $user ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+
+        return [
+            'message'  => __( 'Login successful!', 'wp-user-frontend' ),
+            'redirect' => esc_url_raw( wp_validate_redirect( (string) $redirect, '' ) ),
+        ];
     }
 
     /**

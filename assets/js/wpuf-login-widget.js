@@ -51,8 +51,13 @@ jQuery( function($) {
         errors.empty();
 
         window.wpufRest.request( wpuf_ajax.rest, 'auth/login', { method: 'POST', data: body } )
-            .then( function() {
-                window.location.reload();
+            .then( function( result ) {
+                // This page again, unless the site sends its members elsewhere after a login.
+                if ( result && result.redirect && result.redirect !== form.find('[name="redirect_to"]').val() ) {
+                    window.location.assign( result.redirect );
+                } else {
+                    window.location.reload();
+                }
             } )
             .catch( function( error ) {
                 errors.html( errorMessage( error ) );

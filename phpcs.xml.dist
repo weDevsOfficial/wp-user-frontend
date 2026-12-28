@@ -26,12 +26,12 @@
     <!-- Vendored weDevs settings library; kept as shipped so it can be updated from upstream. -->
     <exclude-pattern>*/Lib/WeDevs_Settings_API.php</exclude-pattern>
     <exclude-pattern>*/tests/*</exclude-pattern>
-    <exclude-pattern>*.js</exclude-pattern>
-    <exclude-pattern>*.mo</exclude-pattern>
-    <exclude-pattern>*.po</exclude-pattern>
-    <exclude-pattern>*.twig</exclude-pattern>
-    <exclude-pattern>*.css</exclude-pattern>
-    <exclude-pattern>*.scss</exclude-pattern>
+    <exclude-pattern>*\.js$</exclude-pattern>
+    <exclude-pattern>*\.mo$</exclude-pattern>
+    <exclude-pattern>*\.po$</exclude-pattern>
+    <exclude-pattern>*\.twig$</exclude-pattern>
+    <exclude-pattern>*\.css$</exclude-pattern>
+    <exclude-pattern>*\.scss$</exclude-pattern>
     <exclude-pattern>languages/*</exclude-pattern>
 
 	<!-- How to scan -->

@@ -3,6 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- a template: the profile layout includes it inside a method, so these are its own variables.
 $user_id = $user->ID;
 
 // Get current page from query string for posts pagination
@@ -52,7 +53,10 @@ $pagination = [
             
             <!-- Table Body -->
             <div class="table-body !wpuf-bg-white">
-                <?php while ( $user_posts->have_posts() ) : $user_posts->the_post(); ?>
+                <?php
+                while ( $user_posts->have_posts() ) :
+                    $user_posts->the_post();
+                    ?>
                 <div class="table-row !wpuf-border-b !wpuf-border-gray-100 last:!wpuf-border-b-0 hover:!wpuf-bg-emerald-50 !wpuf-transition-colors !wpuf-duration-150 !wpuf-h-[58px] !wpuf-flex !wpuf-items-center">
                     <div class="!wpuf-grid !wpuf-grid-cols-12 !wpuf-gap-4 !wpuf-px-6 !wpuf-items-center !wpuf-w-full">
                         <div class="!wpuf-col-span-6">
@@ -109,10 +113,10 @@ $pagination = [
 
         // Create clean query args with only directory-related parameters
         $clean_query_args = [];
-        $preserve_params = ['dir_page', 'orderby', 'order', 'search'];
+        $preserve_params = [ 'dir_page', 'orderby', 'order', 'search' ];
         foreach ( $preserve_params as $param ) {
-            if ( isset( $all_params[$param] ) ) {
-                $clean_query_args[$param] = $all_params[$param];
+            if ( isset( $all_params[ $param ] ) ) {
+                $clean_query_args[ $param ] = $all_params[ $param ];
             }
         }
 

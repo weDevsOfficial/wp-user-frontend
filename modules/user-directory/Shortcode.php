@@ -190,7 +190,8 @@ class Shortcode {
         $settings = [];
 
         if ( ! empty( $post->post_content ) ) {
-            $settings = json_decode( $post->post_content, true ) ?: [];
+            $settings = json_decode( $post->post_content, true );
+            $settings = $settings ? $settings : [];
         }
 
         // Merge with defaults

@@ -19,6 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- a template: the directory includes it inside a method, so these are its own variables.
+
 // Exit if no pagination needed
 if ( empty( $pagination ) || ! isset( $pagination['total_pages'] ) || (int) $pagination['total_pages'] <= 1 ) {
     return;

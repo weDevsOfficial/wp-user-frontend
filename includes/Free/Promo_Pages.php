@@ -67,7 +67,6 @@ class Promo_Pages extends Pro_Prompt {
 
         add_action( "load-$reg_forms_hook", [ $this, 'reg_form_menu_action' ] );
         add_action( "load-$modules", [ $this->loader, 'module_menu_action' ] );
-
     }
 
     /**

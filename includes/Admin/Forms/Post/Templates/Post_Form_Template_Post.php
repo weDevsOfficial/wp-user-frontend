@@ -103,8 +103,10 @@ class Post_Form_Template_Post extends Form_Template {
                 'label'               => __( 'Excerpt', 'wp-user-frontend' ),
                 'name'                => 'post_excerpt',
                 'is_meta'             => 'no',
-                'help'                => __( 'Provide a short description of this post (optional)',
-                    'wp-user-frontend' ),
+                'help'                => __(
+                    'Provide a short description of this post (optional)',
+                    'wp-user-frontend'
+                ),
                 'css'                 => '',
                 'rows'                => '5',
                 'cols'                => '25',
@@ -189,7 +191,7 @@ class Post_Form_Template_Post extends Form_Template {
                 Short Description: {post_excerpt}
                 Author: {author}
                 Post URL: {permalink}
-                Edit URL: {editlink}'
+                Edit URL: {editlink}',
             ],
         ];
     }

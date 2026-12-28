@@ -157,11 +157,13 @@ class PrettyUrls {
             return $cached;
         }
 
-        $pages = get_posts( [
-            'post_type'      => 'page',
-            'post_status'    => 'publish',
-            'posts_per_page' => -1,
-        ] );
+        $pages = get_posts(
+            [
+                'post_type'      => 'page',
+                'post_status'    => 'publish',
+                'posts_per_page' => -1,
+            ]
+        );
 
         $directory_pages = [];
 

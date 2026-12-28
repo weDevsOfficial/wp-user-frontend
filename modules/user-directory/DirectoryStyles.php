@@ -61,11 +61,11 @@ class DirectoryStyles {
         $title_blocks = [
             'core/post-title',
             'core/query-title',
-            'core/heading' // Sometimes titles are rendered as headings
+            'core/heading', // Sometimes titles are rendered as headings
         ];
 
         // Check if this is a title block
-        if ( isset( $block['blockName'] ) && in_array( $block['blockName'], $title_blocks ) ) {
+        if ( isset( $block['blockName'] ) && in_array( $block['blockName'], $title_blocks, true ) ) {
             // Check if on a single profile page
             if ( $this->should_hide_title() ) {
                 // Add a marker for JavaScript to detect
@@ -343,7 +343,7 @@ class DirectoryStyles {
             'wpuf_profile',
             'wpuf_user',
             'username',
-            'uid'
+            'uid',
         ];
 
         foreach ( $profile_params as $param ) {
@@ -373,8 +373,8 @@ class DirectoryStyles {
             $potential_user = $matches[1];
 
             // Exclude WordPress system paths
-            $system_paths = ['page', 'feed', 'rss', 'trackback', 'comment-page', 'embed'];
-            if ( ! empty( $potential_user ) && ! in_array( $potential_user, $system_paths ) ) {
+            $system_paths = [ 'page', 'feed', 'rss', 'trackback', 'comment-page', 'embed' ];
+            if ( ! empty( $potential_user ) && ! in_array( $potential_user, $system_paths, true ) ) {
                 return true;
             }
         }

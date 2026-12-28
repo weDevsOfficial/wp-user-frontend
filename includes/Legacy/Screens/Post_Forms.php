@@ -173,7 +173,6 @@ class Post_Forms {
             return;
         }
 
-
         include WPUF_INCLUDES . '/Legacy/views/post-forms-list-table-view.php';
 
         $registry       = wpuf_get_post_form_templates();

@@ -214,7 +214,7 @@ Video URL: {video_url}
 Credit: {video_credit}
 Author: {author}
 Post URL: {permalink}
-Edit URL: {editlink}'
+Edit URL: {editlink}',
             ],
         ];
     }

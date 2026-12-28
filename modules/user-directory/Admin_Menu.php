@@ -287,7 +287,7 @@ class Admin_Menu {
             'is_pro_active'        => wpuf_is_pro_active(),
             'upgrade_url'          => $this->get_upgrade_url(),
             'free_directory_limit' => User_Directory::FREE_DIRECTORY_LIMIT,
-            'free_directory_layout'=> User_Directory::FREE_DIRECTORY_LAYOUT,
+            'free_directory_layout' => User_Directory::FREE_DIRECTORY_LAYOUT,
             'free_profile_layout'  => User_Directory::FREE_PROFILE_LAYOUT,
             'roles'                => $this->get_user_roles(),
             'directory_layouts'    => $this->get_directory_layouts(),

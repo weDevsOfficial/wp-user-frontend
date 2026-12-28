@@ -23,6 +23,7 @@ $is_editor_preview = defined( 'REST_REQUEST' ) && REST_REQUEST;
 $label_selector = "{$scope} .wpuf-label, {$scope} .wpuf-form label.wpuf-checkbox-block, {$scope} .wpuf-form label.wpuf-radio-block";
 
 // Build per-selector CSS rules from block_config
+// phpcs:disable WordPress.Arrays.ArrayIndentation -- the selectors are keys over several lines, which the sniff reads as wrong indentation.
 $css_rules = [
     $label_selector => [
         'font-family' => $block_config['label_font_family'],
@@ -215,28 +216,28 @@ if ( $form_id > 0 ) {
         && wpuf_is_checkbox_or_toggle_on( $form_settings_meta['enable_multistep'] );
 
     if ( $is_multistep ) {
-        $ms_active_bg  = $block_config['ms_active_bg_color'] ?: ( $form_settings_meta['ms_active_bgcolor'] ?? '#00a0d2' );
-        $ms_active_txt = $block_config['ms_active_text_color'] ?: ( $form_settings_meta['ms_ac_txt_color'] ?? '#ffffff' );
-        $ms_inactive   = $block_config['ms_inactive_bg_color'] ?: ( $form_settings_meta['ms_bgcolor'] ?? '#e4e4e4' );
+        $ms_active_bg  = $block_config['ms_active_bg_color'] ? $block_config['ms_active_bg_color'] : ( $form_settings_meta['ms_active_bgcolor'] ?? '#00a0d2' );
+        $ms_active_txt = $block_config['ms_active_text_color'] ? $block_config['ms_active_text_color'] : ( $form_settings_meta['ms_ac_txt_color'] ?? '#ffffff' );
+        $ms_inactive   = $block_config['ms_inactive_bg_color'] ? $block_config['ms_inactive_bg_color'] : ( $form_settings_meta['ms_bgcolor'] ?? '#e4e4e4' );
 
         // Step wizard (step-by-step): inactive step. The redesigned markup uses
         // outlined circles and separate connector lines, so paint the circle
         // border/number and the connector rather than a solid pill background.
-        $css_rules["{$scope} .wpuf-multistep-progressbar .wpuf-step-wizard .wpuf-step-item .wpuf-step-circle"] = [
+        $css_rules[ "{$scope} .wpuf-multistep-progressbar .wpuf-step-wizard .wpuf-step-item .wpuf-step-circle" ] = [
             'border-color' => $ms_inactive . ' !important',
             'color'        => $ms_inactive . ' !important',
         ];
-        $css_rules["{$scope} .wpuf-multistep-progressbar .wpuf-step-wizard .wpuf-step-line"] = [
+        $css_rules[ "{$scope} .wpuf-multistep-progressbar .wpuf-step-wizard .wpuf-step-line" ] = [
             'background-color' => $ms_inactive . ' !important',
         ];
 
         // Step wizard (step-by-step): active step circle + completed connector.
-        $css_rules["{$scope} .wpuf-multistep-progressbar .wpuf-step-wizard .wpuf-step-item.active-step .wpuf-step-circle"] = [
+        $css_rules[ "{$scope} .wpuf-multistep-progressbar .wpuf-step-wizard .wpuf-step-item.active-step .wpuf-step-circle" ] = [
             'background-color' => $ms_active_bg . ' !important',
             'border-color'     => $ms_active_bg . ' !important',
             'color'            => $ms_active_txt . ' !important',
         ];
-        $css_rules["{$scope} .wpuf-multistep-progressbar .wpuf-step-wizard .wpuf-step-line-active"] = [
+        $css_rules[ "{$scope} .wpuf-multistep-progressbar .wpuf-step-wizard .wpuf-step-line-active" ] = [
             'background-color' => $ms_active_bg . ' !important',
         ];
 
@@ -247,18 +248,18 @@ if ( $form_id > 0 ) {
         $ms_progressbar_type = $form_settings_meta['multistep_progressbar_type'] ?? 'progressive';
 
         if ( 'progressive' === $ms_progressbar_type && ! $is_editor_preview ) {
-            $css_rules["{$scope} .wpuf-multistep-progressbar .wpuf-progressbar-track"] = [
+            $css_rules[ "{$scope} .wpuf-multistep-progressbar .wpuf-progressbar-track" ] = [
                 'background-color' => $ms_inactive . ' !important',
             ];
         }
 
-        $css_rules["{$scope} .wpuf-multistep-progressbar .wpuf-progressbar-fill"] = [
+        $css_rules[ "{$scope} .wpuf-multistep-progressbar .wpuf-progressbar-fill" ] = [
             'background-color' => $ms_active_bg . ' !important',
         ];
 
         // Prev / Next button styles
-        $css_rules["{$scope} .wpuf-form .wpuf-multistep-prev-btn,
-         {$scope} .wpuf-form .wpuf-multistep-next-btn"] = [
+        $css_rules[ "{$scope} .wpuf-form .wpuf-multistep-prev-btn,
+         {$scope} .wpuf-form .wpuf-multistep-next-btn" ] = [
             'font-size'        => $block_config['ms_btn_font_size'],
             'font-family'      => $block_config['ms_btn_font_family'],
             'font-weight'      => $block_config['ms_btn_font_weight'],

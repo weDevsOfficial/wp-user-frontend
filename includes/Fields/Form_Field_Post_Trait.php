@@ -12,9 +12,7 @@ trait Form_Field_Post_Trait {
      * @return string
      */
     public function required_html5( $attr ) {
-        if ( wpuf_is_checkbox_or_toggle_on( $attr['required'] ) ) {
-            // echo ' required="required"';
-        }
+        // Prints nothing: the form's own script checks required fields, not the browser.
     }
 
     /**

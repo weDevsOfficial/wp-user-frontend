@@ -1104,7 +1104,7 @@ function wpuf_get_draft_post_status( $form_settings ) {
     $charging_enabled            = $current_user->subscription()->current_pack_id();
     $user_wpuf_subscription_pack = Stores::user_packs()->read( get_current_user_id() );
 
-    if ( $charging_enabled && ! isset( $_POST['post_id'] ) ) {
+    if ( $charging_enabled && ! isset( $_POST['post_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the submit and draft handlers that call this check the nonce.
         if ( ! empty( $user_wpuf_subscription_pack ) ) {
             if ( $current_user->subscription()->expired() ) {
                 $post_status = 'pending';
@@ -1558,7 +1558,7 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
 
             return new WP_Error(
                 'wpuf_user_edit_locked',
-                $reason ?: __( 'Your post edit access has been locked by an administrator.', 'wp-user-frontend' )
+                $reason ? $reason : __( 'Your post edit access has been locked by an administrator.', 'wp-user-frontend' )
             );
         }
 

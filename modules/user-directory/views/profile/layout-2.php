@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- a template: the directory includes it inside a method, so these are its own variables.
+
 // Get centralized profile data
 $profile_data = wpuf_ud_get_profile_data( $template_data['user'], $template_data, 'layout-2' );
 $user = $profile_data['user'];
@@ -51,9 +53,9 @@ $custom_tab_labels = $config['custom_tab_labels'];
             <?php
             $cover_photo = wpuf_ud_get_cover_photo_data( $user );
             if ( ! empty( $cover_photo['url'] ) ) :
-            ?>
+                ?>
                 <img src="<?php echo esc_url( $cover_photo['url'] ); ?>"
-                     alt="<?php echo esc_attr( sprintf( __( '%s cover photo', 'wp-user-frontend' ), $user_meta['display_name'] ) ); ?>"
+                     alt="<?php /* translators: %s: member name */ echo esc_attr( sprintf( __( '%s cover photo', 'wp-user-frontend' ), $user_meta['display_name'] ) ); ?>"
                      class="!wpuf-w-full !wpuf-h-full !wpuf-object-cover" />
             <?php else : ?>
                 <div class="!wpuf-w-full !wpuf-h-full !wpuf-bg-gray-200 !wpuf-border !wpuf-border-gray-300"></div>
@@ -87,11 +89,15 @@ $custom_tab_labels = $config['custom_tab_labels'];
                     <?php foreach ( $contact_info as $contact_key => $contact_item ) : ?>
                     <div class="!wpuf-flex !wpuf-items-center !wpuf-gap-3">
                         <div class="!wpuf-relative">
-                            <?php echo wp_kses( $contact_item['icon'], [
-                                'svg'  => [ 'width' => [], 'height' => [], 'viewBox' => [], 'fill' => [], 'xmlns' => [], 'class' => [] ],
-                                'rect' => [ 'width' => [], 'height' => [], 'rx' => [], 'fill' => [] ],
-                                'path' => [ 'd' => [], 'stroke' => [], 'stroke-width' => [], 'stroke-linecap' => [], 'stroke-linejoin' => [], 'fill' => [], 'fill-rule' => [], 'clip-rule' => [] ],
-                            ] ); ?>
+                            <?php
+                            echo wp_kses(
+                                $contact_item['icon'], [
+                                    'svg'  => [ 'width' => [], 'height' => [], 'viewBox' => [], 'fill' => [], 'xmlns' => [], 'class' => [] ],
+                                    'rect' => [ 'width' => [], 'height' => [], 'rx' => [], 'fill' => [] ],
+                                    'path' => [ 'd' => [], 'stroke' => [], 'stroke-width' => [], 'stroke-linecap' => [], 'stroke-linejoin' => [], 'fill' => [], 'fill-rule' => [], 'clip-rule' => [] ],
+                                ]
+                            );
+                            ?>
                         </div>
                         <div class="!wpuf-flex !wpuf-flex-col">
                             <span class="!wpuf-text-xs !wpuf-text-gray-500 !wpuf-mb-0.5"><?php echo esc_html( $contact_item['label'] ); ?></span>
@@ -122,26 +128,27 @@ $custom_tab_labels = $config['custom_tab_labels'];
                         if ( $account_page_id ) :
                             $account_page_link = get_page_link( $account_page_id );
                             $private_message_link = $account_page_link . '?section=message#/user/' . $user->ID;
-                    ?>
+                            ?>
                     <a href="<?php echo esc_url( $private_message_link ); ?>" target="_blank" class="!wpuf-h-11 !wpuf-w-11 !wpuf-bg-emerald-600 !wpuf-text-white !wpuf-rounded-lg hover:!wpuf-bg-emerald-700 !wpuf-transition-colors !wpuf-flex !wpuf-items-center !wpuf-justify-center !wpuf-no-underline">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M8.625 9.75C8.625 9.95711 8.45711 10.125 8.25 10.125C8.04289 10.125 7.875 9.95711 7.875 9.75C7.875 9.54289 8.04289 9.375 8.25 9.375C8.45711 9.375 8.625 9.54289 8.625 9.75ZM8.625 9.75H8.25M12.375 9.75C12.375 9.95711 12.2071 10.125 12 10.125C11.7929 10.125 11.625 9.95711 11.625 9.75C11.625 9.54289 11.7929 9.375 12 9.375C12.2071 9.375 12.375 9.54289 12.375 9.75ZM12.375 9.75H12M16.125 9.75C16.125 9.95711 15.9571 10.125 15.75 10.125C15.5429 10.125 15.375 9.95711 15.375 9.75C15.375 9.54289 15.5429 9.375 15.75 9.375C15.9571 9.375 16.125 9.54289 16.125 9.75ZM16.125 9.75H15.75M2.25 12.7593C2.25 14.3604 3.37341 15.754 4.95746 15.987C6.04357 16.1467 7.14151 16.27 8.25 16.3556V21L12.4335 16.8165C12.6402 16.6098 12.9193 16.4923 13.2116 16.485C15.1872 16.4361 17.1331 16.2678 19.0425 15.9871C20.6266 15.7542 21.75 14.3606 21.75 12.7595V6.74056C21.75 5.13946 20.6266 3.74583 19.0425 3.51293C16.744 3.17501 14.3926 3 12.0003 3C9.60776 3 7.25612 3.17504 4.95747 3.51302C3.37342 3.74593 2.25 5.13956 2.25 6.74064V12.7593Z" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </a>
-                    <?php
+                            <?php
                         endif;
                     endif;
                     ?>
-                    <?php if ( $current_user_id && $current_user_id === $user->ID ) :
+                    <?php
+                    if ( $current_user_id && $current_user_id === $user->ID ) :
                         // Get account page link for edit profile
                         $account_page_id = wpuf_get_option( 'account_page', 'wpuf_my_account', false );
                         if ( $account_page_id ) :
                             $edit_profile_link = get_page_link( $account_page_id ) . '?section=edit-profile';
-                    ?>
+                            ?>
                     <a href="<?php echo esc_url( $edit_profile_link ); ?>" class="!wpuf-inline-block !wpuf-h-11 !wpuf-py-2.5 !wpuf-px-[30px] !wpuf-bg-emerald-600 !wpuf-text-white !wpuf-rounded-lg hover:!wpuf-bg-emerald-700 !wpuf-transition-colors !wpuf-font-medium !wpuf-text-sm !wpuf-no-underline !wpuf-leading-[21px]">
-                        <?php esc_html_e( 'Edit Profile', 'wp-user-frontend' ); ?>
+                            <?php esc_html_e( 'Edit Profile', 'wp-user-frontend' ); ?>
                     </a>
-                    <?php
+                            <?php
                         endif;
                     endif;
                     ?>
@@ -152,7 +159,7 @@ $custom_tab_labels = $config['custom_tab_labels'];
             <?php
             $user_bio = get_user_meta( $user->ID, 'description', true );
             if ( $user_bio ) :
-            ?>
+                ?>
             <div class="!wpuf-mt-8 !wpuf-text-center">
                 <?php
                 $word_count = str_word_count( $user_bio );
@@ -204,11 +211,11 @@ $custom_tab_labels = $config['custom_tab_labels'];
                     }
 
                     if ( in_array( $tab, [ 'about', 'posts', 'comments', 'file', 'message', 'activity' ], true ) ) :
-                    ?>
+                        ?>
                         <button class="wpuf-tab-button-2 <?php echo $tab === $default_active_tab ? 'active' : ''; ?> !wpuf-px-6 !wpuf-py-4 !wpuf-text-sm !wpuf-font-medium !wpuf-text-gray-500 hover:!wpuf-text-emerald-600 !wpuf-transition-colors !wpuf-relative hover:!wpuf-bg-transparent active:!wpuf-bg-transparent !wpuf-bg-transparent"
                                 data-tab="<?php echo esc_attr( $tab ); ?>">
                             <?php
-echo esc_html( wpuf_ud_get_tab_label( $tab, $profile_data ) );
+                            echo esc_html( wpuf_ud_get_tab_label( $tab, $profile_data ) );
                             ?>
                         </button>
                     <?php endif; ?>
@@ -224,11 +231,9 @@ echo esc_html( wpuf_ud_get_tab_label( $tab, $profile_data ) );
                     <?php
                     if ( file_exists( WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/about-2.php' ) ) {
                         include WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/about-2.php';
-                    } else {
+                    } elseif ( file_exists( WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/about-1.php' ) ) {
                         // Fallback to about-1 if about-2 doesn't exist
-                        if ( file_exists( WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/about-1.php' ) ) {
-                            include WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/about-1.php';
-                        }
+                        include WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/about-1.php';
                     }
                     ?>
                 </div>
@@ -239,11 +244,9 @@ echo esc_html( wpuf_ud_get_tab_label( $tab, $profile_data ) );
                         <?php
                         if ( file_exists( WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/posts-2.php' ) ) {
                             include WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/posts-2.php';
-                        } else {
+                        } elseif ( file_exists( WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/posts-1.php' ) ) {
                             // Fallback to posts-1
-                            if ( file_exists( WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/posts-1.php' ) ) {
-                                include WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/posts-1.php';
-                            }
+                            include WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/posts-1.php';
                         }
                         ?>
                     </div>
@@ -255,11 +258,9 @@ echo esc_html( wpuf_ud_get_tab_label( $tab, $profile_data ) );
                         <?php
                         if ( file_exists( WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/comments-2.php' ) ) {
                             include WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/comments-2.php';
-                        } else {
+                        } elseif ( file_exists( WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/comments-1.php' ) ) {
                             // Fallback to comments-1
-                            if ( file_exists( WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/comments-1.php' ) ) {
-                                include WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/comments-1.php';
-                            }
+                            include WPUF_UD_FREE_TEMPLATES . '/profile/template-parts/comments-1.php';
                         }
                         ?>
                     </div>

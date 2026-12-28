@@ -53,7 +53,7 @@ class Form_Field_Post_Tags extends Field_Contract {
                 />
 
                 <span class="wpuf-wordlimit-message wpuf-help"></span>
-                <?php  $this->help_text( $field_settings ); ?>
+                <?php $this->help_text( $field_settings ); ?>
             </div>
 
               <script type="text/javascript">
@@ -76,7 +76,7 @@ class Form_Field_Post_Tags extends Field_Contract {
      * @return array
      */
     public function get_options_settings() {
-        $default_options      = $this->get_default_option_settings( false, ['dynamic'] );
+        $default_options      = $this->get_default_option_settings( false, [ 'dynamic' ] );
         $settings             = $this->get_default_text_option_settings();
 
         return array_merge( $default_options, $settings );
@@ -112,7 +112,7 @@ class Form_Field_Post_Tags extends Field_Contract {
     public function prepare_entry( $field ) {
         check_ajax_referer( 'wpuf_form_add' );
 
-        $field = isset( $_POST[$field['name']] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $_POST[$field['name']] ) ) ) : '';
+        $field = isset( $_POST[ $field['name'] ] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $_POST[ $field['name'] ] ) ) ) : '';
         return $field;
     }
 }

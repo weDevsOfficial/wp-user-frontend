@@ -69,20 +69,20 @@ class Posting {
         ];
 
         // meta boxes
-        add_action( 'add_meta_boxes', [ $this, 'add_meta_boxes'] );
-        add_action( 'add_meta_boxes', [ $this, 'add_meta_box_form_select'] );
-        add_action( 'add_meta_boxes', [ $this, 'add_meta_box_post_lock'] );
+        add_action( 'add_meta_boxes', [ $this, 'add_meta_boxes' ] );
+        add_action( 'add_meta_boxes', [ $this, 'add_meta_box_form_select' ] );
+        add_action( 'add_meta_boxes', [ $this, 'add_meta_box_post_lock' ] );
         // Remove global CSS loading to prevent leaks - only load on WPUF pages via hook
         // add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_script'] );
         add_action( 'wpuf_load_post_forms', [ $this, 'enqueue_script' ] );
         add_action( 'wpuf_load_registration_forms', [ $this, 'enqueue_script' ] );
-        add_action( 'save_post', [ $this, 'save_meta'], 100, 2 ); // save the custom fields
+        add_action( 'save_post', [ $this, 'save_meta' ], 100, 2 ); // save the custom fields
         add_action( 'save_post', [ $this, 'form_selection_metabox_save' ], 1, 2 ); // save edit form id
         add_action( 'save_post', [ $this, 'post_lock_metabox_save' ], 1, 2 ); // save post lock option
     }
 
     public static function init() {
-        if ( !self::$_instance ) {
+        if ( ! self::$_instance ) {
             self::$_instance = new self();
         }
 
@@ -97,12 +97,12 @@ class Posting {
         wp_enqueue_style( 'jquery-ui' );
         wp_enqueue_script( 'jquery-ui-slider' );
 
-        if( ! class_exists('ACF') ) {
+        if ( ! class_exists( 'ACF' ) ) {
             wp_enqueue_script( 'jquery-ui-datepicker' );
-            wp_enqueue_script( 'jquery-ui-timepicker', WPUF_ASSET_URI . '/js/jquery-ui-timepicker-addon.js', ['jquery-ui-datepicker'] );
+            wp_enqueue_script( 'jquery-ui-timepicker', WPUF_ASSET_URI . '/js/jquery-ui-timepicker-addon.js', [ 'jquery-ui-datepicker' ] );
         }
 
-        if ( !empty( $api_key ) ) {
+        if ( ! empty( $api_key ) ) {
             wp_enqueue_script( 'wpuf-google-maps' );
         } else {
             add_action( 'admin_head', 'wpuf_hide_google_map_button' );
@@ -112,25 +112,27 @@ class Posting {
         wp_enqueue_script( 'wpuf-dialog' );
         // wp_enqueue_script( 'wpuf-upload', WPUF_ASSET_URI . '/js/upload.js', ['jquery', 'plupload-handlers'] );
         wp_enqueue_script( 'wpuf-upload' );
-        wp_localize_script( 'wpuf-upload', 'wpuf_upload', [
-            'confirmMsg' => __( 'Are you sure?', 'wp-user-frontend' ),
-            'delete_it'  => __( 'Yes, delete it', 'wp-user-frontend' ),
-            'cancel_it'  => __( 'No, cancel it', 'wp-user-frontend' ),
-            'rest'        => wpuf_rest_script_data(),
-            'upload_nonce' => wp_create_nonce( 'wpuf-upload-nonce' ),
-            'ajaxurl'    => admin_url( 'admin-ajax.php' ),
-            'nonce'      => wp_create_nonce( 'wpuf_nonce' ),
-            'plupload'   => [
-                'url'              => admin_url( 'admin-ajax.php' ) . '?nonce=' . wp_create_nonce( 'wpuf-upload-nonce' ),
-                'flash_swf_url'    => includes_url( 'js/plupload/plupload.flash.swf' ),
-                'filters'          => [['title' => __( 'Allowed Files', 'wp-user-frontend' ), 'extensions' => '*']],
-                'multipart'        => true,
-                'urlstream_upload' => true,
-                'warning'          => __( 'Maximum number of files reached!', 'wp-user-frontend' ),
-                'size_error'       => __( 'The file you have uploaded exceeds the file size limit. Please try again.', 'wp-user-frontend' ),
-                'type_error'       => __( 'You have uploaded an incorrect file type. Please try again.', 'wp-user-frontend' ),
-            ],
-        ] );
+        wp_localize_script(
+            'wpuf-upload', 'wpuf_upload', [
+                'confirmMsg' => __( 'Are you sure?', 'wp-user-frontend' ),
+                'delete_it'  => __( 'Yes, delete it', 'wp-user-frontend' ),
+                'cancel_it'  => __( 'No, cancel it', 'wp-user-frontend' ),
+                'rest'        => wpuf_rest_script_data(),
+                'upload_nonce' => wp_create_nonce( 'wpuf-upload-nonce' ),
+                'ajaxurl'    => admin_url( 'admin-ajax.php' ),
+                'nonce'      => wp_create_nonce( 'wpuf_nonce' ),
+                'plupload'   => [
+                    'url'              => admin_url( 'admin-ajax.php' ) . '?nonce=' . wp_create_nonce( 'wpuf-upload-nonce' ),
+                    'flash_swf_url'    => includes_url( 'js/plupload/plupload.flash.swf' ),
+                    'filters'          => [ [ 'title' => __( 'Allowed Files', 'wp-user-frontend' ), 'extensions' => '*' ] ],
+                    'multipart'        => true,
+                    'urlstream_upload' => true,
+                    'warning'          => __( 'Maximum number of files reached!', 'wp-user-frontend' ),
+                    'size_error'       => __( 'The file you have uploaded exceeds the file size limit. Please try again.', 'wp-user-frontend' ),
+                    'type_error'       => __( 'You have uploaded an incorrect file type. Please try again.', 'wp-user-frontend' ),
+                ],
+            ]
+        );
 
         // Enqueue field initialization script for admin metabox
 
@@ -146,11 +148,11 @@ class Posting {
         wp_enqueue_script( 'wpuf-field-initialization' );
 
         // Localize script with asset URI
-        wp_localize_script( 'wpuf-field-initialization', 'wpuf_field_initializer', [
-            'asset_uri' => defined( 'WPUF_PRO_ASSET_URI' ) ? WPUF_PRO_ASSET_URI : '',
-        ] );
-
-
+        wp_localize_script(
+            'wpuf-field-initialization', 'wpuf_field_initializer', [
+                'asset_uri' => defined( 'WPUF_PRO_ASSET_URI' ) ? WPUF_PRO_ASSET_URI : '',
+            ]
+        );
     }
 
     /**
@@ -164,10 +166,10 @@ class Posting {
      * @return void
      */
     public function add_meta_box_form_select() {
-        $post_types = get_post_types( ['public' => true] );
+        $post_types = get_post_types( [ 'public' => true ] );
 
         foreach ( $post_types as $post_type ) {
-            add_meta_box( 'wpuf-select-form', __( 'WPUF Form', 'wp-user-frontend' ), [$this, 'form_selection_metabox'], $post_type, 'side', 'high' );
+            add_meta_box( 'wpuf-select-form', __( 'WPUF Form', 'wp-user-frontend' ), [ $this, 'form_selection_metabox' ], $post_type, 'side', 'high' );
         }
     }
 
@@ -183,7 +185,7 @@ class Posting {
     public function form_selection_metabox() {
         global $post;
 
-        $forms    = get_posts( ['post_type' => 'wpuf_forms', 'numberposts' => '-1'] );
+        $forms    = get_posts( [ 'post_type' => 'wpuf_forms', 'numberposts' => '-1' ] );
         $selected = Stores::submissions()->form_id( $post->ID ); ?>
 
         <!-- <input type="hidden" name="wpuf_form_select_nonce" value="<?php // echo wp_create_nonce( plugin_basename( __FILE__ ) ); ?>" /> -->
@@ -211,16 +213,16 @@ class Posting {
      * @return int|void
      */
     public function form_selection_metabox_save( $post_id, $post ) {
-        if ( !isset( $_POST['wpuf_form_select'] ) ) {
+        if ( ! isset( $_POST['wpuf_form_select'] ) ) {
             return $post->ID;
         }
         $nonce = isset( $_POST['wpuf_form_select_nonce'] ) ? sanitize_key( wp_unslash( $_POST['wpuf_form_select_nonce'] ) ) : '';
-        if ( isset( $nonce ) && !wp_verify_nonce( $nonce , plugin_basename( __FILE__ ) ) ) {
+        if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, plugin_basename( __FILE__ ) ) ) {
             return $post->ID;
         }
 
         // Is the user allowed to edit the post or page?
-        if ( !current_user_can( 'edit_post', $post->ID ) ) {
+        if ( ! current_user_can( 'edit_post', $post->ID ) ) {
             return $post->ID;
         }
         $wpuf_form_select = isset( $_POST['wpuf_form_select'] ) ? sanitize_text_field( wp_unslash( $_POST['wpuf_form_select'] ) ) : '';
@@ -239,10 +241,10 @@ class Posting {
      * @return void
      */
     public function add_meta_box_post_lock() {
-        $post_types = get_post_types( ['public' => true] );
+        $post_types = get_post_types( [ 'public' => true ] );
 
         foreach ( $post_types as $post_type ) {
-            add_meta_box( 'wpuf-post-lock', __( 'WPUF Lock User', 'wp-user-frontend' ), [$this, 'post_lock_metabox'], $post_type, 'side', 'high' );
+            add_meta_box( 'wpuf-post-lock', __( 'WPUF Lock User', 'wp-user-frontend' ), [ $this, 'post_lock_metabox' ], $post_type, 'side', 'high' );
         }
     }
 
@@ -266,49 +268,52 @@ class Posting {
             $is_locked = false;
         }
 
-        if ( ( !empty( $edit_post_lock_time ) && $edit_post_lock_time < time() ) || wpuf_is_checkbox_or_toggle_on( $edit_post_lock ) ) {
+        if ( ( ! empty( $edit_post_lock_time ) && $edit_post_lock_time < time() ) || wpuf_is_checkbox_or_toggle_on( $edit_post_lock ) ) {
             $is_locked = true;
             $msg       = sprintf(
                     // translators: %s is the post ID.
-                    __( 'Post is locked, to allow user to edit this post <a id="wpuf_clear_schedule_lock" data="%s" href="#">Click here</a>', 'wp-user-frontend' ),
-                    $post->ID
-                );
+                __( 'Post is locked, to allow user to edit this post <a id="wpuf_clear_schedule_lock" data="%s" href="#">Click here</a>', 'wp-user-frontend' ),
+                $post->ID
+            );
         }
 
-        if ( !empty( $edit_post_lock_time ) && $edit_post_lock_time > time() ) {
+        if ( ! empty( $edit_post_lock_time ) && $edit_post_lock_time > time() ) {
             $is_locked    = false;
             $time         = date( 'Y-m-d H:i:s', $edit_post_lock_time ); // phpcs:ignore
             $local_time   = get_date_from_gmt( $time, get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) );
             $msg          = sprintf(
                                 // translators: %1$s The time when the post edit access will be locked and %2$s The post ID.
-                                __( 'Frontend edit access for this post will be automatically locked after %1$s, <a id="wpuf_clear_schedule_lock" data="%2$s" href="#">Clear Lock</a> Or,', 'wp-user-frontend' ),
-                                $local_time, $post->ID
-                            );
-        } ?>
+                __( 'Frontend edit access for this post will be automatically locked after %1$s, <a id="wpuf_clear_schedule_lock" data="%2$s" href="#">Clear Lock</a> Or,', 'wp-user-frontend' ),
+                $local_time, $post->ID
+            );
+        }
+        ?>
 
         <!-- <input type="hidden" name="wpuf_lock_editing_post_nonce" value="<?php // echo wp_create_nonce( plugin_basename( __FILE__ ) ); ?>" /> -->
         <?php wp_nonce_field( plugin_basename( __FILE__ ), 'wpuf_lock_editing_post_nonce' ); ?>
         <p>
             <?php
-                echo wp_kses( $msg, [
-                    'a' => [
+                echo wp_kses(
+                    $msg, [
+                        'a' => [
                             'href' => [],
                             'id'   => [],
                             'data' => [],
-                        ]
-                    ] );
+                        ],
+                    ]
+                );
             ?>
         </p>
 
         <label>
-            <?php if ( !$is_locked ) { ?>
+            <?php if ( ! $is_locked ) { ?>
                 <input type="hidden" name="wpuf_lock_post" value="no">
                 <input type="checkbox" name="wpuf_lock_post" value="yes" <?php checked( $edit_post_lock, 'yes' ); ?>>
                 <?php esc_html_e( 'Lock Post Permanently', 'wp-user-frontend' ); ?>
             <?php } ?>
         </label>
 
-        <?php if ( !$is_locked ) { ?>
+        <?php if ( ! $is_locked ) { ?>
             <p style="margin-top: 10px"><?php esc_html_e( 'Lock user from editing this post from the frontend dashboard', 'wp-user-frontend' ); ?></p>
         <?php } ?>
 
@@ -328,18 +333,18 @@ class Posting {
     public function post_lock_metabox_save( $post_id, $post ) {
         $edit_post_lock_time = isset( $_POST['_wpuf_lock_user_editing_post_time'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpuf_lock_user_editing_post_time'] ) ) : '';
 
-        if ( !isset( $_POST['wpuf_lock_post'] ) ) {
+        if ( ! isset( $_POST['wpuf_lock_post'] ) ) {
             return $post->ID;
         }
 
         $nonce = isset( $_POST['wpuf_lock_editing_post_nonce'] ) ? sanitize_key( wp_unslash( $_POST['wpuf_lock_editing_post_nonce'] ) ) : '';
 
-        if ( isset( $nonce ) && !wp_verify_nonce( $nonce, plugin_basename( __FILE__ ) ) ) {
+        if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, plugin_basename( __FILE__ ) ) ) {
             return $post->ID;
         }
 
         // Is the user allowed to edit the post or page?
-        if ( !current_user_can( 'edit_post', $post->ID ) ) {
+        if ( ! current_user_can( 'edit_post', $post->ID ) ) {
             return $post->ID;
         }
         $wpuf_lock_post = isset( $_POST['wpuf_lock_post'] ) ? sanitize_text_field( wp_unslash( $_POST['wpuf_lock_post'] ) ) : '';
@@ -357,15 +362,15 @@ class Posting {
      * @return void
      */
     public function add_meta_boxes() {
-        $post_types = get_post_types( ['public' => true] );
+        $post_types = get_post_types( [ 'public' => true ] );
 
         foreach ( $post_types as $post_type ) {
-            add_meta_box( 'wpuf-custom-fields', __( 'WPUF Custom Fields', 'wp-user-frontend' ), [$this, 'render_form'], $post_type, 'normal', 'high' );
+            add_meta_box( 'wpuf-custom-fields', __( 'WPUF Custom Fields', 'wp-user-frontend' ), [ $this, 'render_form' ], $post_type, 'normal', 'high' );
         }
     }
 
     /**
-     * function to hide form custom field
+     * Function to hide form custom field
      *
      * @since 2.5
      *
@@ -380,7 +385,7 @@ class Posting {
     }
 
     /**
-     * generate frontend form field
+     * Generate frontend form field
      *
      * @since 2.5
      *
@@ -419,16 +424,19 @@ class Posting {
         // check if this is an event post type
         if ( 'tribe_events' === $post->post_type ) {
             // remove the custom fields that are in the tribe_events_custom_fields array
-            $custom_fields = array_filter( $custom_fields, function( $field ) {
-                return ! in_array( $field['name'], $this->tribe_events_custom_fields );
-            } );
+            $custom_fields = array_filter(
+                $custom_fields, function ( $field ) {
+                    return ! in_array( $field['name'], $this->tribe_events_custom_fields, true );
+                }
+            );
         }
 
         if ( empty( $custom_fields ) ) {
             esc_html_e( 'No custom fields found.', 'wp-user-frontend' );
 
             return;
-        } ?>
+        }
+        ?>
 
         <?php wp_nonce_field( plugin_basename( __FILE__ ), 'wpuf_cf_update' ); ?>
         <!-- <input type="hidden" name="wpuf_cf_update" value="<?php // echo wp_create_nonce( plugin_basename( __FILE__ ) ); ?>" /> -->
@@ -468,18 +476,17 @@ class Posting {
                         }
                     } else {
                         // Render other fields normally
-                        if ( $field_object = wpuf()->fields->field_exists( $field['template'] ) ) {
-                            if ( wpuf()->fields->check_field_visibility( $field ) ) {
-                                if ( is_object( $field_object ) ) {
-                                    $field_object->render( $field, $form_id, 'post', $post->ID );
-                                    $field_object->conditional_logic( $field, $form_id );
-                                }
-                            }
+                        $field_object = wpuf()->fields->field_exists( $field['template'] );
+
+                        if ( is_object( $field_object ) && wpuf()->fields->check_field_visibility( $field ) ) {
+                            $field_object->render( $field, $form_id, 'post', $post->ID );
+                            $field_object->conditional_logic( $field, $form_id );
                         }
                     }
                 }
             }
-            // wp_nonce_field( 'wpuf_form_add' ); ?>
+            // wp_nonce_field( 'wpuf_form_add' );
+            ?>
             </tbody>
         </table>
         <style>
@@ -897,7 +904,7 @@ class Posting {
     }
 
     /**
-     * save post meta
+     * Save post meta
      *
      * @since 2.5
      *
@@ -910,7 +917,7 @@ class Posting {
         $wpuf_cf_update = isset( $_POST['wpuf_cf_update'] ) ? sanitize_key( wp_unslash( $_POST['wpuf_cf_update'] ) ) : '';
         $wpuf_cf_form_id  = isset( $_POST['wpuf_cf_form_id'] ) ? intval( $_POST['wpuf_cf_form_id'] ) : 0;
 
-        if ( !isset( $post_id ) ) {
+        if ( ! isset( $post_id ) ) {
             return;
         }
 
@@ -924,12 +931,12 @@ class Posting {
             return $post_id;
         }
 
-        if ( isset( $wpuf_cf_update ) && !wp_verify_nonce( $wpuf_cf_update, plugin_basename( __FILE__ ) ) ) {
+        if ( isset( $wpuf_cf_update ) && ! wp_verify_nonce( $wpuf_cf_update, plugin_basename( __FILE__ ) ) ) {
             return $post_id;
         }
 
         // Is the user allowed to edit the post or page?
-        if ( !current_user_can( 'edit_post', $post_id ) ) {
+        if ( ! current_user_can( 'edit_post', $post_id ) ) {
             return $post_id;
         }
 
@@ -943,9 +950,11 @@ class Posting {
 
         list( $post_vars, $tax_vars, $meta_vars ) = self::get_input_fields( $wpuf_cf_form_id );
 
-        $meta_vars = array_filter( $meta_vars, function( $field ) {
-            return !in_array( $field['name'], $this->tribe_events_custom_fields );
-        } );
+        $meta_vars = array_filter(
+            $meta_vars, function ( $field ) {
+                return ! in_array( $field['name'], $this->tribe_events_custom_fields, true );
+            }
+        );
 
         // WPUF_Frontend_Form_Post::update_post_meta( $meta_vars, $post_id );
         $this->update_post_meta( $meta_vars, $post_id );
@@ -961,8 +970,10 @@ class Posting {
     public static function get_input_fields( $form_id ) {
         $form_vars    = wpuf_get_form_fields( $form_id );
 
-        $ignore_lists = ['section_break', 'html'];
-        $post_vars    = $meta_vars = $taxonomy_vars = [];
+        $ignore_lists = [ 'section_break', 'html' ];
+        $post_vars     = [];
+        $meta_vars     = [];
+        $taxonomy_vars = [];
 
         foreach ( $form_vars as $key => $value ) {
             // get column field input fields
@@ -970,10 +981,10 @@ class Posting {
                 $inner_fields = $value['inner_fields'];
 
                 foreach ( $inner_fields as $column_key => $column_fields ) {
-                    if ( !empty( $column_fields ) ) {
+                    if ( ! empty( $column_fields ) ) {
                         // ignore section break and HTML input type
                         foreach ( $column_fields as $column_field_key => $column_field ) {
-                            if ( in_array( $column_field['input_type'], $ignore_lists ) ) {
+                            if ( in_array( $column_field['input_type'], $ignore_lists, true ) ) {
                                 continue;
                             }
 
@@ -1001,7 +1012,7 @@ class Posting {
             }
 
             // ignore section break and HTML input type
-            if ( in_array( $value['input_type'], $ignore_lists ) ) {
+            if ( in_array( $value['input_type'], $ignore_lists, true ) ) {
                 continue;
             }
 
@@ -1024,6 +1035,6 @@ class Posting {
             }
         }
 
-        return [$post_vars, $taxonomy_vars, $meta_vars];
+        return [ $post_vars, $taxonomy_vars, $meta_vars ];
     }
 }

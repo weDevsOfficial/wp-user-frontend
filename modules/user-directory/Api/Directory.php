@@ -250,16 +250,18 @@ class Directory extends WP_REST_Controller {
         $total_items = $query->found_posts;
         $total_pages = $per_page > 0 ? (int) ceil( $total_items / $per_page ) : 1;
 
-        return rest_ensure_response( [
-            'success'    => true,
-            'result'     => $directories,
-            'pagination' => [
-                'total_pages'  => $total_pages,
-                'total_items'  => $total_items,
-                'per_page'     => $per_page,
-                'current_page' => $page,
-            ],
-        ] );
+        return rest_ensure_response(
+            [
+                'success'    => true,
+                'result'     => $directories,
+                'pagination' => [
+                    'total_pages'  => $total_pages,
+                    'total_items'  => $total_items,
+                    'per_page'     => $per_page,
+                    'current_page' => $page,
+                ],
+            ]
+        );
     }
 
     /**
@@ -283,15 +285,17 @@ class Directory extends WP_REST_Controller {
             );
         }
 
-        return rest_ensure_response( [
-            'success' => true,
-            'result'  => [
-                'ID'           => $post->ID,
-                'post_title'   => $post->post_title,
-                'post_status'  => $post->post_status,
-                'post_content' => $post->post_content,
-            ],
-        ] );
+        return rest_ensure_response(
+            [
+                'success' => true,
+                'result'  => [
+                    'ID'           => $post->ID,
+                    'post_title'   => $post->post_title,
+                    'post_status'  => $post->post_status,
+                    'post_content' => $post->post_content,
+                ],
+            ]
+        );
     }
 
     /**
@@ -330,12 +334,14 @@ class Directory extends WP_REST_Controller {
         $settings = $this->enforce_free_limits( $settings );
 
         // Insert post
-        $post_id = wp_insert_post( [
-            'post_title'   => $post_title,
-            'post_type'    => User_Directory::POST_TYPE,
-            'post_status'  => 'publish',
-            'post_content' => wp_slash( wp_json_encode( $settings ) ),
-        ] );
+        $post_id = wp_insert_post(
+            [
+                'post_title'   => $post_title,
+                'post_type'    => User_Directory::POST_TYPE,
+                'post_status'  => 'publish',
+                'post_content' => wp_slash( wp_json_encode( $settings ) ),
+            ]
+        );
 
         if ( is_wp_error( $post_id ) ) {
             return $post_id;
@@ -349,11 +355,13 @@ class Directory extends WP_REST_Controller {
             );
         }
 
-        return rest_ensure_response( [
-            'success' => true,
-            'message' => __( 'Directory created successfully.', 'wp-user-frontend' ),
-            'post_id' => $post_id,
-        ] );
+        return rest_ensure_response(
+            [
+                'success' => true,
+                'message' => __( 'Directory created successfully.', 'wp-user-frontend' ),
+                'post_id' => $post_id,
+            ]
+        );
     }
 
     /**
@@ -385,7 +393,8 @@ class Directory extends WP_REST_Controller {
             : $post->post_title;
 
         // Get existing settings
-        $existing_settings = json_decode( $post->post_content, true ) ?: [];
+        $existing_settings = json_decode( $post->post_content, true );
+        $existing_settings = $existing_settings ? $existing_settings : [];
 
         // Build settings array
         $settings = $this->sanitize_settings( $params );
@@ -398,21 +407,25 @@ class Directory extends WP_REST_Controller {
         $settings = $this->enforce_free_limits( $settings );
 
         // Update post
-        $updated = wp_update_post( [
-            'ID'           => $id,
-            'post_title'   => $post_title,
-            'post_content' => wp_slash( wp_json_encode( $settings ) ),
-        ] );
+        $updated = wp_update_post(
+            [
+                'ID'           => $id,
+                'post_title'   => $post_title,
+                'post_content' => wp_slash( wp_json_encode( $settings ) ),
+            ]
+        );
 
         if ( is_wp_error( $updated ) ) {
             return $updated;
         }
 
-        return rest_ensure_response( [
-            'success' => true,
-            'message' => __( 'Directory updated successfully.', 'wp-user-frontend' ),
-            'post_id' => $id,
-        ] );
+        return rest_ensure_response(
+            [
+                'success' => true,
+                'message' => __( 'Directory updated successfully.', 'wp-user-frontend' ),
+                'post_id' => $id,
+            ]
+        );
     }
 
     /**
@@ -446,10 +459,12 @@ class Directory extends WP_REST_Controller {
             );
         }
 
-        return rest_ensure_response( [
-            'success' => true,
-            'message' => __( 'Directory deleted successfully.', 'wp-user-frontend' ),
-        ] );
+        return rest_ensure_response(
+            [
+                'success' => true,
+                'message' => __( 'Directory deleted successfully.', 'wp-user-frontend' ),
+            ]
+        );
     }
 
     /**
@@ -490,10 +505,12 @@ class Directory extends WP_REST_Controller {
             $count = min( $count, intval( $max_item ) );
         }
 
-        return rest_ensure_response( [
-            'success' => true,
-            'count'   => $count,
-        ] );
+        return rest_ensure_response(
+            [
+                'success' => true,
+                'count'   => $count,
+            ]
+        );
     }
 
     /**
@@ -542,7 +559,8 @@ class Directory extends WP_REST_Controller {
         }
 
         // Get directory settings, merged with defaults
-        $settings = json_decode( $post->post_content, true ) ?: [];
+        $settings = json_decode( $post->post_content, true );
+        $settings = $settings ? $settings : [];
         $settings = wp_parse_args( $settings, User_Directory::get_default_settings() );
 
         // Build user query args - check users_per_page first (admin setting), then per_page
@@ -652,26 +670,28 @@ class Directory extends WP_REST_Controller {
             $pagination_html = ob_get_clean();
         }
 
-        return rest_ensure_response( [
-            'success'         => true,
-            'usercount'       => count( $users ),
-            'total'           => $total,
-            'max_pages'       => $max_pages,
-            'current_page'    => $page,
-            'rows_html'       => $rows_html,
-            'pagination_html' => $pagination_html,
-            'announce'        => sprintf(
-                /* translators: %d: number of users found */
-                _n( '%d user found', '%d users found', $total, 'wp-user-frontend' ),
-                $total
-            ),
-            'count_label'     => sprintf(
-                /* translators: 1: number of members shown on this page, 2: total members matched */
-                _n( 'Showing %1$s of %2$s member', 'Showing %1$s of %2$s members', $total, 'wp-user-frontend' ),
-                number_format_i18n( count( $users ) ),
-                number_format_i18n( $total )
-            ),
-        ] );
+        return rest_ensure_response(
+            [
+                'success'         => true,
+                'usercount'       => count( $users ),
+                'total'           => $total,
+                'max_pages'       => $max_pages,
+                'current_page'    => $page,
+                'rows_html'       => $rows_html,
+                'pagination_html' => $pagination_html,
+                'announce'        => sprintf(
+                    /* translators: %d: number of users found */
+                    _n( '%d user found', '%d users found', $total, 'wp-user-frontend' ),
+                    $total
+                ),
+                'count_label'     => sprintf(
+                    /* translators: 1: number of members shown on this page, 2: total members matched */
+                    _n( 'Showing %1$s of %2$s member', 'Showing %1$s of %2$s members', $total, 'wp-user-frontend' ),
+                    number_format_i18n( count( $users ) ),
+                    number_format_i18n( $total )
+                ),
+            ]
+        );
     }
 
     /**
@@ -688,9 +708,15 @@ class Directory extends WP_REST_Controller {
 
         // Text fields
         $text_fields = [
-            'directory_layout', 'profile_layout', 'profile_base',
-            'avatar_size', 'profile_size', 'orderby', 'order',
-            'exclude_users', 'search_placeholder',
+            'directory_layout',
+            'profile_layout',
+            'profile_base',
+            'avatar_size',
+            'profile_size',
+            'orderby',
+            'order',
+            'exclude_users',
+            'search_placeholder',
         ];
 
         foreach ( $text_fields as $field ) {

@@ -3,29 +3,42 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 ?>
-<div class="wpuf-user-listing" data-block-id="<?php echo esc_attr( $block_id ); ?>" data-page-id="<?php echo esc_attr( $page_id ); ?>" data-layout="<?php echo esc_attr( ! empty( $directory_layout ) ? $directory_layout : 'layout-3' ); ?>" <?php if ( ! empty( $all_data['id'] ) ) : ?>data-directory-id="<?php echo esc_attr( $all_data['id'] ); ?>"<?php endif; ?> <?php if ( ! empty( $avatar_size ) ) : ?>data-avatar-size="<?php echo esc_attr( $avatar_size ); ?>"<?php endif; ?> <?php if ( ! empty( $all_data['max_item'] ) ) : ?>data-max-item="<?php echo esc_attr( $all_data['max_item'] ); ?>"<?php endif; ?>>
+<div class="wpuf-user-listing" data-block-id="<?php echo esc_attr( $block_id ); ?>" data-page-id="<?php echo esc_attr( $page_id ); ?>" data-layout="<?php echo esc_attr( ! empty( $directory_layout ) ? $directory_layout : 'layout-3' ); ?>" 
+<?php
+if ( ! empty( $all_data['id'] ) ) :
+    ?>
+    data-directory-id="<?php echo esc_attr( $all_data['id'] ); ?>"<?php endif; ?>
+    <?php
+    if ( ! empty( $avatar_size ) ) :
+        ?>
+    data-avatar-size="<?php echo esc_attr( $avatar_size ); ?>"<?php endif; ?>
+    <?php
+    if ( ! empty( $all_data['max_item'] ) ) :
+        ?>
+    data-max-item="<?php echo esc_attr( $all_data['max_item'] ); ?>"<?php endif; ?>>
     <!-- Search and Filter Controls -->
-    <?php 
+    <?php
     // Check if either search or sorting is enabled
     $show_header = ! empty( $enable_search ) || ! empty( $enable_frontend_sorting );
-    
-    if ( $show_header ) : ?>
+
+    if ( $show_header ) :
+        ?>
         <div class="wpuf-user-directory-header !wpuf-flex !wpuf-justify-between !wpuf-items-center !wpuf-my-8 !wpuf-gap-4">
 
             <!-- Search Field -->
             <?php
-                if ( ! empty( $enable_search ) ) {
-                    include WPUF_UD_FREE_TEMPLATES . '/directory/template-parts/search-field.php';
-                }
+            if ( ! empty( $enable_search ) ) {
+                include WPUF_UD_FREE_TEMPLATES . '/directory/template-parts/search-field.php';
+            }
             ?>
             
             <!-- Sort and Filter Fields -->
             <?php
                 // Include the sorting and filter controls if frontend sorting is enabled
-                if ( ! empty( $enable_frontend_sorting ) ) {
-                    $layout = ! empty( $directory_layout ) ? $directory_layout : 'layout-3';
-                    include WPUF_UD_FREE_TEMPLATES . '/directory/template-parts/sort-field.php';
-                }
+            if ( ! empty( $enable_frontend_sorting ) ) {
+                $layout = ! empty( $directory_layout ) ? $directory_layout : 'layout-3';
+                include WPUF_UD_FREE_TEMPLATES . '/directory/template-parts/sort-field.php';
+            }
             ?>
             
         </div>
@@ -49,11 +62,11 @@ if ( ! defined( 'ABSPATH' ) ) {
                     <?php
                         $row = WPUF_UD_FREE_TEMPLATES . '/directory/template-parts/row-3.php';
 
-                        if ( file_exists( $row ) ) {
-                            foreach ( $users as $user ) {
-                                include $row;
-                            }
+                    if ( file_exists( $row ) ) {
+                        foreach ( $users as $user ) {
+                            include $row;
                         }
+                    }
                     ?>
                 </ul>
             </div>
@@ -66,10 +79,10 @@ if ( ! defined( 'ABSPATH' ) ) {
                         </svg>
                     </div>
                     <h3 class="!wpuf-text-base !wpuf-font-semibold !wpuf-text-gray-900 !wpuf-mb-2">
-                        <?php esc_html_e('No users found matching your search criteria.', 'wp-user-frontend'); ?>
+                        <?php esc_html_e( 'No users found matching your search criteria.', 'wp-user-frontend' ); ?>
                     </h3>
                     <p class="!wpuf-text-sm !wpuf-text-gray-500">
-                        <?php esc_html_e('Try adjusting your search or filter to find what you\'re looking for.', 'wp-user-frontend'); ?>
+                        <?php esc_html_e( 'Try adjusting your search or filter to find what you\'re looking for.', 'wp-user-frontend' ); ?>
                     </p>
                 </div>
             </div>
@@ -80,31 +93,31 @@ if ( ! defined( 'ABSPATH' ) ) {
             // Use different pagination template based on context
             // Check if this is a shortcode context (not a block context)
             $is_shortcode = empty( $block_id ) || strpos( $block_id, 'shortcode_' ) === 0;
-            
-            if ( $is_shortcode ) {
-                // Use shortcode-specific pagination template
-                $layout = ! empty( $directory_layout ) ? $directory_layout : 'layout-3';
-                
-                // Prepare query args for pagination links
-                $current_url = home_url( add_query_arg( null, null ) );
-                $parsed_url = wp_parse_url( $current_url );
-                $base_url = $parsed_url['path'] ?? '';
-                
-                $query_args = [];
-                if ( ! empty( $parsed_url['query'] ) ) {
-                    parse_str( $parsed_url['query'], $query_args );
-                }
-                
-                // Ensure directory_layout is included in pagination links
-                $query_args['directory_layout'] = $layout;
-                unset( $query_args['page'] ); // Will be set per link
-                
-                include WPUF_UD_FREE_TEMPLATES . '/directory/template-parts/pagination-shortcode.php';
-            } else {
-                // Use default block pagination template
-                $layout = ! empty( $directory_layout ) ? $directory_layout : 'layout-3';
-                include WPUF_UD_FREE_TEMPLATES . '/directory/template-parts/pagination-shortcode.php';
+
+        if ( $is_shortcode ) {
+            // Use shortcode-specific pagination template
+            $layout = ! empty( $directory_layout ) ? $directory_layout : 'layout-3';
+
+            // Prepare query args for pagination links
+            $current_url = home_url( add_query_arg( null, null ) );
+            $parsed_url = wp_parse_url( $current_url );
+            $base_url = $parsed_url['path'] ?? '';
+
+            $query_args = [];
+            if ( ! empty( $parsed_url['query'] ) ) {
+                parse_str( $parsed_url['query'], $query_args );
             }
+
+            // Ensure directory_layout is included in pagination links
+            $query_args['directory_layout'] = $layout;
+            unset( $query_args['page'] ); // Will be set per link
+
+            include WPUF_UD_FREE_TEMPLATES . '/directory/template-parts/pagination-shortcode.php';
+        } else {
+            // Use default block pagination template
+            $layout = ! empty( $directory_layout ) ? $directory_layout : 'layout-3';
+            include WPUF_UD_FREE_TEMPLATES . '/directory/template-parts/pagination-shortcode.php';
+        }
         ?>
     </div>
 </div>

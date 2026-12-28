@@ -35,7 +35,7 @@ $last_name = get_user_meta( $user->ID, 'last_name', true );
 if ( $first_name && $last_name ) {
     $initials = strtoupper( substr( $first_name, 0, 1 ) . substr( $last_name, 0, 1 ) );
 } else {
-    $name = $user->display_name ?: $user->user_login;
+    $name = $user->display_name ? $user->display_name : $user->user_login;
     $name_parts = explode( ' ', $name );
     if ( count( $name_parts ) >= 2 ) {
         $initials = strtoupper( substr( $name_parts[0], 0, 1 ) . substr( $name_parts[1], 0, 1 ) );

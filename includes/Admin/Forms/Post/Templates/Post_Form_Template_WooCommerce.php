@@ -247,7 +247,7 @@ Description: {post_content}
 Short Description: {post_excerpt}
 Author: {author}
 Post URL: {permalink}
-Edit URL: {editlink}'
+Edit URL: {editlink}',
             ],
         ];
     }

@@ -41,12 +41,14 @@ class PostForm {
             }
         }
 
-        return array_merge( $categories, [
-            [
-                'slug'  => 'wpuf',
-                'title' => __( 'User Frontend', 'wp-user-frontend' ),
-            ],
-        ] );
+        return array_merge(
+            $categories, [
+                [
+                    'slug'  => 'wpuf',
+                    'title' => __( 'User Frontend', 'wp-user-frontend' ),
+                ],
+            ]
+        );
     }
 
     /**
@@ -96,9 +98,11 @@ class PostForm {
         // "Block type names must not contain uppercase characters" notice.
         $block_json_path = WPUF_ROOT . '/assets/js/blocks/post-form';
 
-        register_block_type( $block_json_path, [
-            'render_callback' => [ $this, 'render' ],
-        ] );
+        register_block_type(
+            $block_json_path, [
+                'render_callback' => [ $this, 'render' ],
+            ]
+        );
     }
 
     /**
@@ -109,13 +113,15 @@ class PostForm {
      * @return array
      */
     private function get_editor_data() {
-        $post_forms = get_posts( [
-            'post_type'   => 'wpuf_forms',
-            'post_status' => 'publish',
-            'numberposts' => -1,
-            'orderby'     => 'title',
-            'order'       => 'ASC',
-        ] );
+        $post_forms = get_posts(
+            [
+                'post_type'   => 'wpuf_forms',
+                'post_status' => 'publish',
+                'numberposts' => -1,
+                'orderby'     => 'title',
+                'order'       => 'ASC',
+            ]
+        );
 
         $forms_list = [];
 

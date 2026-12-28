@@ -160,7 +160,7 @@ class DraftRoleRuleTest extends WP_Ajax_UnitTestCase {
         foreach ( [ 'subscriber', 'editor' ] as $role ) {
             wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
             $this->assertSame( 404, $this->rest_draft()->get_status(), $role );
-            $this->assertSame( 'Invalid form.', $this->classic_draft()['data']['message'], $role );
+            $this->assertSame( 'Your selected form is no longer available.', $this->classic_draft()['data']['message'], $role );
         }
 
         $this->assertSame( [], $this->drafts() );

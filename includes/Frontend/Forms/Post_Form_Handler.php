@@ -69,7 +69,7 @@ class Post_Form_Handler {
         $this->form_fields     = $form->get_fields();
         $guest_mode            = isset( $this->form_settings['post_permission'] ) && 'guest_post' === $this->form_settings['post_permission'] ? $this->form_settings['post_permission'] : '';
         $guest_verify          = isset( $this->form_settings['guest_email_verify'] ) ? $this->form_settings['guest_email_verify'] : 'false';
-        $attachments_to_delete = isset( $_POST['delete_attachments'] ) ? array_map( 'sanitize_text_field', array_filter( (array) wp_unslash( $_POST['delete_attachments'] ), 'is_scalar' ) ) : []; // A single id is a list of one.
+        $attachments_to_delete = isset( $_POST['delete_attachments'] ) ? array_map( 'sanitize_text_field', array_filter( (array) wp_unslash( $_POST['delete_attachments'] ), 'is_scalar' ) ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a single id is a list of one; the array_map() sanitizes each.
 
         // Content limits (characters / words) are checked with the other field rules in
         // Submission_Validator, counted as the form counts them.
@@ -196,7 +196,7 @@ class Post_Form_Handler {
         if ( $is_new_submission ) {
             // Also the first Submit of a saved draft, which comes through the edit route.
             if ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( wpuf_admin_role() ) ) {
-                wpuf()->ajax->send_error( __( 'Invalid form.', 'wp-user-frontend' ) );
+                wpuf()->ajax->send_error( __( 'Your selected form is no longer available.', 'wp-user-frontend' ) );
             }
 
             [ $user_can_post, $submission_info ] = $form->is_submission_open( $form, $this->form_settings );
@@ -1229,7 +1229,13 @@ class Post_Form_Handler {
                     // one row holding several values (a multi-file upload): each one resolved,
                     // not only the first; every value also used to be added twice above.
                     $original_value = isset( $value[0] ) && is_array( $value[0] ) && 'address_field' !== $meta_key
-                        ? implode( '; ', array_map( function ( $one ) use ( $input_type ) { return $this->maybe_attachment_url( $one, $input_type ); }, $value[0] ) )
+                        ? implode(
+                            '; ', array_map(
+                                function ( $one ) use ( $input_type ) {
+                                    return $this->maybe_attachment_url( $one, $input_type );
+                                }, $value[0]
+                            )
+                        )
                         : $this->maybe_attachment_url( $new_value, $input_type );
                 }
 

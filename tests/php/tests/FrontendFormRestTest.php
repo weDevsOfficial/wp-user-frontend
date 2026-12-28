@@ -304,7 +304,7 @@ class FrontendFormRestTest extends WP_UnitTestCase {
 
         $path     = '/wpuf/v1/forms/' . $form_id . '/submissions/';
         $response = $this->request( 'PUT', $path . $draft, $this->submission( $form_id ) );
-        $this->assertSame( 'Invalid form.', $response->get_data()['message'] ?? '', wp_json_encode( $response->get_data() ) );
+        $this->assertSame( 'Your selected form is no longer available.', $response->get_data()['message'] ?? '', wp_json_encode( $response->get_data() ) );
         $this->assertSame( 'draft', get_post_status( $draft ) );
 
         $response = $this->request( 'PUT', $path . $post, $this->submission( $form_id, [ 'post_title' => 'Changed' ] ) );

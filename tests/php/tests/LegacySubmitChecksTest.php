@@ -181,7 +181,7 @@ class LegacySubmitChecksTest extends WP_Ajax_UnitTestCase {
         update_post_meta( $post, '_wpuf_form_id', $form_id );
         wp_set_current_user( $author );
 
-        $this->assertSame( 'Invalid form.', $this->error( $this->submit( [ 'form_id' => $form_id ] ) ) );
+        $this->assertSame( 'Your selected form is no longer available.', $this->error( $this->submit( [ 'form_id' => $form_id ] ) ) );
         $this->assertSame( [], get_posts( [ 'title' => 'Classic post', 'post_status' => 'any' ] ) );
 
         $response = $this->submit( [ 'form_id' => $form_id, 'post_id' => $post, 'post_title' => 'Changed' ] );

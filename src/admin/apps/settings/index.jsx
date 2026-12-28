@@ -66,7 +66,10 @@ const SettingsApp = () => {
         designNoticeClosed = ! show;
         setDesignNotice( show );
     };
+    const settingsArea = useRef( null );
     const closeDesignNotice = () => {
+        // The button that has the focus goes away: keyboard users go on at the settings, not at the top of the page.
+        settingsArea.current?.focus();
         toggleDesignNotice( false );
         request( '/wpuf/v1/admin/notices/design/dismiss', { method: 'POST' } ).catch( () => {
             toggleDesignNotice( true );
@@ -359,7 +362,7 @@ const SettingsApp = () => {
                     </div>
                 </div>
             ) : (
-            <div className="pt-6 pb-6">
+            <div ref={ settingsArea } tabIndex={ -1 } className="pt-6 pb-6 outline-none">
             { /* Settings of other plugins the React screen cannot show (D12). */ }
             { legacyOnly.length > 0 && (
                 <Notice

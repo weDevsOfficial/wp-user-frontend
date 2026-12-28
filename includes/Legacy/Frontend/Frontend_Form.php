@@ -244,9 +244,14 @@ class Frontend_Form extends Frontend_Render_Form {
         $this->form_fields   = $form->get_fields();
         $pay_per_post        = $form->is_enabled_pay_per_post();
 
-        // Added to develop's copy: only a published post form saves drafts; an admin may still test another one.
-        if ( 'wpuf_forms' !== get_post_type( $form_id ) || ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( wpuf_admin_role() ) ) ) {
+        // Added to develop's copy: only a post form saves drafts.
+        if ( 'wpuf_forms' !== get_post_type( $form_id ) ) {
             wp_send_json_error( [ 'message' => __( 'Invalid form.', 'wp-user-frontend' ) ] );
+        }
+
+        // Added to develop's copy: a published one; an admin may still test another one.
+        if ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( wpuf_admin_role() ) ) {
+            wp_send_json_error( [ 'message' => __( 'Your selected form is no longer available.', 'wp-user-frontend' ) ] );
         }
 
         // Early return: User must be logged in to save drafts

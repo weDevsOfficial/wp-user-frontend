@@ -10,7 +10,7 @@ allowBuilds:
   jpegtran-bin: true
   optipng-bin: true
   unrs-resolver: true
-  '@wedevs/plugin-ui@https://codeload.github.com/getdokan/plugin-ui/tar.gz/acc2771a07c2e4319a742c422629c252e9911bee': true
+  '@wedevs/plugin-ui@https://codeload.github.com/getdokan/plugin-ui/tar.gz/54520271a44e739a443c2554df5d4ee7b3bedfa1': true
 
 overrides:
   adm-zip@<0.6.1: ^0.6.1

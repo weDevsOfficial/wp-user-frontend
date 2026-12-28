@@ -10,5 +10,5 @@
 		'wp-notices',
 		'wp-server-side-render'
 	),
-	'version' => '26acb99e4a398831c440'
+	'version' => '65375dcdfccea3c9730d'
 );

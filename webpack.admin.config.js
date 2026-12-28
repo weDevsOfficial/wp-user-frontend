@@ -102,6 +102,18 @@ const config = ( group, withWpufExternals ) => ( {
         plugins
             .filter( ( plugin ) => 'DependencyExtractionWebpackPlugin' === plugin.constructor.name )
             .map( ( plugin ) => new DependencyExtractionWebpackPlugin( plugin.options ) ),
+    module: {
+        ...defaultConfig.module,
+        rules: [
+            ...defaultConfig.module.rules,
+            // plugin-ui's own strings get our text domain, so make-pot and translate.wordpress.org find them.
+            {
+                test: /node_modules[\\/]@wedevs[\\/]plugin-ui[\\/]dist[\\/]index\.js$/,
+                loader: '@wedevs/plugin-ui/textdomain-loader',
+                options: { textDomain: 'wp-user-frontend' },
+            },
+        ],
+    },
     resolve: {
         ...defaultConfig.resolve,
         alias: {

@@ -185,14 +185,7 @@ if ( $action == 'del' ) {
 
                                 <?php } else { ?>
 
-                                    <a href="<?php the_permalink(); ?>" title="
-                                    <?php
-                                    printf(
-                                        // translators: %s is title
-                                        esc_attr__( 'Permalink to %s', 'wp-user-frontend' ), the_title_attribute( 'echo=0' )
-                                    );
-                                    ?>
-                                        " rel="bookmark"><?php echo esc_html( $title ); ?></a>
+                                    <a href="<?php the_permalink(); ?>" title="<?php /* translators: %s is title */ printf( esc_attr__( 'Permalink to %s', 'wp-user-frontend' ), the_title_attribute( 'echo=0' ) ); ?>" rel="bookmark"><?php echo esc_html( $title ); ?></a>
 
                                 <?php } ?>
                             </td>
@@ -224,20 +217,7 @@ if ( $action == 'del' ) {
                                     <?php if ( empty( $payment_status ) ) { ?>
                                         <?php esc_html_e( 'Not Applicable', 'wp-user-frontend' ); ?>
                                         <?php } elseif ( $payment_status != 'completed' ) { ?>
-                                            <a href="
-                                            <?php
-                                            echo esc_attr(
-                                                trailingslashit(
-                                                    get_permalink(
-                                                        wpuf_get_option(
-                                                            'payment_page',
-                                                            'wpuf_payment'
-                                                        )
-                                                    )
-                                                )
-                                            );
-                                            ?>
-                                                                                                                         ?action=wpuf_pay&type=post&post_id=<?php echo esc_attr( $post->ID ); ?>"><?php esc_html_e( 'Pay Now', 'wp-user-frontend' ); ?></a>
+                                            <a href="<?php echo esc_attr( trailingslashit( get_permalink( wpuf_get_option( 'payment_page', 'wpuf_payment' ) ) ) ); ?>?action=wpuf_pay&type=post&post_id=<?php echo esc_attr( $post->ID ); ?>"><?php esc_html_e( 'Pay Now', 'wp-user-frontend' ); ?></a>
                                             <?php } elseif ( $payment_status == 'completed' ) { ?>
                                                 <?php esc_html_e( 'Completed', 'wp-user-frontend' ); ?>
                                             <?php } ?>

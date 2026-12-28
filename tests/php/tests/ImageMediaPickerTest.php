@@ -33,6 +33,7 @@ class ImageMediaPickerTest extends WP_UnitTestCase {
         update_option( 'wpuf_general', [ 'admin_ui' => 'new' ] );
 
         $this->form_id    = wpuf_create_sample_form( 'zz-media1978 form', 'wpuf_forms' );
+        update_post_meta( $this->form_id, 'wpuf_form_settings', array_merge( (array) wpuf_get_form_settings( $this->form_id ), [ 'draft_post' => 'true' ] ) );
         $this->field_post = self::factory()->post->create(
             [
                 'post_type'    => 'wpuf_input',

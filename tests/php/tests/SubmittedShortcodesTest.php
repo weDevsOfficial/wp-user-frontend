@@ -18,6 +18,7 @@ class SubmittedShortcodesTest extends WP_UnitTestCase {
         do_action( 'rest_api_init' );
 
         $this->form_id = wpuf_create_sample_form( 'Shortcode Form', 'wpuf_forms' );
+        update_post_meta( $this->form_id, 'wpuf_form_settings', array_merge( (array) wpuf_get_form_settings( $this->form_id ), [ 'draft_post' => 'true' ] ) );
 
         add_shortcode(
             'e2etest', function () {

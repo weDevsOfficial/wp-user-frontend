@@ -1,7 +1,7 @@
 <?php
 /**
- * Save Draft on a role based form: a new draft needs one of the form's roles,
- * as a submission does. REST draft route (new UI) and the classic handler.
+ * Who may save a new draft: only through a published post form with Save Draft on, and
+ * with one of its roles on a role based form. REST draft route (new UI) and the classic handler.
  *
  * @package WP_User_Frontend
  */
@@ -24,7 +24,7 @@ class DraftRoleRuleTest extends WP_Ajax_UnitTestCase {
             'wpuf_form_settings',
             array_merge(
                 (array) wpuf_get_form_settings( $this->form_id ),
-                [ 'post_permission' => 'role_base', 'roles' => [ 'editor' ] ]
+                [ 'post_permission' => 'role_base', 'roles' => [ 'editor' ], 'draft_post' => 'true' ]
             )
         );
     }
@@ -102,6 +102,76 @@ class DraftRoleRuleTest extends WP_Ajax_UnitTestCase {
         $this->assertLessThan( 300, $this->rest_draft()->get_status() );
         $this->assertTrue( $this->classic_draft()['success'] );
         $this->assertCount( 2, $this->drafts() );
+    }
+
+    /**
+     * The nonce belongs to no form: a page, a registration form or a missing id is refused in both UIs.
+     */
+    public function test_a_draft_needs_a_post_form() {
+        $page    = self::factory()->post->create( [ 'post_type' => 'page' ] );
+        $profile = wpuf_create_sample_form( 'Registration', 'wpuf_profile' );
+
+        foreach ( [ 'subscriber', 'editor' ] as $role ) {
+            wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
+
+            foreach ( [ $page, $profile, 99999999, 0 ] as $id ) {
+                $this->form_id = $id;
+
+                $this->assertSame( $id ? 404 : 400, $this->rest_draft()->get_status(), "$role $id" );
+                $this->assertSame( 'wpuf_draft_invalid_form', wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Forms\Submission_Service::class )->draft( $this->values() )->get_error_code(), "$role $id" );
+                $this->assertSame( 'Invalid form.', $this->classic_draft()['data']['message'], "$role $id" );
+            }
+        }
+
+        $this->assertSame( [], $this->drafts() );
+    }
+
+    /**
+     * Save Draft off (or never saved) in the form: no new draft; a draft already made stays editable.
+     */
+    public function test_a_new_draft_needs_the_forms_save_draft_setting() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+        $settings = (array) wpuf_get_form_settings( $this->form_id );
+
+        foreach ( [ 'false', null ] as $value ) {
+            unset( $settings['draft_post'] );
+            update_post_meta( $this->form_id, 'wpuf_form_settings', array_merge( $settings, array_filter( [ 'draft_post' => $value ] ) ) );
+
+            $this->assertSame( 403, $this->rest_draft()->get_status() );
+            $this->assertSame( 'This form does not save drafts.', $this->classic_draft()['data']['message'] );
+        }
+
+        $this->assertSame( [], $this->drafts() );
+
+        $post = self::factory()->post->create( [ 'post_author' => get_current_user_id(), 'post_status' => 'draft', 'post_title' => 'mine' ] );
+        update_post_meta( $post, '_wpuf_form_id', $this->form_id );
+
+        $this->assertTrue( $this->classic_draft( [ 'post_id' => $post ] )['success'] );
+        $this->assertSame( 'Draft title', get_the_title( $post ) );
+    }
+
+    /**
+     * An unpublished form saves no drafts, except for an admin who tests it.
+     */
+    public function test_an_unpublished_form_saves_no_drafts() {
+        ( new \WeDevs\Wpuf\Admin\Forms\Admin_Form() )->register_post_type();
+        update_post_meta( $this->form_id, 'wpuf_form_settings', array_merge( (array) wpuf_get_form_settings( $this->form_id ), [ 'post_permission' => 'everyone' ] ) );
+        wp_update_post( [ 'ID' => $this->form_id, 'post_status' => 'draft' ] );
+
+        foreach ( [ 'subscriber', 'editor' ] as $role ) {
+            wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
+            $this->assertSame( 404, $this->rest_draft()->get_status(), $role );
+            $this->assertSame( 'Invalid form.', $this->classic_draft()['data']['message'], $role );
+        }
+
+        $this->assertSame( [], $this->drafts() );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $this->assertSame( 200, $this->rest_draft()->get_status() );
+        $this->assertTrue( $this->classic_draft()['success'] );
+
+        unregister_post_type( 'wpuf_forms' );
+        unregister_post_type( 'wpuf_profile' );
     }
 
     /**

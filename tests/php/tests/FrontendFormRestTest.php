@@ -273,7 +273,7 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     public function test_draft_saves_a_pending_draft() {
         $user_id = self::factory()->user->create( [ 'role' => 'subscriber' ] );
         wp_set_current_user( $user_id );
-        $form_id  = $this->form();
+        $form_id  = $this->form( [ 'draft_post' => 'true' ] );
         $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id, [ 'post_title' => 'Draft one' ] ) );
 
         $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
@@ -686,7 +686,7 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     public function test_save_draft_keeps_the_post_type_of_an_existing_post() {
         $user = self::factory()->user->create( [ 'role' => 'editor' ] );
         wp_set_current_user( $user );
-        $form_id = $this->form();
+        $form_id = $this->form( [ 'draft_post' => 'true' ] );
         $page    = self::factory()->post->create( [ 'post_author' => $user, 'post_type' => 'page', 'post_status' => 'draft' ] );
 
         $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id, [ 'post_title' => 'Still a page', 'post_id' => $page ] ) );
@@ -800,7 +800,7 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     public function test_save_draft_does_not_turn_an_own_post_into_an_entry_of_the_form() {
         $user = self::factory()->user->create( [ 'role' => 'author' ] );
         wp_set_current_user( $user );
-        $form_id = $this->form( [ 'post_status' => 'pending', 'edit_post_status' => 'publish' ] );
+        $form_id = $this->form( [ 'post_status' => 'pending', 'edit_post_status' => 'publish', 'draft_post' => 'true' ] );
         $post    = self::factory()->post->create( [ 'post_author' => $user, 'post_status' => 'draft' ] );
 
         $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id, [ 'post_id' => $post ] ) );
@@ -834,7 +834,7 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
         $offered = self::factory()->category->create();
         $hidden  = self::factory()->category->create();
-        $form_id = $this->form();
+        $form_id = $this->form( [ 'draft_post' => 'true' ] );
         wpuf_insert_form_field( $form_id, [ 'template' => 'taxonomy', 'input_type' => 'taxonomy', 'name' => 'category', 'type' => 'checkbox', 'label' => 'Category', 'is_meta' => 'no', 'required' => 'no', 'exclude_type' => 'include', 'exclude' => [ $offered ], 'wpuf_cond' => null ], null, 20 );
 
         foreach ( [ $hidden => false, $offered => true ] as $term => $stored ) {
@@ -888,7 +888,7 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
         $offered = self::factory()->category->create();
         $hidden  = self::factory()->category->create( [ 'name' => 'Staff Only' ] );
-        $form_id = $this->category_form( [ 'exclude_type' => 'include', 'exclude' => [ $offered ] ] );
+        $form_id = $this->category_form( [ 'exclude_type' => 'include', 'exclude' => [ $offered ] ], [ 'draft_post' => 'true' ] );
         wpuf_insert_form_field( $form_id, [ 'template' => 'step_start', 'input_type' => 'step_start', 'name' => 'step', 'label' => 'Step', 'wpuf_cond' => [ 'condition_status' => 'yes' ] ], null, 19 );
 
         foreach ( [ 'drafts', 'submissions' ] as $way ) {

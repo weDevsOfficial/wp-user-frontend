@@ -173,6 +173,25 @@ class LegacySubmitChecksTest extends WP_Ajax_UnitTestCase {
         $this->assertSame( 'Changed', get_the_title( $post_id ) );
     }
 
+    public function test_an_unpublished_form_takes_no_new_entries() {
+        $form_id = $this->form();
+        wp_update_post( [ 'ID' => $form_id, 'post_status' => 'draft' ] );
+        $author = self::factory()->user->create( [ 'role' => 'author' ] );
+        $post   = self::factory()->post->create( [ 'post_author' => $author, 'post_title' => 'Mine' ] );
+        update_post_meta( $post, '_wpuf_form_id', $form_id );
+        wp_set_current_user( $author );
+
+        $this->assertSame( 'Invalid form.', $this->error( $this->submit( [ 'form_id' => $form_id ] ) ) );
+        $this->assertSame( [], get_posts( [ 'title' => 'Classic post', 'post_status' => 'any' ] ) );
+
+        $response = $this->submit( [ 'form_id' => $form_id, 'post_id' => $post, 'post_title' => 'Changed' ] );
+        $this->assertTrue( $response['success'], 'a post it made stays editable: ' . $this->_last_response );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $response = $this->submit( [ 'form_id' => $form_id ] );
+        $this->assertTrue( $response['success'], $this->_last_response );
+    }
+
     public function test_negative_store_price_is_refused_before_saving() {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
         $form_id = $this->form(

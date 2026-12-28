@@ -147,6 +147,11 @@ class Submission_Service {
         );
 
         if ( ! $is_form_post ) {
+            // The button shows only with the form's Save Draft setting on.
+            if ( ! wpuf_is_checkbox_or_toggle_on( $this->form_settings['draft_post'] ?? '' ) ) {
+                return new WP_Error( 'wpuf_draft_off', __( 'This form does not save drafts.', 'wp-user-frontend' ), [ 'status' => 403 ] );
+            }
+
             // The form's role rule, as for a submission (Frontend_Form::may_post()).
             if ( ! empty( $this->form_settings['post_permission'] ) && 'role_base' === $this->form_settings['post_permission'] && ! empty( $this->form_settings['roles'] ) && ! wpuf_user_has_roles( $this->form_settings['roles'] ) ) {
                 return new WP_Error( 'wpuf_draft_role', __( 'You do not have sufficient permissions to access this form.', 'wp-user-frontend' ), [ 'status' => 403 ] );

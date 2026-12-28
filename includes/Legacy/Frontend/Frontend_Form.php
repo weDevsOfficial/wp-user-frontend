@@ -244,8 +244,8 @@ class Frontend_Form extends Frontend_Render_Form {
         $this->form_fields   = $form->get_fields();
         $pay_per_post        = $form->is_enabled_pay_per_post();
 
-        // Added to develop's copy: only a post form saves drafts.
-        if ( 'wpuf_forms' !== get_post_type( $form_id ) ) {
+        // Added to develop's copy: only a published post form saves drafts; an admin may still test another one.
+        if ( 'wpuf_forms' !== get_post_type( $form_id ) || ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( wpuf_admin_role() ) ) ) {
             wp_send_json_error( [ 'message' => __( 'Invalid form.', 'wp-user-frontend' ) ] );
         }
 
@@ -273,6 +273,11 @@ class Frontend_Form extends Frontend_Render_Form {
         );
 
         if ( ! $is_form_post ) {
+            // Added to develop's copy: the button shows only with the form's Save Draft setting on.
+            if ( ! wpuf_is_checkbox_or_toggle_on( $this->form_settings['draft_post'] ?? '' ) ) {
+                wp_send_json_error( [ 'message' => __( 'This form does not save drafts.', 'wp-user-frontend' ) ] );
+            }
+
             // The form's role rule, as for a submission.
             if ( ! empty( $this->form_settings['post_permission'] ) && 'role_base' === $this->form_settings['post_permission'] && ! empty( $this->form_settings['roles'] ) && ! wpuf_user_has_roles( $this->form_settings['roles'] ) ) {
                 wp_send_json_error( [ 'message' => __( 'You do not have sufficient permissions to access this form.', 'wp-user-frontend' ) ] );

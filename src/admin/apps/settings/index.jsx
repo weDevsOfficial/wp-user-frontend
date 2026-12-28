@@ -9,8 +9,9 @@ import { createRoot } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useEffect, useState, useCallback, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Save, SearchX } from 'lucide-react';
+import { Save, SearchX, X } from 'lucide-react';
 
+import { request } from '@wpuf/api';
 import { Button, EmptyState, Notice, PageFooter, PageHeader, PageShell, SkeletonBar, Tabs, WpufProviders, notify } from '@wpuf/components';
 import SettingsNav from './components/settings/SettingsNav';
 import SettingsSection, { PROVIDER_SECTIONS } from './components/settings/SettingsSection';
@@ -32,6 +33,9 @@ const clearField = () => setRouteQuery( { field: null } );
 
 // REST calls go through `@wpuf/api` (api/settings.js), which wraps core's
 // window.wp.apiFetch: REST root and nonce come from core, no extra middleware.
+
+// Closed on this page load: the boot data still says "show" when the route opens again.
+let designNoticeClosed = false;
 
 const SettingsApp = () => {
     const { ia, sections, fields, activeTab, isLoading, isSaving, isDirty, error, search } = useSelect( ( select ) => {
@@ -57,6 +61,18 @@ const SettingsApp = () => {
     const classicSwitchUrl = 'classic' !== adminBoot.siteUi && adminBoot.siteSwitchUrl
         ? `${ adminBoot.siteSwitchUrl }${ adminBoot.siteSwitchUrl.includes( '?' ) ? '&' : '?' }wpuf_ui_back=${ encodeURIComponent( 'admin.php?page=wpuf-settings' ) }`
         : '';
+    const [ designNotice, setDesignNotice ] = useState( !! adminBoot.designNotice && ! designNoticeClosed );
+    const toggleDesignNotice = ( show ) => {
+        designNoticeClosed = ! show;
+        setDesignNotice( show );
+    };
+    const closeDesignNotice = () => {
+        toggleDesignNotice( false );
+        request( '/wpuf/v1/admin/notices/design/dismiss', { method: 'POST' } ).catch( () => {
+            toggleDesignNotice( true );
+            notify( __( 'The notice could not be closed. Please try again.', 'wp-user-frontend' ), 'error' );
+        } );
+    };
     const [ pendingTab, setPendingTab ] = useState( null );
     const legacyOnly = Array.isArray( boot.legacy_only ) ? boot.legacy_only : [];
     const [ activeSub, setActiveSub ] = useState( null );
@@ -296,14 +312,24 @@ const SettingsApp = () => {
                 supportUrl={ boot.support_url || undefined }
             />
 
-            { classicSwitchUrl && (
+            { classicSwitchUrl && designNotice && (
                 <Notice
                     tone="info"
                     className="mt-6"
                     title={ __( 'You are using the new User Frontend design', 'wp-user-frontend' ) }
-                    action={ <Button variant="secondary" size="sm" href={ classicSwitchUrl }>{ __( 'Switch to the classic design', 'wp-user-frontend' ) }</Button> }
                 >
-                    { __( 'If something does not work as before, switch the whole site back to the classic design in one click while we fix it. Your forms, users and data stay the same, and you can switch again at any time.', 'wp-user-frontend' ) }
+                    { /* Not the `action` prop: two buttons do not fit beside the text on a phone, so they wrap below it. */ }
+                    <div className="flex w-full flex-wrap items-start gap-3">
+                        <div className="min-w-0 flex-[1_1_15rem]">
+                            { __( 'If something does not work as before, switch the whole site back to the classic design in one click while we fix it. Your forms, users and data stay the same, and you can switch again at any time.', 'wp-user-frontend' ) }
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                            <Button variant="secondary" size="sm" href={ classicSwitchUrl }>{ __( 'Switch to the classic design', 'wp-user-frontend' ) }</Button>
+                            <Button variant="icon" size="sm" aria-label={ __( 'Dismiss this notice', 'wp-user-frontend' ) } onClick={ closeDesignNotice }>
+                                <X className="size-4" aria-hidden="true" />
+                            </Button>
+                        </div>
+                    </div>
                 </Notice>
             ) }
 

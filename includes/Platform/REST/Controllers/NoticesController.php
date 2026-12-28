@@ -24,6 +24,7 @@ use WP_REST_Server;
  * `wpuf_dismiss_paypal_notice`, `wpuf_dismiss_notice_acf`,
  * `wpuf_compatibility_acf` and `wpuf_migrate_acf` to admin-ajax before.
  * Same capabilities as those actions; the `wp_rest` nonce replaces theirs.
+ * `design` is the "new design" notice of the Settings screen, closed per user.
  *
  * @since WPUF_SINCE
  */
@@ -37,11 +38,18 @@ class NoticesController extends RestController {
     protected $resource = 'notices';
 
     /**
+     * User meta: this admin closed the "new design" notice on Settings.
+     *
+     * @since WPUF_SINCE
+     */
+    const DESIGN_META = 'wpuf_design_notice_dismissed';
+
+    /**
      * {@inheritDoc}
      */
     public function register_routes() {
         $this->route(
-            '/admin/notices/(?P<notice>review|promotion|paypal|acf)/dismiss', WP_REST_Server::CREATABLE, 'dismiss', [ $this, 'can_dismiss' ], [
+            '/admin/notices/(?P<notice>review|promotion|paypal|acf|design)/dismiss', WP_REST_Server::CREATABLE, 'dismiss', [ $this, 'can_dismiss' ], [
                 'key' => [
                     'type'    => 'string',
                     'default' => '',
@@ -120,6 +128,10 @@ class NoticesController extends RestController {
 
             case 'acf':
                 $this->acf_integration()->dismiss_prompt();
+                break;
+
+            case 'design':
+                Stores::users()->set_meta( get_current_user_id(), self::DESIGN_META, 1 );
                 break;
         }
 

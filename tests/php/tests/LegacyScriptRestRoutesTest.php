@@ -299,6 +299,24 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
         $this->assertSame( 404, $this->request( 'DELETE', '/wpuf/v1/admin/posts/999999/lock' )->get_status() );
     }
 
+    public function test_the_new_design_notice_is_closed_for_the_admin_who_closed_it() {
+        $show = function () {
+            return ( new \WeDevs\Wpuf\Admin\BootPayload() )->data( 'settings' )['designNotice'];
+        };
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $this->assertSame( 403, $this->request( 'POST', '/wpuf/v1/admin/notices/design/dismiss' )->get_status() );
+        $this->assertTrue( $show() );
+
+        $this->admin();
+        $this->assertTrue( $show() );
+        $this->assertSame( 200, $this->request( 'POST', '/wpuf/v1/admin/notices/design/dismiss' )->get_status() );
+        $this->assertFalse( $show() );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $this->assertTrue( $show(), 'another admin still sees it' );
+    }
+
     public function test_notice_dismissals_need_the_admin_role_and_a_known_promotion_key() {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
         $this->assertSame( 403, $this->request( 'POST', '/wpuf/v1/admin/notices/review/dismiss' )->get_status() );

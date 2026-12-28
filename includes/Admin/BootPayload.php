@@ -8,6 +8,9 @@
 
 namespace WeDevs\Wpuf\Admin;
 
+use WeDevs\Wpuf\Platform\REST\Controllers\NoticesController;
+use WeDevs\Wpuf\Platform\Stores\Stores;
+
 /**
  * The shared `window.wpufAdmin` object each React admin screen boots from:
  * the common runtime values the apps (and Pro / add-ons) need, filtered per
@@ -53,6 +56,8 @@ class BootPayload {
             // On a classic site the new screens without a classic version offer the way back.
             'siteUi'        => Ui_Switch::site_ui(),
             'siteSwitchUrl' => wpuf()->platform()->get( Ui_Switch::class )->site_switch_url( Ui_Switch::is_classic_site() ? Ui_Switch::NEW_UI : Ui_Switch::CLASSIC_UI ),
+            // The "new design" notice on Settings, until this admin closes it.
+            'designNotice'  => ! Stores::users()->meta( get_current_user_id(), NoticesController::DESIGN_META ),
         ];
 
         /**

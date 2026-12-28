@@ -164,10 +164,12 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
         };
 
         update_option( 'wpuf_profile', [ 'redirect_after_login_page' => $page ] );
-        $this->assertSame( $here, $login( $here ), 'setting off: the page the form was on' );
+        $this->assertSame( '', $login( $here ), 'setting off: the page reloads' );
+        $this->assertSame( '', $login( $here . "?u=a|b&it's=\$1" ), 'also when the clean-up would change its address' );
 
         update_option( 'wpuf_profile', [ 'redirect_after_login_page' => $page, 'wp_default_login_redirect' => 'on' ] );
         $this->assertSame( get_permalink( $page ), $login( $here ), 'setting on: the chosen page' );
+        $this->assertSame( '', $login( get_permalink( $page ) ), 'already on the chosen page' );
 
         update_option( 'wpuf_profile', [] );
         $this->assertSame( '', $login( 'https://elsewhere.example/' ), 'another site' );
@@ -175,6 +177,9 @@ class LegacyScriptRestRoutesTest extends WP_UnitTestCase {
 
         add_filter( 'login_redirect', fn( $to, $requested, $user ) => home_url( '/member/' . $user->user_login . '/' ), 20, 3 );
         $this->assertSame( home_url( '/member/redirect_user/' ), $login( $here ), 'another plugin' );
+
+        add_filter( 'login_redirect', fn() => 'https://elsewhere.example/', 30 );
+        $this->assertSame( '', $login( $here ), 'another plugin that names another site' );
     }
 
     public function test_widget_lost_password_sends_the_mail_and_answers_errors_as_html() {

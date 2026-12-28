@@ -86,7 +86,8 @@ class Login_Widget extends WP_Widget {
 
         return [
             'message'  => __( 'Login successful!', 'wp-user-frontend' ),
-            'redirect' => esc_url_raw( wp_validate_redirect( (string) $redirect, '' ) ),
+            // Empty when nobody changed it: the page reloads, its address may hold characters the clean-up drops.
+            'redirect' => $redirect === $requested ? '' : esc_url_raw( wp_validate_redirect( (string) $redirect, '' ) ),
         ];
     }
 

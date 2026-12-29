@@ -156,4 +156,60 @@ class NotificationPlaceholderTest extends WP_UnitTestCase {
 
         $this->assertSame( 'Jane Doe|{post_link}{post_link}|' . get_post_permalink( $post_id ), $mail->prepare_mail_body( get_post( $post_id ), '{display_name}|{post_title}|{post_link}' ) );
     }
+
+    public function name_builders() {
+        return [
+            'menu title'            => [
+                function ( $text ) {
+                    return \WeDevs\Wpuf\Pro\Menu_Restriction::user_titles( $text );
+                },
+            ],
+            'directory name format' => [
+                function ( $text, $user ) {
+                    if ( ! function_exists( 'wpuf_ud_get_formatted_name' ) ) {
+                        require_once WPUF_PRO_ROOT . '/modules/user-directory/functions/users.php';
+                    }
+
+                    return wpuf_ud_get_formatted_name( $user, 'custom', $text );
+                },
+            ],
+        ];
+    }
+
+    /**
+     * A menu title and a directory name are filled in the same way; WordPress sets no limit to these names.
+     *
+     * @dataProvider name_builders
+     */
+    public function test_names_a_member_typed_stay_text( $fill ) {
+        if ( ! class_exists( 'WeDevs\Wpuf\Pro\Menu_Restriction' ) ) {
+            $this->markTestSkipped( 'Needs WPUF_TESTS_WITH_PRO=1.' );
+        }
+
+        $user = self::factory()->user->create_and_get( [ 'user_login' => 'jane', 'display_name' => 'Jane Doe', 'first_name' => 'Jane', 'last_name' => 'Doe', 'nickname' => 'jd' ] );
+        wp_set_current_user( $user->ID );
+        $this->assertSame( 'Hi Jane Doe (Jane Doe, jane, jd) Jane', $fill( 'Hi {first_name} {last_name} ({display_name}, {username}, {nickname}) {first_name}', $user ) );
+
+        $first = str_repeat( '{last_name}', 50 );
+        $last  = str_repeat( '{nickname}', 50 );
+        update_user_meta( $user->ID, 'first_name', $first );
+        update_user_meta( $user->ID, 'last_name', $last );
+        clean_user_cache( $user->ID );
+        wp_set_current_user( 0 );
+        wp_set_current_user( $user->ID );
+
+        $this->assertSame( "Hi $first $last jd", $fill( 'Hi {first_name} {last_name} {nickname}', get_userdata( $user->ID ) ) );
+    }
+
+    public function test_a_menu_title_keeps_its_fallbacks() {
+        if ( ! class_exists( 'WeDevs\Wpuf\Pro\Menu_Restriction' ) ) {
+            $this->markTestSkipped( 'Needs WPUF_TESTS_WITH_PRO=1.' );
+        }
+
+        $title = 'Hi {first_name||username}{no_such} {} there';
+        $this->assertSame( 'Hi  {} there', \WeDevs\Wpuf\Pro\Menu_Restriction::user_titles( $title ), 'a visitor' );
+
+        wp_set_current_user( self::factory()->user->create( [ 'user_login' => 'jane' ] ) );
+        $this->assertSame( 'Hi jane {} there', \WeDevs\Wpuf\Pro\Menu_Restriction::user_titles( $title ) );
+    }
 }

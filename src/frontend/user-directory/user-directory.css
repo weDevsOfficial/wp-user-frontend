@@ -101,17 +101,46 @@
 }
 
 /* Focus: one look for every link and control (the theme's grey box otherwise), keyboard only. */
-.wpuf-frontend .wpuf-ud a:focus,
-.wpuf-frontend .wpuf-ud button:focus,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud a:focus,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud button:focus,
 .wpuf-frontend .wpuf-ud input:focus {
     outline: none;
 }
 
-/* Classic themes style every <button> (Twenty Twenty-One: `button:not(:hover):not(:active):not(...)`), stronger than
-   one class of ours. The id in :not() is on nothing: it lifts the rules of the directory's own buttons above those,
-   all of them alike, so their order among themselves stays. A new button rule here needs it too. */
-.wpuf-frontend:not(#wpuf-ud) :where(.wpuf-ud-tabs__nav button, .wpuf-ud-files__groups button, .wpuf-ud-view-switch button, .wpuf-ud-chip button, .wpuf-ud-az__letter, .wpuf-ud-link, .wpuf-ud-button, .wpuf-ud-search__clear, .wpuf-ud-tag-banner__clear, .wpuf-ud-tag--more) {
+/* Classic themes style every <button> and every focused link (Twenty Twenty-One: `button:not(:hover):not(:active)...`,
+   `.site a:focus:not(...)`), stronger than one class of ours. The id in :not() is on nothing: it lifts the rules of the
+   directory's own buttons and links above those, all of them alike, so their order among themselves stays. A new rule
+   for a button or a link here needs it too. */
+.wpuf-frontend:not(#wpuf-ud) :where(.wpuf-ud-tabs__nav button, .wpuf-ud-files__groups button, .wpuf-ud-view-switch button, .wpuf-ud-chip button, .wpuf-ud-az__letter, .wpuf-ud-link, .wpuf-ud-button, .wpuf-ud-search__clear, .wpuf-ud-tag-banner__clear, .wpuf-ud-tag--more, .wpuf-ud-facets__toggle, .wpuf-ud-viewer__close, .wpuf-profile-photo__change, .wpuf-profile-photo__remove, .wpuf-profile-cover__actions .wpuf-btn) {
     box-shadow: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) :where(.wpuf-ud-link) {
+    border-radius: 0;
+}
+
+.wpuf-frontend:not(#wpuf-ud) :where(.wpuf-ud a:focus:not(.wpuf-btn)) {
+    background: none;
+}
+
+/* The member's own photo and cover buttons (kit PhotoControls). */
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-profile-photo__change {
+    background-color: rgba(17, 24, 39, 0.8);
+    color: #fff;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-profile-photo__remove {
+    background-color: var(--wpuf-fe-surface);
+    color: var(--wpuf-fe-danger);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-profile-cover__actions .wpuf-btn {
+    background-color: color-mix(in srgb, var(--wpuf-fe-surface) 92%, transparent);
+    color: var(--wpuf-fe-text);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-profile-cover__actions .wpuf-btn:hover:not(:disabled) {
+    background-color: var(--wpuf-fe-hover);
 }
 
 /* The kit's dropdown, at rest and on hover (kit.css). */
@@ -120,8 +149,9 @@
     color: var(--wpuf-m-input-text, #111827);
 }
 
-.wpuf-frontend .wpuf-ud a:focus-visible,
-.wpuf-frontend:not(#wpuf-ud) .wpuf-ud button:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud a:focus-visible,
+.wpuf-frontend .wpuf-ud button:focus-visible,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud button:not(:where(.wpuf-select__trigger)):focus-visible {
     border-radius: var(--wpuf-ud-own-radius-sm, 6px);
     outline: 2px solid var(--wpuf-ud-primary);
     outline-offset: 2px;
@@ -160,7 +190,7 @@
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button:focus-visible,
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-link:focus-visible,
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-back:focus-visible,
-.wpuf-frontend .wpuf-ud-files a:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files a:focus-visible {
     outline: 2px solid var(--wpuf-ud-primary);
     outline-offset: 2px;
 }
@@ -490,18 +520,18 @@
     overflow-wrap: anywhere;
 }
 
-.wpuf-frontend .wpuf-ud-card__name a,
-.wpuf-frontend .wpuf-ud-table__name {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__name a,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-table__name {
     color: inherit;
     text-decoration: none;
 }
 
-.wpuf-frontend .wpuf-ud-card__name a:hover,
-.wpuf-frontend .wpuf-ud-table__name:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__name a:hover,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-table__name:hover {
     color: var(--wpuf-ud-primary);
 }
 
-.wpuf-frontend .wpuf-ud-card__photo {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__photo {
     display: inline-flex;
     max-width: 100%;
     border-radius: inherit;
@@ -510,7 +540,7 @@
     text-decoration: none;
 }
 
-.wpuf-frontend .wpuf-ud-card__photo:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__photo:hover {
     text-decoration: none;
 }
 
@@ -523,12 +553,12 @@
     overflow-wrap: anywhere;
 }
 
-.wpuf-frontend .wpuf-ud-card__line a {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__line a {
     color: var(--wpuf-ud-faint);
     text-decoration: none;
 }
 
-.wpuf-frontend .wpuf-ud-card__line a:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__line a:hover {
     color: var(--wpuf-ud-text);
 }
 
@@ -604,12 +634,12 @@
     background: var(--wpuf-ud-soft);
 }
 
-.wpuf-frontend .wpuf-ud-table a:not(.wpuf-ud-button) {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-table a:not(.wpuf-ud-button) {
     color: var(--wpuf-ud-text);
     text-decoration: none;
 }
 
-.wpuf-frontend .wpuf-ud-table a:not(.wpuf-ud-button):hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-table a:not(.wpuf-ud-button):hover {
     color: var(--wpuf-ud-primary);
 }
 
@@ -705,7 +735,7 @@
     margin-top: 12px;
 }
 
-.wpuf-frontend .wpuf-ud-socials a {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-socials a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -722,7 +752,7 @@
     margin-top: 40px;
 }
 
-.wpuf-frontend .wpuf-ud .wpuf-pagination__link {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-pagination__link {
     justify-content: center;
     min-width: 36px;
     min-height: 36px;
@@ -734,20 +764,21 @@
     font-size: 14px;
     font-weight: 500;
     line-height: 20px;
+    text-decoration: none;
 }
 
-.wpuf-frontend .wpuf-ud .wpuf-pagination__link:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-pagination__link:hover {
     border-color: var(--wpuf-ud-primary);
     background: var(--wpuf-ud-surface);
     color: var(--wpuf-ud-primary);
 }
 
-.wpuf-frontend .wpuf-ud .wpuf-pagination__link:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-pagination__link:focus-visible {
     outline: 2px solid var(--wpuf-ud-primary);
     outline-offset: 2px;
 }
 
-.wpuf-frontend .wpuf-ud .wpuf-pagination__link.is-current {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-pagination__link.is-current {
     border-color: var(--wpuf-ud-primary);
     background: var(--wpuf-ud-primary);
     color: var(--wpuf-ud-primary-text);
@@ -856,7 +887,7 @@
     margin: 0;
 }
 
-.wpuf-frontend .wpuf-ud-contact a,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact a,
 .wpuf-frontend .wpuf-ud-contact__text {
     display: inline-flex;
     align-items: center;
@@ -869,7 +900,7 @@
     overflow-wrap: anywhere;
 }
 
-.wpuf-frontend .wpuf-ud-contact a:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact a:hover {
     color: var(--wpuf-ud-primary);
 }
 
@@ -890,7 +921,7 @@
     border-block: 1px solid var(--wpuf-ud-line);
 }
 
-.wpuf-frontend .wpuf-ud-contact--circles a,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact--circles a,
 .wpuf-frontend .wpuf-ud-contact--circles .wpuf-ud-contact__text {
     gap: 12px;
     color: var(--wpuf-ud-text);
@@ -926,7 +957,7 @@
     gap: 4px 16px;
 }
 
-.wpuf-frontend .wpuf-ud-contact--inline a {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact--inline a {
     color: var(--wpuf-ud-muted);
 }
 
@@ -975,7 +1006,7 @@
     border-top: 1px solid var(--wpuf-ud-line);
 }
 
-.wpuf-frontend .wpuf-ud-social-list a {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-social-list a {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -985,12 +1016,12 @@
     text-decoration: none;
 }
 
-.wpuf-frontend .wpuf-ud-social-list a > svg {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-social-list a > svg {
     margin-left: auto;
     color: var(--wpuf-ud-dim);
 }
 
-.wpuf-frontend .wpuf-ud-social-list a:hover > svg {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-social-list a:hover > svg {
     color: var(--wpuf-ud-primary);
 }
 
@@ -1287,6 +1318,7 @@
     margin: 0 0 -1px;
     padding: 8px 12px;
     border: 0;
+    border-radius: 0;
     border-bottom: 2px solid transparent;
     background: none;
     color: var(--wpuf-ud-faint);
@@ -1344,7 +1376,7 @@
     margin: 0;
 }
 
-.wpuf-frontend .wpuf-ud-files a {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files a {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -1446,7 +1478,7 @@
     outline-offset: 2px;
 }
 
-.wpuf-frontend .wpuf-ud-files a {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files a {
     cursor: zoom-in;
 }
 
@@ -1629,7 +1661,7 @@
     font-size: 14px;
 }
 
-.wpuf-frontend .wpuf-ud-facets__copy {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__copy {
     display: inline-flex;
     align-items: center;
     gap: 4px;

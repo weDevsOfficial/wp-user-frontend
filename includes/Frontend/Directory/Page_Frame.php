@@ -249,7 +249,7 @@ class Page_Frame implements Hookable {
      * @return string
      */
     private function title_css( $selector ) {
-        return 'body:not(#wpuf-ud) :is(' . $selector . '):not(header,.entry-header)' . self::OTHER_TITLES . '{'
+        return 'body:not(#wpuf-ud) :is(' . $selector . '):not(header,.entry-header,:has(h1,h2,h3))' . self::OTHER_TITLES . '{'
             . 'font:700 clamp(22px,14px + 2.4vw,30px)/1.25 "Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;'
             . 'color:' . $this->title_color . '!important;margin:0 auto!important;padding:0 0 20px!important;text-align:center!important}';
     }

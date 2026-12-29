@@ -11,7 +11,7 @@ namespace WeDevs\Wpuf\Platform\Providers;
 use WeDevs\Wpuf\Frontend\Account\Account_Photos;
 use WeDevs\Wpuf\Frontend\Account\Account_Service;
 use WeDevs\Wpuf\Frontend\Appearance;
-use WeDevs\Wpuf\Frontend\Directory\Color_Style;
+use WeDevs\Wpuf\Frontend\Directory\Mount_Style;
 use WeDevs\Wpuf\Frontend\Directory\Directory_Finder;
 use WeDevs\Wpuf\Frontend\Directory\Page_Frame;
 use WeDevs\Wpuf\Frontend\Forms\Form_Schema;
@@ -132,9 +132,9 @@ class FrontendServiceProvider extends ServiceProvider {
             }
         );
         $this->container->share(
-            Color_Style::class,
+            Mount_Style::class,
             function ( $container ) {
-                return new Color_Style( $container->get( Appearance::class ) );
+                return new Mount_Style( $container->get( Appearance::class ) );
             }
         );
         $this->share_tagged(

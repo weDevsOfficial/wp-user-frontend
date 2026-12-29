@@ -148,12 +148,10 @@ class UserDirectories extends Screen {
     public function load_in_app() {
         wp_enqueue_style( 'wpuf-admin-pages' );
         wp_enqueue_script( 'wpuf-user-directories' );
-        // Pro's About tab: icon picker preview and image upload.
+        // Pro's About tab: icon picker preview.
         wp_enqueue_style( 'wpuf-font-awesome' );
-
-        if ( $this->service()->is_pro() ) {
-            wp_enqueue_media();
-        }
+        // The default cover, and Pro's About tab.
+        wp_enqueue_media();
 
         /** This action is documented in modules/user-directory/Admin_Menu.php */
         do_action( 'wpuf_ud_admin_scripts_enqueued', 'wpuf-user-directories' );

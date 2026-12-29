@@ -1,6 +1,6 @@
 <?php
 /**
- * User directory colour settings
+ * User directory style settings
  *
  * @package WP_User_Frontend
  * @since WPUF_SINCE
@@ -11,11 +11,12 @@ namespace WeDevs\Wpuf\Platform\UserDirectory;
 /**
  * The colours of a directory and its profiles, with the choices of Settings >
  * Appearance: the plugin's own (black), the theme's, or picked ones. Never
- * saved: the plugin's own. Frontend\Directory\Color_Style turns them into CSS.
+ * saved: the plugin's own. With them the corners, and the cover of a profile whose
+ * member has no cover photo. Frontend\Directory\Mount_Style turns all of it into CSS.
  *
  * @since WPUF_SINCE
  */
-class DirectoryColors {
+class DirectoryStyle {
 
     /**
      * Stored keys and what a directory without them does; an empty colour keeps the plugin's own.
@@ -28,12 +29,22 @@ class DirectoryColors {
         'muted_color'        => '',
         'border_color'       => '',
         'background_color'   => '',
+        'corner_style'       => 'soft',
+        'cover_style'        => 'plain',
+        'cover_image'        => 0,
     ];
 
-    const SOURCES = [ 'default', 'theme', 'custom' ];
+    /**
+     * The settings with a fixed list of values.
+     */
+    const CHOICES = [
+        'color_source' => [ 'default', 'theme', 'custom' ],
+        'corner_style' => [ 'square', 'soft', 'round' ],
+        'cover_style'  => [ 'plain', 'color', 'image' ],
+    ];
 
     /**
-     * The colours of a directory, complete and typed.
+     * The style of a directory, complete and typed.
      *
      * @since WPUF_SINCE
      *
@@ -46,7 +57,7 @@ class DirectoryColors {
     }
 
     /**
-     * The valid colour settings of an input; keys that are missing or not valid are left out.
+     * The valid style settings of an input; keys that are missing or not valid are left out.
      *
      * @since WPUF_SINCE
      *
@@ -58,9 +69,12 @@ class DirectoryColors {
         $out = [];
 
         foreach ( array_intersect_key( $input, self::DEFAULTS ) as $key => $value ) {
-            $valid = is_string( $value ) && ( 'color_source' === $key ? in_array( $value, self::SOURCES, true ) : null !== sanitize_hex_color( $value ) );
-
-            if ( $valid ) {
+            if ( 'cover_image' === $key ) {
+                // An attachment id; whether it is an image shows when its URL is asked for.
+                if ( is_numeric( $value ) && $value >= 0 ) {
+                    $out[ $key ] = (int) $value;
+                }
+            } elseif ( is_string( $value ) && ( isset( self::CHOICES[ $key ] ) ? in_array( $value, self::CHOICES[ $key ], true ) : null !== sanitize_hex_color( $value ) ) ) {
                 $out[ $key ] = $value;
             }
         }

@@ -8,7 +8,7 @@ use WeDevs\Wpuf\Platform\Stores\Stores;
  * The colours of the frontend apps (Settings > Appearance): the account page,
  * the plans, the checkout and the dashboard. Post forms, registration forms and
  * the login screens keep the looks of their own templates and layouts, and a
- * User Directory has the same choices in its own settings (Directory\Color_Style),
+ * User Directory has the same choices in its own settings (Directory\Mount_Style),
  * so they are left out.
  *
  * Three sources (`wpuf_appearance[color_source]`):

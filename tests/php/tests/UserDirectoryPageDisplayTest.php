@@ -208,15 +208,15 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
         $this->assertGreaterThan( 1, $total( false ) );
     }
 
-    private function colors( array $settings ) {
-        return wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Directory\Color_Style::class )->of( $settings );
+    private function mount_style( array $settings ) {
+        return wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Directory\Mount_Style::class )->of( $settings );
     }
 
     public function test_the_colours_are_the_plugins_own_until_picked() {
-        $this->assertSame( '', $this->colors( [] ), 'never saved' );
-        $this->assertSame( '', $this->colors( [ 'color_source' => 'default', 'primary_color' => '#ff0000' ] ) );
+        $this->assertSame( '', $this->mount_style( [] ), 'never saved' );
+        $this->assertSame( '', $this->mount_style( [ 'color_source' => 'default', 'primary_color' => '#ff0000' ] ) );
 
-        $css = $this->colors( [ 'color_source' => 'custom', 'primary_color' => '#2563eb', 'border_color' => '' ] );
+        $css = $this->mount_style( [ 'color_source' => 'custom', 'primary_color' => '#2563eb', 'border_color' => '' ] );
         $this->assertStringContainsString( '--wpuf-fe-primary:#2563eb;', $css );
         $this->assertStringContainsString( '--wpuf-fe-primary-hover:', $css );
         $this->assertStringNotContainsString( 'border', $css, 'an empty colour keeps the default' );
@@ -224,11 +224,11 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
 
         // Settings > Appearance is not a directory's.
         update_option( 'wpuf_appearance', [ 'color_source' => 'custom', 'primary_color' => '#ff0000' ] );
-        $this->assertSame( '', $this->colors( [] ) );
+        $this->assertSame( '', $this->mount_style( [] ) );
     }
 
     public function test_the_directorys_own_variables_follow_the_picked_colours() {
-        $css = $this->colors( [ 'color_source' => 'custom', 'text_color' => '#eeeeee', 'background_color' => '#101010' ] );
+        $css = $this->mount_style( [ 'color_source' => 'custom', 'text_color' => '#eeeeee', 'background_color' => '#101010' ] );
 
         $this->assertStringContainsString( '--wpuf-ud-own-text:#eeeeee;', $css );
         $this->assertStringContainsString( '--wpuf-ud-own-surface:#101010;', $css );
@@ -240,11 +240,49 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
         $this->service()->save( $id, '', [ 'color_source' => 'custom', 'primary_color' => 'red;}body{x', 'text_color' => '#123456', 'muted_color' => [ '#fff' ] ] );
         $settings = $this->service()->get( $id )['settings'];
 
-        $this->assertSame( [ 'custom', '', '', '#123456', '', '', '' ], array_values( array_merge( \WeDevs\Wpuf\Platform\UserDirectory\DirectoryColors::DEFAULTS, \WeDevs\Wpuf\Platform\UserDirectory\DirectoryColors::of( $settings ) ) ) );
-        $this->assertStringNotContainsString( 'body', $this->colors( [ 'color_source' => 'custom', 'primary_color' => 'red;}body{x' ] ) );
+        $style    = \WeDevs\Wpuf\Platform\UserDirectory\DirectoryStyle::of( $settings );
+
+        $this->assertSame( [ 'custom', '', '#123456', '' ], [ $style['color_source'], $style['primary_color'], $style['text_color'], $style['muted_color'] ] );
+        $this->assertStringNotContainsString( 'body', $this->mount_style( [ 'color_source' => 'custom', 'primary_color' => 'red;}body{x' ] ) );
 
         $html = wpuf()->platform()->get( Renderer::class )->markup( 'user_directory', [], '', 'x', '--a:"b";' );
         $this->assertStringContainsString( 'style="--a:&quot;b&quot;;"', $html );
         $this->assertStringNotContainsString( 'style=', wpuf()->platform()->get( Renderer::class )->markup( 'user_directory', [] ) );
+    }
+
+    public function test_the_corners() {
+        $this->assertSame( '', $this->mount_style( [ 'corner_style' => 'soft' ] ) );
+        $this->assertSame( '', $this->mount_style( [ 'corner_style' => '9px;}' ] ) );
+        $this->assertStringContainsString( '--wpuf-fe-radius:0px;', $this->mount_style( [ 'corner_style' => 'square' ] ) );
+        $this->assertStringContainsString( '--wpuf-fe-radius:20px;', $this->mount_style( [ 'corner_style' => 'round' ] ) );
+    }
+
+    public function test_the_default_cover() {
+        $image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+        $page  = self::factory()->post->create();
+
+        $this->assertSame( '', $this->mount_style( [ 'cover_style' => 'plain', 'cover_image' => $image ] ) );
+        $this->assertStringContainsString( '--wpuf-ud-own-cover:linear-gradient(', $this->mount_style( [ 'cover_style' => 'color' ] ) );
+        $this->assertMatchesRegularExpression( '#^--wpuf-ud-own-cover:url\("https?://[^"]+canola[^"]*\.jpg"\) center / cover no-repeat;$#', $this->mount_style( [ 'cover_style' => 'image', 'cover_image' => $image ] ) );
+
+        // No image, one that is gone, and a post that is none: the plain cover.
+        foreach ( [ 0, 999999, $page, 'x' ] as $id ) {
+            $this->assertSame( '', $this->mount_style( [ 'cover_style' => 'image', 'cover_image' => $id ] ) );
+        }
+
+        // Nothing in the URL ends the string or the attribute.
+        add_filter( 'wp_get_attachment_image_src', function () { return [ 'https://example.org/a".jpg\\");}</style><b x=\'', 1, 1, false ]; } );
+        $css = $this->mount_style( [ 'cover_style' => 'image', 'cover_image' => $image ] );
+        $this->assertSame( 2, substr_count( $css, '"' ) );
+        $this->assertStringNotContainsString( '\\', $css );
+        $this->assertStringNotContainsString( '<', $css );
+    }
+
+    public function test_corners_and_cover_are_saved_valid_only() {
+        $id = $this->directory();
+        $this->service()->save( $id, '', [ 'corner_style' => 'round', 'cover_style' => 'video', 'cover_image' => '12' ] );
+        $settings = $this->service()->get( $id )['settings'];
+
+        $this->assertSame( [ 'round', 'plain', 12 ], [ $settings['corner_style'], $settings['cover_style'], $settings['cover_image'] ] );
     }
 }

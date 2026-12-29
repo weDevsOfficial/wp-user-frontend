@@ -436,7 +436,7 @@ class DirectoryService {
             'profile_tabs'       => [ 'about', 'posts', 'file', 'comments' ],
             'profile_tabs_order' => [ 'about', 'posts', 'file', 'comments' ],
             'about_fields'       => [],
-        ] + PageDisplay::DEFAULTS + DirectoryColors::DEFAULTS;
+        ] + PageDisplay::DEFAULTS + DirectoryStyle::DEFAULTS;
 
         /** This filter is documented in modules/user-directory/User_Directory.php */
         $defaults = apply_filters( 'wpuf_ud_free_default_settings', $defaults );
@@ -840,7 +840,7 @@ class DirectoryService {
             $pick( 'name_format', 'name_formats', $input['name_format'] );
         }
 
-        $out += PageDisplay::sanitize( $input ) + DirectoryColors::sanitize( $input );
+        $out += PageDisplay::sanitize( $input ) + DirectoryStyle::sanitize( $input );
 
         if ( isset( $input['search_placeholder'] ) && is_scalar( $input['search_placeholder'] ) ) {
             $out['search_placeholder'] = mb_substr( sanitize_text_field( (string) $input['search_placeholder'] ), 0, 100 );

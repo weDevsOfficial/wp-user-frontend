@@ -815,7 +815,7 @@
     margin: 0 0 4px !important;
     padding: 6px 10px !important;
     border: 1px solid var(--wpuf-m-border, #e5e7eb) !important;
-    border-radius: 6px !important;
+    border-radius: var(--wpuf-m-radius-sm, 6px) !important;
     background: var(--wpuf-m-input-bg, #ffffff) !important;
     box-shadow: none !important;
     color: var(--wpuf-m-input-text, #111827) !important;
@@ -838,7 +838,7 @@
     gap: 8px;
     margin: 0 !important;
     padding: 8px 10px 8px calc(12px + var(--wpuf-select-depth, 0) * 16px) !important;
-    border-radius: 6px;
+    border-radius: var(--wpuf-m-radius-sm, 6px);
     color: var(--wpuf-m-input-text, #111827);
     font-size: 14px;
     line-height: 20px;
@@ -896,7 +896,7 @@
     min-height: 32px;
     height: 32px;
     padding: 0 6px 0 10px;
-    border-radius: 6px;
+    border-radius: var(--wpuf-m-radius-sm, 6px);
     box-shadow: none;
     color: var(--wpuf-m-text, #374151);
     font-size: 13px;

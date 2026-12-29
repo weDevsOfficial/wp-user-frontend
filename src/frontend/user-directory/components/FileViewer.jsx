@@ -21,15 +21,15 @@ const ICONS = { image: Image, pdf: FileText, text: FileText, video: FileVideoCam
 function Preview( { file, kind } ) {
     switch ( kind ) {
         case 'image':
-            return <img className="wpuf-ud-viewer__image max-w-full max-h-full rounded-[8px] object-contain" src={ file.url } alt={ file.name } />;
+            return <img className="wpuf-ud-viewer__image max-w-full max-h-full rounded-fe object-contain" src={ file.url } alt={ file.name } />;
         case 'pdf':
-            return <iframe className="wpuf-ud-viewer__frame w-full h-full border border-[color:var(--wpuf-ud-line)] rounded-[8px] bg-white" src={ file.url } title={ file.name } />;
+            return <iframe className="wpuf-ud-viewer__frame w-full h-full border border-[color:var(--wpuf-ud-line)] rounded-fe bg-white" src={ file.url } title={ file.name } />;
         case 'text':
             // Sandboxed: an uploaded .html / .xml must not run script on the site's origin.
-            return <iframe className="wpuf-ud-viewer__frame w-full h-full border border-[color:var(--wpuf-ud-line)] rounded-[8px] bg-white" src={ file.url } title={ file.name } sandbox="" />;
+            return <iframe className="wpuf-ud-viewer__frame w-full h-full border border-[color:var(--wpuf-ud-line)] rounded-fe bg-white" src={ file.url } title={ file.name } sandbox="" />;
         case 'video':
             // eslint-disable-next-line jsx-a11y/media-has-caption -- members' uploads carry no captions.
-            return <video className="wpuf-ud-viewer__media max-w-full max-h-full rounded-[8px] object-contain" src={ file.url } controls />;
+            return <video className="wpuf-ud-viewer__media max-w-full max-h-full rounded-fe object-contain" src={ file.url } controls />;
         case 'audio':
             return (
                 <div className="wpuf-ud-viewer__card flex flex-col items-center gap-4 text-[color:var(--wpuf-ud-faint)] text-center [&_p]:m-0 [&_p]:text-[14px]">
@@ -96,7 +96,7 @@ export default function FileViewer( { files, index, onIndex, onClose } ) {
     return (
         <dialog
             ref={ dialog }
-            className="wpuf-ud-viewer w-[min(1024px,calc(100vw-32px))] max-w-none h-[min(90vh,900px)] max-h-none m-auto p-0 overflow-hidden [border:0] rounded-[12px] bg-[color:var(--wpuf-ud-surface)] shadow-[0_20px_50px_rgba(0,0,0,0.25)] text-[color:var(--wpuf-ud-text)] backdrop:bg-[rgba(17,24,39,0.6)]"
+            className="wpuf-ud-viewer w-[min(1024px,calc(100vw-32px))] max-w-none h-[min(90vh,900px)] max-h-none m-auto p-0 overflow-hidden [border:0] rounded-fe-lg bg-[color:var(--wpuf-ud-surface)] shadow-[0_20px_50px_rgba(0,0,0,0.25)] text-[color:var(--wpuf-ud-text)] backdrop:bg-[rgba(17,24,39,0.6)]"
             aria-label={ file?.name }
             onCancel={ ( event ) => {
                 event.preventDefault();
@@ -126,7 +126,7 @@ export default function FileViewer( { files, index, onIndex, onClose } ) {
                             /* translators: 1: file number, 2: number of files */
                             <span className="wpuf-ud-viewer__count flex-none text-[color:var(--wpuf-ud-faint)] text-[12px]">{ sprintf( __( '%1$d of %2$d', 'wp-user-frontend' ), index + 1, files.length ) }</span>
                         ) }
-                        <button type="button" className="wpuf-ud-viewer__close inline-flex ml-auto p-1.5 [border:0] rounded-[6px] [background:none] text-[color:var(--wpuf-ud-faint)] cursor-pointer hover:bg-[color:var(--wpuf-ud-soft)] hover:text-[color:var(--wpuf-ud-text)]" onClick={ close } aria-label={ __( 'Close', 'wp-user-frontend' ) }>
+                        <button type="button" className="wpuf-ud-viewer__close inline-flex ml-auto p-1.5 [border:0] rounded-[var(--wpuf-ud-own-radius-sm,6px)] [background:none] text-[color:var(--wpuf-ud-faint)] cursor-pointer hover:bg-[color:var(--wpuf-ud-soft)] hover:text-[color:var(--wpuf-ud-text)]" onClick={ close } aria-label={ __( 'Close', 'wp-user-frontend' ) }>
                             <X size={ 20 } aria-hidden="true" />
                         </button>
                     </header>

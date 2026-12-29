@@ -8,7 +8,7 @@
 
 namespace WeDevs\Wpuf\Frontend;
 
-use WeDevs\Wpuf\Frontend\Directory\Color_Style;
+use WeDevs\Wpuf\Frontend\Directory\Mount_Style;
 use WeDevs\Wpuf\Frontend\Directory\Directory_Finder;
 use WeDevs\Wpuf\Platform\REST\Rate_Limit;
 use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
@@ -141,7 +141,7 @@ class Frontend_User_Directory {
             return $output;
         }
 
-        return $renderer->markup( 'user_directory', $this->boot( $id, $settings, $members ), $this->skeleton(), 'wpuf-ud-root alignwide', wpuf()->platform()->get( Color_Style::class )->of( $settings ) );
+        return $renderer->markup( 'user_directory', $this->boot( $id, $settings, $members ), $this->skeleton(), 'wpuf-ud-root alignwide', wpuf()->platform()->get( Mount_Style::class )->of( $settings ) );
     }
 
     /**

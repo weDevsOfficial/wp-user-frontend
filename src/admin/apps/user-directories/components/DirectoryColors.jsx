@@ -1,6 +1,6 @@
 /**
- * "Colors" of the setup page: the colours of the directory and its profiles,
- * with the choices of Settings > Appearance (PHP: Platform\UserDirectory\DirectoryColors).
+ * "Colors and Corners" of the setup page, for the directory and its profiles; the
+ * colours have the choices of Settings > Appearance (PHP: Platform\UserDirectory\DirectoryStyle).
  *
  * @since WPUF_SINCE
  */
@@ -103,6 +103,19 @@ export default function DirectoryColors( { draft, onChange } ) {
                     <SwatchPicker id={ `wpuf-ud-${ key }` } label={ label } swatches={ swatches } value={ draft[ key ] } onChange={ ( value ) => onChange( { [ key ]: value } ) } />
                 </Row>
             ) ) }
+            <Row id="wpuf-ud-corner-style" label={ __( 'Corners', 'wp-user-frontend' ) } help={ __( 'Cards, buttons, inputs and the cover. Avatars keep the shape of the layout.', 'wp-user-frontend' ) }>
+                <Select
+                    id="wpuf-ud-corner-style"
+                    className="w-72"
+                    options={ [
+                        { value: 'square', label: __( 'Square', 'wp-user-frontend' ) },
+                        { value: 'soft', label: __( 'Soft (default)', 'wp-user-frontend' ) },
+                        { value: 'round', label: __( 'Round', 'wp-user-frontend' ) },
+                    ] }
+                    value={ draft.corner_style }
+                    onChange={ ( corner_style ) => onChange( { corner_style } ) }
+                />
+            </Row>
         </>
     );
 }

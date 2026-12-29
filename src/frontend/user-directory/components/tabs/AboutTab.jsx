@@ -101,7 +101,7 @@ function Item( { item } ) {
             return (
                 <div className="wpuf-ud-about__block">
                     { title }
-                    <ul className="wpuf-ud-about__list flex flex-col m-0 p-0 border border-[color:var(--wpuf-ud-line)] rounded-[8px] list-none">
+                    <ul className="wpuf-ud-about__list flex flex-col m-0 p-0 border border-[color:var(--wpuf-ud-line)] rounded-fe list-none">
                         { item.posts.map( ( post ) => (
                             <li key={ post.id } className="flex flex-col gap-0.5 m-0 py-2.5 px-3.5 text-[14px] [li+&]:border-t [li+&]:border-t-[color:var(--wpuf-ud-line)] [&_a]:text-[color:var(--wpuf-ud-text)] [&_a]:font-medium [&_a]:no-underline [&_a:hover]:text-[color:var(--wpuf-ud-primary)] [&_span]:text-[color:var(--wpuf-ud-faint)] [&_span]:text-[13px]"><a href={ post.url }>{ post.title }</a><span>{ post.date }</span></li>
                         ) ) }
@@ -113,7 +113,7 @@ function Item( { item } ) {
             return (
                 <div className="wpuf-ud-about__block">
                     { title }
-                    <ul className="wpuf-ud-about__list flex flex-col m-0 p-0 border border-[color:var(--wpuf-ud-line)] rounded-[8px] list-none">
+                    <ul className="wpuf-ud-about__list flex flex-col m-0 p-0 border border-[color:var(--wpuf-ud-line)] rounded-fe list-none">
                         { item.comments.map( ( comment ) => (
                             <li key={ comment.id } className="flex flex-col gap-0.5 m-0 py-2.5 px-3.5 text-[14px] [li+&]:border-t [li+&]:border-t-[color:var(--wpuf-ud-line)] [&_a]:text-[color:var(--wpuf-ud-text)] [&_a]:font-medium [&_a]:no-underline [&_a:hover]:text-[color:var(--wpuf-ud-primary)] [&_span]:text-[color:var(--wpuf-ud-faint)] [&_span]:text-[13px]"><a href={ comment.url }>{ comment.post }</a><span>{ comment.text }</span></li>
                         ) ) }

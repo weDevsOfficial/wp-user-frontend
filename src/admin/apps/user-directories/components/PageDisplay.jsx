@@ -1,6 +1,7 @@
 /**
  * "Page Display" of the setup page: how the page around the directory looks
- * (PHP: Platform\UserDirectory\PageDisplay) and its search box. Free and Pro.
+ * (PHP: Platform\UserDirectory\PageDisplay), its search box and the default cover
+ * of a profile (PHP: DirectoryStyle). Free and Pro.
  *
  * @since WPUF_SINCE
  */
@@ -8,6 +9,7 @@ import { __ } from '@wordpress/i18n';
 import { Checkbox, NumberInput, Select, TextInput } from '@wpuf/components';
 
 import { PAGE_WIDTH_LIMITS } from '../store/validate';
+import CoverImage from './CoverImage';
 import Row from './Row';
 
 /**
@@ -75,6 +77,22 @@ export default function PageDisplay( { draft, errors, onChange } ) {
                             aria-label={ __( 'Text in the empty search box', 'wp-user-frontend' ) }
                         />
                     ) }
+                </div>
+            </Row>
+            <Row id="wpuf-ud-cover-style" label={ __( 'Default Cover', 'wp-user-frontend' ) } help={ __( 'For a profile without a cover photo, in the profile layouts with a cover. A cover photo of the member always wins.', 'wp-user-frontend' ) } error={ errors.cover_image }>
+                <div className="flex flex-col items-start gap-3">
+                    <Select
+                        id="wpuf-ud-cover-style"
+                        className="w-72"
+                        options={ [
+                            { value: 'plain', label: __( 'Plain (default)', 'wp-user-frontend' ) },
+                            { value: 'color', label: __( 'Primary color', 'wp-user-frontend' ) },
+                            { value: 'image', label: __( 'Image', 'wp-user-frontend' ) },
+                        ] }
+                        value={ draft.cover_style }
+                        onChange={ ( cover_style ) => onChange( { cover_style, cover_image: draft.cover_image } ) }
+                    />
+                    { 'image' === draft.cover_style && <CoverImage id="wpuf-ud-cover-image" value={ draft.cover_image } onChange={ ( cover_image ) => onChange( { cover_image } ) } /> }
                 </div>
             </Row>
         </>

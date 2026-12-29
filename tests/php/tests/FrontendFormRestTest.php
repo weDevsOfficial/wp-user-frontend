@@ -910,8 +910,8 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
-     * A term is picked by id: its name sent as text files no post, on a draft or on a submit whose
-     * field sits in a conditional step (the validator skips those).
+     * A term is picked by id: its name sent as text files no draft, and a submit is refused, also
+     * when the field sits in a conditional step.
      */
     public function test_a_category_sent_by_name_is_not_stored() {
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
@@ -920,11 +920,17 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         $form_id = $this->category_form( [ 'exclude_type' => 'include', 'exclude' => [ $offered ] ], [ 'draft_post' => 'true' ] );
         wpuf_insert_form_field( $form_id, [ 'template' => 'step_start', 'input_type' => 'step_start', 'name' => 'step', 'label' => 'Step', 'wpuf_cond' => [ 'condition_status' => 'yes' ] ], null, 19 );
 
-        foreach ( [ 'drafts', 'submissions' ] as $way ) {
+        foreach ( [ 'drafts' => 200, 'submissions' => 400 ] as $way => $status ) {
             $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/' . $way, $this->submission( $form_id, [ 'category' => 'Staff Only' ] ) );
-            $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
-            $post = get_posts( [ 'post_type' => 'post', 'post_status' => 'any', 'fields' => 'ids', 'orderby' => 'ID', 'numberposts' => 1 ] )[0];
-            $this->assertNotContains( $hidden, $this->categories( $post ), $way );
+            $this->assertSame( $status, $response->get_status(), wp_json_encode( $response->get_data() ) );
+            $posts = get_posts( [ 'post_type' => 'post', 'post_status' => 'any', 'fields' => 'ids', 'orderby' => 'ID', 'numberposts' => -1 ] );
+            $this->assertCount( 1, $posts, 'only the draft is saved' );
+            $this->assertNotContains( $hidden, $this->categories( $posts[0] ), $way );
+        }
+
+        // Left out, or one of the offered terms: the submit goes through.
+        foreach ( [ [], [ 'category' => [ (string) $offered ] ] ] as $input ) {
+            $this->assertSame( 200, $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id, $input ) )->get_status() );
         }
     }
 

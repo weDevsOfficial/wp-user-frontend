@@ -31,10 +31,11 @@ New-post and edit-post notification mails of a form are sent only when enabled, 
 ## Rule
 
 - **[Free] new UI.** `get_notification_settings( $type )` reads the form notification as the new nested array (`enabled`, `to`, `subject`, `body`), the 4.x flat flag, or, for edits, the oldest separate fields (`free:includes/Frontend/Forms/Post_Form_Handler.php::get_notification_settings()`).
-- **[Free] new UI.** `prepare_mail_body()` replaces the fixed placeholders, then `wpuf_replace_notification_placeholders()`, then turns line breaks into `<br />`, then replaces each `{custom_<key>}` with the post meta value (several values joined, attachment ids turned into URLs) (`::prepare_mail_body()`).
+- **[Free] new UI.** `prepare_mail_body()` collects the values of the placeholders in the admin's text (fixed ones, `wpuf_notification_placeholder_values()`, each `{custom_<key>}` once), turns line breaks into `<br />` and fills them all in with one `strtr()`. `{custom_<key>}` is the post meta value (several values joined, attachment ids turned into URLs) (`::prepare_mail_body()`).
 - **[Free] classic UI.** The 4.x copy has the same placeholder set (`free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::prepare_mail_body()`).
 - **[Free] new UI, admin.** The placeholders are offered, not typed from memory: under a notification body one "Insert dynamic value" dropdown lists the form's placeholders (pattern placeholders such as `{custom_<key>}` with their example as a hint) and inserts the pick at the cursor of the To, Subject or message field the admin was in, else at the end of the message (`free:src/admin/shared/ui/MergeTagMenu.jsx::MergeTagMenu()`, read from the setting's `long_help` by `::parseMergeTags()`). The settings mail bodies and the pack expiration message use the same dropdown. It only edits the text; what a placeholder becomes is unchanged.
-- **[Free]** `wpuf_replace_notification_placeholders()` adds `{dashboard_link}` (the account page), `{taxonomy_<slug>}` (term names), `{author_meta_<key>}` (only keys `wpuf_author_meta_placeholder_allowed()` allows) and the filter `wpuf_notification_placeholders` (`free:includes/functions/posts.php::wpuf_replace_notification_placeholders()`).
+- **[Free and Pro, both UIs]** Added 2026-12-29 (wpuf-pro#2092): a mail is filled in once, from the admin's text. A placeholder a visitor typed into a title, content, excerpt, name or custom field stays text. Pro's registration mails (`pro:includes/Frontend/Profile_Form.php::prepare_meta_key()`, classic copy too) and the "post approved" mail work the same way.
+- **[Free]** `wpuf_notification_placeholder_values()` adds `{dashboard_link}` (the account page), `{taxonomy_<slug>}` (term names), `{author_meta_<key>}` (only keys `wpuf_author_meta_placeholder_allowed()` allows) and the filter `wpuf_notification_placeholders` (`free:includes/functions/posts.php::wpuf_notification_placeholder_values()`). The filter gets the text as the admin wrote it.
 
 ## Settings that change it
 
@@ -69,7 +70,8 @@ New-post and edit-post notification mails of a form are sent only when enabled, 
 
 ## Rules for agents
 
-- Do add new placeholders in `wpuf_replace_notification_placeholders()`.
+- Do add new placeholders in `wpuf_notification_placeholder_values()`.
+- Do not fill a text in steps or read filled-in text for placeholders: collect the values from the admin's text, then one `strtr()`.
 - Do not rename an existing placeholder.
 
 ## Related

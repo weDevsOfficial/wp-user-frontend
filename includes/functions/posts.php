@@ -1645,7 +1645,6 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
 /**
  * Replace the post notification placeholders that both notification senders share
  *
- * Runs after the fixed placeholders ({post_title}, {author}...) are replaced.
  * Handles `{dashboard_link}`, `{taxonomy_<slug>}`, `{author_meta_<key>}` and the
  * placeholders added through the `wpuf_notification_placeholders` filter.
  *
@@ -1658,53 +1657,60 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
  * @return string
  */
 function wpuf_replace_notification_placeholders( $content, $user_id, $post_id ) {
-    $post = get_post( $post_id );
+    return is_string( $content ) ? strtr( $content, wpuf_notification_placeholder_values( $content, $user_id, $post_id ) ) : $content;
+}
+
+/**
+ * The values of the shared placeholders a notification text uses
+ *
+ * Pass the text the admin wrote, not one that is already filled in, and fill it with one
+ * strtr() call: text a visitor typed must never be read for placeholders (wpuf-pro#2092).
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $content Notification to, subject or body, as the admin wrote it.
+ * @param int    $user_id Post author ID.
+ * @param int    $post_id Post ID.
+ *
+ * @return array `'{placeholder}' => 'value'` pairs.
+ */
+function wpuf_notification_placeholder_values( $content, $user_id, $post_id ) {
+    $post   = get_post( $post_id );
+    $values = [];
 
     if ( ! is_string( $content ) || false === strpos( $content, '{' ) || ! $post ) {
-        return $content;
+        return $values;
     }
 
     // {dashboard_link}: the account page set in Settings > My Account, where the submitter can edit their posts.
     if ( false !== strpos( $content, '{dashboard_link}' ) ) {
         $account_page = wpuf_get_option( 'account_page', 'wpuf_my_account', '' );
         $account_url  = $account_page ? get_permalink( $account_page ) : '';
-        $account_link = $account_url ? sprintf( '<a href="%1$s">%2$s</a>', esc_url( $account_url ), esc_html( $account_url ) ) : '';
-        $content      = str_replace( '{dashboard_link}', $account_link, $content );
+
+        $values['{dashboard_link}'] = $account_url ? sprintf( '<a href="%1$s">%2$s</a>', esc_url( $account_url ), esc_html( $account_url ) ) : '';
     }
 
     // {taxonomy_<slug>}: names of the post's terms, for any taxonomy registered for the post type.
-    $content = preg_replace_callback(
-        '/{taxonomy_([\w-]+)}/',
-        static function ( $matches ) use ( $post ) {
-            if ( ! is_object_in_taxonomy( $post->post_type, $matches[1] ) ) {
-                return '';
-            }
+    preg_match_all( '/{taxonomy_([\w-]+)}/', $content, $matches );
 
-            $names = wp_get_post_terms( $post->ID, $matches[1], [ 'fields' => 'names' ] );
+    foreach ( array_unique( $matches[1] ) as $taxonomy ) {
+        $names = is_object_in_taxonomy( $post->post_type, $taxonomy ) ? wp_get_post_terms( $post->ID, $taxonomy, [ 'fields' => 'names' ] ) : [];
 
-            return is_wp_error( $names ) ? '' : implode( ', ', array_map( 'esc_html', $names ) );
-        },
-        $content
-    );
+        $values[ '{taxonomy_' . $taxonomy . '}' ] = is_wp_error( $names ) ? '' : implode( ', ', array_map( 'esc_html', $names ) );
+    }
 
     // {author_meta_<key>}: a user meta value of the post author (the submitter).
-    $content = preg_replace_callback(
-        '/{author_meta_([\w-]+)}/',
-        static function ( $matches ) use ( $post ) {
-            if ( empty( $post->post_author ) || ! wpuf_author_meta_placeholder_allowed( $matches[1] ) ) {
-                return '';
-            }
+    preg_match_all( '/{author_meta_([\w-]+)}/', $content, $matches );
 
-            $value = get_user_meta( (int) $post->post_author, $matches[1], true );
+    foreach ( array_unique( $matches[1] ) as $key ) {
+        $value = $post->post_author && wpuf_author_meta_placeholder_allowed( $key ) ? get_user_meta( (int) $post->post_author, $key, true ) : '';
 
-            if ( is_array( $value ) ) {
-                $value = implode( ', ', array_filter( $value, 'is_scalar' ) );
-            }
+        if ( is_array( $value ) ) {
+            $value = implode( ', ', array_filter( $value, 'is_scalar' ) );
+        }
 
-            return is_scalar( $value ) ? esc_html( $value ) : '';
-        },
-        $content
-    );
+        $values[ '{author_meta_' . $key . '}' ] = is_scalar( $value ) ? esc_html( $value ) : '';
+    }
 
     /**
      * Filter extra post notification placeholders
@@ -1717,15 +1723,11 @@ function wpuf_replace_notification_placeholders( $content, $user_id, $post_id ) 
      * @param array  $placeholders Placeholder => value pairs.
      * @param int    $post_id      Post ID.
      * @param int    $user_id      Post author ID.
-     * @param string $content      Notification text being prepared.
+     * @param string $content      Notification text as the admin wrote it.
      */
     $placeholders = apply_filters( 'wpuf_notification_placeholders', [], $post_id, $user_id, $content );
 
-    if ( ! empty( $placeholders ) && is_array( $placeholders ) ) {
-        $content = str_replace( array_keys( $placeholders ), array_values( $placeholders ), $content );
-    }
-
-    return $content;
+    return is_array( $placeholders ) ? $values + $placeholders : $values;
 }
 
 /**

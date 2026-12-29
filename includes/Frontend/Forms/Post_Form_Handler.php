@@ -1183,17 +1183,19 @@ class Post_Form_Handler {
             $post_field_replace[] = get_the_term_list( $post_id, 'product_cat', '', ', ' );
         }
 
-        $content = str_replace( $post_field_search, $post_field_replace, $content );
-        $content = wpuf_replace_notification_placeholders( $content, $user_id, $post_id );
+        // All values are collected from the admin's text and filled in once, at the end:
+        // placeholders a visitor typed into the post stay text.
+        $placeholders = array_combine( $post_field_search, $post_field_replace ) + wpuf_notification_placeholder_values( $content, $user_id, $post_id );
         // replace line breaks with proper html tags
-        $content = str_replace( [ "\r\n", "\n", "\r" ], '<br />', $content );
+        $content      = str_replace( [ "\r\n", "\n", "\r" ], '<br />', $content );
+        $placeholders = str_replace( [ "\r\n", "\n", "\r" ], '<br />', $placeholders );
 
         // custom fields
         preg_match_all( '/{custom_([\w-]*)\b}/', $content, $matches );
         [ $search, $replace ] = $matches;
 
         if ( $replace ) {
-            foreach ( $replace as $index => $meta_key ) {
+            foreach ( array_unique( $replace ) as $index => $meta_key ) {
                 $value      = get_post_meta( $post_id, $meta_key, false );
                 $input_type = $this->get_field_input_type( $meta_key );
 
@@ -1239,11 +1241,11 @@ class Post_Form_Handler {
                         : $this->maybe_attachment_url( $new_value, $input_type );
                 }
 
-                $content = str_replace( $search[ $index ], $original_value, $content );
+                $placeholders += [ $search[ $index ] => $original_value ];
             }
         }
 
-        return $content;
+        return strtr( $content, $placeholders );
     }
 
     /**

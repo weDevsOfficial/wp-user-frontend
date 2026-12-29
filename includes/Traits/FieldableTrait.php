@@ -1089,7 +1089,7 @@ trait FieldableTrait {
                             $term = get_term_by( 'id', $value, $taxonomy['name'] );
 
                             if ( $term && ! is_wp_error( $term ) ) {
-                                $non_hierarchical[] = $term->name;
+                                $non_hierarchical[] = (int) $term->term_id; // The id: by name WordPress takes "Cafe" for "Café".
                             }
                         }
 

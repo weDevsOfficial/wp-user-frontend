@@ -1038,6 +1038,48 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
+     * The same for a taxonomy without parents, in every field type: ids are stored as ids.
+     */
+    public function test_tags_with_similar_names_are_not_swapped() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        register_taxonomy( 'topic', 'post', [ 'hierarchical' => false, 'public' => true ] );
+        $plain   = self::factory()->term->create( [ 'taxonomy' => 'topic', 'name' => 'Cafe', 'slug' => 'cafe-plain' ] );
+        $accent  = self::factory()->term->create( [ 'taxonomy' => 'topic', 'name' => 'Café', 'slug' => 'cafe-accent' ] );
+        $classes = [
+            new class() {
+                use \WeDevs\Wpuf\Traits\FieldableTrait;
+
+                public $form_settings = [ 'post_type' => 'post' ];
+            },
+            new class() {
+                use \WeDevs\Wpuf\Legacy\Frontend\FieldableTrait;
+
+                public $form_settings = [ 'post_type' => 'post' ];
+            },
+        ];
+
+        $_REQUEST['_wpnonce'] = wp_create_nonce( 'wpuf_form_add' );
+
+        foreach ( $classes as $index => $saver ) {
+            foreach ( [ 'ajax', 'text', 'select', 'multiselect', 'checkbox' ] as $type ) {
+                foreach ( [ [ $accent, 'Café' ], [ $plain, 'Cafe' ] ] as list( $id, $name ) ) {
+                    foreach ( [ 'new' => [], 'untouched edit' => [ $id ] ] as $case => $has ) {
+                        $post = self::factory()->post->create();
+                        wp_set_object_terms( $post, $has, 'topic' );
+                        $_POST['topic'] = in_array( $type, [ 'ajax', 'text' ], true ) ? $name : ( 'select' === $type ? (string) $id : [ (string) $id ] );
+                        $saver->set_custom_taxonomy( $post, [ [ 'name' => 'topic', 'type' => $type, 'exclude_type' => 'exclude', 'exclude' => [] ] ] );
+
+                        $this->assertSame( [ $id ], wp_get_object_terms( $post, 'topic', [ 'fields' => 'ids' ] ), $index . " $type $name $case" );
+                    }
+                }
+            }
+        }
+
+        unset( $_POST['topic'], $_REQUEST['_wpnonce'] );
+        unregister_taxonomy( 'topic' );
+    }
+
+    /**
      * An untouched edit keeps a choice whose option ends in a space: the classic markup shows it as picked.
      */
     public function test_php_fields_show_a_choice_whose_option_ends_in_a_space() {

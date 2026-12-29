@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0042
 title: "Post notification mails replace fixed placeholders and custom field placeholders"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-09 for the dynamic values dropdown)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-09 for the dynamic values dropdown; amended 2026-12-29 for placeholders filled in once)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free

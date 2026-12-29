@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0001
 title: "Every admin screen is one React app and old admin URLs redirect to its routes"
-status: "Accepted (amended 2026-12-07 for the classic UI, 2026-12-09 for WordPress 7.2 and the plugin menu)"
+status: "Accepted (amended 2026-12-07 for the classic UI, 2026-12-09 for WordPress 7.2 and the plugin menu; amended 2026-12-29 for the media window sheets)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -34,7 +34,7 @@ On a new-UI site every User Frontend admin screen is one React app on `admin.php
 
 - **[Free] new UI.** One page with slug `AppPage::SLUG` = `wp-user-frontend` (`free:includes/Admin/App/AppPage.php::SLUG`).
 - **[Free] new UI.** Routes come from every screen's `app_routes()` (`free:includes/Admin/Screens/Screen.php::app_routes()`), collected by `AppPage::routes()` and filtered by `wpuf_admin_app_routes` (`free:includes/Admin/App/AppPage.php::routes()`). An add-on adds routes through the same filter or its own screens.
-- **[Free] new UI.** `AppPage::load()` runs the load step of every in-app screen on the one page and enqueues the bundles; stylesheets are held per route (`::route_style_tag()`), except WordPress's core admin sheets (`colors` and what it needs, such as `buttons`), which every admin page prints and which stay loaded for all routes (`::resolved_styles()`).
+- **[Free] new UI.** `AppPage::load()` runs the load step of every in-app screen on the one page and enqueues the bundles; stylesheets are held per route (`::route_style_tag()`), except WordPress's core admin sheets (`colors` and what it needs, such as `buttons`), which every admin page prints and which stay loaded for all routes (`::resolved_styles()`). Amended 2026-12-29: the sheets of the media window (`media-views`, `imgareaselect`) are never held, since `wp_enqueue_media()` works once a request and only the first screen that asks would own them.
 - **[Free] new UI.** Old slugs stay registered. Their `load-` hook calls `Screens\Registry::load()` (`free:includes/Admin/Screens/Registry.php::load()`), which runs the old load step, so `wpuf_load_*` hooks fire, then redirects with `wp_safe_redirect()` (`::load_and_redirect()`).
 - **[Free] new UI.** `wpuf_admin_app_enabled()` returns `true` and `wpuf_is_admin_app()` tells code it runs on the app page (`free:includes/functions/admin-app.php::wpuf_admin_app_enabled()`, `::wpuf_is_admin_app()`).
 - **[Free] new UI.** A route switch loads the new route's held sheets first (`free:src/admin/app/index.js::preloadStyles()`), then swaps the screen inside a view transition where the browser has one (old screen out in 90ms, new one in 160ms, the page header stays put); without the View Transitions API, or with reduced motion, the swap is instant. An error while mounting inside the transition is logged and shows the not-found card.

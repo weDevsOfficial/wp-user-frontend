@@ -119,6 +119,7 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
         $custom = $this->directory( [ 'page_width' => 'custom', 'page_max_width' => 1400 ] );
 
         $this->assertStringContainsString( 'max-width:' . Page_Frame::FULL_WIDTH . '!important', $this->style( $this->open( "[wpuf_user_listing id=\"$full\"]" ) ) );
+        $this->assertStringContainsString( '.wpuf-ud-profile{max-width:none!important}', $this->style( $this->open( "[wpuf_user_listing id=\"$full\"]", [ 'user_id' => '1' ] ) ), 'a profile too' );
         // The first directory on a page decides.
         $this->assertStringContainsString( 'max-width:min(1400px,', $this->style( $this->open( "[wpuf_user_listing id=\"$custom\"][wpuf_user_listing id=\"$full\"]" ) ) );
     }

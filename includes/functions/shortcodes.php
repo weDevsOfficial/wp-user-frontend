@@ -778,7 +778,8 @@ function wpuf_module_off_note( $module, $visitor = '' ) {
 
 /**
  * A page made of User Directory blocks while Pro's module is off: say that the
- * directory is not available, once, in place of an empty page.
+ * directory is not available, in place of an empty page. A profile block beside
+ * a directory block in the same post adds nothing.
  *
  * @since WPUF_SINCE
  *
@@ -788,18 +789,17 @@ function wpuf_module_off_note( $module, $visitor = '' ) {
  * @return string|null
  */
 function wpuf_user_directory_block_off( $output, $block ) {
-    static $said = false;
-
     $name = isset( $block['blockName'] ) ? $block['blockName'] : '';
 
     if ( null !== $output || ! in_array( $name, [ 'wpuf-ud/directory', 'wpuf-ud/profile' ], true ) || WP_Block_Type_Registry::get_instance()->is_registered( $name ) ) {
         return $output;
     }
 
-    $note = $said ? '' : wpuf_module_off_note( __( 'User Directory', 'wp-user-frontend' ), __( 'This user directory is not available right now.', 'wp-user-frontend' ) );
-    $said = true;
+    if ( 'wpuf-ud/profile' === $name && has_block( 'wpuf-ud/directory' ) ) {
+        return '';
+    }
 
-    return $note;
+    return wpuf_module_off_note( __( 'User Directory', 'wp-user-frontend' ), __( 'This user directory is not available right now.', 'wp-user-frontend' ) );
 }
 
 add_filter( 'pre_render_block', 'wpuf_user_directory_block_off', 10, 2 );

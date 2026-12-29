@@ -31,17 +31,28 @@ class ModuleOffNotesTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'needs the User Directory module', do_shortcode( '[wpuf_user_listing id="5"]' ) );
     }
 
-    public function test_directory_blocks_say_it_once() {
+    public function test_a_page_with_directory_blocks_says_it_once_each_time_it_is_rendered() {
         $blocks = WP_Block_Type_Registry::get_instance();
 
         foreach ( [ 'wpuf-ud/directory', 'wpuf-ud/profile' ] as $name ) {
             $blocks->is_registered( $name ) && $blocks->unregister( $name );
         }
 
-        $html = do_blocks( '<!-- wp:wpuf-ud/directory --><div>left over</div><!-- /wp:wpuf-ud/directory --><!-- wp:wpuf-ud/profile --><div>left over</div><!-- /wp:wpuf-ud/profile --><!-- wp:paragraph --><p>Text</p><!-- /wp:paragraph -->' );
+        $directory = '<!-- wp:wpuf-ud/directory --><div>left over</div><!-- /wp:wpuf-ud/directory -->';
+        $profile   = '<!-- wp:wpuf-ud/profile --><div>left over</div><!-- /wp:wpuf-ud/profile -->';
+        $text      = '<!-- wp:paragraph --><p>Text</p><!-- /wp:paragraph -->';
 
-        $this->assertSame( 1, substr_count( $html, self::VISITOR ) );
-        $this->assertStringNotContainsString( 'left over', $html );
-        $this->assertStringContainsString( '>Text</p>', $html );
+        // Each page, and a second render of it (a feed, a list, a plugin that renders the page early).
+        foreach ( [ $directory . $profile . $text, $profile . $directory . $text, $profile . $text, $directory . $text ] as $content ) {
+            $GLOBALS['post'] = self::factory()->post->create_and_get( [ 'post_content' => $content ] );
+
+            for ( $render = 1; $render <= 2; $render++ ) {
+                $html = do_blocks( $content );
+
+                $this->assertSame( 1, substr_count( $html, self::VISITOR ), $content . ' render ' . $render );
+                $this->assertStringNotContainsString( 'left over', $html );
+                $this->assertStringContainsString( '>Text</p>', $html );
+            }
+        }
     }
 }

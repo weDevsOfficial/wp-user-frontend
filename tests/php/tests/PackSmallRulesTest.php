@@ -37,6 +37,17 @@ class PackSmallRulesTest extends WP_UnitTestCase {
         $this->assertFalse( is_sticky( $post ) );
     }
 
+    /** @dataProvider no_pack */
+    public function test_unticking_works_when_the_pack_is_gone( $stored ) {
+        $user = self::factory()->user->create();
+        $post = self::factory()->post->create( [ 'post_author' => $user ] );
+        stick_post( $post );
+        update_post_meta( $post, '_wpuf_pack_featured', 1 );
+
+        $this->assertSame( $stored, ( new User_Subscription( new WPUF_User( $user ) ) )->handle_featured_item( $post, $stored ) );
+        $this->assertFalse( is_sticky( $post ) );
+    }
+
     public function test_a_post_the_pack_did_not_feature_stays_as_it_is() {
         $user = self::factory()->user->create();
         $post = self::factory()->post->create();

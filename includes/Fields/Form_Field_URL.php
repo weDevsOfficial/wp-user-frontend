@@ -123,7 +123,8 @@ class Form_Field_URL extends Form_Field_Text {
     public function prepare_entry( $field ) {
         check_ajax_referer( 'wpuf_form_add' );
 
-        $field = isset( $_POST[ $field['name'] ] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $_POST[ $field['name'] ] ) ) ) : '';
+        // Not sanitize_text_field(): it drops encoded letters (%E0%A6%AC), as a copied address has them. esc_url() cleans the rest.
+        $field = isset( $_POST[ $field['name'] ] ) ? strip_shortcodes( wp_strip_all_tags( wp_unslash( $_POST[ $field['name'] ] ) ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- esc_url() below.
         return esc_url( trim( $field ) );
     }
 

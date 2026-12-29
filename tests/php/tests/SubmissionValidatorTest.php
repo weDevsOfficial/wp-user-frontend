@@ -56,14 +56,14 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
     /**
      * Register a field type the way Pro does (Pro is not loaded in these tests).
      */
-    private function with_field_type( $type, callable $run ) {
+    private function with_field_type( $type, callable $run, $object = null ) {
         $manager  = wpuf()->fields;
         $manager->get_fields();
         $property = new ReflectionProperty( $manager, 'fields' );
         $property->setAccessible( true );
         $saved = $property->getValue( $manager );
 
-        $property->setValue( $manager, array_merge( $saved, [ $type => new stdClass() ] ) );
+        $property->setValue( $manager, array_merge( $saved, [ $type => $object ? $object : new stdClass() ] ) );
 
         try {
             $run();
@@ -406,6 +406,7 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
 
         $this->assertSame( '', $validator->validate( [ $note ], [ 'note' => " one  two\nthree " ] ) );
         $this->assertNotSame( '', $validator->validate( [ $note ], [ 'note' => "one\ntwo\nthree\nfour" ] ) );
+        $this->assertNotSame( '', $validator->validate( [ $note ], [ 'note' => "一\u{3000}二\u{00A0}三\u{3000}四" ] ), 'other white space, as the browser counts it' );
     }
 
     /** Pro's fields are required on the server too. */
@@ -432,6 +433,33 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
                 }
             );
         }
+    }
+
+    /** With Pro off the form leaves the field out, but admin-ajax knows the builder's preview of it. */
+    public function test_the_preview_of_a_pro_field_is_not_required() {
+        $previews = ( new \WeDevs\Wpuf\Fields\Form_Pro_Upgrade_Fields() )->get_fields();
+
+        foreach ( [ 'repeat_field', 'phone_field', 'pricing_radio', 'numeric_text_field' ] as $template ) {
+            $this->with_field_type(
+                $template,
+                function () use ( $template ) {
+                    $this->assertSame( '', ( new Submission_Validator() )->validate( [ $this->field( 'extra', $template ) ], [] ), $template );
+                },
+                $previews[ $template ]
+            );
+        }
+    }
+
+    public function test_an_address_is_stored_as_it_was_typed() {
+        $_REQUEST['_wpnonce'] = wp_create_nonce( 'wpuf_form_add' );
+        $url                  = new \WeDevs\Wpuf\Fields\Form_Field_URL();
+
+        foreach ( [ 'https://example.com/wiki/%E0%A6%AC' => 'https://example.com/wiki/%E0%A6%AC', 'https://example.com/বাংলা' => 'https://example.com/বাংলা', ' https://example.com/<b>a</b> ' => 'https://example.com/a', 'javascript:alert(1)' => '' ] as $typed => $stored ) {
+            $_POST['site'] = wp_slash( $typed );
+            $this->assertSame( $stored, $url->prepare_entry( [ 'name' => 'site' ] ), $typed );
+        }
+
+        unset( $_POST['site'], $_REQUEST['_wpnonce'] );
     }
 
     public function test_a_required_map_without_an_api_key_blocks_nobody() {

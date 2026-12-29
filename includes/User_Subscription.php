@@ -544,9 +544,10 @@ class User_Subscription {
         }
 
         // An admin's sticky post is not the pack's: unticking it neither unsticks it nor refunds a feature.
-        // The last feature comes back too (none left); an unlimited pack (-1) keeps its value.
+        // The last feature comes back too (none left). An unlimited pack (-1) keeps its value,
+        // and without a pack ('' or the text 'Cancel') there is nothing to give back to.
         if ( ! $wants_featured && $is_featured && get_post_meta( $post_id, '_wpuf_pack_featured', true ) ) {
-            if ( $featured_count >= 0 ) {
+            if ( is_array( $sub_info ) && $featured_count >= 0 ) {
                 $sub_info['total_feature_item'] = $featured_count + 1;
             }
 

@@ -139,6 +139,24 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
     }
 
     /**
+     * The price of the finished post, from the request as WordPress hands it over (slashed).
+     *
+     * @dataProvider copies
+     */
+    public function test_the_cost_of_options_with_special_text( $class ) {
+        $prices = [ "Women's ticket" => '20', 'A "big" one' => '30', 'a\\b' => '40', 'Gold ' => '10', 'Gold' => '7' ];
+        $this->add_field( [ 'input_type' => 'pricing_radio', 'template' => 'pricing_radio', 'name' => 'size', 'options' => $prices, 'prices' => $prices ] );
+
+        foreach ( $prices as $option => $price ) {
+            $post  = self::factory()->post->create();
+            $_POST = wp_slash( [ 'form_id' => $this->form_id, 'size' => $option ] );
+            ( new $class() )->redirect_to_payment( [], $post, $this->form_id, wpuf_get_form_settings( $this->form_id ) );
+
+            $this->assertEquals( $price, get_post_meta( $post, '_wpuf_pricing_field_cost', true ), $option );
+        }
+    }
+
+    /**
      * An option stored with an outer space costs its price, times its quantity.
      *
      * @dataProvider copies
@@ -167,7 +185,7 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
     }
 
     private function add_field( array $field ) {
-        self::factory()->post->create( [ 'post_type' => 'wpuf_input', 'post_parent' => $this->form_id, 'post_status' => 'publish', 'menu_order' => 5, 'post_content' => maybe_serialize( $field + [ 'is_meta' => 'yes', 'label' => 'F' ] ) ] );
+        self::factory()->post->create( [ 'post_type' => 'wpuf_input', 'post_parent' => $this->form_id, 'post_status' => 'publish', 'menu_order' => 5, 'post_content' => wp_slash( maybe_serialize( $field + [ 'is_meta' => 'yes', 'label' => 'F' ] ) ) ] );
         clean_post_cache( $this->form_id );
     }
 

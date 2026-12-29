@@ -413,7 +413,7 @@ class Submission_Validator {
 
         $words = isset( $field['restriction_type'] ) && 'word' === $field['restriction_type'];
         $max   = ! isset( $field['restriction_to'] ) || 'min' !== $field['restriction_to'];
-        $count = $words ? count( (array) preg_split( '/\s+/', trim( $value ) ) ) : mb_strlen( $value );
+        $count = $words ? count( (array) preg_split( '/\s+/u', $value, -1, PREG_SPLIT_NO_EMPTY ) ) : mb_strlen( $value );
 
         if ( '' === $value || ( $max ? $count <= $limit : $count >= $limit ) ) {
             return '';
@@ -629,8 +629,13 @@ class Submission_Validator {
 
         // A field type that is not registered (a Pro field while Pro is off) is
         // left out of the form by Form_Schema, so it can not be required here.
-        if ( ! empty( $field['template'] ) && method_exists( $manager, 'field_exists' ) && ! $manager->field_exists( $field['template'] ) ) {
-            return false;
+        // The same goes for the builder's preview of a Pro field, which admin-ajax (the classic submit) registers.
+        if ( ! empty( $field['template'] ) && method_exists( $manager, 'field_exists' ) ) {
+            $object = $manager->field_exists( $field['template'] );
+
+            if ( ! $object || $object instanceof \WeDevs\Wpuf\Fields\Form_Field_Pro ) {
+                return false;
+            }
         }
 
         return ! method_exists( $manager, 'check_field_visibility' ) || $manager->check_field_visibility( $field );

@@ -250,6 +250,11 @@ trait FieldableTrait {
         foreach ( $form_vars as $key => $value ) {
             // get column field input fields
             if ( $value['input_type'] == 'column_field' ) {
+                // A column hidden from this user hides its fields too: they are not theirs to set.
+                if ( ! wpuf()->fields->check_field_visibility( $value ) ) {
+                    continue;
+                }
+
                 $inner_fields = $value['inner_fields'];
 
                 foreach ( $inner_fields as $column_key => $column_fields ) {

@@ -182,22 +182,28 @@ class Submission_Validator {
             }
 
             // A Step Start with conditional logic may skip its whole step (Pro): its
-            // fields, up to the next Step Start, are skipped like conditional fields.
+            // fields, up to the next Step Start, are checked like conditional fields.
             if ( isset( $field['template'] ) && 'step_start' === $field['template'] ) {
                 $cond_step = $this->is_conditional( $field );
             } elseif ( $cond_step ) {
-                continue;
+                $field['wpuf_cond'] = [ 'condition_status' => 'yes' ];
             }
 
             if ( isset( $field['template'] ) && 'column_field' === $field['template'] && ! empty( $field['inner_fields'] ) && is_array( $field['inner_fields'] ) ) {
-                // A column with its own condition or visibility hides its
-                // fields with it: they are skipped like conditional fields.
-                if ( $this->is_conditional( $field ) || ! $this->is_shown( $field ) ) {
+                // A column hidden from this visitor: its fields are not saved either.
+                if ( ! $this->is_shown( $field ) ) {
                     continue;
                 }
 
                 foreach ( $field['inner_fields'] as $column ) {
-                    $list = array_merge( $list, $this->flatten( (array) $column ) );
+                    foreach ( $this->flatten( (array) $column ) as $inner ) {
+                        // A column with its own condition may hide its fields: they are checked like conditional fields.
+                        if ( $this->is_conditional( $field ) ) {
+                            $inner['wpuf_cond'] = [ 'condition_status' => 'yes' ];
+                        }
+
+                        $list[] = $inner;
+                    }
                 }
 
                 continue;

@@ -152,6 +152,39 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         $this->assertSame( '', $validator->validate( [ $column ], [] ), 'the column was hidden by its own condition' );
     }
 
+    /**
+     * Fields that a column's or a step's condition may hide can be left out, but what they post is checked.
+     */
+    public function test_choices_inside_a_conditional_column_or_step_must_be_options() {
+        $validator = new Submission_Validator();
+        $yes       = [ 'condition_status' => 'yes' ];
+        $choice    = $this->field( 'plan', 'pricing_multiselect', [ 'input_type' => 'pricing_multiselect', 'options' => [ 'gold' => 'Gold', 'silver' => 'Silver' ], 'prices' => [ 'gold' => '20', 'silver' => '5' ] ] );
+        $column    = $this->field( 'col', 'column_field', [ 'inner_fields' => [ 'column-1' => [ $choice ], 'column-2' => [] ] ] );
+        $step      = [ 'template' => 'step_start', 'name' => 'step', 'wpuf_cond' => $yes ];
+
+        $this->with_field_type(
+            'pricing_multiselect',
+            function () use ( $validator, $yes, $choice, $column, $step ) {
+                foreach ( [
+                    'column'         => [ array_merge( $column, [ 'wpuf_cond' => $yes ] ) ],
+                    'step'           => [ $step, $choice ],
+                    'column in step' => [ $step, $column ],
+                ] as $place => $fields ) {
+                    foreach ( [ [], [ 'plan' => [ 'gold', 'silver' ] ], [ 'plan' => [ 'gold ' ] ], [ 'plan' => [ '' ] ] ] as $posted ) {
+                        $this->assertSame( '', $validator->validate( $fields, $posted ), $place );
+                    }
+
+                    foreach ( [ 'gold | silver', '-1', 'bronze', "gold\xC2\xA0", 'gold<b></b>' ] as $pick ) {
+                        $this->assertSame( 'Choose one of the options in Plan.', $validator->validate( $fields, [ 'plan' => [ $pick ] ] ), $place . ' ' . $pick );
+                    }
+                }
+
+                // The next step without a condition is checked in full again.
+                $this->assertSame( 'Plan is required.', $validator->validate( [ $step, array_merge( $step, [ 'wpuf_cond' => [ 'condition_status' => 'no' ] ] ), $choice ], [] ) );
+            }
+        );
+    }
+
     public function test_required_content_with_only_media_is_filled() {
         $validator = new Submission_Validator();
         $content   = [ $this->field( 'post_content', 'post_content', [ 'input_type' => 'textarea' ] ) ];
@@ -497,6 +530,7 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
             'https://example.com/বাংলা'                    => 'https://example.com/বাংলা',
             ' https://example.com/<b>a</b> '               => 'https://example.com/a',
             'https://example.com/a"b'                      => 'https://example.com/ab',
+            'https://example.com/{id}/^`'                  => 'https://example.com/%7Bid%7D/%5E%60',
             'https://example.com/[wpuf-login]'             => 'https://example.com/',
             'https://example.com/[wp"uf-login]'            => 'https://example.com/%5Bwpuf-login%5D',
             'example.com/a b'                              => 'example.com/a b',

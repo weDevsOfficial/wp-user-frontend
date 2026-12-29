@@ -1017,6 +1017,9 @@ function wpuf_sanitize_url_value( $value ) {
         return trim( wpuf_strip_shortcodes_fully( sanitize_text_field( $value ) ) );
     }
 
+    // esc_url_raw() would drop these.
+    $url = str_replace( [ '{', '}', '^', '`' ], [ '%7B', '%7D', '%5E', '%60' ], $url );
+
     // Again after esc_url_raw(): the characters it drops could have split a shortcode.
     return wpuf_strip_shortcodes_fully( esc_url_raw( $url ) );
 }

@@ -32,7 +32,16 @@ class FieldVisibilitySubmitTest extends WP_UnitTestCase {
             'inner_fields' => [ 'column-1' => [ array_merge( $admin_only, [ 'name' => 'zz_admin_col' ] ) ] ],
         ];
 
-        return [ $admin_only, $everyone, $column ];
+        // The column itself is hidden, its field has no setting of its own.
+        $admin_column = [
+            'input_type'      => 'column_field',
+            'template'        => 'column_field',
+            'css'             => '',
+            'wpuf_visibility' => $admin_only['wpuf_visibility'],
+            'inner_fields'    => [ 'column-1' => [ array_merge( $everyone, [ 'name' => 'zz_in_admin_col' ] ) ] ],
+        ];
+
+        return [ $admin_only, $everyone, $column, $admin_column ];
     }
 
     private function meta_names( $splitter ) {
@@ -68,7 +77,7 @@ class FieldVisibilitySubmitTest extends WP_UnitTestCase {
         foreach ( $this->splitters() as $splitter ) {
             $names = $this->meta_names( $splitter );
             sort( $names );
-            $this->assertSame( [ 'zz_admin_col', 'zz_admin_note', 'zz_city' ], $names );
+            $this->assertSame( [ 'zz_admin_col', 'zz_admin_note', 'zz_city', 'zz_in_admin_col' ], $names );
         }
     }
 }

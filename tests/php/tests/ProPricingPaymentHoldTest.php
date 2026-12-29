@@ -260,6 +260,8 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
         $payment = new $class();
 
         $this->assertEquals( 25, $payment->calculate_pricing_cost( 0, [ 'form_id' => $this->form_id ] ) );
+        $this->add_field( [ 'input_type' => 'price_field', 'template' => 'price_field', 'name' => 'gift', 'wpuf_cond' => [ 'condition_status' => 'yes' ] ] );
+        $this->assertEquals( 35, $payment->calculate_pricing_cost( 0, [ 'form_id' => $this->form_id, 'gift' => ' 10<b></b> ' ] ), 'an amount as it is saved' );
         $this->assertEquals( 44, $payment->calculate_pricing_cost( 0, [ 'form_id' => $this->form_id, 'fee' => '0', 'maybe' => '0', 'extras' => [ 'a' ] ] ) );
     }
 

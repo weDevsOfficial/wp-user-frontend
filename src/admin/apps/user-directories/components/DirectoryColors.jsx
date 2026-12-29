@@ -28,7 +28,7 @@ const ORANGE = [ '#c2410c', __( 'Orange', 'wp-user-frontend' ) ];
 const COLORS = [
     { key: 'primary_color', swatches: [ BLACK, BLUE, TEAL, GREEN, PURPLE, PINK, RED, ORANGE ], label: __( 'Primary Color', 'wp-user-frontend' ), help: __( 'Buttons, links, the open tab and the current page number.', 'wp-user-frontend' ) },
     { key: 'primary_text_color', swatches: [ WHITE, BLACK ], label: __( 'Button Text Color', 'wp-user-frontend' ), help: __( 'Text on primary buttons.', 'wp-user-frontend' ) },
-    { key: 'text_color', swatches: [ BLACK, DARK_GRAY, NAVY, WHITE ], label: __( 'Text Color', 'wp-user-frontend' ), help: __( 'Names, headings and body text.', 'wp-user-frontend' ) },
+    { key: 'text_color', swatches: [ BLACK, DARK_GRAY, NAVY, WHITE ], label: __( 'Text Color', 'wp-user-frontend' ), help: __( 'Names, headings and body text. A profile shows them on the background of the page too.', 'wp-user-frontend' ) },
     { key: 'muted_color', swatches: [ DARK_GRAY, GRAY, LIGHT_GRAY ], label: __( 'Secondary Text Color', 'wp-user-frontend' ), help: __( 'Descriptions, hints and icons.', 'wp-user-frontend' ) },
     { key: 'border_color', swatches: [ LIGHT_GRAY, PALE_GRAY, GRAY, BLACK ], label: __( 'Border Color', 'wp-user-frontend' ), help: __( 'Borders of cards, tables and inputs.', 'wp-user-frontend' ) },
     { key: 'background_color', swatches: [ WHITE, PALE_GRAY, BLACK ], label: __( 'Background Color', 'wp-user-frontend' ), help: __( 'Cards, tables, inputs and menus.', 'wp-user-frontend' ) },

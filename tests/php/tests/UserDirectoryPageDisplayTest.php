@@ -109,6 +109,9 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
         $this->assertNull( $this->style( $this->open( '[wpuf_user_listing id="999999"]' ) ) );
         $this->assertNull( $this->style( $this->open( "[wpuf_user_listing id=\"$id\"]", [], false ) ) );
         $this->assertStringContainsString( '.wpuf-ud-root', $this->style( $this->open( "Text [wpuf_user_listing id=\"$id\"]" ) ) );
+
+        add_filter( 'wpuf_ui', function () { return 'classic'; } );
+        $this->assertNull( $this->style( $this->open( "[wpuf_user_listing id=\"$id\"]" ) ), 'the classic UI' );
     }
 
     public function test_the_width() {

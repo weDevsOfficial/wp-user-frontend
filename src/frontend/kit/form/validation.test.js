@@ -31,6 +31,13 @@ describe( 'content limit', () => {
         expect( validateField( rich, '<p>hello world!</p>' ) ).not.toBe( '' );
     } );
 
+    it( 'counts words between any white space', () => {
+        const note = { ...rich, template: 'textarea_field', content_restriction: '3', restriction_type: 'word' };
+
+        expect( validateField( note, ' one  two\nthree ' ) ).toBe( '' );
+        expect( validateField( note, 'one\ntwo\nthree\nfour' ) ).not.toBe( '' );
+    } );
+
     it( 'counts a plain field as typed', () => {
         expect( validateField( { ...rich, template: 'text_field' }, '<b>hi</b>xx' ) ).not.toBe( '' );
     } );

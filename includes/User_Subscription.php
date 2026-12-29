@@ -544,8 +544,12 @@ class User_Subscription {
         }
 
         // An admin's sticky post is not the pack's: unticking it neither unsticks it nor refunds a feature.
-        if ( $featured_count > 0 && ! $wants_featured && $is_featured && get_post_meta( $post_id, '_wpuf_pack_featured', true ) ) {
-            $sub_info['total_feature_item'] = $featured_count + 1;
+        // The last feature comes back too (none left); an unlimited pack (-1) keeps its value.
+        if ( ! $wants_featured && $is_featured && get_post_meta( $post_id, '_wpuf_pack_featured', true ) ) {
+            if ( $featured_count >= 0 ) {
+                $sub_info['total_feature_item'] = $featured_count + 1;
+            }
+
             unstick_post( $post_id );
             delete_post_meta( $post_id, '_wpuf_pack_featured' );
         }

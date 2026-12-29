@@ -38,14 +38,8 @@ class Submission_Validator {
         'custom_hidden_field',
         'action_hook',
         'shortcode',
-        'repeat_field',
-        'address_field',
-        'google_map',
         'qr_code',
         'embed',
-        'ratings',
-        'country_list_field',
-        'phone_field',
         'password',
         'user_avatar',
     ];
@@ -235,6 +229,11 @@ class Submission_Validator {
         $conditional = $this->is_conditional( $field );
         $required    = ! $conditional && $this->is_required( $field );
 
+        // Without an API key the map does not load, so nobody could fill it in.
+        if ( 'google_map' === $template && ! Stores::settings()->get( 'wpuf_general', 'gmap_api_key' ) ) {
+            $required = false;
+        }
+
         $label = isset( $field['label'] ) && '' !== trim( wp_strip_all_tags( (string) $field['label'] ) ) ? trim( wp_strip_all_tags( (string) $field['label'] ) ) : $name;
 
         if ( in_array( $template, self::UPLOADS, true ) ) {
@@ -259,6 +258,11 @@ class Submission_Validator {
         }
 
         $value = array_key_exists( $name, $posted ) ? $posted[ $name ] : null;
+
+        // Pro's address: each of its parts is required on its own, as in the browser.
+        if ( 'address_field' === $template ) {
+            return ! $conditional && $this->misses_address_part( $field, $value ) ? $this->required_message( $label ) : '';
+        }
 
         // Pro's signature posts the drawing as an SVG string; anything else is no signature.
         if ( 'signature_field' === $template ) {
@@ -305,7 +309,7 @@ class Submission_Validator {
         }
 
         // An address without http(s):// ("notaurl") was stored as "http://notaurl".
-        if ( ( 'url' === $type || in_array( $template, [ 'website_url', 'user_url' ], true ) ) && ( ! preg_match( '#^https?://#i', $value ) || false === filter_var( esc_url_raw( $value ), FILTER_VALIDATE_URL ) ) ) {
+        if ( ( 'url' === $type || in_array( $template, [ 'website_url', 'user_url' ], true ) ) && ( ! preg_match( '#^https?://#i', $value ) || ! $this->is_url( $value ) ) ) {
             /* translators: %s: field label */
             return sprintf( __( 'Enter a web address starting with http:// or https:// in %s.', 'wp-user-frontend' ), $label );
         }
@@ -318,6 +322,28 @@ class Submission_Validator {
         }
 
         return '';
+    }
+
+    /**
+     * Whether a text is a web address. filter_var() knows ASCII only: letters of other
+     * languages after the domain are encoded first, as a browser sends them.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $value Posted address
+     *
+     * @return bool
+     */
+    private function is_url( $value ) {
+        $url = preg_replace_callback(
+            '/[^\x00-\x7F]+/',
+            function ( $letters ) {
+                return rawurlencode( $letters[0] );
+            },
+            esc_url_raw( $value )
+        );
+
+        return false !== filter_var( $url, FILTER_VALIDATE_URL );
     }
 
     /**
@@ -363,7 +389,7 @@ class Submission_Validator {
      * The field's content limit (characters or words, minimum or maximum),
      * counted as the React form counts it (basic.jsx limitState()): a rich
      * editor's text without its markup, characters (not bytes), words split
-     * on spaces.
+     * on spaces and line breaks.
      *
      * @param array  $field Field settings
      * @param string $value Posted value
@@ -387,7 +413,7 @@ class Submission_Validator {
 
         $words = isset( $field['restriction_type'] ) && 'word' === $field['restriction_type'];
         $max   = ! isset( $field['restriction_to'] ) || 'min' !== $field['restriction_to'];
-        $count = $words ? count( explode( ' ', $value ) ) : mb_strlen( $value );
+        $count = $words ? count( (array) preg_split( '/\s+/', trim( $value ) ) ) : mb_strlen( $value );
 
         if ( '' === $value || ( $max ? $count <= $limit : $count >= $limit ) ) {
             return '';
@@ -435,6 +461,37 @@ class Submission_Validator {
         }
 
         return '';
+    }
+
+    /**
+     * Whether a required part of an address is empty. The state is left out:
+     * some countries have none to choose.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field Field settings
+     * @param mixed $value Posted parts
+     *
+     * @return bool
+     */
+    private function misses_address_part( array $field, $value ) {
+        $parts = isset( $field['address'] ) && is_array( $field['address'] ) ? $field['address'] : [];
+
+        unset( $parts['state'] );
+
+        foreach ( $parts as $key => $part ) {
+            if ( empty( $part['checked'] ) || empty( $part['required'] ) ) {
+                continue;
+            }
+
+            $posted = is_array( $value ) && isset( $value[ $key ] ) ? $value[ $key ] : '';
+
+            if ( ! is_scalar( $posted ) || in_array( trim( (string) $posted ), [ '', '-1' ], true ) ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -640,7 +697,8 @@ class Submission_Validator {
             return true;
         }
 
-        $allowed = array_map( 'strval', array_keys( $options ) );
+        // Compared trimmed on both sides: an option may be stored with a space at its end.
+        $allowed = array_map( 'trim', array_map( 'strval', array_keys( $options ) ) );
         $stored  = $this->stored_values( $field['name'] );
 
         foreach ( (array) $value as $pick ) {

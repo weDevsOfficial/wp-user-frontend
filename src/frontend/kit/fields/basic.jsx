@@ -47,7 +47,7 @@ export const limitState = ( field, value ) => {
     }
 
     const words = 'word' === field.restriction_type;
-    const count = words ? text.split( ' ' ).length : text.length;
+    const count = words ? text.trim().split( /\s+/ ).length : text.length;
     const max = 'min' !== field.restriction_to;
     const violated = max ? count > limit : count < limit;
 

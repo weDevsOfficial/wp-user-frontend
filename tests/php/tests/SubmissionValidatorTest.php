@@ -375,4 +375,88 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
             );
         }
     }
+
+    /** Values 4.x stored or accepted stay accepted (QA on wpuf-pro#1732). */
+    public function test_an_option_stored_with_an_outer_space_can_be_chosen() {
+        $validator = new Submission_Validator();
+
+        foreach ( [ 'dropdown_field' => 'Red ', 'radio_field' => 'Red ', 'checkbox_field' => [ 'Red ', 'Blue' ] ] as $template => $pick ) {
+            $field = $this->field( 'color', $template, [ 'options' => [ 'Red ' => 'Red', 'Blue' => 'Blue' ] ] );
+
+            $this->assertSame( '', $validator->validate( [ $field ], [ 'color' => $pick ] ), $template );
+            $this->assertNotSame( '', $validator->validate( [ $field ], [ 'color' => 'Green' ] ), $template );
+        }
+    }
+
+    public function test_an_address_with_letters_of_other_languages_is_accepted() {
+        $validator = new Submission_Validator();
+        $url       = $this->field( 'site', 'website_url', [ 'input_type' => 'url' ] );
+
+        foreach ( [ 'https://example.com/বাংলা', 'https://example.com/a?q=ü&b=ß#größe', 'https://example.com/%E0%A6%AC' ] as $address ) {
+            $this->assertSame( '', $validator->validate( [ $url ], [ 'site' => $address ] ), $address );
+        }
+
+        $this->assertNotSame( '', $validator->validate( [ $url ], [ 'site' => 'https://বাংলা' ] ), 'no domain, as in the browser' );
+        $this->assertNotSame( '', $validator->validate( [ $url ], [ 'site' => 'javascript:বাংলা' ] ) );
+    }
+
+    public function test_words_are_separated_by_any_white_space() {
+        $validator = new Submission_Validator();
+        $note      = $this->field( 'note', 'textarea_field', [ 'content_restriction' => '3', 'restriction_to' => 'max', 'restriction_type' => 'word' ] );
+
+        $this->assertSame( '', $validator->validate( [ $note ], [ 'note' => " one  two\nthree " ] ) );
+        $this->assertNotSame( '', $validator->validate( [ $note ], [ 'note' => "one\ntwo\nthree\nfour" ] ) );
+    }
+
+    /** Pro's fields are required on the server too. */
+    public function test_required_pro_fields_cannot_be_left_out() {
+        $validator = new Submission_Validator();
+        $values    = [
+            'phone_field'        => '+8801700000000',
+            'ratings'            => '3',
+            'country_list_field' => 'BD',
+            'google_map'         => '23.8 || 90.4',
+            'repeat_field'       => [ [ 'item' => 'Table' ] ],
+        ];
+        update_option( 'wpuf_general', [ 'gmap_api_key' => 'key' ] );
+
+        foreach ( $values as $template => $value ) {
+            $this->with_field_type(
+                $template,
+                function () use ( $validator, $template, $value ) {
+                    $field = $this->field( 'extra', $template );
+
+                    $this->assertSame( 'Extra is required.', $validator->validate( [ $field ], [] ), $template );
+                    $this->assertSame( '', $validator->validate( [ $field ], [ 'extra' => $value ] ), $template );
+                    $this->assertSame( '', $validator->validate( [ $this->field( 'extra', $template, [ 'required' => 'no' ] ) ], [] ), $template );
+                }
+            );
+        }
+    }
+
+    public function test_a_required_map_without_an_api_key_blocks_nobody() {
+        update_option( 'wpuf_general', [ 'gmap_api_key' => '' ] );
+        $this->with_field_type(
+            'google_map',
+            function () {
+                $this->assertSame( '', ( new Submission_Validator() )->validate( [ $this->field( 'extra', 'google_map' ) ], [] ) );
+            }
+        );
+    }
+
+    public function test_the_required_parts_of_an_address() {
+        $validator = new Submission_Validator();
+        $part      = [ 'checked' => 'checked', 'required' => 'checked' ];
+        $field     = $this->field( 'home', 'address_field', [ 'required' => 'no', 'address' => [ 'street_address' => $part, 'street_address2' => [ 'checked' => 'checked', 'required' => '' ], 'zip' => [ 'checked' => '', 'required' => 'checked' ], 'state' => $part, 'country_select' => $part ] ] );
+
+        $this->with_field_type(
+            'address_field',
+            function () use ( $validator, $field ) {
+                $this->assertSame( 'Home is required.', $validator->validate( [ $field ], [] ) );
+                $this->assertSame( 'Home is required.', $validator->validate( [ $field ], [ 'home' => [ 'street_address' => 'Main street 1', 'country_select' => '-1' ] ] ) );
+                $this->assertSame( '', $validator->validate( [ $field ], [ 'home' => [ 'street_address' => 'Main street 1', 'country_select' => 'MC' ] ] ), 'hidden parts and a country without states' );
+                $this->assertSame( '', $validator->validate( [ array_merge( $field, [ 'wpuf_cond' => [ 'condition_status' => 'yes' ] ] ) ], [] ), 'may be hidden' );
+            }
+        );
+    }
 }

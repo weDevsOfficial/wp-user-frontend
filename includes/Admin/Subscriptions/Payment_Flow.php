@@ -358,6 +358,12 @@ class Payment_Flow {
 
             $current_pack = Subscription::get_user_pack( $user_id );
 
+            // Nothing left to cancel: no pack, or cancelled already in another tab (stored as the text 'Cancel').
+            if ( ! is_array( $current_pack ) || empty( $current_pack['pack_id'] ) ) {
+                wp_safe_redirect( $request_uri );
+                exit;
+            }
+
             $gateway = ( $gateway === 'bank/manual' ) ? 'bank' : $gateway;
 
             if ( 'bank' === $gateway ) {

@@ -841,7 +841,7 @@ class Payment {
      */
     private function determine_user_payment_type( $info ) {
         // Check if it's a trial payment (zero cost)
-        if ( isset( $info['cost'] ) && 0 === intval( $info['cost'] ) ) {
+        if ( isset( $info['cost'] ) && 0.0 === (float) $info['cost'] ) {
             return 'trial';
         }
 

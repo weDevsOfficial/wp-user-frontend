@@ -506,6 +506,31 @@ function is_wpuf_profile_form_builder() {
 }
 
 /**
+ * Whether a form's schedule keeps it closed right now. An empty start or end sets no limit.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $form_settings Form settings
+ *
+ * @return string 'pending' (not open yet), 'expired', or '' when the form is open
+ */
+function wpuf_form_schedule_state( $form_settings ) {
+    if ( ! isset( $form_settings['schedule_form'] ) || ! wpuf_is_checkbox_or_toggle_on( $form_settings['schedule_form'] ) ) {
+        return '';
+    }
+
+    $start = ! empty( $form_settings['schedule_start'] ) ? strtotime( $form_settings['schedule_start'] ) : 0;
+    $end   = ! empty( $form_settings['schedule_end'] ) ? strtotime( $form_settings['schedule_end'] ) : 0;
+    $now   = current_time( 'timestamp' ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- the dates are stored in the site's time.
+
+    if ( $start && $now < $start ) {
+        return 'pending';
+    }
+
+    return $end && $now > $end ? 'expired' : '';
+}
+
+/**
  * Displays Form Schedule Messages
  *
  * @since 2.8.10
@@ -514,23 +539,10 @@ function is_wpuf_profile_form_builder() {
  */
 function wpuf_show_form_schedule_message( $form_id ) {
     $form_settings = wpuf_get_form_settings( $form_id );
-    $is_scheduled  = isset( $form_settings['schedule_form'] ) && wpuf_is_checkbox_or_toggle_on( $form_settings['schedule_form'] );
+    $state         = wpuf_form_schedule_state( $form_settings );
 
-    if ( $is_scheduled ) {
-        $start_time   = ! empty( $form_settings['schedule_start'] ) ? strtotime( $form_settings['schedule_start'] ) : 0;
-        $end_time     = ! empty( $form_settings['schedule_end'] ) ? strtotime( $form_settings['schedule_end'] ) : 0;
-        $current_time = current_time( 'timestamp' );
-
-        if ( $current_time >= $start_time && $current_time <= $end_time ) {
-            return;
-        }
-
-        // too early?
-        if ( $current_time < $start_time ) {
-            echo wp_kses_post( '<div class="wpuf-message">' . ( $form_settings['form_pending_message'] ?? '' ) . '</div>' );
-        } elseif ( $current_time > $end_time ) {
-            echo wp_kses_post( '<div class="wpuf-message">' . ( $form_settings['form_expired_message'] ?? '' ) . '</div>' );
-        }
+    if ( '' !== $state ) {
+        echo wp_kses_post( '<div class="wpuf-message">' . ( $form_settings[ 'form_' . $state . '_message' ] ?? '' ) . '</div>' );
         ?>
         <script>
             jQuery( function($) {

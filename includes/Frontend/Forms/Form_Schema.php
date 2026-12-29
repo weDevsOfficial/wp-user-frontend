@@ -748,14 +748,8 @@ class Form_Schema implements Form_Schema_Provider {
      * @return bool
      */
     private function submit_locked( $form_id, array $settings ) {
-        if ( isset( $settings['schedule_form'] ) && wpuf_is_checkbox_or_toggle_on( $settings['schedule_form'] ) ) {
-            $start = ! empty( $settings['schedule_start'] ) ? strtotime( $settings['schedule_start'] ) : 0;
-            $end   = ! empty( $settings['schedule_end'] ) ? strtotime( $settings['schedule_end'] ) : 0;
-            $now   = current_time( 'timestamp' ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- same clock as the classic check.
-
-            if ( $now < $start || $now > $end ) {
-                return true;
-            }
+        if ( '' !== wpuf_form_schedule_state( $settings ) ) {
+            return true;
         }
 
         if ( isset( $settings['limit_entries'] ) && wpuf_is_checkbox_or_toggle_on( $settings['limit_entries'] ) ) {

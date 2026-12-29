@@ -1366,7 +1366,7 @@
                 var limit_label = ( 'word' === limit_type ) ? 'Word Limit : ' : 'Character Limit : ';
 
                 numChars = $(field).val().trim().length;
-                numWords = $(field).val().trim().split(' ').length;
+                numWords = $(field).val().trim().split(/\s+/).length;
 
                 // if blank field, no need to check for content restriction
                 if ( numChars ===  0 ) {
@@ -1406,7 +1406,7 @@
 
                     return {
                         chars: text.length,
-                        words: text.split(' ').length
+                        words: text.trim().split(/\s+/).length
                     };
                 },
 
@@ -1460,7 +1460,7 @@
                     }
 
                     if ( 'word' === limit_type ) {
-                        contentLength = editorContent.split(' ').length;
+                        contentLength = editorContent.trim().split(/\s+/).length;
                     }
 
                     if ( limit && contentLength > limit && 'max' === limit_to ) {
@@ -1492,7 +1492,7 @@
                 }
 
                 if ( 'word' === limit_type ) {
-                    contentLength = self.val().split(' ').length;
+                    contentLength = self.val().trim().split(/\s+/).length;
                 }
 
                 if ( limit && contentLength > limit && 'max' === limit_to ) {

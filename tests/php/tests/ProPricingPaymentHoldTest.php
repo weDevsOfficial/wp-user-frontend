@@ -139,6 +139,19 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
     }
 
     /**
+     * An option stored with an outer space costs its price, times its quantity.
+     *
+     * @dataProvider copies
+     */
+    public function test_an_option_stored_with_a_space_is_not_free( $class ) {
+        $this->add_field( [ 'input_type' => 'pricing_radio', 'template' => 'pricing_radio', 'name' => 'size', 'options' => [ 'big ' => 'Big' ], 'prices' => [ 'big ' => '7' ] ] );
+        $this->add_field( [ 'input_type' => 'pricing_multiselect', 'template' => 'pricing_multiselect', 'name' => 'more', 'enable_quantity' => 'yes', 'options' => [ 'gift ' => 'Gift' ], 'prices' => [ 'gift ' => '2' ] ] );
+        $_POST = [ 'form_id' => $this->form_id, 'size' => 'big ', 'more' => [ 'gift ' ], 'more_qty' => [ 'gift ' => '3' ] ];
+
+        $this->assertEquals( 13, ( new $class() )->calculate_pricing_cost( 0, $_POST ) );
+    }
+
+    /**
      * @dataProvider copies
      */
     public function test_nothing_to_pay_or_setting_off_is_not_held( $class ) {

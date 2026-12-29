@@ -214,8 +214,17 @@ class Post_Form_Handler {
 
         [ $post_vars, $taxonomy_vars, $meta_vars ] = $this->get_input_fields( $this->form_fields );
 
-        // The entry limit applies to every new submission, including the first Submit of a saved draft.
+        // The schedule and the entry limit apply to every new submission, including the first Submit of a saved draft.
         if ( $is_new_submission ) {
+            // A page left open past the end, or a cached one, still has its button.
+            $schedule = wpuf_form_schedule_state( $this->form_settings );
+
+            if ( '' !== $schedule ) {
+                $message = trim( (string) ( $this->form_settings[ 'form_' . $schedule . '_message' ] ?? '' ) );
+
+                wpuf()->ajax->send_error( '' !== $message ? $message : __( 'This form is not open for submissions right now.', 'wp-user-frontend' ) );
+            }
+
             $has_limit = isset( $this->form_settings['limit_entries'] ) && wpuf_is_checkbox_or_toggle_on( $this->form_settings['limit_entries'] );
 
             if ( $has_limit ) {

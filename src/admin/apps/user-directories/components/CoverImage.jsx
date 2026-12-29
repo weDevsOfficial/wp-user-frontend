@@ -41,6 +41,12 @@ export default function CoverImage( { id, value, onChange } ) {
         frame?.open();
     };
 
+    // The Remove button goes with the image: the focus moves to the one that stays.
+    const remove = () => {
+        onChange( 0 );
+        document.getElementById( id )?.focus();
+    };
+
     return (
         <>
             { url && <img src={ url } alt={ __( 'Default cover', 'wp-user-frontend' ) } className="h-24 w-72 rounded-md border border-solid border-gray-200 object-cover" /> }
@@ -48,7 +54,7 @@ export default function CoverImage( { id, value, onChange } ) {
                 <Button id={ id } variant="secondary" onClick={ choose }>
                     { value ? __( 'Change Image', 'wp-user-frontend' ) : __( 'Choose Image', 'wp-user-frontend' ) }
                 </Button>
-                { !! value && <Button variant="link" onClick={ () => onChange( 0 ) }>{ __( 'Remove', 'wp-user-frontend' ) }</Button> }
+                { !! value && <Button variant="link" onClick={ remove }>{ __( 'Remove', 'wp-user-frontend' ) }</Button> }
             </div>
         </>
     );

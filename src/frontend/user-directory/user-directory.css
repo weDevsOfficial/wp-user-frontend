@@ -772,7 +772,9 @@
     overflow: hidden;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: var(--wpuf-fe-radius);
-    background: var(--wpuf-ud-own-cover, var(--wpuf-ud-fill));
+    background: var(--wpuf-ud-own-cover, none);
+    /* Also behind an image, while it loads or when its file is gone. */
+    background-color: var(--wpuf-ud-fill);
 }
 
 .wpuf-frontend .wpuf-ud-profile__cover {

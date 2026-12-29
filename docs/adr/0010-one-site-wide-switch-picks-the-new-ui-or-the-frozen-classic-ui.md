@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0010
 title: "One site-wide switch picks the new UI or the frozen classic UI"
-status: "Accepted (supersedes ADR 0007 for the admin)"
+status: "Accepted (supersedes ADR 0007 for the admin; amended 2026-12-29 for the classic copies of Pro modules)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -83,5 +83,6 @@ A site runs either the new UI, the default for every site fresh or updated from 
 ## Related
 
 - ADR 0001, ADR 0003, ADR 0005, ADR 0007, ADR 0009, [reference/classic-ui-copy.md](reference/classic-ui-copy.md).
+- **[Pro] modules.** Twelve modules have a classic copy in `pro:includes/Legacy/modules/`; both copies declare the same classes, so only one can be loaded. `pro:functions/modules.php::wpuf_pro_module_path()` names the copy a site runs, for loading and for switching a module on or off. The hooks `wpuf_activate_{file}` and `wpuf_deactivate_{file}` fire with the usual file name on both UIs, and with the classic file as well on a classic site. Amended 2026-12-29 (wpuf-pro#2099).
 
 _Verified against free `6f5b6dec` (WP User Frontend 5.0.0 release candidate) on 2026-12-07; checks are listed in [verification-5.0.0.md](reference/verification-5.0.0.md)._

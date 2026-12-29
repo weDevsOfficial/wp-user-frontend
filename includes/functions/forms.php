@@ -1704,6 +1704,45 @@ function wpuf_shown_form_fields( $fields ) {
 }
 
 /**
+ * Saved choices as the options they came from
+ *
+ * An option may end in a space ("Red "), its saved value never does: compared
+ * as they are, it did not show as picked on edit and the next save dropped it.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param mixed $saved   Saved value or list of values
+ * @param mixed $options The field's options (value => label)
+ *
+ * @return mixed
+ */
+function wpuf_match_saved_options( $saved, $options ) {
+    if ( ! is_array( $options ) || ! $options ) {
+        return $saved;
+    }
+
+    if ( is_array( $saved ) ) {
+        foreach ( $saved as $index => $item ) {
+            $saved[ $index ] = wpuf_match_saved_options( $item, $options );
+        }
+
+        return $saved;
+    }
+
+    if ( ! is_scalar( $saved ) || '' === (string) $saved || isset( $options[ (string) $saved ] ) ) {
+        return $saved;
+    }
+
+    foreach ( array_keys( $options ) as $option ) {
+        if ( trim( (string) $option ) === trim( (string) $saved ) ) {
+            return (string) $option;
+        }
+    }
+
+    return $saved;
+}
+
+/**
  * The categories a submission or draft may store
  *
  * Only through a Category field the user is shown and may change, and only the
@@ -1725,7 +1764,8 @@ function wpuf_submitted_category_ids( $fields, $posted, $post_id = 0 ) {
             continue;
         }
 
-        $value = is_array( $posted['category'] ) ? $posted['category'] : explode( ',', (string) $posted['category'] );
+        $typed = isset( $field['type'] ) && in_array( $field['type'], [ 'text', 'ajax' ], true );
+        $value = is_array( $posted['category'] ) || $typed ? (array) $posted['category'] : explode( ',', (string) $posted['category'] );
 
         if ( array_filter( $value, 'is_array' ) ) {
             return null;
@@ -1733,12 +1773,12 @@ function wpuf_submitted_category_ids( $fields, $posted, $post_id = 0 ) {
 
         $value = array_values( array_diff( array_map( 'trim', array_map( 'sanitize_text_field', $value ) ), [ '', '0', '-1' ] ) );
 
-        // A Text field takes typed names; the missing ones are created with the other taxonomies.
-        if ( isset( $field['type'] ) && 'text' === $field['type'] ) {
-            return array_values( array_filter( array_map( 'get_cat_ID', $value ) ) );
-        }
-
         $value = $validator->term_ids( $field, $value, $post_id );
+
+        // A Text field takes any term; the missing ones are created with the other taxonomies.
+        if ( $typed && 'text' === $field['type'] ) {
+            return array_values( array_filter( $value, 'is_int' ) );
+        }
 
         return $validator->may_store_terms( $field, $value, $post_id ) ? array_map( 'intval', $value ) : null;
     }

@@ -982,6 +982,94 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
+     * Terms that share a name, differ in an accent or hold a comma: the one that was picked is saved, and an
+     * untouched edit changes nothing. Ajax and Text fields, the save code of both designs.
+     */
+    public function test_typed_terms_with_similar_names_are_not_swapped() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $make = function ( $name, $slug, $parent = 0 ) {
+            return self::factory()->category->create( compact( 'name', 'slug', 'parent' ) );
+        };
+        $a        = $make( 'Parent A', 'pa' );
+        $b        = $make( 'Parent B', 'pb' );
+        $twin_a   = $make( 'Twin', 'twin-a', $a );
+        $twin_b   = $make( 'Twin', 'twin-b', $b );
+        $cafe     = $make( 'Cafe', 'cafe-plain' );
+        $accent   = $make( 'Café', 'cafe-accent' );
+        $fish     = $make( 'Fish', 'fish' );
+        $chips    = $make( 'Chips', 'chips' );
+        $both     = $make( 'Fish, Chips', 'fish-and-chips' );
+        $legacy   = new class() {
+            use \WeDevs\Wpuf\Legacy\Frontend\FieldableTrait;
+
+            public $form_settings = [ 'post_type' => 'post' ];
+        };
+
+        foreach ( [ 'ajax', 'text' ] as $type ) {
+            $form_id = $this->category_form( [ 'type' => $type ], [ 'edit_post_status' => 'publish' ] );
+            $url     = '/wpuf/v1/forms/' . $form_id . '/submissions';
+
+            foreach ( [ 'Café' => [ $accent ], 'Cafe' => [ $cafe ], 'café' => null, 'Fish, Chips' => [ $both ], 'Cafe, Fish, Chips, Twin' => null ] as $typed => $stored ) {
+                $response = $this->request( 'POST', $url, $this->submission( $form_id, [ 'category' => $typed ] ) );
+                $this->assertSame( 200, $response->get_status(), $type . $typed . wp_json_encode( $response->get_data() ) );
+
+                if ( $stored ) {
+                    $post = get_posts( [ 'post_type' => 'post', 'post_status' => 'any', 'fields' => 'ids', 'orderby' => 'ID', 'numberposts' => 1 ] )[0];
+                    $this->assertSame( $stored, $this->categories( $post ), $type . ' ' . $typed );
+                }
+            }
+
+            foreach ( [ [ $twin_a ], [ $twin_b ], [ $twin_a, $twin_b ], [ $cafe ], [ $accent ], [ $cafe, $accent ], [ $both ], [ $fish, $chips ], [ $fish, $chips, $both ], [ $twin_b, $accent, $both ] ] as $terms ) {
+                sort( $terms );
+                $post  = $this->own_post( $form_id, [ 'post_category' => $terms ] );
+                $value = array_column( $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema', [ 'post_id' => $post ] )->get_data()['fields'], 'value', 'name' )['category'];
+
+                $this->assertSame( 200, $this->request( 'PUT', $url . '/' . $post, $this->submission( $form_id, [ 'category' => $value ] ) )->get_status(), $type . $value );
+                $this->assertSame( $terms, $this->categories( $post ), $type . ' ' . $value );
+
+                // The classic save code.
+                $_REQUEST['_wpnonce'] = wp_create_nonce( 'wpuf_form_add' );
+                $_POST['category']    = wp_slash( $value );
+                $legacy->set_custom_taxonomy( $post, [ [ 'name' => 'category', 'type' => $type, 'exclude_type' => 'exclude', 'exclude' => [] ] ] );
+                unset( $_POST['category'], $_REQUEST['_wpnonce'] );
+                $this->assertSame( $terms, $this->categories( $post ), 'classic ' . $type . ' ' . $value );
+            }
+        }
+    }
+
+    /**
+     * An untouched edit keeps a choice whose option ends in a space: the classic markup shows it as picked.
+     */
+    public function test_php_fields_show_a_choice_whose_option_ends_in_a_space() {
+        $post    = self::factory()->post->create();
+        $options = [ 'red ' => 'Red', '2' => 'Two', 'blue' => 'Blue' ];
+        $base    = [ 'label' => 'C', 'required' => 'no', 'is_meta' => 'yes', 'options' => $options, 'prices' => array_fill_keys( array_keys( $options ), '1' ), 'selected' => '', 'first' => '', 'inline' => 'no', 'css' => '', 'help' => '', 'show_price_label' => 'no', 'enable_quantity' => 'no', 'wpuf_cond' => null, 'id' => 1 ];
+        $classes = [];
+
+        foreach ( [ 'Dropdown' => 0, 'Radio' => 0, 'Checkbox' => 1, 'MultiDropdown' => 1 ] as $name => $list ) {
+            $classes[ '\\WeDevs\\Wpuf\\Fields\\Form_Field_' . $name ]                   = $list;
+            $classes[ '\\WeDevs\\Wpuf\\Legacy\\Frontend\\Fields\\Form_Field_' . $name ] = $list;
+        }
+
+        if ( class_exists( 'WP_User_Frontend_Pro' ) ) {
+            foreach ( [ 'Dropdown' => 0, 'Radio' => 0, 'Checkbox' => 1, 'MultiSelect' => 1 ] as $name => $list ) {
+                $classes[ '\\WeDevs\\Wpuf\\Pro\\Fields\\Field_Pricing_' . $name ]                   = $list;
+                $classes[ '\\WeDevs\\Wpuf\\Pro\\Legacy\\Frontend\\Fields\\Field_Pricing_' . $name ] = $list;
+            }
+        }
+
+        foreach ( $classes as $class => $list ) {
+            update_post_meta( $post, 'pick', $list ? 'red | 2' : 'red' );
+            ob_start();
+            ( new $class() )->render( [ 'name' => 'pick' ] + $base, 7, 'post', $post );
+            $html = ob_get_clean();
+            preg_match_all( '/value="([^"]*)"[^>]*?(?:selected|checked)=/', $html, $picked );
+
+            $this->assertSame( $list ? [ 'red ', '2' ] : [ 'red ' ], $picked[1], $class );
+        }
+    }
+
+    /**
      * An option may end in a space, its saved value does not: the edit form still shows it as picked.
      */
     public function test_edit_schema_shows_a_choice_whose_option_ends_in_a_space() {

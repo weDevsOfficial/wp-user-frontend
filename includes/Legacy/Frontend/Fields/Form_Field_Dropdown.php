@@ -60,6 +60,7 @@ class Form_Field_Dropdown extends Field_Contract {
                 <?php } ?>
 
                 <?php
+                $selected = wpuf_match_saved_options( $selected, $field_settings['options'] ); // Added to develop's copy: an option may end in a space.
                 if ( $field_settings['options'] && count( $field_settings['options'] ) > 0 ) {
                     foreach ( $field_settings['options'] as $value => $option ) {
                         $current_select = selected( $selected, $value, false );

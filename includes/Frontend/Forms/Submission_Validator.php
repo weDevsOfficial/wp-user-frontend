@@ -598,8 +598,9 @@ class Submission_Validator {
     }
 
     /**
-     * The terms of an "Ajax" field as ids: its text box suggests terms and sends their names.
-     * A name without a term stays as it is, so it is refused. Other types send ids already.
+     * The names a Text or Ajax field sends as term ids (int). Terms can share a name, or differ
+     * only in an accent, so the post's own terms come first, then the exact name, then a similar
+     * one. A name may hold a comma. A name without a term stays a string. Other types send ids already.
      *
      * @since WPUF_SINCE
      *
@@ -610,41 +611,98 @@ class Submission_Validator {
      * @return mixed
      */
     public function term_ids( array $field, $value, $post_id = 0 ) {
-        if ( empty( $field['name'] ) || ! isset( $field['type'] ) || 'ajax' !== $field['type'] || array_filter( (array) $value, 'is_array' ) ) {
+        if ( empty( $field['name'] ) || ! isset( $field['type'] ) || ! in_array( $field['type'], [ 'text', 'ajax' ], true ) || array_filter( (array) $value, 'is_array' ) ) {
             return $value;
         }
 
-        $ids = [];
+        $parts = explode( ',', implode( ',', (array) $value ) );
+        $names = [];
 
-        foreach ( is_array( $value ) ? $value : explode( ',', (string) $value ) as $name ) {
-            $name = trim( (string) $name );
-
-            if ( in_array( $name, [ '', '0', '-1' ], true ) ) {
-                continue;
+        // Every run of up to five parts can be one name ("Fish, Chips").
+        foreach ( array_keys( $parts ) as $start ) {
+            for ( $length = 1; $length <= min( 5, count( $parts ) - $start ); $length++ ) {
+                $names[] = trim( implode( ',', array_slice( $parts, $start, $length ) ) );
             }
+        }
 
-            $found = get_terms(
-                [
-                    'taxonomy'   => $field['name'],
-                    'name'       => $name,
-                    'hide_empty' => false,
-                    'fields'     => 'ids',
-                ]
-            );
-            $found = is_wp_error( $found ) ? [] : array_map( 'strval', $found );
+        $names = array_values( array_diff( array_unique( $names ), [ '' ] ) );
+        $own   = $post_id ? wp_get_object_terms( (int) $post_id, $field['name'] ) : [];
+        $all   = $names ? get_terms(
+            [
+                'taxonomy'   => $field['name'],
+                'name'       => $names,
+                'hide_empty' => false,
+            ]
+        ) : [];
+        $own   = is_wp_error( $own ) ? [] : $own;
+        $all   = is_wp_error( $all ) ? [] : $all;
+        $ids   = [];
 
-            // Terms with different parents can share a name: the one the field offers.
-            foreach ( $found as $id ) {
-                if ( $this->may_store_terms( $field, $id, $post_id ) ) {
-                    $found = [ $id ];
+        for ( $start = 0; $start < count( $parts ); $start += $taken ) {
+            $taken = 1;
+            $id    = 0;
+
+            // The post's own terms at any length before others: "Fish" and "Chips" are not "Fish, Chips".
+            foreach ( [ [], $all ] as $others ) {
+                for ( $length = min( 5, count( $parts ) - $start ); $length > 0 && ! $id; $length-- ) {
+                    $id    = $this->term_id_of( $field, trim( implode( ',', array_slice( $parts, $start, $length ) ) ), $own, $others, $ids );
+                    $taken = $id ? $length : 1;
+                }
+
+                if ( $id ) {
                     break;
                 }
             }
 
-            $ids[] = $found ? $found[0] : $name;
+            $name = trim( $parts[ $start ] );
+
+            if ( $id ) {
+                $ids[] = $id;
+            } elseif ( ! in_array( $name, [ '', '0', '-1' ], true ) ) {
+                $ids[] = $name;
+            }
         }
 
         return $ids;
+    }
+
+    /**
+     * The term a typed name stands for, 0 when there is none.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array      $field Taxonomy field settings
+     * @param string     $name  Typed name
+     * @param \WP_Term[] $own   The terms the post has
+     * @param \WP_Term[] $all   The terms with one of the typed names
+     * @param array      $used  Ids found for the names before it: two terms with one name are typed twice
+     *
+     * @return int
+     */
+    private function term_id_of( array $field, $name, array $own, array $all, array $used ) {
+        $exact = function ( $term ) use ( $name ) {
+            return html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) === html_entity_decode( $name, ENT_QUOTES, 'UTF-8' );
+        };
+        $like  = function ( $term ) use ( $name ) {
+            return mb_strtolower( remove_accents( html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) ) ) === mb_strtolower( remove_accents( html_entity_decode( $name, ENT_QUOTES, 'UTF-8' ) ) );
+        };
+        // A Text field takes any term, an Ajax field those it offers.
+        $offered = array_filter(
+            $all,
+            function ( $term ) use ( $field ) {
+                return 'text' === $field['type'] || $this->offers_terms( $field, $term->term_id );
+            }
+        );
+
+        foreach ( [ [ $own, $exact ], [ $offered, $exact ], [ $own, $like ], [ $offered, $like ] ] as list( $terms, $matches ) ) {
+            foreach ( array_filter( $terms, $matches ) as $term ) {
+                if ( ! in_array( (int) $term->term_id, $used, true ) ) {
+                    return (int) $term->term_id;
+                }
+            }
+        }
+
+        return 0;
     }
 
     /**

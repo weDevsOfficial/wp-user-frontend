@@ -67,6 +67,7 @@ class Form_Field_MultiDropdown extends Form_Field_Dropdown {
                     <?php } ?>
 
                     <?php
+                    $selected = wpuf_match_saved_options( $selected, $field_settings['options'] );
                     if ( $field_settings['options'] && count( $field_settings['options'] ) > 0 ) {
                         foreach ( $field_settings['options'] as $value => $option ) {
                             $current_select = selected( in_array( (string) $value, array_map( 'strval', (array) $selected ), true ), true, false );

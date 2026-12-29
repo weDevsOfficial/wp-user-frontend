@@ -41,6 +41,7 @@ class Form_Field_Radio extends Form_Field_Checkbox {
             <div class="<?php echo esc_attr( $this->get_options_wrap_class( $field_settings ) ); ?>">
 
                 <?php
+                $selected = wpuf_match_saved_options( $selected, $field_settings['options'] ); // Added to develop's copy: an option may end in a space.
                 if ( $field_settings['options'] && count( $field_settings['options'] ) > 0 ) {
                     foreach ( $field_settings['options'] as $value => $option ) {
                         $selected = is_array( $selected ) ? '' : $selected;

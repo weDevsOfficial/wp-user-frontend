@@ -1010,30 +1010,20 @@ trait FieldableTrait {
                 $taxonomy_name = sanitize_text_field( wp_unslash( $_POST[ $taxonomy['name'] ] ) );
 
                 if ( 'text' === $taxonomy['type'] ) {
-                    $terms = explode( ',', $taxonomy_name );
-                    $terms = array_map(
-                        function ( $term_name ) use ( $taxonomy ) {
-                            // Trimmed first: "a, , b" left a " " name that wp_insert_term() refused, and
-                            // reading term_id off its WP_Error was a fatal error.
-                            $term_name = trim( $term_name );
+                    // A name without a term makes one.
+                    $taxonomy_name = array_filter(
+                        array_map(
+                            function ( $term ) use ( $taxonomy ) {
+                                if ( is_int( $term ) ) {
+                                    return $term;
+                                }
 
-                            if ( '' === $term_name ) {
-                                return null;
-                            }
+                                $new_term = wp_insert_term( $term, $taxonomy['name'] );
 
-                            $term = get_term_by( 'name', $term_name, $taxonomy['name'] );
-
-                            if ( $term instanceof \WP_Term ) {
-                                return $term->term_id;
-                            }
-
-                            $new_term = wp_insert_term( $term_name, $taxonomy['name'] );
-
-                            return is_wp_error( $new_term ) ? null : $new_term['term_id'];
-                        }, $terms
+                                return is_wp_error( $new_term ) ? null : $new_term['term_id'];
+                            }, ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->term_ids( $taxonomy, $taxonomy_name, $post_id )
+                        )
                     );
-
-                    $taxonomy_name = array_filter( $terms );
                 }
             }
 

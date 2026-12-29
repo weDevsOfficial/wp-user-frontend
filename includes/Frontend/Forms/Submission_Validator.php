@@ -616,11 +616,12 @@ class Submission_Validator {
         }
 
         $parts = explode( ',', implode( ',', (array) $value ) );
+        $count = count( $parts );
         $names = [];
 
         // Every run of up to five parts can be one name ("Fish, Chips").
         foreach ( array_keys( $parts ) as $start ) {
-            for ( $length = 1; $length <= min( 5, count( $parts ) - $start ); $length++ ) {
+            for ( $length = 1; $length <= min( 5, $count - $start ); $length++ ) {
                 $names[] = trim( implode( ',', array_slice( $parts, $start, $length ) ) );
             }
         }
@@ -638,13 +639,13 @@ class Submission_Validator {
         $all   = is_wp_error( $all ) ? [] : $all;
         $ids   = [];
 
-        for ( $start = 0; $start < count( $parts ); $start += $taken ) {
+        for ( $start = 0; $start < $count; $start += $taken ) {
             $taken = 1;
             $id    = 0;
 
             // The post's own terms at any length before others: "Fish" and "Chips" are not "Fish, Chips".
             foreach ( [ [], $all ] as $others ) {
-                for ( $length = min( 5, count( $parts ) - $start ); $length > 0 && ! $id; $length-- ) {
+                for ( $length = min( 5, $count - $start ); $length > 0 && ! $id; $length-- ) {
                     $id    = $this->term_id_of( $field, trim( implode( ',', array_slice( $parts, $start, $length ) ) ), $own, $others, $ids );
                     $taken = $id ? $length : 1;
                 }

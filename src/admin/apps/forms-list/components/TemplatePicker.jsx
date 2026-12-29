@@ -56,7 +56,7 @@ const CloseIcon = () => (
  * @param {string}   props.creating  Key of the card being created ('' when none).
  */
 function TemplateCard( { item, onCreate, creating } ) {
-    const dimmed = ! item.enabled && ! item.action;
+    const unavailable = ! item.enabled && ! item.is_pro;
     const busy = creating === item.key;
 
     let action = null;
@@ -69,6 +69,7 @@ function TemplateCard( { item, onCreate, creating } ) {
                 size="lg"
                 href={ item.url }
                 onClick={ item.template ? ( event ) => onCreate( item, event ) : undefined }
+                aria-label={ item.actionName }
                 aria-disabled={ creating ? 'true' : undefined }
                 { ...( item.is_pro || item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {} ) }
             >
@@ -80,7 +81,7 @@ function TemplateCard( { item, onCreate, creating } ) {
     return (
         <div
             data-template={ item.key }
-            className={ `wpuf-template-card group relative overflow-hidden rounded-[10px] border border-solid bg-white shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 hover:border-primary border-gray-200` }
+            className={ `wpuf-template-card group relative flex flex-col overflow-hidden rounded-[10px] border border-solid bg-white shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 hover:border-primary border-gray-200` }
         >
             <div className="relative aspect-[5/5] overflow-hidden border-0 border-b border-solid border-gray-200 bg-white">
                 { item.image && (
@@ -88,7 +89,7 @@ function TemplateCard( { item, onCreate, creating } ) {
                         src={ item.image }
                         alt=""
                         loading="lazy"
-                        className={ `block size-full max-w-none bg-white object-cover object-top p-2 ${ dimmed || item.is_pro ? 'opacity-50' : '' }` }
+                        className={ `block size-full max-w-none bg-white object-cover object-top p-2 ${ unavailable || item.is_pro ? 'opacity-50' : '' }` }
                     />
                 ) }
                 { ! item.image && (
@@ -116,15 +117,6 @@ function TemplateCard( { item, onCreate, creating } ) {
                 { item.is_pro && (
                     <span className="absolute end-2 top-2 z-20"><ProBadge utm="wpuf-form-templates" link={ false } /></span>
                 ) }
-                { ! item.enabled && ! item.is_pro && (
-                    <span className="absolute start-2 top-2 z-20 rounded-full border border-solid border-gray-200 bg-white px-2 py-0.5 text-xs font-medium text-gray-600">
-                        { item.requires && item.requires.name
-                            /* translators: %s: plugin name */
-                            ? sprintf( __( 'Requires %s', 'wp-user-frontend' ), item.requires.name )
-                            : __( 'Not installed', 'wp-user-frontend' ) }
-                    </span>
-                ) }
-
                 { busy && (
                     <div className="wpuf-template-creating wpuf-fade-in absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-white/90 backdrop-blur-[2px] text-sm font-medium text-gray-700" role="status">
                         <span className="flex size-12 items-center justify-center rounded-full bg-primary/10">
@@ -145,8 +137,16 @@ function TemplateCard( { item, onCreate, creating } ) {
                 </div>
             </div>
 
-            <div className="flex min-h-12 items-center px-4 py-2.5">
+            <div className="flex min-h-12 flex-1 flex-col justify-center gap-0.5 px-4 py-2.5">
                 <span className="text-sm font-semibold leading-5 text-gray-900">{ item.title }</span>
+                { unavailable && (
+                    <span className="text-xs leading-4 text-gray-500">
+                        { item.requires && item.requires.name
+                            /* translators: %s: plugin name */
+                            ? sprintf( __( 'Requires %s', 'wp-user-frontend' ), item.requires.name )
+                            : __( 'Not installed', 'wp-user-frontend' ) }
+                    </span>
+                ) }
             </div>
         </div>
     );
@@ -280,8 +280,8 @@ export default function TemplatePicker( { open, onClose, data, onAI } ) {
             } else if ( template.enabled ) {
                 actionLabel = __( 'Create Form', 'wp-user-frontend' );
             } else if ( install ) {
-                /* translators: %s: plugin name */
-                actionLabel = sprintf( __( 'Install %s', 'wp-user-frontend' ), template.requires.name );
+                // The card names the plugin; a long name does not fit the button.
+                actionLabel = __( 'Install', 'wp-user-frontend' );
             }
 
             list.push( {
@@ -289,6 +289,8 @@ export default function TemplatePicker( { open, onClose, data, onAI } ) {
                 url: install ? template.requires.url : template.url,
                 external: !! install,
                 actionLabel,
+                /* translators: %s: plugin name */
+                actionName: install ? sprintf( __( 'Install %s', 'wp-user-frontend' ), template.requires.name ) : undefined,
                 action: !! ( ( install || template.url ) && actionLabel ),
                 template: template.enabled && ! template.is_pro ? template.key : '',
             } );

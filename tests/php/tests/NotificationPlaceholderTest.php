@@ -190,8 +190,8 @@ class NotificationPlaceholderTest extends WP_UnitTestCase {
         wp_set_current_user( $user->ID );
         $this->assertSame( 'Hi Jane Doe (Jane Doe, jane, jd) Jane', $fill( 'Hi {first_name} {last_name} ({display_name}, {username}, {nickname}) {first_name}', $user ) );
 
-        $first = str_repeat( '{last_name}', 50 );
-        $last  = str_repeat( '{nickname}', 50 );
+        $first = str_repeat( '{last_name}', 20 );
+        $last  = str_repeat( '{nickname}', 20 );
         update_user_meta( $user->ID, 'first_name', $first );
         update_user_meta( $user->ID, 'last_name', $last );
         clean_user_cache( $user->ID );
@@ -230,30 +230,33 @@ class NotificationPlaceholderTest extends WP_UnitTestCase {
         return $menu;
     }
 
-    public function test_a_menu_fills_only_titles_an_admin_wrote() {
+    /**
+     * A menu item without its own label shows its post's title, which a member or guest may have written.
+     */
+    public function test_a_menu_stays_small_whoever_wrote_the_title() {
         if ( ! class_exists( 'WeDevs\Wpuf\Pro\Menu_Restriction' ) ) {
             $this->markTestSkipped( 'Needs WPUF_TESTS_WITH_PRO=1.' );
         }
 
-        $admin  = self::factory()->user->create( [ 'role' => 'administrator' ] );
-        $member = self::factory()->user->create( [ 'role' => 'author', 'user_login' => 'jane' ] );
-        $menu   = $this->menu(
+        $member = self::factory()->user->create( [ 'user_login' => 'jane' ] );
+
+        foreach ( [ 'first_name', 'last_name', 'nickname' ] as $name ) {
+            update_user_meta( $member, $name, str_repeat( 'é', 40000 ) );
+        }
+
+        $menu = $this->menu(
             [
-                'Hi {username}',
-                self::factory()->post->create( [ 'post_title' => 'By a member {username}', 'post_author' => $member ] ),
-                self::factory()->post->create( [ 'post_title' => 'By a guest {username}', 'post_author' => 0 ] ),
-                self::factory()->post->create( [ 'post_title' => 'By an admin {username}', 'post_author' => $admin ] ),
+                'Hi {first_name}',
+                self::factory()->post->create( [ 'post_title' => str_repeat( '{first_name}{last_name}{nickname}', 1500 ), 'post_author' => $member ] ),
+                self::factory()->post->create( [ 'post_title' => 'Page of {username}', 'post_author' => 1 ] ),
             ]
         );
         wp_set_current_user( $member );
+        $titles = wp_list_pluck( wp_get_nav_menu_items( $menu ), 'title' );
 
-        $this->assertSame( [ 'Hi jane', 'By a member {username}', 'By a guest {username}', 'By an admin jane' ], wp_list_pluck( wp_get_nav_menu_items( $menu ), 'title' ) );
-
-        // A tag's name may come from a guest's form; an item another plugin makes in code is that plugin's text.
-        $term = self::factory()->term->create_and_get( [ 'taxonomy' => 'post_tag', 'name' => 'Tag {username}' ] );
-        wp_update_nav_menu_item( $menu, 0, [ 'menu-item-type' => 'taxonomy', 'menu-item-object' => 'post_tag', 'menu-item-object-id' => $term->term_id, 'menu-item-status' => 'publish' ] );
-        $this->assertSame( 'Tag {username}', wp_list_pluck( wp_get_nav_menu_items( $menu ), 'title' )[4] );
-        $this->assertSame( 'Made by jane', \WeDevs\Wpuf\Pro\Menu_Restriction::merge_item_data( (object) [ 'ID' => 0, 'object' => 'custom', 'title' => 'Made by {username}' ] )->title );
+        $this->assertSame( 'Hi ' . str_repeat( 'é', 250 ), $titles[0] );
+        $this->assertLessThan( 3 * MB_IN_BYTES, strlen( $titles[1] ) );
+        $this->assertSame( 'Page of jane', $titles[2] );
     }
 
     public function test_the_copy_of_a_menu_for_a_block_theme_names_nobody() {

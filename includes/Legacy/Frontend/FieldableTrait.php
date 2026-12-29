@@ -1042,6 +1042,11 @@ trait FieldableTrait {
 
                     break;
 
+                case 'url':
+                    // Changed in develop's copy: not sanitize_text_field(): it drops the encoded letters of an address (%E0%A6%AC).
+                    $meta_key_value[ $value['name'] ] = wpuf_sanitize_url_value( $posted_field_data );
+                    break;
+
                 case 'text':
                 case 'email':
                 case 'number':

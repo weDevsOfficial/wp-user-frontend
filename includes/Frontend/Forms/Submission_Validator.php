@@ -79,6 +79,9 @@ class Submission_Validator {
         'display_name',
         'user_url',
         'user_bio',
+        'price_field',
+        'pricing_radio',
+        'pricing_dropdown',
     ];
 
     /**
@@ -704,7 +707,9 @@ class Submission_Validator {
 
         // Compared trimmed on both sides: an option may be stored with a space at its end.
         $allowed = array_map( 'trim', array_map( 'strval', array_keys( $options ) ) );
-        $stored  = $this->stored_values( $field['name'] );
+        $stored  = $this->is_unpaid_draft_choice( $field ) ? [] : $this->stored_values( $field['name'] );
+        // Only a select has the "- Select -" choice (-1): in a radio or checkbox it is no option.
+        $empty = in_array( $field['template'], self::SELECTS, true ) ? [ '', '-1' ] : [ '' ];
 
         foreach ( (array) $value as $pick ) {
             $pick = is_scalar( $pick ) ? trim( (string) $pick ) : null;
@@ -713,12 +718,28 @@ class Submission_Validator {
                 return false;
             }
 
-            if ( '' !== $pick && '-1' !== $pick && ! in_array( $pick, $allowed, true ) && ! in_array( $pick, $stored, true ) ) {
+            if ( ! in_array( $pick, $empty, true ) && ! in_array( $pick, $allowed, true ) && ! in_array( $pick, $stored, true ) ) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * Whether the field is a pricing choice of a draft that is still to be submitted. Save Draft
+     * stores what it is sent, and a value without a price would then be submitted for free.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field Field settings
+     *
+     * @return bool
+     */
+    private function is_unpaid_draft_choice( array $field ) {
+        $post_id = isset( $this->entry['post_id'] ) ? (int) $this->entry['post_id'] : 0;
+
+        return $post_id && 0 === strpos( $field['template'], 'pricing_' ) && ( 'draft' === get_post_status( $post_id ) || wpuf_is_draft_pending( $post_id ) );
     }
 
     /**

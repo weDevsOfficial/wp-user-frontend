@@ -376,6 +376,44 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         }
     }
 
+    /**
+     * The empty choice (-1) belongs to selects, one-value price fields take no list, and what
+     * Save Draft stored unchecked is no option when the draft is submitted.
+     */
+    public function test_a_pricing_field_takes_only_a_choice_that_has_a_price() {
+        $validator = new Submission_Validator();
+        $draft     = self::factory()->post->create( [ 'post_status' => 'draft' ] );
+        $live      = self::factory()->post->create();
+
+        foreach ( [ $draft, $live ] as $post_id ) {
+            update_post_meta( $post_id, 'plan', '-1 | old' );
+        }
+
+        foreach ( [ 'pricing_radio' => false, 'pricing_dropdown' => false, 'pricing_checkbox' => true, 'pricing_multiselect' => true ] as $template => $list ) {
+            foreach ( [ 'no', 'yes' ] as $condition ) {
+                $field = $this->field( 'plan', $template, [ 'input_type' => $template, 'options' => [ 'gold' => 'Gold' ], 'prices' => [ 'gold' => '10' ], 'wpuf_cond' => [ 'condition_status' => $condition ] ] );
+
+                $this->with_field_type(
+                    $template,
+                    function () use ( $validator, $field, $template, $list, $draft, $live ) {
+                        $this->assertSame( $list, '' === $validator->validate( [ $field ], [ 'plan' => [ 'gold' ] ] ), $template . ' as a list' );
+                        $this->assertSame( '', $validator->validate( [ $field ], [ 'plan' => 'gold' ], 0, [ 'post_id' => $draft ] ), $template . ' draft' );
+                        $this->assertNotSame( '', $validator->validate( [ $field ], [ 'plan' => 'old' ], 0, [ 'post_id' => $draft ] ), $template . ' old value in a draft' );
+                        $this->assertSame( '', $validator->validate( [ $field ], [ 'plan' => 'old' ], 0, [ 'post_id' => $live ] ), $template . ' old value in a live post' );
+
+                        if ( 'pricing_dropdown' !== $template ) {
+                            $this->assertNotSame( '', $validator->validate( [ $field ], [ 'plan' => '-1' ] ), $template . ' -1' );
+                            $this->assertNotSame( '', $validator->validate( [ $field ], [ 'plan' => '-1' ], 0, [ 'post_id' => $draft ] ), $template . ' -1 in a draft' );
+                        }
+                    }
+                );
+            }
+        }
+
+        // "- Select -" left in an optional dropdown stays fine.
+        $this->assertSame( '', $validator->validate( [ $this->field( 'color', 'dropdown_field', [ 'required' => 'no', 'options' => [ 'red' => 'Red' ] ] ) ], [ 'color' => '-1' ] ) );
+    }
+
     /** Values 4.x stored or accepted stay accepted (QA on wpuf-pro#1732). */
     public function test_an_option_stored_with_an_outer_space_can_be_chosen() {
         $validator = new Submission_Validator();
@@ -450,16 +488,34 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         }
     }
 
+    /**
+     * Through the save code of both designs, for the web address and Pro's embed (both `url`).
+     */
     public function test_an_address_is_stored_as_it_was_typed() {
-        $_REQUEST['_wpnonce'] = wp_create_nonce( 'wpuf_form_add' );
-        $url                  = new \WeDevs\Wpuf\Fields\Form_Field_URL();
+        $addresses = [
+            'https://example.com/wiki/%E0%A6%AC?a=1&b=2#c' => 'https://example.com/wiki/%E0%A6%AC?a=1&b=2#c',
+            'https://example.com/বাংলা'                    => 'https://example.com/বাংলা',
+            ' https://example.com/<b>a</b> '               => 'https://example.com/a',
+            'https://example.com/a"b'                      => 'https://example.com/ab',
+            'https://example.com/[wpuf-login]'             => 'https://example.com/',
+            'https://example.com/[wp"uf-login]'            => 'https://example.com/%5Bwpuf-login%5D',
+            'example.com/a b'                              => 'example.com/a b',
+            ''                                             => '',
+        ];
 
-        foreach ( [ 'https://example.com/wiki/%E0%A6%AC' => 'https://example.com/wiki/%E0%A6%AC', 'https://example.com/বাংলা' => 'https://example.com/বাংলা', ' https://example.com/<b>a</b> ' => 'https://example.com/a', 'javascript:alert(1)' => '' ] as $typed => $stored ) {
-            $_POST['site'] = wp_slash( $typed );
-            $this->assertSame( $stored, $url->prepare_entry( [ 'name' => 'site' ] ), $typed );
+        foreach ( [ \WeDevs\Wpuf\Frontend\Forms\Submission_Service::class, \WeDevs\Wpuf\Legacy\Frontend\Frontend_Form::class ] as $class ) {
+            foreach ( $addresses as $typed => $stored ) {
+                $_POST['site'] = wp_slash( $typed );
+                $saved         = $class::prepare_meta_fields( [ $this->field( 'site', 'website_url', [ 'input_type' => 'url' ] ) ] );
+
+                $this->assertSame( $stored, $saved[0]['site'], $class . ' ' . $typed );
+            }
+
+            $_POST['site'] = [ 'https://example.com' ];
+            $this->assertSame( '', $class::prepare_meta_fields( [ $this->field( 'site', 'website_url', [ 'input_type' => 'url' ] ) ] )[0]['site'], 'a list is no address' );
         }
 
-        unset( $_POST['site'], $_REQUEST['_wpnonce'] );
+        unset( $_POST['site'] );
     }
 
     public function test_a_required_map_without_an_api_key_blocks_nobody() {

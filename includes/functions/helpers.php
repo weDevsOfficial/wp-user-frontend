@@ -997,6 +997,31 @@ function wpuf_log( $message, $level = 'info', $log_file = null ) {
 }
 
 /**
+ * A posted web address as it is stored: cleaned like any text, but with the
+ * encoded letters (%E0%A6%AC) that sanitize_text_field() takes out.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param mixed $value Posted value (unslashed)
+ *
+ * @return string
+ */
+function wpuf_sanitize_url_value( $value ) {
+    if ( ! is_scalar( $value ) ) {
+        return '';
+    }
+
+    $url = trim( wpuf_strip_shortcodes_fully( wp_strip_all_tags( (string) $value ) ) );
+
+    if ( ! preg_match( '#^https?://#i', $url ) ) {
+        return trim( wpuf_strip_shortcodes_fully( sanitize_text_field( $value ) ) );
+    }
+
+    // Again after esc_url_raw(): the characters it drops could have split a shortcode.
+    return wpuf_strip_shortcodes_fully( esc_url_raw( $url ) );
+}
+
+/**
  * Trigger logging cleanup using the logging class.
  *
  * @since WPUF_SINCE

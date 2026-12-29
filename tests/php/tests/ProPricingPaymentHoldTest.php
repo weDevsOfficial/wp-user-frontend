@@ -124,6 +124,50 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
         $this->assertSame( 'pending', get_post_meta( $post_id, '_wpuf_payment_status', true ) );
         $this->assertNotEmpty( get_post_meta( $post_id, '_wpuf_order_id', true ) );
         $this->assertTrue( $payment->guest_post_awaits_payment( false, $post_id, $this->form_id ) );
+        $this->assertEquals( 12, get_post_meta( $post_id, '_wpuf_pricing_field_cost', true ), 'the payment page asks for it' );
+
+        // A form that also charges per post has already marked it unpaid.
+        $charged = self::factory()->post->create( [ 'post_status' => 'pending' ] );
+        update_post_meta( $charged, '_wpuf_payment_status', 'pending' );
+        $payment->hold_guest_post_payment( $charged, $this->form_id, $settings );
+        $this->assertEquals( 12, get_post_meta( $charged, '_wpuf_pricing_field_cost', true ) );
+    }
+
+    /**
+     * The whole submit of a guest who has to confirm the e-mail address: the payment page shows the price.
+     */
+    public function test_a_guest_with_mail_verification_is_asked_for_the_price() {
+        do_action( 'rest_api_init' );
+        update_post_meta( $this->form_id, 'wpuf_form_settings', [ 'post_type' => 'post', 'post_status' => 'publish', 'post_permission' => 'guest_post', 'guest_details' => 'true', 'guest_email_verify' => 'true', 'name_label' => 'Name', 'email_label' => 'E-Mail', 'enable_pricing_payment' => 'on' ] );
+        $this->add_field( [ 'input_type' => 'text', 'template' => 'post_title', 'name' => 'post_title', 'is_meta' => 'no' ] );
+        wp_set_current_user( 0 );
+
+        $request = new WP_REST_Request( 'POST', '/wpuf/v1/forms/' . $this->form_id . '/submissions' );
+        $request->set_body_params( [ 'post_title' => 'Guest entry', 'guest_name' => 'Guest', 'guest_email' => 'guest@example.org', 'extras' => [ 'a' ], 'page_id' => 0, 'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ) ] );
+        $response = rest_do_request( $request );
+        $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+        $posts = get_posts( [ 'title' => 'Guest entry', 'post_status' => 'any' ] );
+        $this->assertCount( 1, $posts );
+        $this->assertNotSame( 'publish', $posts[0]->post_status );
+
+        $bill = apply_filters( 'wpuf_billing_data', [ 'type' => 'post', 'id' => $posts[0]->ID, 'subtotal' => 0, 'billing_amount' => 0 ] );
+        $this->assertEquals( 12, $bill['subtotal'] );
+    }
+
+    /**
+     * One-value price fields charge a choice that comes as a list too.
+     *
+     * @dataProvider copies
+     */
+    public function test_a_choice_sent_as_a_list_costs_its_price( $class ) {
+        foreach ( [ 'pricing_radio', 'pricing_dropdown' ] as $type ) {
+            $this->add_field( [ 'input_type' => $type, 'template' => $type, 'name' => $type, 'enable_quantity' => 'yes', 'options' => [ 'big' => 'Big' ], 'prices' => [ 'big' => '7' ] ] );
+        }
+
+        $_POST = [ 'form_id' => $this->form_id, 'pricing_radio' => [ 'big' ], 'pricing_dropdown' => [ 'big', [ 'big' ] ], 'pricing_radio_qty' => '2' ];
+
+        $this->assertEquals( 21, ( new $class() )->calculate_pricing_cost( 0, $_POST ) );
     }
 
     /**
@@ -153,6 +197,21 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
             ( new $class() )->redirect_to_payment( [], $post, $this->form_id, wpuf_get_form_settings( $this->form_id ) );
 
             $this->assertEquals( $price, get_post_meta( $post, '_wpuf_pricing_field_cost', true ), $option );
+        }
+    }
+
+    /**
+     * A choice costs the price of the option it is saved as, whatever came around it.
+     *
+     * @dataProvider copies
+     */
+    public function test_a_choice_costs_the_option_it_is_saved_as( $class ) {
+        $prices = [ 'Gold' => '10', '1' => '1', '1.5' => '15' ];
+        $this->add_field( [ 'input_type' => 'pricing_radio', 'template' => 'pricing_radio', 'name' => 'size', 'options' => $prices, 'prices' => $prices ] );
+        $payment = new $class();
+
+        foreach ( [ [ 'Gold<b></b>', 10 ], [ 'Go<i>ld', 10 ], [ '[gallery]Gold', 10 ], [ 1.5, 15 ], [ 1, 1 ], [ 'Silver', 0 ], [ '', 0 ] ] as list( $choice, $cost ) ) {
+            $this->assertEquals( $cost, $payment->calculate_pricing_cost( 0, [ 'form_id' => $this->form_id, 'size' => $choice ] ), (string) $choice );
         }
     }
 

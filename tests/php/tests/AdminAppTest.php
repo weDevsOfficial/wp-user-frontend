@@ -202,6 +202,17 @@ class AdminAppTest extends WP_UnitTestCase {
         $this->assertStringContainsString( '<template', $this->app()->route_style_tag( 'x', 'wpuf-test-screen-sheet' ) );
     }
 
+    public function test_the_media_window_has_its_styles_on_every_route() {
+        $this->app()->load();
+
+        // wp_enqueue_media() works once a request: the first screen that asks must not own the sheets.
+        $this->assertTrue( wp_style_is( 'media-views', 'enqueued' ) );
+
+        foreach ( [ 'media-views', 'imgareaselect' ] as $handle ) {
+            $this->assertSame( 'tag', $this->app()->route_style_tag( 'tag', $handle ) );
+        }
+    }
+
     public function test_old_settings_and_subscriptions_requests_map_to_their_routes() {
         $registry = wpuf()->platform()->get( Registry::class );
 

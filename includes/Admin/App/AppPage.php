@@ -148,7 +148,9 @@ class AppPage {
         $baseline = $styles->queue;
         // WordPress enqueues `colors` (with `wp-admin` and `buttons`) on every
         // admin page later, in admin-header.php: those sheets are never a screen's own.
-        $global   = $this->resolved_styles( [ 'colors' ] );
+        // Nor are the media window's: wp_enqueue_media() works once a request, so only the
+        // first screen that asks would own them, and the window opens on several.
+        $global   = $this->resolved_styles( [ 'colors', 'media-views', 'imgareaselect' ] );
         $queue    = $baseline;
 
         foreach ( $this->screens->all() as $screen ) {

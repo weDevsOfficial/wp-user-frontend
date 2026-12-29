@@ -144,6 +144,9 @@ class License {
     /**
      * Send common request
      *
+     * `unconfirmed` is set on an answer that says nothing about the license: no
+     * connection, a server error, too many requests or something that is not an answer.
+     *
      * @return array
      */
     protected function send_request( $license_key, $route ) {
@@ -157,17 +160,20 @@ class License {
 
         if ( is_wp_error( $response ) ) {
             return [
-                'success' => false,
-                'error'   => $response->get_error_message(),
+                'success'     => false,
+                'error'       => $response->get_error_message(),
+                'unconfirmed' => true,
             ];
         }
 
+        $code     = (int) wp_remote_retrieve_response_code( $response );
         $response = json_decode( wp_remote_retrieve_body( $response ), true );
 
-        if ( empty( $response ) || isset( $response['exception'] ) ) {
+        if ( empty( $response ) || ! is_array( $response ) || isset( $response['exception'] ) ) {
             return [
-                'success' => false,
-                'error'   => $this->client->__trans( 'Unknown error occurred, Please try again.' ),
+                'success'     => false,
+                'error'       => $this->client->__trans( 'Unknown error occurred, Please try again.' ),
+                'unconfirmed' => true,
             ];
         }
 
@@ -175,6 +181,14 @@ class License {
             $response = [
                 'success' => false,
                 'error'   => $response['errors']['license_key'][0],
+            ];
+        }
+
+        if ( ! isset( $response['success'] ) || $code >= 500 || 429 === $code ) {
+            $response = [
+                'success'     => false,
+                'error'       => $this->client->__trans( 'Unknown error occurred, Please try again.' ),
+                'unconfirmed' => true,
             ];
         }
 
@@ -352,6 +366,11 @@ class License {
 
         if ( isset( $license['key'] ) && ! empty( $license['key'] ) ) {
             $response = $this->check( $license['key'] );
+
+            // Only a clear answer changes the license: an inactive one switches Pro's modules off.
+            if ( ! empty( $response['unconfirmed'] ) ) {
+                return;
+            }
 
             if ( isset( $response['success'] ) && $response['success'] ) {
                 $license['status']           = 'activate';

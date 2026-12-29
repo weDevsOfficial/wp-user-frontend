@@ -212,4 +212,68 @@ class NotificationPlaceholderTest extends WP_UnitTestCase {
         wp_set_current_user( self::factory()->user->create( [ 'user_login' => 'jane' ] ) );
         $this->assertSame( 'Hi jane {} there', \WeDevs\Wpuf\Pro\Menu_Restriction::user_titles( $title ) );
     }
+
+    /**
+     * The titles of a menu with one item per entry: a post ID, or a label for a custom link.
+     */
+    private function menu( array $entries ) {
+        $menu = wp_create_nav_menu( uniqid( 'menu' ) );
+
+        foreach ( $entries as $entry ) {
+            wp_update_nav_menu_item(
+                $menu, 0, is_int( $entry )
+                    ? [ 'menu-item-type' => 'post_type', 'menu-item-object' => 'post', 'menu-item-object-id' => $entry, 'menu-item-status' => 'publish' ]
+                    : [ 'menu-item-type' => 'custom', 'menu-item-title' => $entry, 'menu-item-url' => 'https://a.test', 'menu-item-status' => 'publish' ]
+            );
+        }
+
+        return $menu;
+    }
+
+    public function test_a_menu_fills_only_titles_an_admin_wrote() {
+        if ( ! class_exists( 'WeDevs\Wpuf\Pro\Menu_Restriction' ) ) {
+            $this->markTestSkipped( 'Needs WPUF_TESTS_WITH_PRO=1.' );
+        }
+
+        $admin  = self::factory()->user->create( [ 'role' => 'administrator' ] );
+        $member = self::factory()->user->create( [ 'role' => 'author', 'user_login' => 'jane' ] );
+        $menu   = $this->menu(
+            [
+                'Hi {username}',
+                self::factory()->post->create( [ 'post_title' => 'By a member {username}', 'post_author' => $member ] ),
+                self::factory()->post->create( [ 'post_title' => 'By a guest {username}', 'post_author' => 0 ] ),
+                self::factory()->post->create( [ 'post_title' => 'By an admin {username}', 'post_author' => $admin ] ),
+            ]
+        );
+        wp_set_current_user( $member );
+
+        $this->assertSame( [ 'Hi jane', 'By a member {username}', 'By a guest {username}', 'By an admin jane' ], wp_list_pluck( wp_get_nav_menu_items( $menu ), 'title' ) );
+
+        // A tag's name may come from a guest's form; an item another plugin makes in code is that plugin's text.
+        $term = self::factory()->term->create_and_get( [ 'taxonomy' => 'post_tag', 'name' => 'Tag {username}' ] );
+        wp_update_nav_menu_item( $menu, 0, [ 'menu-item-type' => 'taxonomy', 'menu-item-object' => 'post_tag', 'menu-item-object-id' => $term->term_id, 'menu-item-status' => 'publish' ] );
+        $this->assertSame( 'Tag {username}', wp_list_pluck( wp_get_nav_menu_items( $menu ), 'title' )[4] );
+        $this->assertSame( 'Made by jane', \WeDevs\Wpuf\Pro\Menu_Restriction::merge_item_data( (object) [ 'ID' => 0, 'object' => 'custom', 'title' => 'Made by {username}' ] )->title );
+    }
+
+    public function test_the_copy_of_a_menu_for_a_block_theme_names_nobody() {
+        if ( ! class_exists( 'WeDevs\Wpuf\Pro\Menu_Restriction' ) ) {
+            $this->markTestSkipped( 'Needs WPUF_TESTS_WITH_PRO=1.' );
+        }
+
+        $menu = $this->menu( [ 'Hi {display_name} {email}!' ] );
+        wp_set_current_user( self::factory()->user->create( [ 'display_name' => 'Jane Doe', 'user_email' => 'jane@example.com' ] ) );
+
+        // Without a published navigation WordPress stores a copy of the menu on the first page view.
+        $copy = WP_Navigation_Fallback::get_fallback();
+        $this->assertStringContainsString( 'Hi', $copy->post_content );
+        $this->assertStringNotContainsString( 'Jane', $copy->post_content );
+        $this->assertStringNotContainsString( 'jane@', $copy->post_content );
+        $this->assertStringNotContainsString( '{', wp_list_pluck( parse_blocks( $copy->post_content ), 'attrs' )[0]['label'] );
+
+        // The menu itself still greets the member, now and once the copy exists.
+        $this->assertSame( 'Hi Jane Doe jane@example.com!', wp_get_nav_menu_items( $menu )[0]->title );
+        WP_Navigation_Fallback::get_fallback();
+        $this->assertSame( 'Hi Jane Doe jane@example.com!', wp_get_nav_menu_items( $menu )[0]->title );
+    }
 }

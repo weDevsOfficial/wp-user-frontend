@@ -48,8 +48,8 @@ This document contains all the hooks (actions and filters) created in the WP Use
 | 40 | wpuf_add_post_form_bottom | action | Yes |
 | 41 | wpuf_edit_post_form_bottom | action | Yes |
 | 42 | wpuf_after_form_render | action | Yes |
-| 43 | wpuf_render_form_{input_type} | action | Yes |
-| 44 | wpuf_render_pro_{input_type} | action | Yes |
+| 43 | wpuf_render_form_{input_type} | action | Yes, classic design only |
+| 44 | wpuf_render_pro_{input_type} | action | Yes, classic design only |
 | 45 | wpuf_before_register_scripts | action | Yes |
 | 46 | wpuf_after_register_scripts | action | Yes |
 | 47 | lostpassword_post | action | Yes |

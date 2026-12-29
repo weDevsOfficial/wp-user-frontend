@@ -551,6 +551,8 @@ This document contains all the action hooks available in the WP User Frontend pl
 
 **Description**: Fires when rendering a specific input type field in a form. This hook allows developers to add custom rendering logic for specific field types.
 
+**Classic design only**: the new design does not fire it. A custom field type prints itself through its field class (`render()`) in both designs.
+
 ## wpuf_render_pro_{input_type}
 
 **Type**: Action
@@ -571,6 +573,8 @@ This document contains all the action hooks available in the WP User Frontend pl
 **Category**: Form Processing
 
 **Description**: Fires when rendering a pro input type field in a form. This hook allows developers to add custom rendering logic for pro field types.
+
+**Classic design only**: the new design does not fire it. A custom field type prints itself through its field class (`render()`) in both designs.
 
 ## wpuf_before_register_scripts
 

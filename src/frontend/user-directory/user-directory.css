@@ -111,7 +111,7 @@
    `.site a:focus:not(...)`), stronger than one class of ours. The id in :not() is on nothing: it lifts the rules of the
    directory's own buttons and links above those, all of them alike, so their order among themselves stays. A new rule
    for a button or a link here needs it too. */
-.wpuf-frontend:not(#wpuf-ud) :where(.wpuf-ud-tabs__nav button, .wpuf-ud-files__groups button, .wpuf-ud-view-switch button, .wpuf-ud-chip button, .wpuf-ud-az__letter, .wpuf-ud-link, .wpuf-ud-button, .wpuf-ud-search__clear, .wpuf-ud-tag-banner__clear, .wpuf-ud-tag--more, .wpuf-ud-facets__toggle, .wpuf-ud-viewer__close, .wpuf-profile-photo__change, .wpuf-profile-photo__remove, .wpuf-profile-cover__actions .wpuf-btn) {
+.wpuf-frontend:not(#wpuf-ud) :where(.wpuf-ud-tabs__nav button, .wpuf-ud-files__groups button, .wpuf-ud-view-switch button, .wpuf-ud-chip button, .wpuf-ud-az__letter, .wpuf-ud-link, .wpuf-ud-button, .wpuf-ud-search__clear, .wpuf-ud-tag-banner__clear, .wpuf-ud-tag--more, .wpuf-ud-facets__toggle, .wpuf-ud-viewer__close, .wpuf-ud .wpuf-profile-photo__change, .wpuf-ud .wpuf-profile-photo__remove, .wpuf-ud .wpuf-profile-cover__actions .wpuf-btn) {
     box-shadow: none;
 }
 

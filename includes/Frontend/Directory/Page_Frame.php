@@ -46,9 +46,9 @@ class Page_Frame implements Hookable {
     ];
 
     /**
-     * Titles on the page that are not its own: in the directory, in lists of posts, beside the page.
+     * Titles on the page that are not its own: in the directory, in its content (lists of posts), beside the page.
      */
-    const OTHER_TITLES = ':not(.wpuf-frontend *,.wp-block-query *,aside *,.widget *)';
+    const OTHER_TITLES = ':not(.wpuf-frontend *,.entry-content *,.wp-block-post-content *,.wp-block-query *,aside *,.widget *)';
 
     /**
      * The widest a directory gets: the window, without some room beside it.

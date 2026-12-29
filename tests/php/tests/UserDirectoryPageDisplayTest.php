@@ -321,4 +321,16 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
         $this->open( $content );
         $this->assertStringNotContainsString( '60px', $printed() );
     }
+
+    /** A post list of another plugin in the page's content has titles with the same class names. */
+    public function test_titles_in_the_content_of_the_page_are_left_alone() {
+        $css = $this->style( $this->open( '[wpuf_user_listing id="' . $this->directory( [ 'page_title' => false ] ) . '"]' ) );
+
+        preg_match_all( '/:is\(\.entry-title[^{]*/', $css, $rules );
+        $this->assertCount( 2, $rules[0], 'the look of the title, and hiding it' );
+
+        foreach ( $rules[0] as $rule ) {
+            $this->assertStringContainsString( '.entry-content *,.wp-block-post-content *', $rule );
+        }
+    }
 }

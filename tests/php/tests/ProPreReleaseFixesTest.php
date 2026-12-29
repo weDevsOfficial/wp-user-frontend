@@ -240,4 +240,18 @@ class ProPreReleaseFixesTest extends WP_UnitTestCase {
         remove_action( 'added_user_meta', [ $gate, 'status_changed' ], 10 );
         remove_filter( 'wpuf_pro_mail_subscribe_modules', $only );
     }
+
+    public function test_a_profile_form_without_saved_settings_is_shown() {
+        $form = \WeDevs\Wpuf\Platform\Stores\Stores::forms()->create(
+            [
+                'post_title' => 'No settings',
+                'post_type'  => 'wpuf_profile',
+                'fields'     => [ [ 'template' => 'text_field', 'input_type' => 'text', 'name' => 'nick', 'label' => 'Nick', 'required' => 'no', 'is_meta' => 'yes' ] ],
+            ]
+        );
+        delete_post_meta( $form, 'wpuf_form_settings' );
+        wp_set_current_user( self::factory()->user->create() );
+
+        $this->assertNotSame( '', do_shortcode( '[wpuf_profile type="profile" id="' . $form . '"]' ) );
+    }
 }

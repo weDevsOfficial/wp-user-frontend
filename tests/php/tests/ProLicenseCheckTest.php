@@ -110,4 +110,26 @@ class ProLicenseCheckTest extends WP_UnitTestCase {
         $this->assertGreaterThan( time(), wp_next_scheduled( Update::license_check_event() ) );
         $this->assertLessThanOrEqual( time() + DAY_IN_SECONDS, wp_next_scheduled( Update::license_check_event() ) );
     }
+
+    public function test_the_notice_says_that_the_license_lapsed_and_what_that_does() {
+        $notice = function () {
+            $update = ( new ReflectionClass( Update::class ) )->newInstanceWithoutConstructor();
+
+            return get_echo( [ $update, 'license_enter_notice' ] );
+        };
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        update_option( 'wpuf_license', [ 'key' => 'k', 'status' => 'deactivate', 'expiry_days' => 0 ] );
+        $this->assertStringContainsString( 'no longer active', $notice() );
+        $this->assertStringContainsString( 'All Pro modules are switched off', $notice() );
+        $this->assertStringContainsString( 'page=wpuf-modules', $notice() );
+
+        // Never activated, or deactivated by the admin.
+        update_option( 'wpuf_license', [ 'key' => '', 'status' => 'deactivate' ] );
+        $this->assertStringContainsString( 'Activate WPUF Pro License', $notice() );
+        $this->assertStringNotContainsString( 'no longer active', $notice() );
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $this->assertSame( '', $notice(), 'cannot open the license page' );
+    }
 }

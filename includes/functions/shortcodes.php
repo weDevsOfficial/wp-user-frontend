@@ -754,9 +754,61 @@ function wpuf_strip_shortcodes_fully( $content ) {
 }
 
 /**
+ * What stands in for a part whose module is off: a hint for administrators, and
+ * for visitors the given sentence or nothing.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $module  Module name
+ * @param string $visitor What a visitor reads
+ *
+ * @return string
+ */
+function wpuf_module_off_note( $module, $visitor = '' ) {
+    if ( current_user_can( 'manage_options' ) ) {
+        $visitor = sprintf(
+            /* translators: %s: module name */
+            __( 'This part needs the %s module of WP User Frontend Pro. Only administrators see this note.', 'wp-user-frontend' ),
+            $module
+        );
+    }
+
+    return '' === $visitor ? '' : '<p class="wpuf-module-off-note">' . esc_html( $visitor ) . '</p>';
+}
+
+/**
+ * A page made of User Directory blocks while Pro's module is off: say that the
+ * directory is not available, once, in place of an empty page.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string|null $output Block output, null to render it
+ * @param array       $block  Parsed block
+ *
+ * @return string|null
+ */
+function wpuf_user_directory_block_off( $output, $block ) {
+    static $said = false;
+
+    $name = isset( $block['blockName'] ) ? $block['blockName'] : '';
+
+    if ( null !== $output || ! in_array( $name, [ 'wpuf-ud/directory', 'wpuf-ud/profile' ], true ) || WP_Block_Type_Registry::get_instance()->is_registered( $name ) ) {
+        return $output;
+    }
+
+    $note = $said ? '' : wpuf_module_off_note( __( 'User Directory', 'wp-user-frontend' ), __( 'This user directory is not available right now.', 'wp-user-frontend' ) );
+    $said = true;
+
+    return $note;
+}
+
+add_filter( 'pre_render_block', 'wpuf_user_directory_block_off', 10, 2 );
+
+/**
  * Shortcodes of Pro modules that nothing registered (the module or Pro is
  * off): instead of their raw text, nothing for visitors and a one-line hint
- * for administrators. Restricted content stays hidden.
+ * for administrators. A User Directory is often the whole page, so a visitor
+ * reads that it is not available. Restricted content stays hidden.
  *
  * @since WPUF_SINCE
  *
@@ -780,18 +832,10 @@ function wpuf_register_module_off_shortcodes() {
 
         add_shortcode(
             $tag,
-            function () use ( $module ) {
-                if ( ! current_user_can( 'manage_options' ) ) {
-                    return '';
-                }
+            function () use ( $module, $tag ) {
+                $directory = in_array( $tag, [ 'wpuf_user_listing', 'wpuf_user_listing_id' ], true );
 
-                return '<p class="wpuf-module-off-note">' . esc_html(
-                    sprintf(
-                        /* translators: %s: module name */
-                        __( 'This part needs the %s module of WP User Frontend Pro. Only administrators see this note.', 'wp-user-frontend' ),
-                        $module
-                    )
-                ) . '</p>';
+                return wpuf_module_off_note( $module, $directory ? __( 'This user directory is not available right now.', 'wp-user-frontend' ) : '' );
             }
         );
     }

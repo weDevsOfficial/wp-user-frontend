@@ -146,11 +146,8 @@ export function buildPayload( schema, values, visible, fields, extra = {} ) {
             if ( 'text' === field.type || 'ajax' === field.type ) {
                 const text = Array.isArray( value ) ? value.join( ', ' ) : String( value || '' );
 
-                // The classic text input always posts (empty clears the terms on edit);
-                // the ajax selects post their own levels.
-                if ( text.trim() || 'text' === field.type ) {
-                    body[ field.name ] = text;
-                }
+                // The classic text input always posts (empty clears the terms on edit).
+                body[ field.name ] = text;
 
                 return;
             }

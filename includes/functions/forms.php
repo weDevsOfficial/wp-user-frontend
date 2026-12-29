@@ -1738,6 +1738,8 @@ function wpuf_submitted_category_ids( $fields, $posted, $post_id = 0 ) {
             return array_values( array_filter( array_map( 'get_cat_ID', $value ) ) );
         }
 
+        $value = $validator->term_ids( $field, $value, $post_id );
+
         return $validator->may_store_terms( $field, $value, $post_id ) ? array_map( 'intval', $value ) : null;
     }
 

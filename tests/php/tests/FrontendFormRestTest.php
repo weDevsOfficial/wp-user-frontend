@@ -935,6 +935,76 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
+     * An Ajax field sends the names of the terms it suggests: they are stored as terms, in a plain form,
+     * a conditional step and a column. A name it does not offer is refused.
+     */
+    public function test_an_ajax_field_stores_the_terms_it_suggests_by_name() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $books  = self::factory()->category->create( [ 'name' => 'Books & Maps' ] );
+        $year   = self::factory()->category->create( [ 'name' => '2024' ] );
+        $staff  = self::factory()->category->create( [ 'name' => 'Staff Only' ] );
+        $twin   = self::factory()->category->create( [ 'name' => 'Twin' ] );
+        $parent = self::factory()->category->create( [ 'name' => 'Parent' ] );
+        $child  = self::factory()->category->create( [ 'name' => 'Twin', 'slug' => 'twin-child', 'parent' => $parent ] );
+        $field  = [ 'type' => 'ajax', 'required' => 'yes', 'exclude_type' => 'include', 'exclude' => [ $books, $year, $child ] ];
+
+        foreach ( [ 'plain', 'step' ] as $place ) {
+            $form_id = $this->category_form( $field, [ 'edit_post_status' => 'publish' ] );
+
+            if ( 'step' === $place ) {
+                wpuf_insert_form_field( $form_id, [ 'template' => 'step_start', 'input_type' => 'step_start', 'name' => 'step', 'label' => 'Step', 'wpuf_cond' => [ 'condition_status' => 'yes' ] ], null, 19 );
+            }
+
+            foreach ( [ 'Books & Maps' => [ $books ], '2024, books & maps, ' => [ $books, $year ], 'Twin' => [ $child ], (string) $books => [ $books ], 'Twin ' => [ $child ] ] as $typed => $stored ) {
+                $response = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id, [ 'category' => (string) $typed ] ) );
+                $this->assertSame( 200, $response->get_status(), $place . $typed . wp_json_encode( $response->get_data() ) );
+                $post = get_posts( [ 'post_type' => 'post', 'post_status' => 'any', 'fields' => 'ids', 'orderby' => 'ID', 'numberposts' => 1 ] )[0];
+                $this->assertSame( $stored, $this->categories( $post ), $place . ' ' . $typed );
+            }
+
+            // The edit form shows names; sent back untouched they stay, emptied they go.
+            $value = array_column( $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema', [ 'post_id' => $post ] )->get_data()['fields'], 'value', 'name' )['category'];
+            $this->assertSame( 'Twin', $value );
+            $this->assertSame( 200, $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post, $this->submission( $form_id, [ 'category' => $value ] ) )->get_status() );
+            $this->assertSame( [ $child ], $this->categories( $post ) );
+
+            foreach ( [ 'Staff Only', 'Books & Maps, Staff Only', 'Nothing like this', (string) $staff ] as $typed ) {
+                $this->assertSame( 400, $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/submissions', $this->submission( $form_id, [ 'category' => $typed ] ) )->get_status(), $place . ' ' . $typed );
+            }
+        }
+
+        $this->assertNull( term_exists( 'Nothing like this' ), 'no term is made' );
+
+        $form_id = $this->category_form( [ 'required' => 'no' ] + $field, [ 'edit_post_status' => 'publish' ] );
+        $post    = $this->own_post( $form_id, [ 'post_category' => [ $books ] ] );
+        $this->assertSame( 200, $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post, $this->submission( $form_id, [ 'category' => '' ] ) )->get_status() );
+        $this->assertNotContains( $books, $this->categories( $post ) );
+    }
+
+    /**
+     * An option may end in a space, its saved value does not: the edit form still shows it as picked.
+     */
+    public function test_edit_schema_shows_a_choice_whose_option_ends_in_a_space() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $form_id = $this->form();
+        $options = [ 'red ' => 'Red', 'blue' => 'Blue' ];
+        $saved   = [ 'dropdown_field' => 'red', 'radio_field' => 'red', 'checkbox_field' => 'red | blue', 'multiple_select' => 'red | blue' ];
+        $post    = $this->own_post( $form_id );
+
+        foreach ( $saved as $template => $value ) {
+            wpuf_insert_form_field( $form_id, [ 'template' => $template, 'input_type' => 'text', 'name' => 'c_' . $template, 'label' => 'C', 'is_meta' => 'yes', 'options' => $options, 'selected' => '', 'css' => '', 'wpuf_cond' => null ], null, 30 );
+            update_post_meta( $post, 'c_' . $template, $value );
+        }
+
+        $values = array_column( $this->request( 'GET', '/wpuf/v1/forms/' . $form_id . '/schema', [ 'post_id' => $post ] )->get_data()['fields'], 'value', 'name' );
+
+        $this->assertSame( 'red ', $values['c_dropdown_field'] );
+        $this->assertSame( 'red ', $values['c_radio_field'] );
+        $this->assertSame( [ 'red ', 'blue' ], $values['c_checkbox_field'] );
+        $this->assertSame( [ 'red ', 'blue' ], $values['c_multiple_select'] );
+    }
+
+    /**
      * A post keeps the categories it has: one the field stopped offering (the form sends it back), and
      * all of them when the field is hidden from the user or read-only.
      */

@@ -3,6 +3,15 @@ import { afterSubmit, buildPayload } from './payload';
 const schema = { id: 7, page_id: 3, nonces: { submit: 'n' } };
 
 describe( 'buildPayload', () => {
+    test( 'an emptied typed taxonomy field posts empty, so an edit can clear its terms', () => {
+        [ 'text', 'ajax' ].forEach( ( type ) => {
+            const fields = [ { name: 'category', template: 'taxonomy', type } ];
+
+            expect( buildPayload( { mode: 'edit', form_type: 'post', post: { id: 9 } }, { category: '' }, new Set( [ 'category' ] ), fields ).category ).toBe( '' );
+            expect( buildPayload( { mode: 'edit', form_type: 'post', post: { id: 9 } }, { category: 'Books' }, new Set( [ 'category' ] ), fields ).category ).toBe( 'Books' );
+        } );
+    } );
+
     test( 'a Hidden Field posts its configured value', () => {
         const hidden = [ { template: 'custom_hidden_field', name: 'campaign', meta_value: 'spring' } ];
 

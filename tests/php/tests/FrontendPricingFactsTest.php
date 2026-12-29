@@ -80,6 +80,23 @@ class FrontendPricingFactsTest extends WP_UnitTestCase {
         $this->assertFalse( wp_script_is( 'pricing-fields', 'enqueued' ), 'the jQuery cart script is not loaded for React' );
     }
 
+    public function test_an_option_that_ends_in_a_space_stays_picked_on_edit() {
+        $this->options = [ 'gold ' => 'Gold', 'silver' => 'Silver' ];
+        $this->prices  = [ 'gold ' => '10', 'silver' => '5' ];
+        $user          = self::factory()->user->create( [ 'role' => 'administrator' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $post_id = self::factory()->post->create( [ 'post_author' => $user ] );
+        update_post_meta( $post_id, '_wpuf_form_id', $form_id );
+        update_post_meta( $post_id, 'pc', 'gold | silver' );
+        update_post_meta( $post_id, 'pd', 'gold' );
+
+        $fields = $this->fields( $form_id, $post_id );
+
+        $this->assertSame( [ 'gold ', 'silver' ], $fields['pricing_checkbox']['value'] );
+        $this->assertSame( 'gold ', $fields['pricing_dropdown']['value'] );
+    }
+
     public function test_stored_entries_map_back_to_keys_and_quantities() {
         $user = self::factory()->user->create( [ 'role' => 'administrator' ] );
         wp_set_current_user( $user );

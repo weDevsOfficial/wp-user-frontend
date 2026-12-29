@@ -1058,7 +1058,7 @@ class Form_Schema implements Form_Schema_Provider {
 
             if ( $post_id ) {
                 $field['value'] = 'user' === $type ? $this->user_value_of( $object, $field, $post_id ) : $this->value_of( $object, $field, $post_id );
-                $field['value'] = $this->choice_list( $field['template'], $field['value'] );
+                $field['value'] = $this->as_options( $field, $this->choice_list( $field['template'], $field['value'] ) );
             }
 
             // The starter text the builder used to put in new fields (#1960) is not content:
@@ -1358,9 +1358,9 @@ class Form_Schema implements Form_Schema_Provider {
             case 'featured_image':
                 return (int) get_post_thumbnail_id( $post_id );
             case 'taxonomy':
-                // A Text field is typed as names (as the classic field loads it); ids there
+                // A Text or Ajax field is typed as names (as the classic field loads it); ids there
                 // were saved back as new terms named "12", "15" on an untouched edit.
-                if ( isset( $field['type'] ) && 'text' === $field['type'] ) {
+                if ( isset( $field['type'] ) && in_array( $field['type'], [ 'text', 'ajax' ], true ) ) {
                     $names = $name ? wp_get_object_terms( $post_id, $name, [ 'fields' => 'names' ] ) : [];
 
                     return is_wp_error( $names ) ? '' : html_entity_decode( implode( ', ', $names ), ENT_QUOTES, 'UTF-8' );
@@ -1413,6 +1413,43 @@ class Form_Schema implements Form_Schema_Provider {
         }
 
         return array_map( 'trim', explode( 'checkbox_field' === $template ? '|' : ' | ', $value ) );
+    }
+
+    /**
+     * Saved choices as the options they came from: an option may end in a space
+     * ("Red "), its saved value never does, so it did not show as picked on edit.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field Field settings
+     * @param mixed $value Saved value or list of values
+     *
+     * @return mixed
+     */
+    private function as_options( array $field, $value ) {
+        if ( empty( $field['options'] ) || ! is_array( $field['options'] ) || ! in_array( $field['template'], [ 'dropdown_field', 'radio_field', 'checkbox_field', 'multiple_select' ], true ) ) {
+            return $value;
+        }
+
+        if ( is_array( $value ) ) {
+            foreach ( $value as $index => $item ) {
+                $value[ $index ] = $this->as_options( $field, $item );
+            }
+
+            return $value;
+        }
+
+        if ( ! is_scalar( $value ) || '' === (string) $value || isset( $field['options'][ (string) $value ] ) ) {
+            return $value;
+        }
+
+        foreach ( array_keys( $field['options'] ) as $option ) {
+            if ( trim( (string) $option ) === trim( (string) $value ) ) {
+                return (string) $option;
+            }
+        }
+
+        return $value;
     }
 
     /**

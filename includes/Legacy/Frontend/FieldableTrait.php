@@ -828,6 +828,12 @@ trait FieldableTrait {
                 }
             }
 
+            // Added to develop's copy: an Ajax field sends names; emptied it counts as an unticked list (0).
+            if ( isset( $taxonomy_name ) && 'ajax' === $taxonomy['type'] ) {
+                $taxonomy_name = ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->term_ids( $taxonomy, $taxonomy_name, $post_id );
+                $taxonomy_name = [] === $taxonomy_name ? '0' : $taxonomy_name;
+            }
+
             // Added to develop's copy: only the terms the field offers, or the post already has.
             if ( isset( $taxonomy_name ) && 'text' !== $taxonomy['type'] && ! ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->may_store_terms( $taxonomy, $taxonomy_name, $post_id ) ) {
                 continue;

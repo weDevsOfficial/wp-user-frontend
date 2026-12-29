@@ -285,7 +285,7 @@ class Submission_Validator {
         // A taxonomy list takes only the terms the field offers (its Include / Exclude / Child of
         // setting): a posted id outside it filed the post under a term the form hides.
         // Text input fields keep typing names (4.x behaviour).
-        if ( 'taxonomy' === $template && ( ! isset( $field['type'] ) || 'text' !== $field['type'] ) && ! $this->may_store_terms( $field, $value, $this->entry['post_id'] ?? 0 ) ) {
+        if ( 'taxonomy' === $template && ( ! isset( $field['type'] ) || 'text' !== $field['type'] ) && ! $this->may_store_terms( $field, $this->term_ids( $field, $value, $this->entry['post_id'] ?? 0 ), $this->entry['post_id'] ?? 0 ) ) {
             /* translators: %s: field label */
             return sprintf( __( 'Choose one of the options in %s.', 'wp-user-frontend' ), $label );
         }
@@ -595,6 +595,56 @@ class Submission_Validator {
         }
 
         return ! array_diff( array_map( 'intval', $ids ), array_map( 'intval', $offered ) );
+    }
+
+    /**
+     * The terms of an "Ajax" field as ids: its text box suggests terms and sends their names.
+     * A name without a term stays as it is, so it is refused. Other types send ids already.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field   Taxonomy field settings
+     * @param mixed $value   Posted names, comma separated or a list
+     * @param int   $post_id The post being edited, 0 for a new one
+     *
+     * @return mixed
+     */
+    public function term_ids( array $field, $value, $post_id = 0 ) {
+        if ( empty( $field['name'] ) || ! isset( $field['type'] ) || 'ajax' !== $field['type'] || array_filter( (array) $value, 'is_array' ) ) {
+            return $value;
+        }
+
+        $ids = [];
+
+        foreach ( is_array( $value ) ? $value : explode( ',', (string) $value ) as $name ) {
+            $name = trim( (string) $name );
+
+            if ( in_array( $name, [ '', '0', '-1' ], true ) ) {
+                continue;
+            }
+
+            $found = get_terms(
+                [
+                    'taxonomy'   => $field['name'],
+                    'name'       => $name,
+                    'hide_empty' => false,
+                    'fields'     => 'ids',
+                ]
+            );
+            $found = is_wp_error( $found ) ? [] : array_map( 'strval', $found );
+
+            // Terms with different parents can share a name: the one the field offers.
+            foreach ( $found as $id ) {
+                if ( $this->may_store_terms( $field, $id, $post_id ) ) {
+                    $found = [ $id ];
+                    break;
+                }
+            }
+
+            $ids[] = $found ? $found[0] : $name;
+        }
+
+        return $ids;
     }
 
     /**

@@ -133,14 +133,38 @@ class ProPrivateMessageTest extends WP_UnitTestCase {
 
         foreach ( [
             'a zip'         => [ 'readme.txt' => 'x' ],
-            'no document'   => array_diff_key( $word, [ 'word/document.xml' => 1 ] ),
+            'no document'   => array_diff_key( $word, [ '[Content_Types].xml' => 1 ] ),
             'macros'        => $word + [ 'word/vbaProject.bin' => 'x' ],
+            'renamed macros' => [ '[Content_Types].xml' => str_replace( '</Types>', '<Override PartName="/word/other.bin" ContentType="application/vnd.ms-office.vbaProject"/></Types>', $word['[Content_Types].xml'] ) ] + $word + [ 'word/other.bin' => 'x' ],
+            'a macro document' => [ '[Content_Types].xml' => str_replace( 'openxmlformats-officedocument.wordprocessingml.document.main', 'ms-word.document.macroEnabled.main', $word['[Content_Types].xml'] ) ] + $word,
             'a script'      => $word + [ 'word/media/run.php' => 'x' ],
+            'a python file' => $word + [ 'word/media/run.py' => 'x' ],
+            'an hta file'   => $word + [ 'run.hta' => 'x' ],
             'a script, caps' => $word + [ 'word/media/RUN.PHTML' => 'x' ],
         ] as $case => $entries ) {
             $this->assertWPError( $this->upload( $entries ), $case );
         }
 
         $this->assertWPError( $this->upload( $word, 'letter.zip' ), 'the name must say docx' );
+
+        // Word Online names the document part document2.xml.
+        $online = [ '[Content_Types].xml' => str_replace( '/word/document.xml', '/word/document2.xml', $word['[Content_Types].xml'] ), 'word/document2.xml' => $word['word/document.xml'] ];
+        $ids    = $this->upload( $online );
+        $this->assertIsArray( $ids, is_wp_error( $ids ) ? $ids->get_error_message() : '' );
+        wp_delete_file( get_attached_file( $ids[0] ) );
+    }
+
+    /**
+     * Real files of WordPress's own tests: from Google Docs (PHP 8.0 says its type twice) and Pages.
+     */
+    public function test_word_files_of_other_writers_can_be_attached() {
+        foreach ( [ 'double-mime-type.docx', 'pages-to-word.docx' ] as $name ) {
+            $tmp = wp_tempnam( $name );
+            copy( DIR_TESTDATA . '/uploads/' . $name, $tmp );
+            $ids = $this->service->upload_files( [ 'name' => [ $name ], 'tmp_name' => [ $tmp ], 'size' => [ filesize( $tmp ) ], 'type' => [ 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ] ] );
+
+            $this->assertIsArray( $ids, $name . ' ' . ( is_wp_error( $ids ) ? $ids->get_error_message() : '' ) );
+            wp_delete_file( get_attached_file( $ids[0] ) );
+        }
     }
 }

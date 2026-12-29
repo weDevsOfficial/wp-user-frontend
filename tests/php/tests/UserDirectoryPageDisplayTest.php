@@ -285,4 +285,19 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
 
         $this->assertSame( [ 'round', 'plain', 12 ], [ $settings['corner_style'], $settings['cover_style'], $settings['cover_image'] ] );
     }
+
+    public function test_the_page_title_has_the_look_of_the_directory() {
+        $title = function ( array $settings ) {
+            $id = $this->directory( $settings );
+            preg_match( '/:is\(h1,h2\)[^{]*\{([^}]*)\}/', $this->style( $this->open( "[wpuf_user_listing id=\"$id\"]" ) ), $found );
+
+            return $found[1] ?? '';
+        };
+
+        $this->assertStringContainsString( 'Plus Jakarta Sans', $title( [] ) );
+        $this->assertStringContainsString( 'color:#111827!important', $title( [] ) );
+        $this->assertStringContainsString( 'color:#0d47a1!important', $title( [ 'color_source' => 'custom', 'text_color' => '#0d47a1' ] ) );
+        $this->assertStringContainsString( 'color:#111827!important', $title( [ 'color_source' => 'custom', 'primary_color' => '#ff0000' ] ) );
+        $this->assertStringContainsString( 'color:inherit!important', $title( [ 'color_source' => 'theme' ] ) );
+    }
 }

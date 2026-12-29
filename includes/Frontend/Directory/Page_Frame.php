@@ -11,6 +11,7 @@ namespace WeDevs\Wpuf\Frontend\Directory;
 use WeDevs\Wpuf\Admin\Ui_Switch;
 use WeDevs\Wpuf\Frontend\Renderer;
 use WeDevs\Wpuf\Platform\Contracts\Hookable;
+use WeDevs\Wpuf\Platform\UserDirectory\DirectoryStyle;
 use WeDevs\Wpuf\Platform\UserDirectory\PageDisplay;
 use WP_Post;
 
@@ -18,7 +19,8 @@ use WP_Post;
  * Gives the page of a directory the width its settings say and leaves out the
  * site header, site footer and page title they switch off (PageDisplay). Only
  * where the new UI draws the directory; other pages are never touched. With
- * several directories on a page the first one decides.
+ * several directories on a page the first one decides. The page title gets the
+ * look of the directory.
  *
  * A block theme does not build the header and footer. A classic theme prints
  * them in files of its own, so there a style hides them. The title is hidden by
@@ -44,6 +46,11 @@ class Page_Frame implements Hookable {
     ];
 
     /**
+     * Titles on the page that are not its own: in the directory, in lists of posts, beside the page.
+     */
+    const OTHER_TITLES = ':not(.wpuf-frontend *,.wp-block-query *,aside *,.widget *)';
+
+    /**
      * The widest a directory gets: the window, without some room beside it.
      */
     const FULL_WIDTH = 'calc(100vw - 2*clamp(20px,2.6vw,50px))';
@@ -64,6 +71,13 @@ class Page_Frame implements Hookable {
      * @var array
      */
     private $display = PageDisplay::DEFAULTS;
+
+    /**
+     * Colour of the page title: the directory's text colour.
+     *
+     * @var string
+     */
+    private $title_color = '#111827';
 
     /**
      * @since WPUF_SINCE
@@ -105,7 +119,14 @@ class Page_Frame implements Hookable {
             return;
         }
 
+        $style         = DirectoryStyle::of( reset( $settings ) );
         $this->display = PageDisplay::of( reset( $settings ) );
+
+        if ( 'theme' === $style['color_source'] ) {
+            $this->title_color = 'inherit';
+        } elseif ( 'custom' === $style['color_source'] && $style['text_color'] ) {
+            $this->title_color = $style['text_color'];
+        }
 
         // Before the part is built: a block in it can print something in the footer (a shop's cart).
         // Late: WordPress itself answers null at 10, whatever came before.
@@ -199,7 +220,7 @@ class Page_Frame implements Hookable {
          * @param array $selectors CSS selectors by `page_header`, `page_footer`, `page_title`
          */
         $selectors = array_map( 'wp_strip_all_tags', (array) apply_filters( 'wpuf_ud_page_selectors', self::SELECTORS ) ) + self::SELECTORS;
-        $css       = $this->width_css();
+        $css       = $this->width_css() . $this->title_css( $selectors['page_title'] );
 
         foreach ( [ 'page_header', 'page_footer' ] as $part ) {
             if ( ! $this->display[ $part ] && ! wp_is_block_theme() ) {
@@ -208,14 +229,28 @@ class Page_Frame implements Hookable {
         }
 
         if ( ! $this->display['page_title'] || ! $this->display['page_profile_title'] ) {
-            // Not the titles in the directory, in lists of posts or beside the page.
-            $css .= '.' . self::NO_TITLE . ' :is(' . $selectors['page_title'] . '):not(.wpuf-frontend *,.wp-block-query *,aside *,.widget *){display:none!important}';
+            $css .= '.' . self::NO_TITLE . ' :is(' . $selectors['page_title'] . ')' . self::OTHER_TITLES . '{display:none!important}';
         }
 
         if ( '' !== $css ) {
             // Our own rules, a number in px and selectors without tags.
             echo '<style id="wpuf-ud-page">' . $css . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         }
+    }
+
+    /**
+     * The page title as a heading of the directory: its font, a size that fits.
+     * The module makes every title 60px, with !important; blocks and the classic
+     * UI keep that, so an id in :not() outranks it here.
+     *
+     * @param string $selector What the page calls its title
+     *
+     * @return string
+     */
+    private function title_css( $selector ) {
+        return 'body:not(#wpuf-ud) :is(h1,h2):is(' . $selector . ')' . self::OTHER_TITLES . '{'
+            . 'font:700 clamp(22px,14px + 2.4vw,30px)/1.25 "Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;'
+            . 'color:' . $this->title_color . '!important;padding:0 0 20px!important}';
     }
 
     /**

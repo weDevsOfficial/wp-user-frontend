@@ -25,14 +25,48 @@
     --wpuf-ud-primary: var(--wpuf-fe-primary);
     --wpuf-ud-primary-hover: var(--wpuf-fe-primary-hover);
     --wpuf-ud-primary-text: var(--wpuf-fe-primary-text);
-    --wpuf-ud-primary-soft: color-mix(in srgb, var(--wpuf-fe-primary) 12%, #fff);
-    --wpuf-ud-primary-wash: color-mix(in srgb, var(--wpuf-fe-primary) 5%, #fff);
-    --wpuf-ud-border: #d1d5db;
-    --wpuf-ud-line: #e5e7eb;
-    --wpuf-ud-text: #111827;
-    --wpuf-ud-muted: #4b5563;
-    --wpuf-ud-faint: #6b7280;
+    /* A directory's own colours (PHP: Frontend\Directory\Color_Style) arrive as --wpuf-ud-own-* on the
+       mount. Every colour below goes through one of these, so the list and a profile change together. */
+    --wpuf-ud-surface: var(--wpuf-ud-own-surface, #fff);
+    --wpuf-ud-soft: var(--wpuf-ud-own-soft, #f9fafb);
+    --wpuf-ud-fill: var(--wpuf-ud-own-fill, #e5e7eb);
+    --wpuf-ud-primary-soft: color-mix(in srgb, var(--wpuf-fe-primary) 12%, var(--wpuf-ud-surface));
+    --wpuf-ud-primary-wash: color-mix(in srgb, var(--wpuf-fe-primary) 5%, var(--wpuf-ud-surface));
+    --wpuf-ud-border: var(--wpuf-ud-own-border, #d1d5db);
+    --wpuf-ud-line: var(--wpuf-ud-own-border, #e5e7eb);
+    --wpuf-ud-text: var(--wpuf-ud-own-text, #111827);
+    --wpuf-ud-body: var(--wpuf-ud-own-text, #374151);
+    --wpuf-ud-muted: var(--wpuf-ud-own-muted, #4b5563);
+    --wpuf-ud-faint: var(--wpuf-ud-own-muted, #6b7280);
+    --wpuf-ud-dim: var(--wpuf-ud-own-muted, #9ca3af);
+    /* The kit's dropdowns; without a picked colour these stay unset and the kit's own apply. */
+    --wpuf-m-border: var(--wpuf-ud-own-border);
+    --wpuf-m-input-bg: var(--wpuf-ud-own-surface);
+    --wpuf-m-pop: var(--wpuf-ud-own-surface);
+    --wpuf-m-input-text: var(--wpuf-ud-own-text);
+    --wpuf-m-muted: var(--wpuf-ud-own-muted);
+    --wpuf-m-hover: var(--wpuf-ud-own-soft);
     color: var(--wpuf-ud-text);
+}
+
+/* A tab another app mounts in (Pro's Activity) is a .wpuf-frontend of its own: it keeps the directory's colours. */
+.wpuf-frontend.wpuf-ud-root .wpuf-frontend {
+    --wpuf-fe-text: inherit;
+    --wpuf-fe-muted: inherit;
+    --wpuf-fe-faint: inherit;
+    --wpuf-fe-border: inherit;
+    --wpuf-fe-soft: inherit;
+    --wpuf-fe-hover: inherit;
+    --wpuf-fe-surface: inherit;
+    --wpuf-fe-primary: inherit;
+    --wpuf-fe-primary-hover: inherit;
+    --wpuf-fe-primary-text: inherit;
+    --wpuf-fe-focus: inherit;
+}
+
+/* Only with a picked colour: otherwise the placeholder stays as the browser or the theme has it. */
+.wpuf-frontend.wpuf-ud-root[style*="--wpuf-ud-own-muted"] ::placeholder {
+    color: var(--wpuf-ud-own-muted);
 }
 
 .wpuf-frontend .wpuf-ud *,
@@ -123,7 +157,7 @@
 /* Reset: an outline button, so "nothing to reset yet" reads as a quiet grey
    button, not a faded broken one (#1955). */
 .wpuf-frontend .wpuf-ud-button--secondary {
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     box-shadow: inset 0 0 0 1px var(--wpuf-ud-primary);
     color: var(--wpuf-ud-primary);
 }
@@ -136,7 +170,7 @@
 
 .wpuf-frontend .wpuf-ud-button--secondary:disabled {
     opacity: 1;
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     box-shadow: inset 0 0 0 1px var(--wpuf-ud-border);
     color: var(--wpuf-ud-faint);
 }
@@ -178,8 +212,8 @@
     height: 40px;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: var(--wpuf-fe-radius);
-    background: #fff;
-    color: #9ca3af;
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-dim);
     box-sizing: border-box;
 }
 
@@ -268,7 +302,7 @@
     padding: 0;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: var(--wpuf-fe-radius);
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     box-shadow: none;
     color: var(--wpuf-ud-muted, #4b5563);
     cursor: pointer;
@@ -393,7 +427,7 @@
     padding: 24px;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: 8px;
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     text-align: center;
 }
 
@@ -521,7 +555,7 @@
     margin: 0;
     border: 0;
     border-collapse: collapse;
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     font-size: 14px;
 }
 
@@ -529,7 +563,7 @@
     padding: 16px;
     border: 0;
     border-bottom: 1px solid var(--wpuf-ud-border);
-    background: #f9fafb;
+    background: var(--wpuf-ud-soft);
     color: var(--wpuf-ud-primary);
     font-weight: 600;
     text-align: center;
@@ -550,7 +584,7 @@
 }
 
 .wpuf-frontend .wpuf-ud-table tbody tr:hover {
-    background: #f9fafb;
+    background: var(--wpuf-ud-soft);
 }
 
 .wpuf-frontend .wpuf-ud-table a:not(.wpuf-ud-button) {
@@ -591,7 +625,7 @@
 
 /* Lazy photos: a grey box of the photo's size until it arrives, then a fade. */
 .wpuf-frontend .wpuf-ud-avatar.is-loading {
-    background: #e5e7eb;
+    background: var(--wpuf-ud-fill);
 }
 
 .wpuf-frontend .wpuf-ud-avatar.is-loading img {
@@ -599,7 +633,7 @@
 }
 
 .wpuf-frontend .wpuf-ud-files img {
-    background: #e5e7eb;
+    background: var(--wpuf-ud-fill);
 }
 
 /* Initials fill the avatar's inner box (a bordered profile avatar is smaller inside), centred both ways. */
@@ -678,8 +712,8 @@
     padding: 6px 12px;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: 6px;
-    background: #fff;
-    color: #374151;
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-body);
     font-size: 14px;
     font-weight: 500;
     line-height: 20px;
@@ -687,7 +721,7 @@
 
 .wpuf-frontend .wpuf-ud .wpuf-pagination__link:hover {
     border-color: var(--wpuf-ud-primary);
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     color: var(--wpuf-ud-primary);
 }
 
@@ -717,9 +751,9 @@
     padding: 8px 16px;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: 8px;
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    color: #374151;
+    color: var(--wpuf-ud-body);
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
@@ -734,7 +768,7 @@
     overflow: hidden;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: 8px;
-    background: #e5e7eb;
+    background: var(--wpuf-ud-fill);
 }
 
 .wpuf-frontend .wpuf-ud-profile__cover {
@@ -766,8 +800,8 @@
 }
 
 .wpuf-frontend .wpuf-ud-profile__avatar {
-    border: 4px solid #fff;
-    background: #fff;
+    border: 4px solid var(--wpuf-ud-surface);
+    background: var(--wpuf-ud-surface);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
@@ -809,7 +843,7 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
-    color: #374151;
+    color: var(--wpuf-ud-body);
     font-size: 14px;
     text-align: left;
     text-decoration: none;
@@ -823,7 +857,7 @@
 .wpuf-frontend .wpuf-ud-contact__icon {
     display: inline-flex;
     flex: none;
-    color: #9ca3af;
+    color: var(--wpuf-ud-dim);
 }
 
 .wpuf-frontend .wpuf-ud-contact--circles {
@@ -914,7 +948,7 @@
     overflow: hidden;
     border: 1px solid var(--wpuf-ud-line);
     border-radius: 8px;
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     list-style: none;
 }
 
@@ -934,7 +968,7 @@
 
 .wpuf-frontend .wpuf-ud-social-list a > svg {
     margin-left: auto;
-    color: #9ca3af;
+    color: var(--wpuf-ud-dim);
 }
 
 .wpuf-frontend .wpuf-ud-social-list a:hover > svg {
@@ -1077,9 +1111,9 @@
 
 .wpuf-frontend .wpuf-ud-profile.is-card .wpuf-ud-profile__body {
     padding: 40px;
-    border: 1px solid #e8e8e8;
+    border: 1px solid var(--wpuf-ud-own-border, #e8e8e8);
     border-radius: 12px;
-    background: #fff;
+    background: var(--wpuf-ud-surface);
 }
 
 @container (min-width: 900px) {
@@ -1096,7 +1130,7 @@
 
     .wpuf-frontend .wpuf-ud-profile.is-card .wpuf-ud-profile__side {
         padding-right: 40px;
-        border-right: 1px solid #e8e8e8;
+        border-right: 1px solid var(--wpuf-ud-own-border, #e8e8e8);
     }
 }
 
@@ -1199,7 +1233,7 @@
     padding: 20px;
     border: 1px solid var(--wpuf-ud-line);
     border-radius: 8px;
-    background: #fff;
+    background: var(--wpuf-ud-surface);
 }
 
 .wpuf-frontend .wpuf-ud-comments h4 {
@@ -1438,7 +1472,7 @@
     padding: 0;
     border: 0;
     border-radius: 0;
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     color: var(--wpuf-ud-muted);
     cursor: pointer;
 }
@@ -1448,7 +1482,7 @@
 }
 
 .wpuf-frontend .wpuf-ud-view-switch button:hover {
-    background: #f9fafb;
+    background: var(--wpuf-ud-soft);
 }
 
 .wpuf-frontend .wpuf-ud-view-switch button[aria-pressed="true"] {
@@ -1473,7 +1507,7 @@
     padding: 8px 14px;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: var(--wpuf-fe-radius);
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     color: var(--wpuf-ud-muted);
     font: inherit;
     font-size: 14px;
@@ -1482,7 +1516,7 @@
 }
 
 .wpuf-frontend .wpuf-ud-facets__toggle:hover {
-    background: #f9fafb;
+    background: var(--wpuf-ud-soft);
 }
 
 .wpuf-frontend .wpuf-ud-facets__count {
@@ -1503,7 +1537,7 @@
     margin-top: 8px;
     border: 1px solid var(--wpuf-ud-line);
     border-radius: 12px;
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
     accent-color: var(--wpuf-ud-primary);
 }
@@ -1523,7 +1557,7 @@
 }
 
 .wpuf-frontend .wpuf-ud-facet__label {
-    color: #374151;
+    color: var(--wpuf-ud-body);
     font-size: 14px;
     font-weight: 500;
 }
@@ -1537,7 +1571,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    color: #9ca3af;
+    color: var(--wpuf-ud-dim);
 }
 
 .wpuf-frontend .wpuf-ud-facet__range input {
@@ -1548,9 +1582,9 @@
     padding: 8px 12px;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: var(--wpuf-fe-radius);
-    background: #fff;
+    background: var(--wpuf-ud-surface);
     box-shadow: none;
-    color: #374151;
+    color: var(--wpuf-ud-body);
     font: inherit;
     font-size: 14px;
 }
@@ -1567,7 +1601,7 @@
     align-items: center;
     gap: 16px;
     padding: 12px 16px;
-    border-top: 1px solid #f3f4f6;
+    border-top: 1px solid var(--wpuf-ud-own-border, #f3f4f6);
 }
 
 .wpuf-frontend .wpuf-ud-facets__actions .wpuf-ud-link {
@@ -1590,8 +1624,8 @@
 .wpuf-frontend .wpuf-ud-button--quiet:hover,
 .wpuf-frontend .wpuf-ud-button--quiet:focus-visible {
     border: 1px solid var(--wpuf-ud-border);
-    background: #fff;
-    color: #374151;
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-body);
 }
 
 .wpuf-frontend .wpuf-ud-facets__chips {
@@ -1636,7 +1670,7 @@
     padding: 10px 14px;
     border: 1px solid var(--wpuf-ud-line);
     border-radius: 8px;
-    background: #f9fafb;
+    background: var(--wpuf-ud-soft);
     color: var(--wpuf-ud-faint);
     font-size: 13px;
 }
@@ -1714,6 +1748,6 @@
 }
 
 .wpuf-frontend .wpuf-ud-tag--more {
-    background: #f3f4f6;
-    color: #4b5563;
+    background: var(--wpuf-ud-own-soft, #f3f4f6);
+    color: var(--wpuf-ud-muted);
 }

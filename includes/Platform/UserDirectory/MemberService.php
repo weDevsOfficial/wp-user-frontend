@@ -213,7 +213,7 @@ class MemberService {
         }
 
         return [
-            'search'      => ! isset( $settings['enable_search'] ) || in_array( $settings['enable_search'], [ true, 1, '1', 'yes', 'on', 'true' ], true ),
+            'search'      => $this->has_search( $settings ),
             'placeholder' => ! empty( $settings['search_placeholder'] ) ? (string) $settings['search_placeholder'] : __( 'Search users...', 'wp-user-frontend' ),
             'sort'        => $choices,
             'orderby'     => $stored,
@@ -221,6 +221,18 @@ class MemberService {
             'perPage'     => $this->per_page( $settings ),
             'searchBy'    => $this->search_fields( $settings ),
         ];
+    }
+
+    /**
+     * Whether visitors may search the directory (never saved: yes). Without the
+     * search box a search in the URL or a request is not used either.
+     *
+     * @param array $settings Settings
+     *
+     * @return bool
+     */
+    private function has_search( array $settings ) {
+        return ! isset( $settings['enable_search'] ) || in_array( $settings['enable_search'], [ true, 1, '1', 'yes', 'on', 'true' ], true );
     }
 
     /**
@@ -306,7 +318,7 @@ class MemberService {
         $max      = (int) ( $settings['max_item'] ?? 0 );
         $page     = max( 1, (int) ( $query['page'] ?? 1 ) );
         $orderby  = $this->orderby( $settings, (string) ( $query['orderby'] ?? '' ) );
-        $search   = trim( (string) ( $query['search'] ?? '' ) );
+        $search   = $this->has_search( $settings ) ? trim( (string) ( $query['search'] ?? '' ) ) : '';
         $args     = [
             'number'  => $per_page,
             'offset'  => ( $page - 1 ) * $per_page,

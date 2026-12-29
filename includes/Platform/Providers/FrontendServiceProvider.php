@@ -11,6 +11,9 @@ namespace WeDevs\Wpuf\Platform\Providers;
 use WeDevs\Wpuf\Frontend\Account\Account_Photos;
 use WeDevs\Wpuf\Frontend\Account\Account_Service;
 use WeDevs\Wpuf\Frontend\Appearance;
+use WeDevs\Wpuf\Frontend\Directory\Color_Style;
+use WeDevs\Wpuf\Frontend\Directory\Directory_Finder;
+use WeDevs\Wpuf\Frontend\Directory\Page_Frame;
 use WeDevs\Wpuf\Frontend\Forms\Form_Schema;
 use WeDevs\Wpuf\Frontend\Forms\Submission_Service;
 use WeDevs\Wpuf\Frontend\Forms\Upload_Service;
@@ -27,6 +30,8 @@ use WeDevs\Wpuf\Platform\REST\Controllers\FormsPublicController;
 use WeDevs\Wpuf\Platform\REST\Controllers\UploadsController;
 use WeDevs\Wpuf\Platform\REST\Rate_Limit;
 use WeDevs\Wpuf\Platform\ServiceProvider;
+use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
+use WeDevs\Wpuf\Platform\UserDirectory\MemberService;
 
 /**
  * Registers the classes `Frontend` and `Ajax` used to build with `new` as shared
@@ -117,6 +122,25 @@ class FrontendServiceProvider extends ServiceProvider {
             Renderer::class,
             function () {
                 return new Renderer();
+            }
+        );
+        // The User Directory shortcode and the page around it (width, site header, footer, title).
+        $this->container->share(
+            Directory_Finder::class,
+            function ( $container ) {
+                return new Directory_Finder( $container->get( DirectoryService::class ), $container->get( MemberService::class ) );
+            }
+        );
+        $this->container->share(
+            Color_Style::class,
+            function ( $container ) {
+                return new Color_Style( $container->get( Appearance::class ) );
+            }
+        );
+        $this->share_tagged(
+            Page_Frame::class,
+            function ( $container ) {
+                return new Page_Frame( $container->get( Directory_Finder::class ), $container->get( Renderer::class ) );
             }
         );
         $this->container->share(

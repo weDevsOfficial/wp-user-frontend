@@ -8,9 +8,12 @@
 
 namespace WeDevs\Wpuf\Frontend;
 
+use WeDevs\Wpuf\Frontend\Directory\Color_Style;
+use WeDevs\Wpuf\Frontend\Directory\Directory_Finder;
 use WeDevs\Wpuf\Platform\REST\Rate_Limit;
 use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
 use WeDevs\Wpuf\Platform\UserDirectory\MemberService;
+use WeDevs\Wpuf\Platform\UserDirectory\PageDisplay;
 
 /**
  * `[wpuf_user_listing id="N"]` and `[wpuf_user_listing_id N]` as the React
@@ -32,7 +35,7 @@ class Frontend_User_Directory {
      *
      * @since WPUF_SINCE
      */
-    const TAGS = [ 'wpuf_user_listing', 'wpuf_user_listing_id' ];
+    const TAGS = Directory_Finder::TAGS;
 
     /**
      * Constructor
@@ -125,7 +128,7 @@ class Frontend_User_Directory {
         }
 
         $members  = wpuf()->platform()->get( MemberService::class );
-        $id       = $this->directory_id( $tag, (array) $atts, $members );
+        $id       = $this->finder()->shortcode_id( $tag, (array) $atts );
         $settings = $id ? $members->settings( $id ) : null;
 
         // A directory that is gone, in the trash or not published: say so.
@@ -138,7 +141,7 @@ class Frontend_User_Directory {
             return $output;
         }
 
-        return $renderer->markup( 'user_directory', $this->boot( $id, $settings, $members ), $this->skeleton(), 'wpuf-ud-root alignwide' );
+        return $renderer->markup( 'user_directory', $this->boot( $id, $settings, $members ), $this->skeleton(), 'wpuf-ud-root alignwide', wpuf()->platform()->get( Color_Style::class )->of( $settings ) );
     }
 
     /**
@@ -160,43 +163,18 @@ class Frontend_User_Directory {
             return false;
         }
 
-        if ( ! preg_match_all( '/' . get_shortcode_regex( self::TAGS ) . '/', $content, $matches, PREG_SET_ORDER ) ) {
-            return false;
-        }
+        $settings = $this->finder()->settings_in( $post );
 
-        $members = wpuf()->platform()->get( MemberService::class );
-
-        foreach ( $matches as $match ) {
-            $id = $this->directory_id( $match[2], (array) shortcode_parse_atts( $match[3] ), $members );
-
-            if ( ! $id || null === $members->settings( $id ) ) {
-                return false;
-            }
-        }
-
-        return true;
+        return $settings && ! in_array( null, $settings, true );
     }
 
     /**
-     * The directory a shortcode shows: its id; free's id-less shortcode
-     * shows the first directory, Pro's id-less (legacy) one stays PHP.
+     * Finds the directory and the member asked for.
      *
-     * @param string        $tag     Tag
-     * @param array         $atts    Attributes
-     * @param MemberService $members Members
-     *
-     * @return int
+     * @return Directory_Finder
      */
-    private function directory_id( $tag, array $atts, MemberService $members ) {
-        if ( 'wpuf_user_listing_id' === $tag ) {
-            return absint( $atts ? reset( $atts ) : 0 );
-        }
-
-        if ( ! empty( $atts['id'] ) ) {
-            return absint( $atts['id'] );
-        }
-
-        return wpuf()->platform()->get( DirectoryService::class )->is_pro() ? 0 : $members->first_id();
+    private function finder() {
+        return wpuf()->platform()->get( Directory_Finder::class );
     }
 
     /**
@@ -220,13 +198,13 @@ class Frontend_User_Directory {
             'page'    => isset( $_GET['dir_page'] ) ? min( 10000, max( 1, absint( $_GET['dir_page'] ) ) ) : 1,
         ];
 
-        // The REST search limit also guards a search typed into the page URL.
-        if ( '' !== $query['search'] && ! wpuf()->platform()->get( Rate_Limit::class )->allow( 'ud_search', 60 ) ) {
+        // No search box, no search from the URL; and the REST search limit also guards one typed there.
+        if ( ! $browse['search'] || ( '' !== $query['search'] && ! wpuf()->platform()->get( Rate_Limit::class )->allow( 'ud_search', 60 ) ) ) {
             $query['search']    = '';
             $query['search_by'] = '';
         }
         $tab    = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
-        $key    = $this->profile_key();
+        $key    = $this->finder()->profile_key();
         // phpcs:enable
 
         /**
@@ -249,7 +227,8 @@ class Frontend_User_Directory {
         $user = '' !== $key ? $members->member( $settings, $key ) : null;
         $base = get_permalink();
 
-        $boot = [
+        $display = PageDisplay::of( $settings );
+        $boot    = [
             'id'            => $id,
             'layout'        => sanitize_key( (string) ( $settings['directory_layout'] ?? 'layout-3' ) ),
             'gridLayout'    => $configured,
@@ -267,6 +246,11 @@ class Frontend_User_Directory {
             'members'       => $user ? null : $members->members( $id, $settings, $query ),
             'profile'       => $user ? $members->profile( $user, $settings, $id ) : null,
             'tab'           => $tab,
+            // Whether the page keeps its title around the list and around a profile (Page_Frame).
+            'pageTitle'     => [
+                'list'    => $display['page_title'],
+                'profile' => $display['page_profile_title'],
+            ],
         ];
 
         /**
@@ -280,31 +264,6 @@ class Frontend_User_Directory {
          * @param int   $id       Directory id
          */
         return (array) apply_filters( 'wpuf_ud_boot', $boot, $settings, $id );
-    }
-
-    /**
-     * The member asked for in the URL: the pretty `/<page>/<member>/`
-     * query var, or develop's `?wpuf_user=` (free) / `?user_id=`,
-     * `?username=`, `?user=`, `?id=` (Pro).
-     *
-     * @return string
-     */
-    private function profile_key() {
-        $key = (string) get_query_var( 'wpuf_user_profile' );
-
-        if ( '' !== $key ) {
-            return $key;
-        }
-
-        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- public, read-only view state from the URL.
-        foreach ( [ 'wpuf_user', 'user_id', 'username', 'user', 'id' ] as $param ) {
-            if ( isset( $_GET[ $param ] ) && '' !== $_GET[ $param ] ) {
-                return sanitize_text_field( wp_unslash( $_GET[ $param ] ) );
-            }
-        }
-        // phpcs:enable
-
-        return '';
     }
 
     /**

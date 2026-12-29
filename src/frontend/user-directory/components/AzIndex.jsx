@@ -26,7 +26,7 @@ export default function AzIndex( { az, active, onPick } ) {
             className={ cn(
                 'wpuf-ud-az__letter inline-flex items-center justify-center min-w-[30px] py-1 px-2 [border:0] rounded-[4px] [font-family:inherit] [font-style:inherit] text-[14px] font-medium leading-[20px]',
                 active === letter ? 'bg-[color:var(--wpuf-ud-primary)] text-[color:var(--wpuf-ud-primary-text)]' : 'bg-white text-[#374151] hover:bg-[#f3f4f6]',
-                'cursor-pointer disabled:bg-white disabled:text-[#d1d5db] disabled:cursor-not-allowed'
+                'cursor-pointer disabled:bg-[color:var(--wpuf-ud-surface)] disabled:text-[color:var(--wpuf-ud-border)] disabled:cursor-not-allowed'
             ) }
             aria-pressed={ active === letter }
             disabled={ ! enabled }

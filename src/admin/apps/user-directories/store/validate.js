@@ -3,7 +3,7 @@
  *
  * @since WPUF_SINCE
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * What each About item needs before it can be saved, keyed by item id. An
@@ -48,4 +48,24 @@ export const aboutErrors = ( items, saved = [] ) => {
     } );
 
     return errors;
+};
+
+// The widths the server takes (PageDisplay::MIN_WIDTH, MAX_WIDTH).
+export const PAGE_WIDTH_LIMITS = [ 600, 2400 ];
+
+/**
+ * @param {string} width    `theme`, `full` or `custom`.
+ * @param {string} maxWidth Pixels, as typed.
+ * @return {string} What is wrong with a width of one's own, '' for nothing.
+ */
+export const pageWidthError = ( width, maxWidth ) => {
+    const [ min, max ] = PAGE_WIDTH_LIMITS;
+    const pixels = Number( maxWidth );
+
+    if ( 'custom' !== width || ( Number.isInteger( pixels ) && pixels >= min && pixels <= max ) ) {
+        return '';
+    }
+
+    /* translators: 1: lowest number, 2: highest number */
+    return sprintf( __( 'Enter a whole number from %1$d to %2$d.', 'wp-user-frontend' ), min, max );
 };

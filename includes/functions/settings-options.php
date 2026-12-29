@@ -1072,13 +1072,13 @@ function wpuf_settings_fields() {
     ];
 
     // The colours of the account page, plans, checkout and dashboard (Frontend\Appearance).
-    // Forms, the login screens and the User Directory keep their own looks.
+    // Forms and the login screens keep their own looks; a User Directory has its own colour settings.
     $settings_fields['wpuf_appearance'] = apply_filters(
         'wpuf_options_appearance', [
             [
                 'name'              => 'color_source',
                 'label'             => __( 'Frontend Colors', 'wp-user-frontend' ),
-                'desc'              => __( 'Colors of the account page, subscription plans, checkout and dashboard. Post forms, registration forms, login screens and the User Directory keep the colors of their own templates and layouts.', 'wp-user-frontend' ),
+                'desc'              => __( 'Colors of the account page, subscription plans, checkout and dashboard. Post forms, registration forms and login screens keep the colors of their own templates and layouts. A User Directory has its own colors on its setup page.', 'wp-user-frontend' ),
                 'type'              => 'radio',
                 'options'           => [
                     'default' => __( 'WP User Frontend colors', 'wp-user-frontend' ),

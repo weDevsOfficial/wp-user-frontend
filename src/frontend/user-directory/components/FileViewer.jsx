@@ -96,7 +96,7 @@ export default function FileViewer( { files, index, onIndex, onClose } ) {
     return (
         <dialog
             ref={ dialog }
-            className="wpuf-ud-viewer w-[min(1024px,calc(100vw-32px))] max-w-none h-[min(90vh,900px)] max-h-none m-auto p-0 overflow-hidden [border:0] rounded-[12px] bg-white shadow-[0_20px_50px_rgba(0,0,0,0.25)] text-[color:var(--wpuf-ud-text)] backdrop:bg-[rgba(17,24,39,0.6)]"
+            className="wpuf-ud-viewer w-[min(1024px,calc(100vw-32px))] max-w-none h-[min(90vh,900px)] max-h-none m-auto p-0 overflow-hidden [border:0] rounded-[12px] bg-[color:var(--wpuf-ud-surface)] shadow-[0_20px_50px_rgba(0,0,0,0.25)] text-[color:var(--wpuf-ud-text)] backdrop:bg-[rgba(17,24,39,0.6)]"
             aria-label={ file?.name }
             onCancel={ ( event ) => {
                 event.preventDefault();
@@ -126,19 +126,19 @@ export default function FileViewer( { files, index, onIndex, onClose } ) {
                             /* translators: 1: file number, 2: number of files */
                             <span className="wpuf-ud-viewer__count flex-none text-[color:var(--wpuf-ud-faint)] text-[12px]">{ sprintf( __( '%1$d of %2$d', 'wp-user-frontend' ), index + 1, files.length ) }</span>
                         ) }
-                        <button type="button" className="wpuf-ud-viewer__close inline-flex ml-auto p-1.5 [border:0] rounded-[6px] [background:none] text-[color:var(--wpuf-ud-faint)] cursor-pointer hover:bg-[#f3f4f6] hover:text-[color:var(--wpuf-ud-text)]" onClick={ close } aria-label={ __( 'Close', 'wp-user-frontend' ) }>
+                        <button type="button" className="wpuf-ud-viewer__close inline-flex ml-auto p-1.5 [border:0] rounded-[6px] [background:none] text-[color:var(--wpuf-ud-faint)] cursor-pointer hover:bg-[color:var(--wpuf-ud-soft)] hover:text-[color:var(--wpuf-ud-text)]" onClick={ close } aria-label={ __( 'Close', 'wp-user-frontend' ) }>
                             <X size={ 20 } aria-hidden="true" />
                         </button>
                     </header>
 
-                    <div className="wpuf-ud-viewer__body relative flex flex-1 items-center justify-center min-h-0 p-4 bg-[#f9fafb]">
+                    <div className="wpuf-ud-viewer__body relative flex flex-1 items-center justify-center min-h-0 p-4 bg-[color:var(--wpuf-ud-soft)]">
                         <Preview key={ file.id } file={ file } kind={ kind } />
                         { files.length > 1 && (
                             <>
-                                <button type="button" className="wpuf-ud-viewer__nav absolute top-1/2 inline-flex p-2.5 border border-[color:var(--wpuf-ud-line)] rounded-[999px] bg-[rgba(255,255,255,0.92)] shadow-[0_1px_3px_rgba(0,0,0,0.12)] text-[color:var(--wpuf-ud-text)] cursor-pointer [transform:translateY(-50%)] hover:text-[color:var(--wpuf-ud-primary)] wpuf-ud-viewer__nav--prev left-4" onClick={ () => step( -1 ) } aria-label={ __( 'Previous file', 'wp-user-frontend' ) }>
+                                <button type="button" className="wpuf-ud-viewer__nav absolute top-1/2 inline-flex p-2.5 border border-[color:var(--wpuf-ud-line)] rounded-[999px] bg-[color:var(--wpuf-ud-surface)] shadow-[0_1px_3px_rgba(0,0,0,0.12)] text-[color:var(--wpuf-ud-text)] cursor-pointer [transform:translateY(-50%)] hover:text-[color:var(--wpuf-ud-primary)] wpuf-ud-viewer__nav--prev left-4" onClick={ () => step( -1 ) } aria-label={ __( 'Previous file', 'wp-user-frontend' ) }>
                                     <ChevronLeft size={ 22 } aria-hidden="true" />
                                 </button>
-                                <button type="button" className="wpuf-ud-viewer__nav absolute top-1/2 inline-flex p-2.5 border border-[color:var(--wpuf-ud-line)] rounded-[999px] bg-[rgba(255,255,255,0.92)] shadow-[0_1px_3px_rgba(0,0,0,0.12)] text-[color:var(--wpuf-ud-text)] cursor-pointer [transform:translateY(-50%)] hover:text-[color:var(--wpuf-ud-primary)] wpuf-ud-viewer__nav--next right-4" onClick={ () => step( 1 ) } aria-label={ __( 'Next file', 'wp-user-frontend' ) }>
+                                <button type="button" className="wpuf-ud-viewer__nav absolute top-1/2 inline-flex p-2.5 border border-[color:var(--wpuf-ud-line)] rounded-[999px] bg-[color:var(--wpuf-ud-surface)] shadow-[0_1px_3px_rgba(0,0,0,0.12)] text-[color:var(--wpuf-ud-text)] cursor-pointer [transform:translateY(-50%)] hover:text-[color:var(--wpuf-ud-primary)] wpuf-ud-viewer__nav--next right-4" onClick={ () => step( 1 ) } aria-label={ __( 'Next file', 'wp-user-frontend' ) }>
                                     <ChevronRight size={ 22 } aria-hidden="true" />
                                 </button>
                             </>
@@ -146,7 +146,7 @@ export default function FileViewer( { files, index, onIndex, onClose } ) {
                     </div>
 
                     <footer className="wpuf-ud-viewer__foot flex flex-none justify-end gap-2.5 py-3 px-5 border-t border-t-[color:var(--wpuf-ud-line)]">
-                        <a className="wpuf-ud-viewer__action inline-flex items-center gap-1.5 min-h-10 py-2 px-4 border border-[color:var(--wpuf-ud-border)] rounded-fe text-[color:var(--wpuf-ud-text)] text-[14px] font-medium no-underline hover:bg-[#f9fafb] hover:text-[color:var(--wpuf-ud-text)]" href={ file.url } target="_blank" rel="noopener noreferrer">
+                        <a className="wpuf-ud-viewer__action inline-flex items-center gap-1.5 min-h-10 py-2 px-4 border border-[color:var(--wpuf-ud-border)] rounded-fe text-[color:var(--wpuf-ud-text)] text-[14px] font-medium no-underline hover:bg-[color:var(--wpuf-ud-soft)] hover:text-[color:var(--wpuf-ud-text)]" href={ file.url } target="_blank" rel="noopener noreferrer">
                             <ExternalLink size={ 16 } aria-hidden="true" />
                             { __( 'Open in new tab', 'wp-user-frontend' ) }
                         </a>

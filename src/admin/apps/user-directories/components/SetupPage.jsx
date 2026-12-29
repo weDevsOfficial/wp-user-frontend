@@ -1,7 +1,7 @@
 /**
  * "Set up your Directory": one page with collapsible sections (develop's
  * five wizard steps): Directory Basics, Directory Layout, Profile Layout,
- * Profile Content and Advanced Control. Options and Pro locks come from the
+ * Profile Content, Colors and Page Display (new) and Advanced Control. Options and Pro locks come from the
  * server (DirectoryService::options()); the server checks every value again.
  * Leaving with unsaved changes asks first (in-app routes and page loads).
  *
@@ -11,7 +11,7 @@ import { useDispatch } from '@wordpress/data';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Accordion, Button, Notice, ErrorState, MultiSelect, NumberInput, PageFooter, PageHeader, PageShell, PicRadio, ProBadge, ProPreview, Select, Skeleton, TextInput, Checkbox, Toggle, UnsavedGuard, notify } from '@wpuf/components';
-import { ArrowLeft, Columns3, IdCard, LayoutGrid, ListChecks, Save, Settings2 } from 'lucide-react';
+import { AppWindow, ArrowLeft, Columns3, IdCard, LayoutGrid, ListChecks, Palette, Save, Settings2 } from 'lucide-react';
 
 import { addRouteGuard } from '../../../app/client';
 import { store } from '../store';
@@ -21,8 +21,10 @@ import DirectoryFeatures from './DirectoryFeatures';
 import SetupDone from './SetupDone';
 import Readiness from './Readiness';
 import { getMemberCount } from '../api';
-import { aboutErrors } from '../store/validate';
+import { aboutErrors, pageWidthError } from '../store/validate';
 import IconPicker from './IconPicker';
+import DirectoryColors, { COLOR_KEYS } from './DirectoryColors';
+import PageDisplay from './PageDisplay';
 import Row from './Row';
 import TabsEditor from './TabsEditor';
 import UserPicker from './UserPicker';
@@ -52,7 +54,7 @@ const columnsOf = ( columns ) => {
     return keys.length ? keys : [ 'display_name', 'user_email' ];
 };
 
-const SECTIONS = [ 'basics', 'directory', 'profile', 'content', 'advanced' ];
+const SECTIONS = [ 'basics', 'directory', 'profile', 'content', 'colors', 'display', 'advanced' ];
 
 // Pro-only directory features, shown locked to free sites (#1946).
 const PRO_FEATURES = [
@@ -92,6 +94,17 @@ const draftOf = ( settings ) => {
         show_email: isOn( settings.show_email ),
         show_phone: isOn( settings.show_phone ),
         columns: columnsOf( settings.columns ),
+        color_source: settings.color_source || 'default',
+        ...Object.fromEntries( COLOR_KEYS.map( ( key ) => [ key, settings[ key ] || '' ] ) ),
+        page_width: settings.page_width || 'theme',
+        page_max_width: String( settings.page_max_width || 1200 ),
+        page_header: isOn( settings.page_header ),
+        page_footer: isOn( settings.page_footer ),
+        page_title: isOn( settings.page_title ),
+        // Never saved: no title above a profile.
+        page_profile_title: undefined !== settings.page_profile_title && isOn( settings.page_profile_title ),
+        enable_search: isOn( settings.enable_search ),
+        search_placeholder: settings.search_placeholder || '',
     };
 };
 
@@ -225,6 +238,12 @@ export default function SetupPage( { id: routeId, context } ) {
             next.max_item = __( 'Enter a number above 0, or leave it empty for all users.', 'wp-user-frontend' );
         }
 
+        const widthError = pageWidthError( draft.page_width, draft.page_max_width );
+
+        if ( widthError ) {
+            next.page_max_width = widthError;
+        }
+
         if ( options.pro ) {
             // Items saved before with an empty label or meta key still save (aboutErrors()).
             const about = aboutErrors( draft.about_tabs_content, initial ? JSON.parse( initial )[ 1 ]?.about_tabs_content : [] );
@@ -237,7 +256,7 @@ export default function SetupPage( { id: routeId, context } ) {
         setErrors( next );
 
         // Open the section of the first problem and focus it (About items focus themselves).
-        const first = [ [ 'title', 'basics', 'wpuf-ud-title' ], [ 'about', 'content', '' ], [ 'users_per_page', 'advanced', 'wpuf-ud-per-page' ], [ 'max_item', 'advanced', 'wpuf-ud-max' ] ].find( ( [ key ] ) => next[ key ] );
+        const first = [ [ 'title', 'basics', 'wpuf-ud-title' ], [ 'about', 'content', '' ], [ 'page_max_width', 'display', 'wpuf-ud-page-max-width' ], [ 'users_per_page', 'advanced', 'wpuf-ud-per-page' ], [ 'max_item', 'advanced', 'wpuf-ud-max' ] ].find( ( [ key ] ) => next[ key ] );
 
         if ( first ) {
             setOpenSections( ( current ) => new Set( [ ...current, first[ 1 ] ] ) );
@@ -265,6 +284,7 @@ export default function SetupPage( { id: routeId, context } ) {
                 ...draft,
                 users_per_page: parseInt( draft.users_per_page, 10 ),
                 max_item: '' === draft.max_item ? -1 : parseInt( draft.max_item, 10 ),
+                page_max_width: parseInt( draft.page_max_width, 10 ),
             } );
             const next = draftOf( saved.settings || {} );
 
@@ -506,6 +526,24 @@ export default function SetupPage( { id: routeId, context } ) {
                                     </ProPreview>
                                 ) }
                             </Row>
+                        </Accordion>
+
+                        <Accordion
+                            { ...sectionProps( 'colors' ) }
+                            icon={ <Palette size={ 16 } aria-hidden="true" /> }
+                            title={ __( 'Colors', 'wp-user-frontend' ) }
+                            description={ __( 'The colors of the member list and the profiles.', 'wp-user-frontend' ) }
+                        >
+                            <DirectoryColors draft={ draft } onChange={ set } />
+                        </Accordion>
+
+                        <Accordion
+                            { ...sectionProps( 'display' ) }
+                            icon={ <AppWindow size={ 16 } aria-hidden="true" /> }
+                            title={ __( 'Page Display', 'wp-user-frontend' ) }
+                            description={ __( 'The width, header, footer, title and search box of the page the directory is on.', 'wp-user-frontend' ) }
+                        >
+                            <PageDisplay draft={ draft } errors={ errors } onChange={ set } />
                         </Accordion>
 
                         <Accordion

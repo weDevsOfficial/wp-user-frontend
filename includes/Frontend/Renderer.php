@@ -191,10 +191,11 @@ class Renderer implements App_Renderer {
      * @param array  $data     Boot data (JSON for the app)
      * @param string $skeleton Skeleton markup (already escaped)
      * @param string $classes  Wrapper classes
+     * @param string $style    CSS declarations for the mount, from checked values
      *
      * @return string
      */
-    public function markup( $part, array $data, $skeleton = '', $classes = '' ) {
+    public function markup( $part, array $data, $skeleton = '', $classes = '', $style = '' ) {
         $app = isset( self::PARTS[ $part ] ) ? self::PARTS[ $part ][0] : 'forms';
 
         $this->rendered[ $part ] = true;
@@ -203,12 +204,13 @@ class Renderer implements App_Renderer {
         $id = 'wpuf-' . str_replace( '_', '-', $part ) . '-' . ( isset( $data['id'] ) ? (int) $data['id'] : 0 ) . '-' . wp_unique_id();
 
         return sprintf(
-            '<div id="%1$s" class="wpuf-frontend %2$s" data-wpuf-mount="%3$s"><script type="application/json" class="wpuf-boot">%4$s</script>%5$s</div>',
+            '<div id="%1$s" class="wpuf-frontend %2$s" data-wpuf-mount="%3$s"%6$s><script type="application/json" class="wpuf-boot">%4$s</script>%5$s</div>',
             esc_attr( $id ),
             esc_attr( trim( $classes ) ),
             esc_attr( $app ),
             wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ),
-            $skeleton
+            $skeleton,
+            '' === $style ? '' : ' style="' . esc_attr( $style ) . '"'
         );
     }
 

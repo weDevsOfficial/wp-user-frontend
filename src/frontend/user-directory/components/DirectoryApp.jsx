@@ -11,6 +11,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useRef } from '@wordpress/element';
 
 import { layoutClasses, layoutOf } from '../layouts';
+import { syncPageTitle } from '../pageTitle';
 import { store } from '../store';
 import { listUrl, profileUrl } from '../urls';
 import MemberList from './MemberList';
@@ -40,6 +41,11 @@ export default function DirectoryApp( { mountKey, boot } ) {
         opened.current = '';
         link?.focus( { preventScroll: true } );
     }, [ slice.profile, slice.members ] );
+
+    const isProfile = !! slice.profile;
+
+    useEffect( () => syncPageTitle( boot.pageTitle, isProfile, document.getElementById( mountKey ) ), [ boot.pageTitle, isProfile, mountKey ] );
+
     const query = { ...NO_QUERY, ...slice.query };
 
     // PHP sends an empty facets map as a list.

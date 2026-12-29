@@ -1,0 +1,237 @@
+<?php
+/**
+ * The page around a user directory
+ *
+ * @package WP_User_Frontend
+ * @since WPUF_SINCE
+ */
+
+namespace WeDevs\Wpuf\Frontend\Directory;
+
+use WeDevs\Wpuf\Admin\Ui_Switch;
+use WeDevs\Wpuf\Frontend\Renderer;
+use WeDevs\Wpuf\Platform\Contracts\Hookable;
+use WeDevs\Wpuf\Platform\UserDirectory\PageDisplay;
+use WP_Post;
+
+/**
+ * Gives the page of a directory the width its settings say and leaves out the
+ * site header, site footer and page title they switch off (PageDisplay). Only
+ * where the new UI draws the directory; other pages are never touched. With
+ * several directories on a page the first one decides.
+ *
+ * A block theme does not build the header and footer. A classic theme prints
+ * them in files of its own, so there a style hides them. The title is hidden by
+ * a body class in both, because the app opens a profile without loading a page
+ * and the list and a profile have a switch each (src/frontend/user-directory/pageTitle.js).
+ *
+ * @since WPUF_SINCE
+ */
+class Page_Frame implements Hookable {
+
+    /**
+     * Body class that hides the page title.
+     */
+    const NO_TITLE = 'wpuf-ud-no-title';
+
+    /**
+     * What classic themes and page builders call the parts, and the title of the page.
+     */
+    const SELECTORS = [
+        'page_header' => '#masthead,#site-header,#main-header,#top-header,.site-header,.fusion-header-wrapper,[data-elementor-type="header"],body>header,#page>header',
+        'page_footer' => '#colophon,#site-footer,#main-footer,.site-footer,.fusion-footer,[data-elementor-type="footer"],body>footer,#page>footer',
+        'page_title'  => '.entry-title,.page-title,.wp-block-post-title,.entry-header:not(:has(img))',
+    ];
+
+    /**
+     * The widest a directory gets: the window, without some room beside it.
+     */
+    const FULL_WIDTH = 'calc(100vw - 2*clamp(20px,2.6vw,50px))';
+
+    /**
+     * @var Directory_Finder
+     */
+    private $finder;
+
+    /**
+     * @var Renderer
+     */
+    private $renderer;
+
+    /**
+     * Page display of this page's directory (PageDisplay::of()).
+     *
+     * @var array
+     */
+    private $display = PageDisplay::DEFAULTS;
+
+    /**
+     * @since WPUF_SINCE
+     *
+     * @param Directory_Finder $finder   Finds the directory of a page
+     * @param Renderer         $renderer Whether the new UI draws it
+     */
+    public function __construct( Directory_Finder $finder, Renderer $renderer ) {
+        $this->finder   = $finder;
+        $this->renderer = $renderer;
+    }
+
+    /**
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function register_hooks() {
+        add_action( 'template_redirect', [ $this, 'start' ] );
+    }
+
+    /**
+     * Read the settings of this page's directory and hook what they change.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function start() {
+        $post = is_singular() ? get_queried_object() : null;
+
+        if ( ! $post instanceof WP_Post || Ui_Switch::is_classic_site() || ! $this->renderer->mounts( 'user_directory' ) ) {
+            return;
+        }
+
+        $settings = array_filter( $this->finder->settings_in( $post ) );
+
+        if ( ! $settings ) {
+            return;
+        }
+
+        $this->display = PageDisplay::of( reset( $settings ) );
+
+        // Before the part is built: a block in it can print something in the footer (a shop's cart).
+        // Late: WordPress itself answers null at 10, whatever came before.
+        if ( wp_is_block_theme() && ( ! $this->display['page_header'] || ! $this->display['page_footer'] ) ) {
+            add_filter( 'pre_render_block', [ $this, 'drop_part' ], 20, 2 );
+        }
+
+        // The User Directory module leaves the title out around every profile; here the settings decide.
+        add_filter( 'wpuf_ud_hide_profile_title', '__return_false' );
+        add_filter( 'body_class', [ $this, 'body_class' ] );
+        add_action( 'wp_head', [ $this, 'print_style' ] );
+    }
+
+    /**
+     * Leave the header or footer of a block theme out.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string|null $html  HTML in place of the block, null to have it built
+     * @param array       $block Block
+     *
+     * @return string|null
+     */
+    public function drop_part( $html, $block ) {
+        if ( 'core/template-part' !== ( $block['blockName'] ?? '' ) ) {
+            return $html;
+        }
+
+        $area = $this->area_of( (array) $block['attrs'] );
+
+        return in_array( $area, [ 'header', 'footer' ], true ) && ! $this->display[ "page_$area" ] ? '' : $html;
+    }
+
+    /**
+     * The area of a template part: written on the block, or the one the theme gives the part.
+     *
+     * @param array $attrs Block attributes
+     *
+     * @return string
+     */
+    private function area_of( array $attrs ) {
+        foreach ( [ 'area', 'tagName', 'slug' ] as $name ) {
+            if ( in_array( $attrs[ $name ] ?? '', [ 'header', 'footer' ], true ) ) {
+                return $attrs[ $name ];
+            }
+        }
+
+        $part = empty( $attrs['slug'] ) ? null : get_block_template( ( $attrs['theme'] ?? get_stylesheet() ) . '//' . $attrs['slug'], 'wp_template_part' );
+
+        return $part ? (string) $part->area : '';
+    }
+
+    /**
+     * Mark a page that opens without its title, and only a profile as a profile.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string[] $classes Body classes
+     *
+     * @return string[]
+     */
+    public function body_class( $classes ) {
+        $is_profile = '' !== $this->finder->profile_key();
+
+        // The module takes any query string on the page (`?dir_page=2`) for a profile.
+        if ( ! $is_profile ) {
+            $classes = array_diff( $classes, [ 'wpuf-single-user-profile', 'wpuf-viewing-profile' ] );
+        }
+
+        if ( ! $this->display[ $is_profile ? 'page_profile_title' : 'page_title' ] ) {
+            $classes[] = self::NO_TITLE;
+        }
+
+        return $classes;
+    }
+
+    /**
+     * The width, and what a classic theme or a title needs hidden.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return void
+     */
+    public function print_style() {
+        /**
+         * Filters what the page of a User Directory calls its site header, site
+         * footer and page title, for a theme with names of its own.
+         *
+         * @since WPUF_SINCE
+         *
+         * @param array $selectors CSS selectors by `page_header`, `page_footer`, `page_title`
+         */
+        $selectors = array_map( 'wp_strip_all_tags', (array) apply_filters( 'wpuf_ud_page_selectors', self::SELECTORS ) ) + self::SELECTORS;
+        $css       = $this->width_css();
+
+        foreach ( [ 'page_header', 'page_footer' ] as $part ) {
+            if ( ! $this->display[ $part ] && ! wp_is_block_theme() ) {
+                $css .= $selectors[ $part ] . '{display:none!important}';
+            }
+        }
+
+        if ( ! $this->display['page_title'] || ! $this->display['page_profile_title'] ) {
+            // Not the titles in the directory, in lists of posts or beside the page.
+            $css .= '.' . self::NO_TITLE . ' :is(' . $selectors['page_title'] . '):not(.wpuf-frontend *,.wp-block-query *,aside *,.widget *){display:none!important}';
+        }
+
+        if ( '' !== $css ) {
+            // Our own rules, a number in px and selectors without tags.
+            echo '<style id="wpuf-ud-page">' . $css . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        }
+    }
+
+    /**
+     * Room for the directory whatever the theme gives a page: what it stands in
+     * loses its limit, the directory gets its own.
+     *
+     * @return string
+     */
+    private function width_css() {
+        if ( 'theme' === $this->display['page_width'] ) {
+            return '';
+        }
+
+        $width = 'custom' === $this->display['page_width'] ? 'min(' . (int) $this->display['page_max_width'] . 'px,' . self::FULL_WIDTH . ')' : self::FULL_WIDTH;
+
+        return 'body :has(.wpuf-ud-root){max-width:none!important}'
+            . '.wpuf-frontend.wpuf-ud-root{width:auto!important;max-width:' . $width . '!important;margin-inline:auto!important;inset-inline:auto!important;transform:none!important}';
+    }
+}

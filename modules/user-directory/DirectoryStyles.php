@@ -134,7 +134,7 @@ class DirectoryStyles {
         }
 
         // Add different styles based on page type
-        if ( $this->is_single_profile_page() ) {
+        if ( $this->should_hide_title() ) {
             // Add minimal CSS for block themes as fallback
             $this->add_profile_hide_css();
         } else {
@@ -488,7 +488,15 @@ class DirectoryStyles {
             return false;
         }
 
-        return true;
+        /**
+         * Filters whether the page title is left out around a profile. The new UI answers
+         * false: there the directory's own settings decide (Frontend\Directory\Page_Frame).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param bool $hide Whether to leave the title out
+         */
+        return (bool) apply_filters( 'wpuf_ud_hide_profile_title', true );
     }
 
 

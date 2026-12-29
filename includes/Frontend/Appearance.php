@@ -6,9 +6,10 @@ use WeDevs\Wpuf\Platform\Stores\Stores;
 
 /**
  * The colours of the frontend apps (Settings > Appearance): the account page,
- * the plans, the checkout and the dashboard. Post forms, registration forms,
- * the login screens and the User Directory keep the looks of their own
- * templates and layouts, so they are left out.
+ * the plans, the checkout and the dashboard. Post forms, registration forms and
+ * the login screens keep the looks of their own templates and layouts, and a
+ * User Directory has the same choices in its own settings (Directory\Color_Style),
+ * so they are left out.
  *
  * Three sources (`wpuf_appearance[color_source]`):
  * - `default`: the kit's own colours (kit.css), nothing is printed;
@@ -54,14 +55,13 @@ class Appearance {
      */
     public function variables() {
         $source = Stores::settings()->get( self::OPTION, 'color_source', 'default' );
+        $colors = [];
 
-        if ( 'custom' === $source ) {
-            $vars = $this->custom();
-        } elseif ( 'theme' === $source ) {
-            $vars = $this->theme();
-        } else {
-            $vars = [];
+        foreach ( array_keys( self::CUSTOM ) as $setting ) {
+            $colors[ $setting ] = Stores::settings()->get( self::OPTION, $setting, '' );
         }
+
+        $vars = $this->palette( $source, $colors );
 
         /**
          * Filters the colour variables of the frontend apps (Settings > Appearance).
@@ -73,6 +73,35 @@ class Appearance {
          */
         $vars = (array) apply_filters( 'wpuf_frontend_color_variables', $vars, $source );
 
+        return self::plain( $vars );
+    }
+
+    /**
+     * The variables of a colour source, empty for the default.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $source default | theme | custom
+     * @param array  $colors Picked colours by setting name (CUSTOM), for custom
+     *
+     * @return array Variable => CSS colour
+     */
+    public function palette( $source, array $colors = [] ) {
+        if ( 'custom' === $source ) {
+            return self::plain( $this->custom( $colors ) );
+        }
+
+        return 'theme' === $source ? self::plain( $this->theme() ) : [];
+    }
+
+    /**
+     * Only kit variables with a plain colour.
+     *
+     * @param array $vars Variable => value
+     *
+     * @return array
+     */
+    private static function plain( array $vars ) {
         return array_filter(
             $vars,
             function ( $value, $name ) {
@@ -96,12 +125,6 @@ class Appearance {
             return '';
         }
 
-        // The states the kit derives from the primary colour follow it.
-        if ( isset( $vars['--wpuf-fe-primary'] ) ) {
-            $vars['--wpuf-fe-primary-hover'] = 'color-mix(in srgb, var(--wpuf-fe-primary) 88%, #000)';
-            $vars['--wpuf-fe-focus']         = '0 0 0 3px color-mix(in srgb, var(--wpuf-fe-primary) 22%, transparent)';
-        }
-
         $selectors = array_map(
             function ( $app ) {
                 return '.wpuf-frontend[data-wpuf-mount="' . $app . '"]';
@@ -109,25 +132,45 @@ class Appearance {
             self::APPS
         );
 
-        $body = '';
+        return implode( ',', $selectors ) . '{' . self::declarations( $vars ) . '}';
+    }
 
-        foreach ( $vars as $name => $value ) {
-            $body .= $name . ':' . $value . ';';
+    /**
+     * Variables as CSS declarations, with the states the kit derives from the primary colour.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $vars Variable => CSS colour, checked (palette(), variables())
+     *
+     * @return string
+     */
+    public static function declarations( array $vars ) {
+        if ( isset( $vars['--wpuf-fe-primary'] ) ) {
+            $vars['--wpuf-fe-primary-hover'] = 'color-mix(in srgb, var(--wpuf-fe-primary) 88%, #000)';
+            $vars['--wpuf-fe-focus']         = '0 0 0 3px color-mix(in srgb, var(--wpuf-fe-primary) 22%, transparent)';
         }
 
-        return implode( ',', $selectors ) . '{' . $body . '}';
+        $css = '';
+
+        foreach ( $vars as $name => $value ) {
+            $css .= $name . ':' . $value . ';';
+        }
+
+        return $css;
     }
 
     /**
      * The custom colours that are set.
      *
+     * @param array $colors Picked colours by setting name
+     *
      * @return array
      */
-    private function custom() {
+    private function custom( array $colors ) {
         $vars = [];
 
         foreach ( self::CUSTOM as $setting => $var ) {
-            $color = sanitize_hex_color( (string) Stores::settings()->get( self::OPTION, $setting, '' ) );
+            $color = sanitize_hex_color( (string) ( $colors[ $setting ] ?? '' ) );
 
             if ( $color ) {
                 $vars[ $var ] = $color;

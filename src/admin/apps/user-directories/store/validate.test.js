@@ -1,4 +1,4 @@
-import { aboutErrors } from './validate';
+import { aboutErrors, pageWidthError } from './validate';
 
 describe( 'aboutErrors', () => {
     it( 'flags only the items missing what their type needs', () => {
@@ -37,5 +37,14 @@ describe( 'aboutErrors', () => {
     it( 'accepts no items', () => {
         expect( aboutErrors( undefined ) ).toEqual( {} );
         expect( aboutErrors( [] ) ).toEqual( {} );
+    } );
+} );
+
+describe( 'pageWidthError', () => {
+    it( 'asks for a whole number within the limits, only for a width of your own', () => {
+        [ '600', '1200', '2400' ].forEach( ( width ) => expect( pageWidthError( 'custom', width ) ).toBe( '' ) );
+        [ '', '599', '2401', '900.5', 'abc' ].forEach( ( width ) => expect( pageWidthError( 'custom', width ) ).not.toBe( '' ) );
+        expect( pageWidthError( 'full', '' ) ).toBe( '' );
+        expect( pageWidthError( 'theme', '5' ) ).toBe( '' );
     } );
 } );

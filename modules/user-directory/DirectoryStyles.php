@@ -137,7 +137,18 @@ class DirectoryStyles {
         if ( $this->should_hide_title() ) {
             // Add minimal CSS for block themes as fallback
             $this->add_profile_hide_css();
-        } else {
+            return;
+        }
+
+        /**
+         * Filters whether every post title on the page of a directory gets the large title style.
+         * The new UI answers false: it styles the title of the page alone (Frontend\Directory\Page_Frame).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param bool $style Whether to print the style
+         */
+        if ( apply_filters( 'wpuf_ud_style_page_title', true ) ) {
             // Add listing page styles
             $this->output_listing_title_styles();
         }

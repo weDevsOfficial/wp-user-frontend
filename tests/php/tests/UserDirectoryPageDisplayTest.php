@@ -301,4 +301,24 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'color:#111827!important', $title( [ 'color_source' => 'custom', 'primary_color' => '#ff0000' ] ) );
         $this->assertStringContainsString( 'color:inherit!important', $title( [ 'color_source' => 'theme' ] ) );
     }
+
+    public function test_the_modules_title_style_stays_off_the_page_of_the_new_ui() {
+        $pro = defined( 'WPUF_PRO_ROOT' );
+        require_once $pro ? WPUF_PRO_ROOT . '/modules/user-directory/includes/DirectoryStyles.php' : WPUF_ROOT . '/modules/user-directory/DirectoryStyles.php';
+        $class   = $pro ? '\WPUF\UserDirectory\DirectoryStyles' : '\WeDevs\Wpuf\Modules\User_Directory\DirectoryStyles';
+        $module  = new $class();
+        $content = '[wpuf_user_listing id="' . $this->directory() . '"]';
+        $printed = function () use ( $module ) {
+            $GLOBALS['post'] = get_queried_object();
+
+            return get_echo( [ $module, 'add_styles' ] );
+        };
+
+        // Not drawn by the new UI (a block, the classic UI): as before.
+        $this->open( $content, [], false );
+        $this->assertStringContainsString( 'font-size: 60px', $printed() );
+
+        $this->open( $content );
+        $this->assertStringNotContainsString( '60px', $printed() );
+    }
 }

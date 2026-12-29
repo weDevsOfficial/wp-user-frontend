@@ -136,6 +136,8 @@ class Page_Frame implements Hookable {
 
         // The User Directory module leaves the title out around every profile; here the settings decide.
         add_filter( 'wpuf_ud_hide_profile_title', '__return_false' );
+        // Its title style is for every post title on the page, a list of posts too.
+        add_filter( 'wpuf_ud_style_page_title', '__return_false' );
         add_filter( 'body_class', [ $this, 'body_class' ] );
         add_action( 'wp_head', [ $this, 'print_style' ] );
     }

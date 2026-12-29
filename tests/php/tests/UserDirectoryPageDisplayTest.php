@@ -290,7 +290,7 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
     public function test_the_page_title_has_the_look_of_the_directory() {
         $title = function ( array $settings ) {
             $id = $this->directory( $settings );
-            preg_match( '/:is\(h1,h2\)[^{]*\{([^}]*)\}/', $this->style( $this->open( "[wpuf_user_listing id=\"$id\"]" ) ), $found );
+            preg_match( '/:not\(header,\.entry-header\)[^{]*\{([^}]*)\}/', $this->style( $this->open( "[wpuf_user_listing id=\"$id\"]" ) ), $found );
 
             return $found[1] ?? '';
         };

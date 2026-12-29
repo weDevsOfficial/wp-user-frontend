@@ -241,16 +241,17 @@ class Page_Frame implements Hookable {
     /**
      * The page title as a heading of the directory: its font, a size that fits.
      * The module makes every title 60px, with !important; blocks and the classic
-     * UI keep that, so an id in :not() outranks it here.
+     * UI keep that, so an id in :not() outranks it here. Centred over the list and a
+     * profile alike; a wrapper around the title stays as it is.
      *
      * @param string $selector What the page calls its title
      *
      * @return string
      */
     private function title_css( $selector ) {
-        return 'body:not(#wpuf-ud) :is(h1,h2):is(' . $selector . ')' . self::OTHER_TITLES . '{'
+        return 'body:not(#wpuf-ud) :is(' . $selector . '):not(header,.entry-header)' . self::OTHER_TITLES . '{'
             . 'font:700 clamp(22px,14px + 2.4vw,30px)/1.25 "Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;'
-            . 'color:' . $this->title_color . '!important;padding:0 0 20px!important}';
+            . 'color:' . $this->title_color . '!important;margin:0 auto!important;padding:0 0 20px!important;text-align:center!important}';
     }
 
     /**

@@ -107,8 +107,21 @@
     outline: none;
 }
 
+/* Classic themes style every <button> (Twenty Twenty-One: `button:not(:hover):not(:active):not(...)`), stronger than
+   one class of ours. The id in :not() is on nothing: it lifts the rules of the directory's own buttons above those,
+   all of them alike, so their order among themselves stays. A new button rule here needs it too. */
+.wpuf-frontend:not(#wpuf-ud) :where(.wpuf-ud-tabs__nav button, .wpuf-ud-files__groups button, .wpuf-ud-view-switch button, .wpuf-ud-chip button, .wpuf-ud-az__letter, .wpuf-ud-link, .wpuf-ud-button, .wpuf-ud-search__clear, .wpuf-ud-tag-banner__clear, .wpuf-ud-tag--more) {
+    box-shadow: none;
+}
+
+/* The kit's dropdown, at rest and on hover (kit.css). */
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-select__trigger {
+    background-color: var(--wpuf-m-input-bg, #fff);
+    color: var(--wpuf-m-input-text, #111827);
+}
+
 .wpuf-frontend .wpuf-ud a:focus-visible,
-.wpuf-frontend .wpuf-ud button:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud button:focus-visible {
     border-radius: var(--wpuf-ud-own-radius-sm, 6px);
     outline: 2px solid var(--wpuf-ud-primary);
     outline-offset: 2px;
@@ -118,7 +131,7 @@
 
 /* Buttons and links */
 
-.wpuf-frontend .wpuf-ud-button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -138,53 +151,53 @@
     transition: background-color 0.15s ease;
 }
 
-.wpuf-frontend .wpuf-ud-button:hover,
-.wpuf-frontend .wpuf-ud-button:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button:hover,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button:focus-visible {
     background: var(--wpuf-ud-primary-hover);
     color: var(--wpuf-ud-primary-text);
 }
 
-.wpuf-frontend .wpuf-ud-button:focus-visible,
-.wpuf-frontend .wpuf-ud-link:focus-visible,
-.wpuf-frontend .wpuf-ud-back:focus-visible,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button:focus-visible,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-link:focus-visible,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-back:focus-visible,
 .wpuf-frontend .wpuf-ud-files a:focus-visible {
     outline: 2px solid var(--wpuf-ud-primary);
     outline-offset: 2px;
 }
 
-.wpuf-frontend .wpuf-ud-button:disabled {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
 /* Reset: an outline button, so "nothing to reset yet" reads as a quiet grey
    button, not a faded broken one (#1955). */
-.wpuf-frontend .wpuf-ud-button--secondary {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--secondary {
     background: var(--wpuf-ud-surface);
     box-shadow: inset 0 0 0 1px var(--wpuf-ud-primary);
     color: var(--wpuf-ud-primary);
 }
 
-.wpuf-frontend .wpuf-ud-button--secondary:hover,
-.wpuf-frontend .wpuf-ud-button--secondary:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--secondary:hover,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--secondary:focus-visible {
     background: var(--wpuf-ud-primary-wash);
     color: var(--wpuf-ud-primary-hover);
 }
 
-.wpuf-frontend .wpuf-ud-button--secondary:disabled {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--secondary:disabled {
     opacity: 1;
     background: var(--wpuf-ud-surface);
     box-shadow: inset 0 0 0 1px var(--wpuf-ud-border);
     color: var(--wpuf-ud-faint);
 }
 
-.wpuf-frontend .wpuf-ud-button--icon {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--icon {
     width: 44px;
     min-height: 44px;
     padding: 0;
 }
 
-.wpuf-frontend .wpuf-ud-link {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-link {
     padding: 0;
     border: 0;
     background: none;
@@ -253,7 +266,7 @@
     outline: none;
 }
 
-.wpuf-frontend .wpuf-ud-search__clear {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-search__clear {
     position: absolute;
     right: 8px;
     display: inline-flex;
@@ -294,7 +307,7 @@
     border-bottom-right-radius: 0;
 }
 
-.wpuf-frontend .wpuf-ud-iconbtn {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -313,32 +326,32 @@
 }
 
 /* Joined to the sort select on its left. */
-.wpuf-frontend .wpuf-ud-sortpair .wpuf-select + .wpuf-ud-iconbtn--order {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-sortpair .wpuf-select + .wpuf-ud-iconbtn--order {
     margin-left: -1px;
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
 }
 
-.wpuf-frontend .wpuf-ud-iconbtn svg {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn svg {
     flex: none;
     width: 18px;
     height: 18px;
 }
 
-.wpuf-frontend .wpuf-ud-iconbtn:hover:not(:disabled),
-.wpuf-frontend .wpuf-ud-iconbtn:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn:hover:not(:disabled),
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn:focus-visible {
     position: relative;
     border-color: var(--wpuf-ud-primary);
     background: var(--wpuf-ud-primary-wash);
     color: var(--wpuf-ud-primary);
 }
 
-.wpuf-frontend .wpuf-ud-iconbtn:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn:focus-visible {
     outline: none;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--wpuf-ud-primary) 20%, transparent);
 }
 
-.wpuf-frontend .wpuf-ud-iconbtn:disabled {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn:disabled {
     color: var(--wpuf-ud-faint);
     cursor: not-allowed;
     opacity: 0.6;
@@ -369,7 +382,7 @@
     line-height: 20px;
 }
 
-.wpuf-frontend .wpuf-ud-sort .wpuf-ud-button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-sort .wpuf-ud-button {
     min-height: 40px;
     padding-inline: 24px;
 }
@@ -528,11 +541,11 @@
     max-width: 100%;
 }
 
-.wpuf-frontend .wpuf-ud-card__body > .wpuf-ud-button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__body > .wpuf-ud-button {
     margin-top: auto;
 }
 
-.wpuf-frontend .wpuf-ud-card > .wpuf-ud-button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card > .wpuf-ud-button {
     flex: none;
     align-self: center;
 }
@@ -604,7 +617,7 @@
     margin: 0 auto;
 }
 
-.wpuf-frontend .wpuf-ud-table .wpuf-ud-button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-table .wpuf-ud-button {
     padding-inline: 24px;
     white-space: nowrap;
 }
@@ -747,7 +760,7 @@
     margin: 0 auto;
 }
 
-.wpuf-frontend .wpuf-ud-back {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-back {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -763,7 +776,7 @@
     text-decoration: none;
 }
 
-.wpuf-frontend .wpuf-ud-back:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-back:hover {
     color: var(--wpuf-ud-primary);
 }
 
@@ -924,12 +937,12 @@
     gap: 10px;
 }
 
-.wpuf-frontend .wpuf-ud-actions .wpuf-ud-button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-actions .wpuf-ud-button {
     min-height: 44px;
     padding-inline: 24px;
 }
 
-.wpuf-frontend .wpuf-ud-actions .wpuf-ud-button--icon {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-actions .wpuf-ud-button--icon {
     width: 44px;
     padding: 0;
 }
@@ -939,7 +952,7 @@
     width: 100%;
 }
 
-.wpuf-frontend .wpuf-ud-actions--stack .wpuf-ud-button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-actions--stack .wpuf-ud-button {
     justify-content: space-between;
     width: 100%;
     padding-inline: 16px;
@@ -1024,7 +1037,7 @@
     line-height: 1.7;
 }
 
-.wpuf-frontend .wpuf-ud-bio .wpuf-ud-link {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-bio .wpuf-ud-link {
     margin-left: 6px;
 }
 
@@ -1176,12 +1189,13 @@
     scrollbar-width: none;
 }
 
-.wpuf-frontend .wpuf-ud-tabs__nav button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button {
     position: relative;
     flex: none;
     margin: 0;
     padding: 16px 24px;
     border: 0;
+    border-radius: 0;
     background: none;
     color: var(--wpuf-ud-faint);
     font: inherit;
@@ -1190,26 +1204,26 @@
     cursor: pointer;
 }
 
-.wpuf-frontend .wpuf-ud-tabs__nav button:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button:hover {
     color: var(--wpuf-ud-text);
 }
 
 /* Keyboard focus: a ring inside the tab (an outline would be clipped by the scrolling nav). */
-.wpuf-frontend .wpuf-ud-tabs__nav button:focus {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button:focus {
     outline: none;
 }
 
-.wpuf-frontend .wpuf-ud-tabs__nav button:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button:focus-visible {
     outline: none;
     border-radius: var(--wpuf-ud-own-radius-sm, 6px);
     box-shadow: inset 0 0 0 2px var(--wpuf-ud-primary);
 }
 
-.wpuf-frontend .wpuf-ud-tabs__nav button.is-active {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button.is-active {
     color: var(--wpuf-ud-primary);
 }
 
-.wpuf-frontend .wpuf-ud-tabs__nav button.is-active::after {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button.is-active::after {
     content: "";
     position: absolute;
     right: 0;
@@ -1266,7 +1280,7 @@
     border-bottom: 1px solid var(--wpuf-ud-line);
 }
 
-.wpuf-frontend .wpuf-ud-files__groups button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files__groups button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1282,17 +1296,17 @@
     cursor: pointer;
 }
 
-.wpuf-frontend .wpuf-ud-files__groups button:focus {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files__groups button:focus {
     outline: none;
 }
 
-.wpuf-frontend .wpuf-ud-files__groups button:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files__groups button:focus-visible {
     outline: none;
     border-radius: var(--wpuf-ud-own-radius-sm, 6px);
     box-shadow: inset 0 0 0 2px var(--wpuf-ud-primary);
 }
 
-.wpuf-frontend .wpuf-ud-files__groups button.is-active {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files__groups button.is-active {
     border-bottom-color: var(--wpuf-ud-primary);
     color: var(--wpuf-ud-primary);
 }
@@ -1405,7 +1419,7 @@
         justify-content: flex-start;
     }
 
-    .wpuf-frontend .wpuf-ud-tabs__nav button {
+    .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button {
         padding: 12px 14px;
     }
 }
@@ -1468,7 +1482,7 @@
     border-radius: var(--wpuf-fe-radius);
 }
 
-.wpuf-frontend .wpuf-ud-view-switch button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1483,20 +1497,20 @@
     cursor: pointer;
 }
 
-.wpuf-frontend .wpuf-ud-view-switch button + button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button + button {
     border-left: 1px solid var(--wpuf-ud-border);
 }
 
-.wpuf-frontend .wpuf-ud-view-switch button:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button:hover {
     background: var(--wpuf-ud-soft);
 }
 
-.wpuf-frontend .wpuf-ud-view-switch button[aria-pressed="true"] {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button[aria-pressed="true"] {
     background: var(--wpuf-ud-primary);
     color: var(--wpuf-ud-primary-text);
 }
 
-.wpuf-frontend .wpuf-ud-view-switch button:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button:focus-visible {
     outline: 2px solid var(--wpuf-ud-primary);
     outline-offset: -2px;
 }
@@ -1505,7 +1519,7 @@
     margin: 0 0 16px;
 }
 
-.wpuf-frontend .wpuf-ud-facets__toggle {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__toggle {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -1521,7 +1535,7 @@
     cursor: pointer;
 }
 
-.wpuf-frontend .wpuf-ud-facets__toggle:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__toggle:hover {
     background: var(--wpuf-ud-soft);
 }
 
@@ -1610,7 +1624,7 @@
     border-top: 1px solid var(--wpuf-ud-own-border, #f3f4f6);
 }
 
-.wpuf-frontend .wpuf-ud-facets__actions .wpuf-ud-link {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__actions .wpuf-ud-link {
     color: var(--wpuf-ud-faint);
     font-size: 14px;
 }
@@ -1626,9 +1640,9 @@
     flex: 1 1 auto;
 }
 
-.wpuf-frontend .wpuf-ud-button--quiet,
-.wpuf-frontend .wpuf-ud-button--quiet:hover,
-.wpuf-frontend .wpuf-ud-button--quiet:focus-visible {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--quiet,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--quiet:hover,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--quiet:focus-visible {
     border: 1px solid var(--wpuf-ud-border);
     background: var(--wpuf-ud-surface);
     color: var(--wpuf-ud-body);
@@ -1656,7 +1670,7 @@
     font-weight: 500;
 }
 
-.wpuf-frontend .wpuf-ud-chip button {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-chip button {
     display: inline-flex;
     padding: 0;
     border: 0;
@@ -1694,7 +1708,7 @@
     font-weight: 600;
 }
 
-.wpuf-frontend .wpuf-ud-tag-banner__clear {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tag-banner__clear {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -1732,7 +1746,7 @@
     margin: 0;
 }
 
-.wpuf-frontend .wpuf-ud-tag {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tag {
     display: inline-flex;
     align-items: center;
     padding: 2px 10px;
@@ -1748,12 +1762,12 @@
     cursor: pointer;
 }
 
-.wpuf-frontend .wpuf-ud-tag:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tag:hover {
     background: var(--wpuf-ud-primary);
     color: var(--wpuf-ud-primary-text);
 }
 
-.wpuf-frontend .wpuf-ud-tag--more {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tag--more {
     background: var(--wpuf-ud-own-soft, #f3f4f6);
     color: var(--wpuf-ud-muted);
 }

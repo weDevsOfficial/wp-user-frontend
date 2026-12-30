@@ -1627,7 +1627,7 @@
 }
 
 .wpuf-frontend .wpuf-ud-facet__range input {
-    width: 84px;
+    width: 104px;
     min-width: 0;
     height: 40px;
     margin: 0;
@@ -1642,7 +1642,7 @@
 }
 
 .wpuf-frontend .wpuf-ud-facet__range input[type="date"] {
-    width: 140px;
+    width: 156px;
 }
 
 .wpuf-frontend .wpuf-ud-facet__range input:focus {
@@ -1694,13 +1694,13 @@
         overflow-wrap: anywhere;
     }
 
-    /* Two dates need the whole line, their label is above them. */
-    .wpuf-frontend .wpuf-ud-facet--date {
+    /* The two ends of a range need the whole line, their label is above them. */
+    .wpuf-frontend .wpuf-ud-facet--range {
         flex-wrap: wrap;
     }
 
-    .wpuf-frontend .wpuf-ud-facet--date .wpuf-ud-facet__label,
-    .wpuf-frontend .wpuf-ud-facet--date .wpuf-ud-facet__range {
+    .wpuf-frontend .wpuf-ud-facet--range .wpuf-ud-facet__label,
+    .wpuf-frontend .wpuf-ud-facet--range .wpuf-ud-facet__range {
         flex: 1 0 100%;
     }
 
@@ -1714,11 +1714,20 @@
     .wpuf-frontend .wpuf-ud-facet__range input,
     .wpuf-frontend .wpuf-ud-facet__range input[type="date"] {
         width: 100%;
+        padding: 8px;
     }
 
     .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__actions .wpuf-ud-button {
         flex: 1 1 0;
         justify-content: center;
+    }
+}
+
+@media (max-width: 379px) {
+    /* No room for two dates side by side. */
+    .wpuf-frontend .wpuf-ud-facet__range:has(input[type="date"]) {
+        flex-direction: column;
+        gap: 4px;
     }
 }
 

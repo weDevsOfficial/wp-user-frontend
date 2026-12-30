@@ -465,6 +465,34 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
     }
 
     /**
+     * "Open the filter panel by default" opens the panel of the block on the new UI, and a form without
+     * the chosen fields leaves the view switch in place.
+     */
+    public function test_the_filter_panel_of_the_block_opens_by_default() {
+        self::factory()->user->create();
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile', 'post_status' => 'publish' ] );
+        self::factory()->post->create( [ 'post_type' => 'wpuf_input', 'post_parent' => $form, 'post_status' => 'publish', 'post_content' => maybe_serialize( [ 'input_type' => 'select', 'template' => 'dropdown_field', 'name' => 'team', 'label' => 'Team', 'is_meta' => 'yes', 'options' => [ 'red' => 'Red' ] ] ) ] );
+        $html = function ( array $attributes ) use ( $form ) {
+            return $this->bare( 'WPUF\UserDirectory\Blocks' )->render_user_directory_block( $attributes + [ 'directory_layout' => 'roundGrids', 'enable_search' => false, 'enable_view_toggle' => true, 'default_view' => 'list', 'table_columns' => [ 'display_name' ], 'linked_form_id' => $form, 'filter_fields' => [ 'team' ] ], '', new WP_Block( [ 'blockName' => 'core/paragraph', 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ] ) );
+        };
+
+        $this->assertMatchesRegularExpression( '/wpuf-ud-facets-popover[^>]* hidden>/', $html( [] ) );
+        $this->assertStringContainsString( 'aria-expanded="false"', $html( [] ) );
+
+        $open = $html( [ 'filters_expanded' => true ] );
+        $this->assertDoesNotMatchRegularExpression( '/wpuf-ud-facets-popover[^>]* hidden>/', $open );
+        $this->assertStringContainsString( 'wpuf-ud-facets--open', $open );
+        $this->assertStringContainsString( 'aria-expanded="true"', $open );
+
+        $none = $html( [ 'filter_fields' => [ 'gone' ] ] );
+        $this->assertStringNotContainsString( 'wpuf-ud-facets-trigger', $none );
+        $this->assertStringContainsString( 'wpuf-ud-view-switch', $none );
+
+        add_filter( 'wpuf_ui', fn() => 'classic' );
+        $this->assertStringNotContainsString( 'wpuf-ud-facets--open', $html( [ 'filters_expanded' => true ] ) );
+    }
+
+    /**
      * The table shows a phone number only to viewers allowed to see contact details, as the e-mail.
      */
     public function test_the_block_table_hides_the_phone_from_visitors() {

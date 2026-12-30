@@ -142,7 +142,7 @@ export default function FacetFilter( { facets, active, options, expanded, copyLi
                 <div className="wpuf-ud-facets__panel" role="group" aria-label={ __( 'Advanced Filter', 'wp-user-frontend' ) }>
                     <div className="wpuf-ud-facets__fields">
                         { facets.map( ( facet ) => (
-                            <div key={ facet.key } className={ `wpuf-ud-facet${ 'date' === facet.type ? ' wpuf-ud-facet--date' : '' }` } data-field={ facet.key }>
+                            <div key={ facet.key } className={ `wpuf-ud-facet${ 'number' === facet.type || 'date' === facet.type ? ' wpuf-ud-facet--range' : '' }` } data-field={ facet.key }>
                                 <span className="wpuf-ud-facet__label">{ facet.label }</span>
                                 { 'select' === facet.type && (
                                     <Select value={ draft[ facet.key ] || '' } label={ facet.label } options={ [ { value: '', label: __( 'Any', 'wp-user-frontend' ) }, ...choicesOf( facet ) ] } onChange={ ( value ) => set( facet.key, value ) } />

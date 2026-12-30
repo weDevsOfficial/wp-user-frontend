@@ -62,6 +62,9 @@ class FormPageDisplayTest extends WP_UnitTestCase {
         }
 
         $this->assertSame( 'x', ( new Form_Page() )->add_settings( 'x' ), 'a filter that answers with something else' );
+
+        add_filter( 'wpuf_ui', function () { return 'classic'; } );
+        $this->assertSame( [ 'section' => [] ], ( new Form_Page() )->add_settings( [ 'section' => [] ] ), 'no effect there, so not shown' );
     }
 
     public function test_a_form_saved_before_these_settings_leaves_its_page_alone() {
@@ -87,6 +90,7 @@ class FormPageDisplayTest extends WP_UnitTestCase {
         $this->assertStringNotContainsString( 'max-width', $footer );
 
         $this->assertStringContainsString( Form_Page::ROOT . '{width:auto!important;max-width:' . Page_Frame::FULL_WIDTH, $css( [ 'page_width' => 'full' ] ) );
+        $this->assertStringContainsString( ':is(' . Page_Frame::SELECTORS['page_title'] . ')' . Page_Frame::OTHER_TITLES . '{max-width:' . Page_Frame::FULL_WIDTH, $css( [ 'page_width' => 'full' ] ), 'the title lines up' );
         $this->assertStringContainsString( 'max-width:min(900px,', $css( [ 'page_width' => 'custom', 'page_max_width' => '900' ] ) );
         $this->assertStringContainsString( 'max-width:min(2400px,', $css( [ 'page_width' => 'custom', 'page_max_width' => '99999' ] ), 'never wider than the limit' );
         $this->assertStringContainsString( 'max-width:min(1200px,', $css( [ 'page_width' => 'custom', 'page_max_width' => '1px;}body{display:none' ] ), 'a number or the default' );

@@ -285,7 +285,7 @@ class Page_Frame implements Hookable {
          */
         $selectors = array_map( 'wp_strip_all_tags', (array) apply_filters( 'wpuf_ud_page_selectors', self::SELECTORS ) ) + self::SELECTORS;
         $is_form   = Form_Page::ROOT === $this->root;
-        $css       = $this->width_css() . ( $is_form ? '' : $this->title_css( $selectors['page_title'] ) ) . $this->space_css( $selectors );
+        $css       = $this->width_css( $selectors['page_title'] ) . ( $is_form ? '' : $this->title_css( $selectors['page_title'] ) ) . $this->space_css( $selectors );
 
         foreach ( [ 'page_header', 'page_footer' ] as $part ) {
             if ( ! $this->display[ $part ] && ! wp_is_block_theme() ) {
@@ -366,9 +366,11 @@ class Page_Frame implements Hookable {
      * Room for the directory or form whatever the theme gives a page: what it stands in
      * loses its limit, and it gets its own, for the list and a profile alike.
      *
+     * @param string $title What the page calls its title
+     *
      * @return string
      */
-    private function width_css() {
+    private function width_css( $title ) {
         if ( 'theme' === $this->display['page_width'] ) {
             return '';
         }
@@ -380,7 +382,9 @@ class Page_Frame implements Hookable {
 
         if ( Form_Page::ROOT === $this->root ) {
             // In a block theme the mount hands the width of the theme down to the form (forms.css).
-            return $room . $this->root . '{' . $own . '}' . $this->root . '>:not(script){max-width:none!important}';
+            return $room . $this->root . '{' . $own . '}' . $this->root . '>:not(script){max-width:none!important}'
+                // The title lines up with the form.
+                . 'body :is(' . $title . ')' . self::OTHER_TITLES . '{max-width:' . $width . '!important;margin-inline:auto!important}';
         }
 
         return $room

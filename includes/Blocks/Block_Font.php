@@ -72,7 +72,8 @@ class Block_Font implements Hookable {
 
         foreach ( self::BLOCKS as $block ) {
             $class = '.wp-block-' . str_replace( '/', '-', $block );
-            $css   = ":where($class):not(#wpuf-font) :where(" . self::PARTS . '){font-family:inherit}';
+            // A heading block in ours keeps the font the theme gives headings; a picked font takes it along.
+            $css = ":where($class):not(#wpuf-font) :where(" . self::PARTS . '):where(:not(.wp-block-heading,.wp-block-heading *)){font-family:inherit}';
 
             // The sheet of these two names a font on the block itself, as strong as the Site Editor's rule.
             if ( 0 === strpos( $block, 'wpuf-ud/' ) ) {

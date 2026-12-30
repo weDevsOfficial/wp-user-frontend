@@ -405,6 +405,43 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
     }
 
     /**
+     * A field with several values is one line of text, its label apart from it; an empty one is left out.
+     */
+    public function test_the_custom_field_block_shows_a_list_as_text() {
+        $member = get_userdata( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $blocks = $this->bare( 'WPUF\UserDirectory\Blocks' );
+        $text   = function ( $value ) use ( $member, $blocks ) {
+            update_user_meta( $member->ID, 'wpuf_skills', $value );
+
+            return trim( wp_strip_all_tags( $this->call( $blocks, 'render_parsed_block_with_context', [ 'blockName' => 'wpuf-ud/custom-field', 'attrs' => [ 'metaFieldKey' => 'wpuf_skills', 'fieldLabel' => 'Skills' ] ], [ 'wpuf-ud/userObject' => $member ] ) ) );
+        };
+
+        $this->assertSame( 'Skills: Medicine, Science', $text( [ 'Medicine', 'Science' ] ) );
+        $this->assertSame( 'Skills: Main street 1, Dhaka', $text( [ 'street' => 'Main street 1', 'zip' => '', 'more' => [ 'city' => 'Dhaka' ] ] ) );
+        $this->assertSame( 'Skills: Medicine', $text( 'Medicine' ) );
+        $this->assertSame( '', $text( [ '', [] ] ) );
+    }
+
+    /**
+     * The width and the font picked in the editor are on the block's wrapper; an unknown width is not.
+     */
+    public function test_the_directory_block_prints_its_width_and_font() {
+        $open = function ( array $attributes ) {
+            $html = $this->bare( 'WPUF\UserDirectory\Blocks' )->render_user_directory_block( $attributes + [ 'directory_layout' => 'table', 'table_columns' => [ 'display_name' ], 'enable_search' => false ], '', new WP_Block( [ 'blockName' => 'core/paragraph', 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ] ) );
+
+            return substr( $html, 0, (int) strpos( $html, '>' ) );
+        };
+
+        self::factory()->user->create();
+        $this->assertStringContainsString( 'wp-block-wpuf-ud-directory', $open( [] ) );
+        $this->assertStringNotContainsString( 'align', $open( [] ) );
+        $this->assertStringContainsString( ' alignwide', $open( [ 'align' => 'wide' ] ) );
+        $this->assertStringContainsString( ' alignfull', $open( [ 'align' => 'full' ] ) );
+        $this->assertStringNotContainsString( 'align', $open( [ 'align' => 'left' ] ) );
+        $this->assertStringContainsString( 'has-inter-font-family', $open( [ 'fontFamily' => 'inter' ] ) );
+    }
+
+    /**
      * The table shows a phone number only to viewers allowed to see contact details, as the e-mail.
      */
     public function test_the_block_table_hides_the_phone_from_visitors() {

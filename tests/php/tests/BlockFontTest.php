@@ -42,6 +42,7 @@ class BlockFontTest extends WP_UnitTestCase {
         };
 
         $this->assertStringContainsString( ':where(.wp-block-wpuf-post-form):not(#wpuf-font)', $rule() );
+        $this->assertStringContainsString( ':not(.wp-block-heading,.wp-block-heading *)', $rule(), 'the heading font of the theme stays' );
         $this->assertStringContainsString( 'body .wp-block-wpuf-ud-directory{font-family:inherit}', $rule() );
 
         $font = function ( $theme_json ) {

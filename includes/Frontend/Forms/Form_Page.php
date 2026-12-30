@@ -8,6 +8,7 @@
 
 namespace WeDevs\Wpuf\Frontend\Forms;
 
+use WeDevs\Wpuf\Admin\Ui_Switch;
 use WeDevs\Wpuf\Frontend\Renderer;
 use WeDevs\Wpuf\Platform\Contracts\Hookable;
 use WeDevs\Wpuf\Platform\UserDirectory\PageDisplay;
@@ -59,13 +60,14 @@ class Form_Page implements Hookable {
      * @return array
      */
     public function add_settings( $display ) {
-        if ( ! is_array( $display ) || ! isset( $display['section'] ) || ! is_array( $display['section'] ) ) {
+        // The classic design has no page settings: its builder would show them without effect.
+        if ( Ui_Switch::is_classic_site() || ! is_array( $display ) || ! isset( $display['section'] ) || ! is_array( $display['section'] ) ) {
             return $display;
         }
 
         $display['section']['page_display'] = [
             'label'  => __( 'Page Display', 'wp-user-frontend' ),
-            'desc'   => __( 'How the page with this form looks (new design, form shortcode). The other pages of your site stay as your theme has them.', 'wp-user-frontend' ),
+            'desc'   => __( 'How the page with this form looks (form shortcode). The other pages of your site stay as your theme has them.', 'wp-user-frontend' ),
             'fields' => [
                 'page_width'       => [
                     'label'     => __( 'Page Width', 'wp-user-frontend' ),

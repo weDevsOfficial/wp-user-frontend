@@ -133,36 +133,37 @@ class DirectoryService {
         }
 
         $free_images = WPUF_ASSET_URI . '/images/user-directory/';
+        $new_images  = $free_images . 'new/'; // The classic screen keeps its own pictures.
 
         $directory_layouts = [
             'layout-3' => [
                 'name'    => __( 'Round Grid (3x)', 'wp-user-frontend' ),
-                'image'   => $free_images . 'directory-layout-3.png',
+                'image'   => $new_images . 'directory-layout-3.png',
                 'is_free' => true,
             ],
             'layout-1' => [
                 'name'    => __( 'Classic Table', 'wp-user-frontend' ),
-                'image'   => $free_images . 'directory-layout-1.png',
+                'image'   => $new_images . 'directory-layout-1.png',
                 'is_free' => false,
             ],
             'layout-2' => [
                 'name'    => __( 'Round Sidecard (2x)', 'wp-user-frontend' ),
-                'image'   => $free_images . 'directory-layout-2.png',
+                'image'   => $new_images . 'directory-layout-2.png',
                 'is_free' => false,
             ],
             'layout-4' => [
                 'name'    => __( 'Square Grid (3x)', 'wp-user-frontend' ),
-                'image'   => $free_images . 'directory-layout-4.png',
+                'image'   => $new_images . 'directory-layout-4.png',
                 'is_free' => false,
             ],
             'layout-5' => [
                 'name'    => __( 'Round Grid (4x)', 'wp-user-frontend' ),
-                'image'   => $free_images . 'directory-layout-5.png',
+                'image'   => $new_images . 'directory-layout-5.png',
                 'is_free' => false,
             ],
             'layout-6' => [
                 'name'    => __( 'Square Grid (4x)', 'wp-user-frontend' ),
-                'image'   => $free_images . 'directory-layout-6.png',
+                'image'   => $new_images . 'directory-layout-6.png',
                 'is_free' => false,
             ],
         ];
@@ -173,17 +174,17 @@ class DirectoryService {
         $profile_layouts = [
             'layout-2' => [
                 'name'    => __( 'Centered', 'wp-user-frontend' ),
-                'image'   => $free_images . 'profile-layout-2.png',
+                'image'   => $new_images . 'profile-layout-2.png',
                 'is_free' => true,
             ],
             'layout-1' => [
                 'name'    => __( 'Navigator', 'wp-user-frontend' ),
-                'image'   => $free_images . 'profile-layout-1.png',
+                'image'   => $new_images . 'profile-layout-1.png',
                 'is_free' => false,
             ],
             'layout-3' => [
                 'name'    => __( 'Spotlight', 'wp-user-frontend' ),
-                'image'   => $free_images . 'profile-layout-3.png',
+                'image'   => $new_images . 'profile-layout-3.png',
                 'is_free' => false,
             ],
         ];

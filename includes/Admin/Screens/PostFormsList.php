@@ -42,6 +42,13 @@ class PostFormsList extends Screen {
     private $loaded_styles = null;
 
     /**
+     * Scripts it enqueued.
+     *
+     * @var string[]
+     */
+    private $loaded_scripts = [];
+
+    /**
      * Menu slug
      *
      * @since WPUF_SINCE
@@ -312,22 +319,25 @@ class PostFormsList extends Screen {
     }
 
     /**
-     * The load hook once per request; later calls enqueue the stylesheets it
-     * enqueued again (each app group starts from the page's style queue).
+     * The load hook once per request; later calls enqueue the stylesheets and
+     * scripts it enqueued again (each app group starts from the page's own queues).
      *
      * @return void
      */
     private function load_once() {
         if ( null !== $this->loaded_styles ) {
             array_map( 'wp_enqueue_style', $this->loaded_styles );
+            array_map( 'wp_enqueue_script', $this->loaded_scripts );
 
             return;
         }
 
-        $before = wp_styles()->queue;
+        $before  = wp_styles()->queue;
+        $scripts = wp_scripts()->queue;
         $this->load();
         $this->load_page_extras();
-        $this->loaded_styles = array_values( array_diff( wp_styles()->queue, $before ) );
+        $this->loaded_styles  = array_values( array_diff( wp_styles()->queue, $before ) );
+        $this->loaded_scripts = array_values( array_diff( wp_scripts()->queue, $scripts ) );
     }
 
     /**

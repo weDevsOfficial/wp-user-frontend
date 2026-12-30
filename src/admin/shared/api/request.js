@@ -16,6 +16,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 
+import { startWaiting } from './busy';
 import { isResponseLike, readJsonResponse } from './parse';
 
 export const REQUEST_TIMEOUT_MS = 30000;
@@ -155,18 +156,24 @@ export async function request( path, options = {} ) {
         return call.finally( () => clearTimeout( timer ) );
     };
 
-    for ( let attempt = 0; ; attempt++ ) {
-        try {
-            return await once();
-        } catch ( raw ) {
-            const error = normalizeError( raw );
-            const retry = idempotent && error.status >= 500 && attempt < MAX_RETRIES && ! callerSignal?.aborted;
+    const stopWaiting = startWaiting();
 
-            if ( ! retry ) {
-                throw error;
+    try {
+        for ( let attempt = 0; ; attempt++ ) {
+            try {
+                return await once();
+            } catch ( raw ) {
+                const error = normalizeError( raw );
+                const retry = idempotent && error.status >= 500 && attempt < MAX_RETRIES && ! callerSignal?.aborted;
+
+                if ( ! retry ) {
+                    throw error;
+                }
+
+                await wait( 300 * ( attempt + 1 ) );
             }
-
-            await wait( 300 * ( attempt + 1 ) );
         }
+    } finally {
+        stopWaiting();
     }
 }

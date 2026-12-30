@@ -14,10 +14,12 @@
  */
 import { doAction } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
+import { startWaiting } from '@wpuf/api';
 
 import renderNotFound from './not-found';
 import renderStateCard from './state-card';
 import setTitle from './title';
+import opens from './top-line';
 
 const boot = window.wpufAdmin || {};
 const app = boot.app || { routes: [], globals: {}, pageUrl: window.location.href };
@@ -226,7 +228,7 @@ const syncNotices = () => {
 };
 
 /**
- * Another screen's sheets switched on next to the current route's (the Modules
+ * Another screen's scripts and sheets next to the current route's (the Modules
  * screen's settings dialog shows a settings section): loads them like a route
  * change, without switching the current group off.
  *
@@ -235,6 +237,8 @@ const syncNotices = () => {
  * @return {Promise<Function>} Switches the borrowed sheets off again.
  */
 const borrowStyles = async ( group ) => {
+    await loadScripts( group );
+
     const loads = [];
     const borrowed = [];
 
@@ -397,6 +401,72 @@ const preloadStyles = ( group ) => {
 };
 
 /**
+ * Run one held script tag: its translations, inline scripts and file, in order.
+ *
+ * @param {HTMLTemplateElement} placeholder Placeholder (AppPage::route_script_tag()).
+ */
+const runScripts = async ( placeholder ) => {
+    for ( const held of placeholder.content.querySelectorAll( 'script' ) ) {
+        const script = document.createElement( 'script' );
+
+        [ ...held.attributes ].forEach( ( { name, value } ) => script.setAttribute( name, value ) );
+        script.text = held.text;
+        // WordPress's CSP plugins: a nonce is not readable as an attribute once it is in the page.
+        script.nonce = held.nonce;
+
+        const done = script.src ? new Promise( ( resolve, reject ) => {
+            script.addEventListener( 'load', resolve, { once: true } );
+            script.addEventListener( 'error', () => reject( new Error( `Could not load ${ script.src }` ) ), { once: true } );
+        } ) : null;
+
+        placeholder.before( script );
+        await done;
+    }
+
+    placeholder.remove();
+};
+
+/**
+ * Load a group's bundles the first time one of its routes opens. Files are
+ * fetched side by side and run one after the other, in the order the page
+ * would have printed them. One that fails stays held, so the next visit
+ * tries again.
+ *
+ * @param {string} [group] Load group; all that are left without one.
+ *
+ * @return {Promise} Resolves when they have run (or failed).
+ */
+let scriptsDone = Promise.resolve();
+
+const loadScripts = ( group ) => {
+    const held = [ ...document.querySelectorAll( 'template[data-wpuf-route-script]' ) ]
+        .filter( ( placeholder ) => ! group || placeholder.dataset.screens.split( ' ' ).includes( group ) );
+
+    held.forEach( ( placeholder ) => placeholder.content.querySelectorAll( 'script[src]' ).forEach( ( { src } ) => {
+        const link = document.createElement( 'link' );
+
+        link.rel = 'preload';
+        link.as = 'script';
+        link.href = src;
+        document.head.append( link );
+    } ) );
+
+    // One group after the other: a quick second click waits for the scripts both need.
+    scriptsDone = scriptsDone.then( async () => {
+        for ( const placeholder of held.filter( ( { isConnected } ) => isConnected ) ) {
+            try {
+                await runScripts( placeholder );
+            } catch ( error ) {
+                window.console?.error( error );
+                break;
+            }
+        }
+    } );
+
+    return scriptsDone;
+};
+
+/**
  * Put a group's stylesheets in the order its own page printed them, in the
  * slots they already take (their order against other sheets stays). Two
  * screens can print the same sheets in a different order, and rules of the
@@ -505,9 +575,19 @@ const showNotFound = () => {
 };
 
 /**
- * Show the route of the current hash.
+ * Show the route of the current hash; the line along the top runs meanwhile.
  */
 const render = async () => {
+    const stopWaiting = startWaiting();
+
+    try {
+        await showRoute();
+    } finally {
+        stopWaiting();
+    }
+};
+
+const showRoute = async () => {
     // A newer navigation wins: a route still waiting for its sheets when the
     // next click comes must not mount after it (fast clicks left two screens).
     const token = ++renderToken;
@@ -564,10 +644,37 @@ const render = async () => {
         return;
     }
 
+    // The new route's bundles and sheets load first, with the old screen (or the
+    // page's skeleton) still there: the switch itself then never feels stuck.
+    const group = route.group || route.screen;
+
+    opens();
+    await Promise.all( [ loadScripts( group ), preloadStyles( group ) ] );
+
+    if ( token !== renderToken ) {
+        return;
+    }
+
+    // A load step that did not name its bundle: it may be among the ones left.
+    if ( ! screens[ route.app ] ) {
+        await loadScripts();
+
+        if ( token !== renderToken ) {
+            return;
+        }
+    }
+
     const screen = screens[ route.app ];
 
     if ( ! screen ) {
-        window.location.replace( pageUrl( route, params, query ) );
+        // The page came from there already: asking again would never end.
+        if ( ( app.initialRoute || '' ).split( '?' )[ 0 ] === path ) {
+            unmountCurrent();
+            current = null;
+            showNotFound();
+        } else {
+            window.location.replace( pageUrl( route, params, query ) );
+        }
 
         return;
     }
@@ -577,14 +684,6 @@ const render = async () => {
     const animate = !! current && 'function' === typeof document.startViewTransition && ! window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches;
 
     if ( animate ) {
-        // The new route's sheets load first, with the old screen still live: the
-        // transition then only covers the swap itself, so it never feels stuck.
-        await preloadStyles( route.group || route.screen );
-
-        if ( token !== renderToken ) {
-            return;
-        }
-
         const transition = document.startViewTransition( () => swap( { route, params, query, key, screen, token, animate } ) );
 
         transition.ready.catch( () => {} );
@@ -623,24 +722,9 @@ const swap = async ( { route, params, query, key, screen, token, animate } ) => 
     syncPage( route );
     wantedGroup = group;
 
-    // A loading state while the route's stylesheets load (the screen mounts only
-    // once they apply, so it never shows unstyled). Shown after 150ms so a fast
-    // switch does not flash it; inline styles, as the sheets may not be there yet.
     motionStyles();
 
-    const loading = document.createElement( 'div' );
-    const showLoading = window.setTimeout( () => {
-        loading.className = 'wpuf-route-loading wpuf-page-enter';
-        loading.setAttribute( 'role', 'status' );
-        loading.setAttribute( 'aria-label', __( 'Loading…', 'wp-user-frontend' ) );
-        loading.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:60vh;';
-        loading.innerHTML = '<span style="width:28px;height:28px;border:3px solid #d1fae5;border-top-color:#059669;border-radius:50%;animation:wpuf-route-spin .8s linear infinite;display:inline-block"></span><style>@keyframes wpuf-route-spin{to{transform:rotate(360deg)}}</style>';
-        container().append( loading );
-    }, 150 );
-
     await activateStyles( group );
-    window.clearTimeout( showLoading );
-    loading.remove();
 
     if ( token !== renderToken ) {
         return;

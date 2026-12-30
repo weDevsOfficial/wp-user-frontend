@@ -145,6 +145,10 @@ class AppPage {
     public function load() {
         $globals  = [];
         $styles   = wp_styles();
+        $scripts  = wp_scripts();
+        $in_page  = $scripts->queue;
+        $enqueued = $in_page;
+        $not_ours = $this->resolved( $scripts, $in_page );
         $baseline = $styles->queue;
         // WordPress enqueues `colors` (with `wp-admin` and `buttons`) on every
         // admin page later, in admin-header.php: those sheets are never a screen's own.
@@ -163,8 +167,15 @@ class AppPage {
                 // Each group loads on the page's own style queue, so a sheet two
                 // groups enqueue belongs to both (printed only on their routes;
                 // each screen's Tailwind base differs).
-                $styles->queue = $baseline;
-                $group_globals = call_user_func( $load );
+                $styles->queue  = $baseline;
+                $scripts->queue = $in_page;
+                $group_globals  = call_user_func( $load );
+
+                foreach ( array_diff( $this->resolved( $scripts, $scripts->queue ), $not_ours ) as $handle ) {
+                    $this->script_owners[ $handle ][] = $group;
+                }
+
+                $enqueued = $this->merge_queue( $enqueued, $scripts->queue );
 
                 $owned = array_values( array_diff( $this->resolved_styles(), $global ) );
 
@@ -186,7 +197,8 @@ class AppPage {
             }
         }
 
-        $styles->queue = $queue;
+        $styles->queue  = $queue;
+        $scripts->queue = $enqueued;
 
         wp_enqueue_script( self::HANDLE );
 
@@ -211,6 +223,7 @@ class AppPage {
 
         add_action( 'admin_print_styles', [ $this, 'hold_inline_styles' ], 1 );
         add_filter( 'style_loader_tag', [ $this, 'route_style_tag' ], 10, 4 );
+        add_filter( 'script_loader_tag', [ $this, 'route_script_tag' ], PHP_INT_MAX, 2 );
         add_filter( 'admin_body_class', [ $this, 'body_class' ] );
         add_filter( 'admin_footer_text', '__return_empty_string', 99 );
         add_filter( 'update_footer', '__return_empty_string', 99 );
@@ -225,6 +238,20 @@ class AppPage {
      * @var array
      */
     private $style_owners = [];
+
+    /**
+     * Load groups that brought each script handle (handle => group ids).
+     *
+     * @var array
+     */
+    private $script_owners = [];
+
+    /**
+     * Scripts another script on the page needs right away, and the queue they were found for.
+     *
+     * @var array
+     */
+    private $needed_scripts = [ [], [] ];
 
     /**
      * Print order of each load group's stylesheets (group => handles).
@@ -301,6 +328,73 @@ class AppPage {
     }
 
     /**
+     * Whether a script is a screen's bundle, which can wait until one of the
+     * screen's routes opens: a file of the free or the Pro plugin that only
+     * load steps enqueued. The shared layer is on every route.
+     *
+     * @param string $handle Script handle
+     *
+     * @return bool
+     */
+    private function is_screen_script( $handle ) {
+        if ( empty( $this->script_owners[ $handle ] ) || in_array( $handle, [ self::HANDLE, 'wpuf-admin-runtime', 'wpuf-admin-ui' ], true ) ) {
+            return false;
+        }
+
+        $src = (string) wp_scripts()->registered[ $handle ]->src;
+
+        foreach ( array_filter( [ WPUF_ROOT_URI, defined( 'WPUF_PRO_ROOT_URI' ) ? WPUF_PRO_ROOT_URI : '' ] ) as $url ) {
+            if ( 0 === strpos( $src, trailingslashit( $url ) ) ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Print a screen's bundle, with its translations and inline scripts, as an
+     * inert placeholder; the shell runs it when one of the screen's routes
+     * opens. Not when the page opens with that route, or when a script that is
+     * not ours needs it: an add-on's script runs right away, as it always did.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param string $tag    Script tag with its inline scripts
+     * @param string $handle Handle
+     *
+     * @return string
+     */
+    public function route_script_tag( $tag, $handle ) {
+        if ( ! $this->is_screen_script( $handle ) || in_array( $this->initial_group, $this->script_owners[ $handle ], true ) ) {
+            return $tag;
+        }
+
+        $scripts = wp_scripts();
+
+        if ( $scripts->queue !== $this->needed_scripts[0] ) {
+            $others               = array_filter(
+                $scripts->queue,
+                function ( $queued ) {
+                    return ! $this->is_screen_script( $queued );
+                }
+            );
+            $this->needed_scripts = [ $scripts->queue, $this->resolved( $scripts, $others ) ];
+        }
+
+        if ( in_array( $handle, $this->needed_scripts[1], true ) ) {
+            return $tag;
+        }
+
+        return sprintf(
+            '<template data-wpuf-route-script data-id="%1$s" data-screens="%2$s">%3$s</template>' . "\n",
+            esc_attr( $handle ),
+            esc_attr( implode( ' ', array_unique( $this->script_owners[ $handle ] ) ) ),
+            $tag
+        );
+    }
+
+    /**
      * Move the inline CSS of held stylesheets into their placeholders (WordPress
      * prints inline styles outside the link tag filter).
      *
@@ -354,13 +448,25 @@ class AppPage {
      * @return string[]
      */
     private function resolved_styles( array $extra = [] ) {
-        $styles = clone wp_styles();
+        return $this->resolved( wp_styles(), array_merge( wp_styles()->queue, $extra ) );
+    }
 
-        $styles->to_do = [];
-        $styles->done  = [];
-        $styles->all_deps( array_merge( $styles->queue, $extra ) );
+    /**
+     * Handles with their dependencies.
+     *
+     * @param \WP_Dependencies $registry Scripts or styles
+     * @param string[]         $handles  Handles
+     *
+     * @return string[]
+     */
+    private function resolved( $registry, array $handles ) {
+        $copy = clone $registry;
 
-        return $styles->to_do;
+        $copy->to_do = [];
+        $copy->done  = [];
+        $copy->all_deps( $handles );
+
+        return $copy->to_do;
     }
 
     /**
@@ -410,9 +516,33 @@ class AppPage {
     public function render() {
         echo '<div class="wpuf-admin-app-wrap">';
         echo '<div class="wpuf-admin-notices" id="wpuf-admin-app-notices" hidden>' . $this->notices . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- other plugins' notice markup, printed as WordPress would.
-        echo '<div id="wpuf-admin-app" class="wpuf-admin-app"></div>';
+        echo '<div id="wpuf-top-line" class="wpuf-top-line" data-state="busy" aria-hidden="true"></div>';
+        // Until the first screen is there: the shape of a page. The shell empties the element.
+        echo '<div id="wpuf-admin-app" class="wpuf-admin-app"><div class="wpuf-app-skeleton" role="status" aria-label="' . esc_attr__( 'Loading…', 'wp-user-frontend' ) . '">';
+        echo '<div class="wpuf-app-skeleton__bar"><i></i></div><div class="wpuf-app-skeleton__card">' . str_repeat( '<i></i>', 6 ) . '</div>';
+        echo '</div></div>';
         echo '</div>';
+        echo '<style>' . self::LOADING_CSS . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a constant.
     }
+
+    /**
+     * The loading line and the skeleton: printed with the page, as they show
+     * before any stylesheet of a screen is there.
+     */
+    const LOADING_CSS = '.wpuf-top-line{position:sticky;top:var(--wp-admin--admin-bar--height,32px);z-index:100;height:0;pointer-events:none}'
+        . '.wpuf-top-line::before{content:"";position:absolute;top:0;inset-inline:0;height:3px;background:#059669;transform:scaleX(0);transform-origin:left;opacity:0}'
+        . '.rtl .wpuf-top-line::before{transform-origin:right}'
+        . '.wpuf-top-line[data-state="busy"]::before{animation:wpuf-line-run 8s cubic-bezier(0,.7,.2,1) forwards}'
+        . '.wpuf-top-line[data-state="done"]::before{animation:wpuf-line-done 350ms ease-out}'
+        . '@keyframes wpuf-line-run{from{transform:scaleX(0);opacity:1}to{transform:scaleX(.9);opacity:1}}'
+        . '@keyframes wpuf-line-done{from{transform:scaleX(.9);opacity:1}45%{transform:scaleX(1);opacity:1}to{transform:scaleX(1);opacity:0}}'
+        . '.wpuf-app-skeleton i{display:block;height:16px;border-radius:6px;background:#e5e7eb;animation:wpuf-skeleton 1.6s ease-in-out infinite}'
+        . '.wpuf-admin-app-wrap:has(.wpuf-app-skeleton) .wpuf-top-line{margin-inline-start:-20px}'
+        . '.wpuf-app-skeleton__bar{display:flex;align-items:center;height:66px;margin-block-end:24px;margin-inline-start:-20px;padding:0 20px;border-bottom:2px solid #f3f4f6;background:#fff}'
+        . '.wpuf-app-skeleton__bar i{width:220px;height:24px}'
+        . '.wpuf-app-skeleton__card{display:grid;gap:24px;margin-inline-end:20px;padding:24px;border-radius:12px;background:#fff}'
+        . '@keyframes wpuf-skeleton{50%{opacity:.5}}'
+        . '@media (prefers-reduced-motion:reduce){.wpuf-top-line{display:none}.wpuf-app-skeleton i{animation:none}}';
 
     /**
      * Notices printed while the app page loads; the app shows them on routes

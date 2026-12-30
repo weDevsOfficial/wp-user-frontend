@@ -49,6 +49,13 @@ class Admin_Form_Builder {
     private static $app_styles = null;
 
     /**
+     * Scripts it enqueued.
+     *
+     * @var string[]
+     */
+    private static $app_scripts = [];
+
+    /**
      * Class contructor
      *
      * @since 2.5
@@ -178,18 +185,21 @@ class Admin_Form_Builder {
      */
     public static function enqueue_app_assets() {
         if ( null === self::$app_styles ) {
-            $before = wp_styles()->queue;
+            $before  = wp_styles()->queue;
+            $scripts = wp_scripts()->queue;
 
             self::enqueue_libraries();
             wp_enqueue_script( 'wpuf-form-builder-screen' );
                 add_action( 'admin_footer', [ __CLASS__, 'custom_dequeue' ] );
             add_action( 'admin_footer', [ __CLASS__, 'retired_footer' ] );
 
-            self::$app_styles = array_values( array_diff( wp_styles()->queue, $before ) );
+            self::$app_styles  = array_values( array_diff( wp_styles()->queue, $before ) );
+            self::$app_scripts = array_values( array_diff( wp_scripts()->queue, $scripts ) );
         } else {
             // The hooks fire once; a second builder group (registration forms)
-            // gets the same stylesheets.
+            // gets the same stylesheets and scripts.
             array_map( 'wp_enqueue_style', self::$app_styles );
+            array_map( 'wp_enqueue_script', self::$app_scripts );
         }
 
         // Scripts that read these at load time find them; a builder's own

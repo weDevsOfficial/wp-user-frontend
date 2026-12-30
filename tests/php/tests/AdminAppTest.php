@@ -202,6 +202,76 @@ class AdminAppTest extends WP_UnitTestCase {
         $this->assertStringContainsString( '<template', $this->app()->route_style_tag( 'x', 'wpuf-test-screen-sheet' ) );
     }
 
+    /**
+     * A screen's bundle waits, with its inline scripts, until one of its routes opens. Not on the
+     * page that opens with it, and not when an add-on's script needs it right away.
+     */
+    public function test_a_screen_bundle_waits_for_its_route() {
+        $screen = new class() extends Screen {
+            public function slug() {
+                return 'zz-lazy';
+            }
+
+            public function render() {}
+
+            public function load() {
+                wp_register_script( 'zz-lazy-lib', WPUF_ASSET_URI . '/js/zz-lib.js', [ 'jquery' ], '1', true );
+                wp_enqueue_script( 'zz-lazy', WPUF_ASSET_URI . '/js/zz.js', [ 'zz-lazy-lib', 'wpuf-admin-runtime' ], '1', true );
+                wp_add_inline_script( 'zz-lazy', 'window.zzLazy = 1;', 'before' );
+                wp_enqueue_script( 'zz-foreign', 'https://example.com/foreign.js', [], '1', true );
+            }
+
+            public function app_routes() {
+                return [
+                    [ 'id' => 'zz-lazy', 'path' => '/zz-lazy', 'title' => 'Lazy', 'app' => 'zz', 'in_app' => true ],
+                ];
+            }
+        };
+        $print  = function ( $route = '' ) use ( $screen ) {
+            $_GET['wpuf_route']  = $route;
+            wp_scripts()->queue = [];
+            wp_scripts()->done  = [];
+            $registry            = new Registry();
+            $registry->add( $screen );
+            $app = new AppPage( $registry, wpuf()->platform()->get( \WeDevs\Wpuf\Admin\BootPayload::class ) );
+            $app->load();
+
+            return function () use ( $app ) {
+                ob_start();
+                wp_scripts()->do_items();
+                remove_filter( 'script_loader_tag', [ $app, 'route_script_tag' ], PHP_INT_MAX );
+                unset( $_GET['wpuf_route'] );
+
+                return ob_get_clean();
+            };
+        };
+
+        $html = $print()();
+        $this->assertMatchesRegularExpression( '#<template data-wpuf-route-script data-id="zz-lazy" data-screens="zz-lazy">.*zzLazy = 1.*/js/zz\.js.*</template>#s', $html );
+        $this->assertStringContainsString( '<template data-wpuf-route-script data-id="zz-lazy-lib"', $html );
+        $this->assertStringNotContainsString( 'data-id="zz-foreign"', $html, 'only our own files' );
+        $this->assertStringNotContainsString( 'data-id="jquery', $html );
+        $this->assertStringNotContainsString( 'data-id="wpuf-admin-runtime"', $html, 'the shared layer is on every route' );
+        $this->assertLessThan( strpos( $html, 'data-id="zz-lazy"' ), strpos( $html, 'data-id="zz-lazy-lib"' ) );
+
+        $this->assertStringNotContainsString( 'data-id="zz-lazy', $print( '/zz-lazy' )(), 'the page opens with this route' );
+
+        $run = $print();
+        wp_enqueue_script( 'zz-addon', 'https://example.com/addon.js', [ 'zz-lazy' ], '1', true );
+        $this->assertStringNotContainsString( 'data-id="zz-lazy', $run(), 'an add-on needs it' );
+    }
+
+    /**
+     * The builder's load step runs once a request, and every screen that calls it gets its scripts.
+     */
+    public function test_a_second_builder_gets_the_scripts_too() {
+        foreach ( [ 'first', 'second' ] as $time ) {
+            wp_scripts()->queue = [];
+            \WeDevs\Wpuf\Admin\Forms\Admin_Form_Builder::enqueue_app_assets();
+            $this->assertContains( 'wpuf-form-builder-screen', wp_scripts()->queue, $time );
+        }
+    }
+
     public function test_the_media_window_has_its_styles_on_every_route() {
         $this->app()->load();
 

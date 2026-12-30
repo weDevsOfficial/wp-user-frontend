@@ -146,7 +146,7 @@ Result: 62 pass, 0 partial, 0 fail, of 62 questions.
 
 **Settings assumed:** pack with posts; form charged with force pack.
 
-**Expected answer:** Not exactly an edit: the first Submit of a draft with `_wpuf_draft_pending` and no GMT date is a new submission (gate, captcha, form status, add-post hooks). Save Draft itself fires `wpuf_draft_post_after_insert`: on pay-per-post (or force pack with fallback and no posts left) the draft gets payment status `pending` and its author cannot edit or submit it until paid. Save Draft uses no pack post; the first Submit uses one, and later edits none (fixed before release, wpuf-pro#2021).
+**Expected answer:** Not exactly an edit: the first Submit of a post with `_wpuf_draft_pending` that is a draft or pending is a new submission (gate, captcha, form status, add-post hooks). Save Draft itself fires `wpuf_draft_post_after_insert`: on pay-per-post (or force pack with fallback and no posts left) the draft gets payment status `pending` and its author cannot edit or submit it until paid. Save Draft uses no pack post; the first Submit uses one, and later edits none (fixed before release, wpuf-pro#2021).
 
 **Code citations:** `free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()` · `free:includes/Admin/Subscription.php::__construct()`
 

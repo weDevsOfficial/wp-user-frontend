@@ -221,6 +221,22 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
 
         // The fields the edit gets, from this form and from another one that asks no payment.
         wp_set_current_user( $member );
+        // A date the member gave the draft in WordPress does not make it a submitted post.
+        foreach ( [ '2020-01-01 10:00:00', gmdate( 'Y-m-d H:i:s', time() + WEEK_IN_SECONDS ) ] as $date ) {
+            foreach ( [ [], [ 'wpuf_form_status' => 'new' ] ] as $more ) {
+                $dated = self::factory()->post->create( [ 'post_status' => 'draft', 'post_author' => $member ] );
+                update_post_meta( $dated, '_wpuf_draft_pending', 1 );
+                wp_set_current_user( $member );
+                $request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $dated );
+                $request->set_body_params( [ 'date' => str_replace( ' ', 'T', $date ) ] );
+                $this->assertSame( 200, rest_do_request( $request )->get_status() );
+                $this->assertNotSame( '0000-00-00 00:00:00', get_post( $dated )->post_date_gmt );
+
+                $this->assertSame( 'gold', $edit( 'draft', $member, $dated, $more )[0] );
+                $this->assertSame( [ 'pending', 'pending', '62' ], [ get_post_status( $dated ), get_post_meta( $dated, '_wpuf_payment_status', true ), get_post_meta( $dated, '_wpuf_pricing_field_cost', true ) ] );
+            }
+        }
+
         $fields = function ( $status, $form_id, $saved_draft = false ) use ( $member ) {
             $post_id = self::factory()->post->create( [ 'post_status' => $status, 'post_author' => $member ] );
             update_post_meta( $post_id, '_wpuf_draft_pending', $saved_draft ? 1 : '' );

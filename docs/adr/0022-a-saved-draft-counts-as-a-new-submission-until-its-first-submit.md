@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0022
 title: "A saved draft counts as a new submission until its first submit"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-18 for security pass 3; amended 2026-12-30 for default categories)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-18 for security pass 3; amended 2026-12-30 for default categories; amended 2026-12-30 for drafts with a date)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -14,12 +14,12 @@ code_paths:
   - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
   - wp-user-frontend/includes/functions/posts.php
   - wp-user-frontend/includes/Frontend/Forms/Submission_Service.php
-last_verified: 2026-12-27
+last_verified: 2026-12-30
 ---
 
 # A saved draft counts as a new submission until its first submit
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-18 for security pass 3; amended 2026-12-30 for default categories)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-18 for security pass 3; amended 2026-12-30 for default categories; amended 2026-12-30 for drafts with a date)
 
 ## Summary
 
@@ -32,7 +32,7 @@ A post saved with Save Draft carries `_wpuf_draft_pending`; its first Submit is 
 
 ## Rule
 
-- **[Free] new UI.** `$is_new_submission` is true when no post id is posted, or the post has `_wpuf_draft_pending` and no GMT date yet (`free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`; helper `free:includes/functions/posts.php::wpuf_is_draft_pending()`).
+- **[Free] new UI.** `$is_new_submission` is true when no post id is posted, or the post has `_wpuf_draft_pending` and is a draft or pending (`free:includes/Frontend/Forms/Post_Form_Handler.php::submit_post()`; helper `free:includes/functions/posts.php::wpuf_is_draft_pending()`).
 - **[Free] new UI.** A new submission runs the gate `Form::is_submission_open()`, the entry limit and the captcha, and then gets `post_status`, `post_date` and the add-post hooks as a new post.
 - **[Free] new UI.** After a successful save the flag is deleted, so later edits are edits and are not gated again.
 - **[Free] classic UI.** The 4.x copy carries the same flag handling (`free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::submit_post()`).
@@ -42,6 +42,7 @@ A post saved with Save Draft carries `_wpuf_draft_pending`; its first Submit is 
 - **[Free] Amended 2026-12-27, both UIs.** Save Draft on a published or scheduled post follows the form's edit rules: with `edit_post_status` pending, draft or private the post gets that status; otherwise it stays live and the request has to pass `Submission_Validator::validate()` like an edit. A post of any other status keeps it. This replaces "keeps the post status" of 2026-12-11 for live posts. A draft passes the form's role rule and stores categories and tags only through a field the user is shown (`wpuf_shown_form_fields()`, `wpuf_submitted_category_ids()`); when the request may not set categories the post keeps its own.
 - **[Free] Amended 2026-12-28, both UIs.** A new draft needs a `wpuf_forms` form id, a published form (an admin may still test another one) and the form's Save Draft setting (`draft_post`) on. A draft the form already made stays editable when the setting is turned off later. An unpublished form takes no new submissions either, and the first Submit of a saved draft is one; a post it already took stays editable (wpuf-pro#2091).
 - **[Free] Amended 2026-12-30, both UIs.** The form's default category is applied once, after every field, to a new post and to the first Submit of a saved draft. It never replaces a term the request stored or one the draft was given (`free:includes/Traits/FieldableTrait.php::set_default_taxonomy()` and its classic copy) (wpuf-pro#2102).
+- **[Free] Amended 2026-12-30, both UIs.** The status decides with the flag, not the date: a member who may edit the draft in WordPress can give it a date, and it then passed as an edit, without the form's rules, the captcha and the payment. Both submit handlers and Pro's pricing payment ask `wpuf_is_draft_pending()`; there is no second copy of the check.
 
 ## Settings that change it
 
@@ -53,7 +54,7 @@ The form's Save Draft setting (`draft_post`): off or never saved means no new dr
 
 ## Edge cases
 
-- A published, scheduled or private post has a GMT date, so a leftover flag does not make it new again.
+- A leftover flag on a published, scheduled or private post (an editor published the draft in wp-admin) does not make it new again.
 - Pack counts: Save Draft uses nothing, the first Submit uses one post, and the quota flag stops a second count on later edits.
 
 ## Why

@@ -20,6 +20,7 @@ use WeDevs\Wpuf\Builder\HookBridge;
 use WeDevs\Wpuf\Builder\HookDeprecations;
 use WeDevs\Wpuf\Platform\Http\JsonOutputGuard;
 use WeDevs\Wpuf\Platform\ServiceProvider;
+use WeDevs\Wpuf\Platform\UserDirectory\SavedEditorSearch;
 use WeDevs\Wpuf\Platform\VersionGuard;
 
 /**
@@ -122,6 +123,14 @@ class CoreServiceProvider extends ServiceProvider {
             AppPage::class,
             function ( $container ) {
                 return new AppPage( $container->get( Registry::class ), $container->get( BootPayload::class ) );
+            }
+        );
+
+        // The site search skips the user record older Profile blocks saved in a page.
+        $this->share_tagged(
+            SavedEditorSearch::class,
+            function () {
+                return new SavedEditorSearch();
             }
         );
 

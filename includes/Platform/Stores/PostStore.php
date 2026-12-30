@@ -121,6 +121,28 @@ class PostStore {
     }
 
     /**
+     * Ids of the posts whose Profile block (Pro's User Directory) holds the record of the user
+     * who edited them, as versions before 5.0.0 saved it. Not revisions.
+     *
+     * @since WPUF_SINCE
+     *
+     * @return int[]
+     */
+    public function ids_with_saved_editor() {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- kept by SavedEditorSearch.
+        $ids = $wpdb->get_col(
+            $wpdb->prepare(
+                "SELECT ID FROM {$wpdb->posts} WHERE post_type <> 'revision' AND post_content LIKE %s",
+                '%' . $wpdb->esc_like( '<!-- wp:wpuf-ud/profile {' ) . '%' . $wpdb->esc_like( '"userObject":' ) . '%'
+            )
+        );
+
+        return array_map( 'intval', (array) $ids );
+    }
+
+    /**
      * Ids of the posts with a meta key, of any value ('') or of one value.
      *
      * @since WPUF_SINCE

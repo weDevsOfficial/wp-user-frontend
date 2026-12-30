@@ -128,6 +128,8 @@ export default function renderStateCard( root, { icon = 'compass', title = '', t
         const right = Math.max( 0, Math.round( content.right - own.right ) );
         const footer = root.querySelector( '.wpuf-app-state__footer' );
 
+        // The sheets of the screen before may give every child of the app the full width.
+        box.style.width = 'auto';
         box.style.marginLeft = `${ Math.max( 0, 20 - left ) }px`;
         box.style.marginRight = `${ Math.max( 0, 20 - right ) }px`;
 

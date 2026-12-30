@@ -268,6 +268,14 @@ class Submission_Validator {
 
         $value = array_key_exists( $name, $posted ) ? $posted[ $name ] : null;
 
+        if ( 'repeat_field' === $template && ! $conditional && ! empty( $field['inner_fields'] ) && is_array( $field['inner_fields'] ) ) {
+            $error = $this->check_rows( $field['inner_fields'], $value );
+
+            if ( '' !== $error ) {
+                return $error;
+            }
+        }
+
         // Pro's address: each of its parts is required on its own, as in the browser.
         if ( 'address_field' === $template ) {
             return ! $conditional && $this->misses_address_part( $field, $value ) ? $this->required_message( $label ) : '';
@@ -328,6 +336,45 @@ class Submission_Validator {
 
         if ( 'numeric_text_field' === $template || 'numeric_text' === $type || ( 'text_field' === $template && $has_min ) ) {
             return $this->check_number( $field, $value, $label );
+        }
+
+        return '';
+    }
+
+    /**
+     * The first required field an entry of a Repeat Field leaves empty. The form always shows
+     * one entry, so none at all counts as one empty entry. Uploads and the parts of an address
+     * are not stored in an entry, a map or signature has its own script: not checked here.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $inner_fields Fields of an entry
+     * @param mixed $rows         Posted entries
+     *
+     * @return string Error message, '' when nothing is missing
+     */
+    private function check_rows( array $inner_fields, $rows ) {
+        $rows = is_array( $rows ) && $rows ? $rows : [ [] ];
+        $skip = array_merge( self::PASSIVE, self::UPLOADS, [ 'address_field', 'signature_field', 'google_map' ] );
+
+        foreach ( $rows as $row ) {
+            foreach ( $inner_fields as $inner ) {
+                $template = is_array( $inner ) && isset( $inner['template'] ) ? (string) $inner['template'] : '';
+
+                if ( '' === $template || empty( $inner['name'] ) || in_array( $template, $skip, true ) || 'hidden' === ( $inner['input_type'] ?? '' ) ) {
+                    continue;
+                }
+
+                if ( ! $this->is_required( $inner ) || $this->is_conditional( $inner ) || self::is_read_only( $inner ) || ! $this->is_shown( $inner ) ) {
+                    continue;
+                }
+
+                if ( $this->is_empty( is_array( $row ) ? ( $row[ $inner['name'] ] ?? null ) : null, $template ) ) {
+                    $label = trim( wp_strip_all_tags( (string) ( $inner['label'] ?? '' ) ) );
+
+                    return $this->required_message( '' !== $label ? $label : $inner['name'] );
+                }
+            }
         }
 
         return '';

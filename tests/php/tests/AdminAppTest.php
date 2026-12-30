@@ -261,6 +261,24 @@ class AdminAppTest extends WP_UnitTestCase {
         $this->assertStringNotContainsString( 'data-id="zz-lazy', $run(), 'an add-on needs it' );
     }
 
+    /** A page another plugin adds opens as its own page unless it says that it runs in the app. */
+    public function test_an_added_route_without_a_mode_opens_its_own_page() {
+        add_filter(
+            'wpuf_admin_app_routes',
+            function ( $routes ) {
+                $routes[] = [ 'id' => 'zz-own', 'path' => '/zz-own', 'title' => 'Own', 'screen' => 'zz-own' ];
+                $routes[] = [ 'id' => 'zz-in', 'path' => '/zz-in', 'title' => 'In', 'screen' => 'zz-in', 'mode' => 'app', 'app' => 'zz' ];
+
+                return $routes;
+            }
+        );
+
+        $routes = array_column( $this->app()->routes(), null, 'id' );
+        $this->assertSame( [ 'page', admin_url( 'admin.php?page=zz-own' ) ], [ $routes['zz-own']['mode'], $routes['zz-own']['page'] ] );
+        $this->assertSame( 'app', $routes['zz-in']['mode'] );
+        $this->assertSame( 'app', $routes['post-forms']['mode'] );
+    }
+
     /**
      * The builder's load step runs once a request, and every screen that calls it gets its scripts.
      */

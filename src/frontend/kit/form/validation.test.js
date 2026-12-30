@@ -1,4 +1,4 @@
-import { validateField } from './validation';
+import { rowError, validateField } from './validation';
 
 jest.mock( '@wordpress/i18n', () => ( {
     __: ( text ) => text,
@@ -20,6 +20,30 @@ describe( 'numeric range', () => {
         expect( validateField( field, '20' ) ).toBe( '' );
         expect( validateField( field, '' ) ).toBe( '' );
         expect( validateField( { ...field, max_value_field: '0' }, '500' ) ).toBe( '' );
+    } );
+} );
+
+describe( 'required fields inside a Repeat Field', () => {
+    const name = { template: 'text_field', name: 'name', label: 'Name', required: 'yes' };
+    const pick = { template: 'dropdown_field', name: 'pick', label: 'Pick', required: 'yes', options: [ { value: 'a', label: 'A' } ] };
+    const note = { template: 'text_field', name: 'note', label: 'Note', required: 'no' };
+    const field = { template: 'repeat_field', name: 'rows', label: 'Rows', inner_fields: [ name, pick, note ] };
+
+    it( 'are checked in every entry, the first one too when nothing was typed', () => {
+        expect( validateField( field, '' ) ).toBe( 'Name is required.' );
+        expect( validateField( field, [ { name: 'x', pick: 'a' }, { name: ' ', pick: 'a' } ] ) ).toBe( 'Name is required.' );
+        expect( validateField( field, [ { name: 'x', pick: '-1' } ] ) ).toBe( 'Pick is required.' );
+        expect( validateField( field, [ { name: 'x', pick: 'a' }, { name: '0', pick: 'a' } ] ) ).toBe( '' );
+    } );
+
+    it( 'not when a condition may hide them, nor what an entry does not store', () => {
+        expect( rowError( { ...name, wpuf_cond: { condition_status: 'yes' } }, '' ) ).toBe( '' );
+        expect( rowError( { ...name, template: 'image_upload' }, '' ) ).toBe( '' );
+        expect( rowError( note, '' ) ).toBe( '' );
+    } );
+
+    it( 'an old one without inner fields has none', () => {
+        expect( validateField( { ...field, inner_fields: [] }, '' ) ).toBe( '' );
     } );
 } );
 

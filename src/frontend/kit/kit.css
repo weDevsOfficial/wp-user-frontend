@@ -631,6 +631,8 @@
 .wpuf-frontend select.wpuf-select__native.wpuf-select__native {
     position: absolute !important;
     width: 1px !important;
+    min-width: 0 !important;
+    max-width: 1px !important;
     height: 1px !important;
     min-height: 0 !important;
     margin: -1px !important;

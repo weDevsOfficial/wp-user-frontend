@@ -108,6 +108,24 @@ export const UPLOAD_TEMPLATES = [ 'image_upload', 'featured_image', 'file_upload
 /** Templates that never carry a value. */
 export const PASSIVE_TEMPLATES = [ 'section_break', 'custom_html', 'column_field', 'step_start', 'action_hook', 'shortcode', 'toc' ];
 
+// Not checked inside an entry of a Repeat Field, as Submission_Validator::check_rows().
+const NOT_IN_ROWS = [ ...PASSIVE_TEMPLATES, ...UPLOAD_TEMPLATES, 'address_field', 'signature_field', 'google_map' ];
+
+/**
+ * The message of a required field an entry of a Repeat Field leaves empty.
+ *
+ * @param {Object} field Field inside the Repeat Field.
+ * @param {*}      value Its value in the entry.
+ * @return {string} An error message, or ''.
+ */
+export function rowError( field, value ) {
+    if ( ! on( field.required ) || NOT_IN_ROWS.includes( field.template ) || field.server_rendered || isReadOnly( field ) || 'yes' === field.wpuf_cond?.condition_status ) {
+        return '';
+    }
+
+    return isEmpty( value, field ) ? messages.required( String( field.label || '' ).trim() || __( 'This field', 'wp-user-frontend' ) ) : '';
+}
+
 /**
  * @param {Object} field Field settings.
  * @param {*}      value Current value.
@@ -123,6 +141,18 @@ export function validateField( field, value, context = {} ) {
     // A read-only field posts nothing; on edit the server keeps what is stored.
     if ( isReadOnly( field ) ) {
         return '';
+    }
+
+    if ( 'repeat_field' === field.template && field.inner_fields ) {
+        const inner = Object.values( field.inner_fields ).flat();
+        // The form shows one entry before anything is typed.
+        const rows = Array.isArray( value ) && value.length ? value : [ {} ];
+
+        const missing = rows.flatMap( ( row ) => inner.map( ( sub ) => rowError( sub, row?.[ sub.name ] ) ) ).find( Boolean );
+
+        if ( missing ) {
+            return missing;
+        }
     }
 
     const required = on( field.required );

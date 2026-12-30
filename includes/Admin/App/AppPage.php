@@ -123,6 +123,9 @@ class AppPage {
                 return array_merge(
                     [
                         'app'     => '',
+                        // A route that does not say it runs in the app opens its own page.
+                        'mode'    => 'page',
+                        'page'    => admin_url( 'admin.php?page=' . $screen ),
                         'notices' => false,
                         'menu'    => $screen,
                         'group'   => $screen,

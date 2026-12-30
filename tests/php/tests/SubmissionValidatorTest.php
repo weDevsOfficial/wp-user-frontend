@@ -506,6 +506,41 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
         }
     }
 
+    /** A required field inside a Repeat Field, in every entry; the classic form refuses it in the browser. */
+    public function test_required_fields_inside_a_repeat_field() {
+        $validator = new Submission_Validator();
+        $this->with_field_type(
+            'repeat_field',
+            function () use ( $validator ) {
+                $inner = [ $this->field( 'who', 'text_field' ), $this->field( 'pick', 'dropdown_field' ), $this->field( 'note', 'text_field', [ 'required' => 'no' ] ) ];
+                $rows  = $this->field( 'rows', 'repeat_field', [ 'required' => 'no', 'inner_fields' => $inner ] );
+                $check = function ( $posted, $field ) use ( $validator ) {
+                    return $validator->validate( [ $field ], $posted );
+                };
+
+                foreach ( [
+                    'nothing sent'  => [ [], 'Who is required.' ],
+                    'no entries'    => [ [ 'rows' => [] ], 'Who is required.' ],
+                    'made up'       => [ [ 'rows' => 'text' ], 'Who is required.' ],
+                    'not an entry'  => [ [ 'rows' => [ 'text' ] ], 'Who is required.' ],
+                    'second empty'  => [ [ 'rows' => [ [ 'who' => 'A', 'pick' => 'x' ], [ 'who' => ' ', 'pick' => 'x' ] ] ], 'Who is required.' ],
+                    'none selected' => [ [ 'rows' => [ [ 'who' => 'A', 'pick' => '-1' ] ] ], 'Pick is required.' ],
+                    'filled'        => [ [ 'rows' => [ [ 'who' => 'A', 'pick' => 'x' ], [ 'who' => '0', 'pick' => 'x', 'note' => '' ] ] ], '' ],
+                    // An option removed later must not block an old entry: only the empty ones are refused here.
+                    'old option'    => [ [ 'rows' => [ [ 'who' => 'A', 'pick' => 'gone' ] ] ], '' ],
+                ] as $case => list( $posted, $message ) ) {
+                    $this->assertSame( $message, $check( $posted, $rows ), $case );
+                }
+
+                $yes = [ 'wpuf_cond' => [ 'condition_status' => 'yes' ] ];
+                $this->assertSame( '', $check( [], $yes + $rows ), 'the whole field may be hidden' );
+                $this->assertSame( '', $check( [], [ 'inner_fields' => [ $yes + $inner[0] ] ] + $rows ), 'one of its fields may be hidden' );
+                $this->assertSame( '', $check( [], [ 'inner_fields' => [ $this->field( 'pic', 'image_upload' ) ] ] + $rows ), 'an entry stores no upload' );
+                $this->assertSame( 'Rows is required.', $check( [], [ 'required' => 'yes', 'inner_fields' => [ $inner[2] ] ] + $rows ), 'the Repeat Field itself' );
+            }
+        );
+    }
+
     /** With Pro off the form leaves the field out, but admin-ajax knows the builder's preview of it. */
     public function test_the_preview_of_a_pro_field_is_not_required() {
         $previews = ( new \WeDevs\Wpuf\Fields\Form_Pro_Upgrade_Fields() )->get_fields();

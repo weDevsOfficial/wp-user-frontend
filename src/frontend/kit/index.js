@@ -21,7 +21,7 @@ import confirmDialog, { alertDialog, loginDialog } from './ui/dialog';
 import FormRenderer from './form/FormRenderer';
 import useForm, { flatten } from './form/useForm';
 import { isVisible, submitAllowed, visibleNames } from './form/conditions';
-import { messages as validationMessages, validateAll, validateField } from './form/validation';
+import { messages as validationMessages, rowError, validateAll, validateField } from './form/validation';
 import { afterSubmit, buildPayload } from './form/payload';
 import { mergeFormInputs } from './form/formData';
 import useSaveProgress, { withProgress } from './form/progress';
@@ -127,6 +127,7 @@ export {
     isVisible,
     submitAllowed,
     visibleNames,
+    rowError,
     validateAll,
     validateField,
     validationMessages,

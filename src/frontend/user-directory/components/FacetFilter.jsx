@@ -41,6 +41,10 @@ const display = ( facet, value ) => {
         return [].concat( value ).map( ( one ) => facet.choices.find( ( choice ) => choice.value === one )?.label || one ).join( ', ' );
     }
 
+    if ( 'text' === facet.type ) {
+        return String( value );
+    }
+
     const [ a, b ] = ends( value, 'date' === facet.type ? ':' : '-' );
 
     if ( a && b ) {
@@ -124,6 +128,11 @@ export default function FacetFilter( { facets, active, options, expanded, copyLi
         delete next[ key ];
         onApply( next );
     };
+    const apply = () => {
+        onApply( draft );
+        // As the classic popover, unless the admin keeps the panel open.
+        setOpen( !! expanded );
+    };
     const choicesOf = ( facet ) => facet.choices.map( ( choice ) => ( {
         ...choice,
         // A choice no member holds (given the other facets) is off, unless picked.
@@ -153,6 +162,11 @@ export default function FacetFilter( { facets, active, options, expanded, copyLi
                                 { ( 'number' === facet.type || 'date' === facet.type ) && (
                                     <Range facet={ facet } value={ draft[ facet.key ] } onChange={ ( value ) => set( facet.key, value ) } />
                                 ) }
+                                { 'text' === facet.type && (
+                                    <div className="wpuf-ud-facet__range">
+                                        <input type="text" maxLength={ 100 } value={ draft[ facet.key ] || '' } placeholder={ __( 'Contains', 'wp-user-frontend' ) } aria-label={ facet.label } onChange={ ( event ) => set( facet.key, event.target.value ) } onKeyDown={ ( event ) => 'Enter' === event.key && apply() } />
+                                    </div>
+                                ) }
                             </div>
                         ) ) }
                     </div>
@@ -176,11 +190,7 @@ export default function FacetFilter( { facets, active, options, expanded, copyLi
                             </button>
                         ) }
                         <button type="button" className="wpuf-ud-button wpuf-ud-button--quiet" onClick={ () => setOpen( false ) }>{ __( 'Close', 'wp-user-frontend' ) }</button>
-                        <button type="button" className="wpuf-ud-button" onClick={ () => {
-                            onApply( draft );
-                            // As the classic popover, unless the admin keeps the panel open.
-                            setOpen( !! expanded );
-                        } }>{ __( 'Apply', 'wp-user-frontend' ) }</button>
+                        <button type="button" className="wpuf-ud-button" onClick={ apply }>{ __( 'Apply', 'wp-user-frontend' ) }</button>
                     </div>
                 </div>
             ) }

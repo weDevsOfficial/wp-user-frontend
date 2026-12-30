@@ -391,8 +391,8 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
         add_filter( 'wpuf_ud_user_query_args', 'wpuf_ud_apply_facet_filters', 30, 2 );
         wp_set_current_user( 0 );
 
-        $attrs = function ( array $rows ) use ( $form ) {
-            return [ 'roles' => 'zteam_role', 'linked_form_id' => $form, 'pre_filters' => $rows ];
+        $attrs = function ( array $rows ) {
+            return [ 'roles' => 'zteam_role', 'pre_filters' => $rows ];
         };
         $block = function ( array $attrs ) {
             return '<!-- wp:wpuf-ud/directory ' . wp_json_encode( $attrs ) . ' /-->';

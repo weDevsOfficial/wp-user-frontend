@@ -1,6 +1,6 @@
 /**
  * "Set up your Directory": one page with collapsible sections (develop's
- * five wizard steps): Directory Basics, Directory Layout, Profile Layout,
+ * five wizard steps): Directory Basics, Directory Layout, Filters and Tags, Profile Layout,
  * Profile Content, Colors and Corners and Page Display (new) and Advanced Control. Options and Pro locks come from the
  * server (DirectoryService::options()); the server checks every value again.
  * Leaving with unsaved changes asks first (in-app routes and page loads).
@@ -11,13 +11,14 @@ import { useDispatch } from '@wordpress/data';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Accordion, Button, Notice, ErrorState, MultiSelect, NumberInput, PageFooter, PageHeader, PageShell, PicRadio, ProBadge, ProPreview, Select, Skeleton, TextInput, Checkbox, Toggle, UnsavedGuard, notify } from '@wpuf/components';
-import { AppWindow, ArrowLeft, Columns3, IdCard, LayoutGrid, ListChecks, Palette, Save, Settings2 } from 'lucide-react';
+import { AppWindow, ArrowLeft, Columns3, IdCard, LayoutGrid, ListChecks, ListFilter, Palette, Save, Settings2 } from 'lucide-react';
 
 import { addRouteGuard } from '../../../app/client';
 import { store } from '../store';
 import { boot, goTo } from '../boot';
 import AboutBuilder, { TYPES } from './AboutBuilder';
 import DirectoryFeatures from './DirectoryFeatures';
+import { PreFilters } from './MemberFilters';
 import SetupDone from './SetupDone';
 import Readiness from './Readiness';
 import { getMemberCount } from '../api';
@@ -57,7 +58,7 @@ const columnsOf = ( columns ) => {
     return keys.length ? keys : [ 'display_name', 'user_email' ];
 };
 
-const SECTIONS = [ 'basics', 'directory', 'profile', 'content', 'colors', 'display', 'advanced' ];
+const SECTIONS = [ 'basics', 'directory', 'filters', 'profile', 'content', 'colors', 'display', 'advanced' ];
 
 // Pro-only directory features, shown locked to free sites (#1946).
 const PRO_FEATURES = [
@@ -454,6 +455,11 @@ export default function SetupPage( { id: routeId, context } ) {
                                     <UserPicker id="wpuf-ud-exclude" value={ draft.excluded_users } onChange={ ( excluded_users ) => set( { excluded_users } ) } />
                                 </div>
                             </Row>
+                            { pro && (
+                                <Row label={ __( 'Only list matching members', 'wp-user-frontend' ) } help={ __( 'Members have to match every rule. Visitors do not see the rules and can not turn them off.', 'wp-user-frontend' ) }>
+                                    <PreFilters fields={ options.facet_fields || [] } rows={ Array.isArray( draft.pre_filters ) ? draft.pre_filters : [] } onChange={ ( pre_filters ) => set( { pre_filters } ) } />
+                                </Row>
+                            ) }
                         </Accordion>
 
                         <Accordion
@@ -486,6 +492,22 @@ export default function SetupPage( { id: routeId, context } ) {
                                 <Row id="wpuf-ud-columns" label={ __( 'Table Columns', 'wp-user-frontend' ) } help={ __( 'The columns of the table, in this order. Email shows only while Show email is on; the avatar is set under Advanced Control.', 'wp-user-frontend' ) }>
                                     { /* At least one column: none saved means the default columns. */ }
                                     <MultiSelect id="wpuf-ud-columns" className="max-w-md" options={ options.table_columns || [] } value={ draft.columns } onChange={ ( columns ) => columns.length && set( { columns } ) } />
+                                </Row>
+                            ) }
+                        </Accordion>
+
+                        <Accordion
+                            { ...sectionProps( 'filters' ) }
+                            icon={ <ListFilter size={ 16 } aria-hidden="true" /> }
+                            title={ __( 'Filters and Tags', 'wp-user-frontend' ) }
+                            description={ __( 'How visitors narrow the list: filters, first letters and member tags.', 'wp-user-frontend' ) }
+                        >
+                            { pro && <DirectoryFeatures draft={ draft } options={ options } onChange={ set } /> }
+                            { ! pro && (
+                                <Row label={ __( 'More directory features', 'wp-user-frontend' ) } badge={ <ProBadge utm="wpuf-user-directory-features" /> }>
+                                    <ProPreview utm="wpuf-user-directory-features" className="max-w-md" bodyClassName="flex flex-col gap-3 p-1">
+                                        { PRO_FEATURES.map( ( label ) => <Toggle key={ label } label={ label } value="off" /> ) }
+                                    </ProPreview>
                                 </Row>
                             ) }
                         </Accordion>
@@ -642,14 +664,6 @@ export default function SetupPage( { id: routeId, context } ) {
                                     } ) }
                                 </div>
                             </Row>
-                            { pro && <DirectoryFeatures draft={ draft } options={ options } onChange={ set } /> }
-                            { ! pro && (
-                                <Row label={ __( 'More directory features', 'wp-user-frontend' ) } badge={ <ProBadge utm="wpuf-user-directory-features" /> }>
-                                    <ProPreview utm="wpuf-user-directory-features" className="max-w-md" bodyClassName="flex flex-col gap-3 p-1">
-                                        { PRO_FEATURES.map( ( label ) => <Toggle key={ label } label={ label } value="off" /> ) }
-                                    </ProPreview>
-                                </Row>
-                            ) }
                         </Accordion>
 
                         { /* Settings' sticky save card: follows the window bottom, sits above the logo footer. */ }

@@ -27,10 +27,15 @@ export default function Select( { value, options, onChange, placeholder, disable
     const box = useRef( null );
 
     // SmartSelect keeps its own id on the trigger, so <label for={ id }> reaches nothing:
-    // name the trigger by that label and let a click on the label focus it.
+    // name the trigger by that label and let a click on the label focus it. It takes no aria-label either.
     useEffect( () => {
-        const trigger = searchable && id ? box.current?.querySelector( '[data-slot="smart-select-trigger"], [role="combobox"], button' ) : null;
-        const label = trigger ? document.querySelector( `label[for="${ window.CSS?.escape ? window.CSS.escape( id ) : id }"]` ) : null;
+        const trigger = searchable ? box.current?.querySelector( '[data-slot="smart-select-trigger"], [role="combobox"], button' ) : null;
+
+        if ( trigger && ariaLabel ) {
+            trigger.setAttribute( 'aria-label', ariaLabel );
+        }
+
+        const label = trigger && id ? document.querySelector( `label[for="${ window.CSS?.escape ? window.CSS.escape( id ) : id }"]` ) : null;
 
         if ( ! label ) {
             return undefined;
@@ -47,7 +52,7 @@ export default function Select( { value, options, onChange, placeholder, disable
         label.addEventListener( 'click', focus );
 
         return () => label.removeEventListener( 'click', focus );
-    }, [ id, searchable ] );
+    }, [ id, searchable, ariaLabel ] );
 
     if ( searchable ) {
         return (

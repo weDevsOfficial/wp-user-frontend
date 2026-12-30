@@ -1661,6 +1661,10 @@
     width: 156px;
 }
 
+.wpuf-frontend .wpuf-ud-facet__range input[type="text"] {
+    width: 190px;
+}
+
 .wpuf-frontend .wpuf-ud-facet__range input:focus {
     border-color: var(--wpuf-ud-primary);
     outline: none;
@@ -1728,6 +1732,7 @@
     }
 
     .wpuf-frontend .wpuf-ud-facet__range input,
+    .wpuf-frontend .wpuf-ud-facet__range input[type="text"],
     .wpuf-frontend .wpuf-ud-facet__range input[type="date"] {
         width: 100%;
         padding: 8px;

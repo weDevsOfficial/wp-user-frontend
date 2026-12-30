@@ -88,7 +88,7 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
     }
 
     /**
-     * Directory settings with the faceted filter on the test form.
+     * Directory settings with the faceted filter on the fields of the test form.
      *
      * @param array $settings Overrides
      *
@@ -100,7 +100,6 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
                 'roles'          => [ 'all' ],
                 'az_index'       => true,
                 'az_index_by'    => 'display_name',
-                'linked_form_id' => self::$form,
                 'filter_fields'  => [ 'team', 'skills', 'age' ],
                 'pre_filters'    => [],
             ],
@@ -130,9 +129,8 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
             [
                 'az_index'         => 'yes',
                 'az_index_by'      => 'user_email',
-                'linked_form_id'   => self::$form,
                 'filter_fields'    => [ 'team', 'city', 'nope', [ 'field' => 'age' ], 'team' ],
-                'pre_filters'      => [ [ 'field' => 'team', 'value' => 'blue' ], [ 'field' => 'team', 'value' => 'green' ], [ 'field' => 'city', 'value' => 'x' ], [ 'field' => 'age', 'value' => '18-' ] ],
+                'pre_filters'      => [ [ 'field' => 'team', 'value' => 'blue' ], [ 'field' => 'team', 'value' => 'green' ], [ 'field' => 'city', 'value' => 'x', 'match' => 'contains' ], [ 'field' => 'age', 'value' => '18-', 'match' => 'contains' ] ],
                 'show_copy_link'   => '0',
                 'filters_expanded' => 'true',
             ],
@@ -141,18 +139,12 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
 
         $this->assertTrue( $out['az_index'] );
         $this->assertSame( 'display_name', $out['az_index_by'] );
-        $this->assertSame( self::$form, $out['linked_form_id'] );
-        // Text fields never become facets.
-        $this->assertSame( [ 'team', 'age' ], $out['filter_fields'] );
-        $this->assertSame( [ [ 'field' => 'team', 'value' => 'blue' ], [ 'field' => 'age', 'value' => '18-' ] ], $out['pre_filters'] );
+        $this->assertSame( [ 'team', 'city', 'age' ], $out['filter_fields'] );
+        $this->assertSame( [ [ 'field' => 'team', 'value' => 'blue' ], [ 'field' => 'city', 'value' => 'x', 'match' => 'contains' ], [ 'field' => 'age', 'value' => '18-' ] ], $out['pre_filters'] );
         $this->assertFalse( $out['show_copy_link'] );
         $this->assertTrue( $out['filters_expanded'] );
-
-        // Only registration / profile forms link; the fields go with the form.
-        $post = self::factory()->post->create();
-        $out  = ( new DirectoryFilters() )->sanitize( [], [ 'linked_form_id' => $post ], [ 'filter_fields' => [ 'team' ] ] );
-        $this->assertSame( 0, $out['linked_form_id'] );
-        $this->assertSame( [], $out['filter_fields'] );
+        // Only what the screen sends is touched.
+        $this->assertSame( [ 'az_index' => false ], ( new DirectoryFilters() )->sanitize( [], [ 'az_index' => false ], [ 'filter_fields' => [ 'team' ] ] ) );
 
         $tags = ( new MemberTags() )->sanitize( [], [ 'show_member_tags' => 'false', 'tag_visibility_override' => 'admins' ] );
         $this->assertFalse( $tags['show_member_tags'] );
@@ -174,22 +166,27 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
     }
 
     public function test_a_pre_filter_that_lost_its_form_field_never_lists_everybody() {
-        $rows = function ( $field, $value, array $more = [] ) {
-            return $this->settings( [ 'pre_filters' => [ [ 'field' => $field, 'value' => $value ] ] ] + $more );
+        $rows = function ( $field, $value ) {
+            return $this->settings( [ 'pre_filters' => [ [ 'field' => $field, 'value' => $value ] ] ] );
         };
 
         $this->assertSame( [], $this->logins( $rows( 'gone', 'blue' ), [] ) );
         $this->assertSame( [], $this->logins( $rows( 'gone', 'blue' ), [ 'facets' => [ 'team' => 'red' ] ] ) );
-        $this->assertSame( [], $this->logins( $rows( 'team', 'blue', [ 'linked_form_id' => PHP_INT_MAX ] ), [] ) );
+        // The members who still hold the value of a deleted field, nobody else.
+        update_user_meta( self::$users['bob'], 'gone', 'blue' );
+        update_user_meta( self::$users['amy'], 'gone', 'blueish' );
+        $this->assertSame( [ 'bob' ], $this->logins( $rows( 'gone', 'blue' ), [] ) );
         // A choice taken out of the form still means the members who hold it.
         update_user_meta( self::$users['amy'], 'team', 'green' );
         $this->assertSame( [ 'amy' ], $this->logins( $rows( 'team', 'green' ), [] ) );
         $this->assertSame( [], $this->logins( $rows( 'team', 'black' ), [] ) );
         // A row without a value is not finished: no filter yet.
         $this->assertCount( 3, $this->logins( $rows( 'team', '' ), [] ) );
+        // A key that may not be matched lists nobody.
+        $this->assertSame( [], $this->logins( $rows( 'wp_capabilities', 'subscriber' ), [] ) );
 
-        // Saving the directory again does not drop the row, only the admin does.
-        $stored = $rows( 'gone', 'blue' );
+        // Saving the directory again does not drop a saved row, only the admin does.
+        $stored = $rows( 'team', 'black' );
         $save   = function ( array $input, array $stored ) {
             return ( new DirectoryFilters() )->sanitize( [], $input, $stored );
         };
@@ -197,15 +194,165 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
         $this->assertSame( $stored['pre_filters'], $save( $stored, $stored )['pre_filters'] );
         $this->assertSame( [], $save( [ 'pre_filters' => [] ] + $stored, $stored )['pre_filters'] );
         $this->assertSame( [], $save( $stored, [] )['pre_filters'] );
+    }
 
-        $deleted = [ 'linked_form_id' => 99999999 ] + $rows( 'team', 'blue' );
-        $out     = $save( $deleted, $deleted );
-        $this->assertSame( [ 99999999, $deleted['pre_filters'] ], [ $out['linked_form_id'], $out['pre_filters'] ] );
-        $this->assertSame( 0, $save( [ 'linked_form_id' => 0 ] + $deleted, $deleted )['linked_form_id'] );
+    /**
+     * One list of the fields of every registration form (#1582): no form is linked.
+     */
+    public function test_the_fields_come_from_every_form_of_the_site() {
+        $form = function ( array $fields, $status = 'publish', $type = 'wpuf_profile' ) {
+            $id = self::factory()->post->create( [ 'post_type' => $type, 'post_status' => $status ] );
+
+            foreach ( $fields as $i => $field ) {
+                self::factory()->post->create( [ 'post_type' => 'wpuf_input', 'post_parent' => $id, 'post_status' => 'publish', 'menu_order' => $i, 'post_content' => maybe_serialize( $field + [ 'is_meta' => 'yes' ] ) ] );
+            }
+
+            return $id;
+        };
+        $select = [ 'input_type' => 'select', 'template' => 'dropdown_field', 'label' => 'X' ];
+
+        $form(
+            [
+                [ 'name' => 'team', 'options' => [ 'green' => 'Green', 'red' => 'Other label' ] ] + $select,
+                [ 'input_type' => 'text', 'template' => 'text_field', 'name' => 'skills', 'label' => 'Skills as text' ],
+                [ 'input_type' => 'column_field', 'template' => 'column_field', 'name' => 'cols', 'inner_fields' => [ 'column-1' => [ [ 'name' => 'inside', 'options' => [ 'a' => 'A' ] ] + $select ], 'column-2' => [] ] ],
+                [ 'input_type' => 'country_list', 'template' => 'country_list_field', 'name' => 'land', 'label' => 'Country' ],
+                [ 'input_type' => 'country_list', 'template' => 'phone_field', 'name' => 'work_phone', 'label' => 'Phone' ],
+                [ 'input_type' => 'text', 'template' => 'math_captcha', 'name' => 'math', 'label' => 'Captcha' ],
+                [ 'input_type' => 'email', 'template' => 'email_address', 'name' => 'work_mail', 'label' => 'Mail' ],
+                [ 'input_type' => 'password', 'template' => 'password', 'name' => 'password', 'label' => 'Password' ],
+                [ 'input_type' => 'text', 'template' => 'text_field', 'name' => 'user_login', 'label' => 'Login' ],
+                [ 'input_type' => 'text', 'template' => 'text_field', 'name' => 'api_token', 'label' => 'Token' ],
+            ]
+        );
+        $form( [ [ 'name' => 'draft_only', 'options' => [ 'a' => 'A' ] ] + $select ], 'draft' );
+        $form( [ [ 'name' => 'of_a_post', 'options' => [ 'a' => 'A' ] ] + $select ], 'publish', 'wpuf_forms' );
+
+        $catalog = wpuf_ud_get_facet_catalog();
+
+        // The choices of both forms, the label of the first; two types make it text.
+        $this->assertSame( [ 'red' => 'Red', 'blue' => 'Blue', 'green' => 'Green' ], $catalog['team']['choices'] );
+        $this->assertSame( [ 'text', [] ], [ $catalog['skills']['type'], $catalog['skills']['choices'] ] );
+        $this->assertSame( 'text', $catalog['city']['type'] );
+        $this->assertSame( [ 'a' => 'A' ], $catalog['inside']['choices'] );
+        $this->assertSame( 'Bangladesh', $catalog['land']['choices']['BD'] );
+        $this->assertArrayHasKey( 'subscriber', $catalog['wp_role']['choices'] );
+        $this->assertSame( 'date', $catalog['user_registered']['type'] );
+        $this->assertSame( [], array_intersect( [ 'work_phone', 'math', 'work_mail', 'password', 'user_login', 'api_token', 'draft_only', 'of_a_post', 'cols' ], array_keys( $catalog ) ) );
+        $this->assertSame( array_keys( $catalog ), wp_list_pluck( ( new DirectoryFilters() )->options( [] )['facet_fields'], 'key' ) );
+    }
+
+    public function test_members_are_filtered_by_role_registration_date_and_text() {
+        $settings = $this->settings( [ 'filter_fields' => [ 'wp_role', 'user_registered', 'city', [ 'field' => 'crm_score', 'custom' => true, 'label' => 'Score' ] ] ] );
+        update_user_meta( self::$users['bob'], 'city', 'New Rome' );
+        update_user_meta( self::$users['amy'], 'city', 'Paris' );
+        update_user_meta( self::$users['amy'], 'crm_score', 'A 100%' );
+        wp_update_user( [ 'ID' => self::$users['alice'], 'user_registered' => '2020-05-01 10:00:00' ] );
+        get_userdata( self::$users['bob'] )->add_role( 'editor' );
+
+        $with = function ( array $facets, array $more = [] ) use ( $settings ) {
+            return $this->logins( $more + $settings, [ 'facets' => $facets ] );
+        };
+
+        $this->assertSame( [ 'bob' ], $with( [ 'wp_role' => [ 'editor' ] ] ) );
+        $this->assertSame( [ 'alice', 'amy', 'bob' ], $with( [ 'wp_role' => [ 'editor', 'subscriber' ] ] ) );
+        $this->assertSame( [ 'alice' ], $with( [ 'user_registered' => '2020-05-01:2020-05-01' ] ) );
+        $this->assertSame( [ 'amy', 'bob' ], $with( [ 'user_registered' => '2020-05-02:' ] ) );
+        $this->assertSame( [ 'bob' ], $with( [ 'city' => 'rome' ] ) );
+        $this->assertSame( [ 'amy' ], $with( [ 'crm_score' => '100%' ] ) );
+        $this->assertSame( [], $with( [ 'crm_score' => '1%0' ] ) );
+
+        // The admin's rows: the whole text, or a part of it.
+        $row = function ( $value, $match = '' ) use ( $with ) {
+            return $with( [], [ 'pre_filters' => [ [ 'field' => 'city', 'value' => $value ] + ( $match ? [ 'match' => $match ] : [] ) ] ] );
+        };
+        $this->assertSame( [], $row( 'rome' ) );
+        $this->assertSame( [ 'bob' ], $row( 'new rome' ) );
+        $this->assertSame( [ 'bob' ], $row( 'rome', 'contains' ) );
+
+        // The day is the site's: 23:30 in New York is the next day in GMT.
+        update_option( 'timezone_string', 'America/New_York' );
+        wp_update_user( [ 'ID' => self::$users['alice'], 'user_registered' => '2020-05-02 03:30:00' ] );
+        $this->assertSame( [ 'alice' ], $with( [ 'user_registered' => '2020-05-01:2020-05-01' ] ) );
+    }
+
+    /**
+     * The admin decides which options a visitor sees in a filter, and in which order the filters are.
+     */
+    public function test_visitors_get_only_the_options_the_admin_allows() {
+        $fields   = [ 'age', [ 'field' => 'team', 'choices' => [ 'blue', 'nope' ] ], 'skills' ];
+        $settings = $this->settings( [ 'filter_fields' => ( new DirectoryFilters() )->sanitize( [], [ 'filter_fields' => $fields ], [] )['filter_fields'] ] );
+
+        $this->assertSame( [ 'age', [ 'field' => 'team', 'choices' => [ 'blue' ] ], 'skills' ], $settings['filter_fields'] );
+        $this->assertSame( [ 'age', 'team', 'skills' ], array_keys( wpuf_ud_visitor_facets( $settings ) ) );
+        $this->assertSame( [ 'blue' => 'Blue' ], wpuf_ud_visitor_facets( $settings )['team']['choices'] );
+
+        // An option that is not allowed is refused, wherever it is asked.
+        $filters = new DirectoryFilters();
+        $this->assertSame( [], $filters->facets( [ 'team' => 'red' ], $settings ) );
+        $this->assertSame( [ 'team' => 'blue' ], $filters->facets( [ 'team' => 'blue' ], $settings ) );
+        $this->assertSame( [ 'alice', 'amy', 'bob' ], $this->logins( $settings, [ 'facets' => [ 'team' => 'red' ] ] ) );
+        $this->assertSame( [ 'team' => [ 'blue' ], 'skills' => [ 'php', 'js' ] ], wpuf_ud_get_facet_available_options( $settings ) );
+
+        // Every option is stored as the key alone, so options added later are offered; none hides the filter.
+        $save = function ( $entry ) use ( $filters ) {
+            return $filters->sanitize( [], [ 'filter_fields' => [ $entry ] ], [] )['filter_fields'];
+        };
+        $this->assertSame( [ 'team' ], $save( [ 'field' => 'team', 'choices' => [ 'blue', 'red' ] ] ) );
+        $this->assertSame( [], wpuf_ud_visitor_facets( [ 'filter_fields' => $save( [ 'field' => 'team', 'choices' => [] ] ) ] ) );
+
+        // Only the roles the directory lists.
+        $roles = wpuf_ud_visitor_facets( [ 'roles' => [ 'subscriber', 'editor' ], 'filter_fields' => [ 'wp_role' ] ] );
+        $this->assertEqualsCanonicalizing( [ 'subscriber', 'editor' ], array_keys( $roles['wp_role']['choices'] ) );
+    }
+
+    public function test_custom_keys_are_never_internal_or_secret() {
+        foreach ( [ 'session_tokens', 'wp_capabilities', 'wp_2_user_level', '_billing', '_wpuf_pack', 'user_pass', 'my_password', 'pass', 'reset_token', 'api_key', 'user_activation_key', 'wpuf_2fa', 'last_ip', 'ip_address', 'user_analytics_info', 'user_email', 'a b', "x' OR 1", '' ] as $key ) {
+            $this->assertNull( wpuf_ud_text_facet( $key ), $key );
+            $this->assertSame( [], ( new DirectoryFilters() )->sanitize( [], [ 'filter_fields' => [ [ 'field' => $key, 'custom' => true ] ], 'pre_filters' => [ [ 'field' => $key, 'value' => 'x' ] ] ], [] )['filter_fields'], $key );
+        }
+
+        foreach ( [ 'crm_score', 'billing_city', 'ship', 'compass', 'zip', 'member-level' ] as $key ) {
+            $this->assertNotNull( wpuf_ud_text_facet( $key ), $key );
+        }
+
+        // Without the mark of the admin a key no form has is no visitor filter.
+        $this->assertSame( [], wpuf_ud_visitor_facets( [ 'filter_fields' => [ 'crm_score' ] ] ) );
+        $this->assertSame( 'Score', wpuf_ud_visitor_facets( [ 'filter_fields' => [ [ 'field' => 'crm_score', 'custom' => true, 'label' => 'Score' ] ] ] )['crm_score']['label'] );
+    }
+
+    /**
+     * A block is written by whoever writes the post: free text would let that person read other members' data.
+     */
+    public function test_text_filters_in_a_block_need_the_right_to_list_users() {
+        update_user_meta( self::$users['bob'], 'city', 'Rome' );
+        $post = function ( $role, $content = '<!-- wp:wpuf-ud/directory {} /-->', $type = 'page' ) {
+            return self::factory()->post->create_and_get( [ 'post_type' => $type, 'post_author' => self::factory()->user->create( [ 'role' => $role ] ), 'post_content' => $content ] );
+        };
+
+        $this->assertTrue( wpuf_ud_block_may_match_text( $post( 'administrator' ), true ) );
+        $this->assertFalse( wpuf_ud_block_may_match_text( $post( 'author' ), true ) );
+        $this->assertFalse( wpuf_ud_block_may_match_text( $post( 'author', '<!-- wp:block {"ref":1} /-->' ), true ) );
+        // The block is in the template of the site, not in the author's post.
+        $this->assertTrue( wpuf_ud_block_may_match_text( $post( 'author', 'Hello' ), true ) );
+        $this->assertTrue( wpuf_ud_block_may_match_text( null, true ) );
+
+        $config = [ 'pre_filters' => [ [ 'field' => 'city', 'value' => 'Rome' ] ], 'filter_fields' => [ 'team', 'city' ] ];
+        $list   = function ( $text, array $facets = [] ) use ( $config ) {
+            $args = wpuf_ud_apply_facet_filters( [ 'include' => array_values( self::$users ) ], wpuf_ud_filter_config( $config, $text ) + [ 'facets' => $facets ] );
+
+            return wp_list_pluck( ( new WP_User_Query( $args ) )->get_results(), 'user_login' );
+        };
+
+        $this->assertSame( [ 'bob' ], $list( true ) );
+        $this->assertSame( [], $list( false ) );
+        $this->assertSame( [ 'team' ], array_keys( wpuf_ud_visitor_facets( wpuf_ud_filter_config( $config, false ) ) ) );
+        $this->assertFalse( wpuf_ud_matches_pre_filters( self::$users['bob'], [ 'facet_text' => false ] + $config ) );
+        $this->assertTrue( wpuf_ud_matches_pre_filters( self::$users['bob'], $config ) );
     }
 
     public function test_letters_and_profiles_follow_the_pre_filters() {
-        $filters = [ 'roles' => [ 'subscriber' ], 'az_index_by' => 'display_name', 'linked_form_id' => self::$form ];
+        $filters = [ 'roles' => [ 'subscriber' ], 'az_index_by' => 'display_name' ];
         $blue    = [ [ 'field' => 'team', 'value' => 'blue' ], [ 'field' => 'skills', 'value' => 'php' ] ];
 
         $this->assertEqualsCanonicalizing( [ 'A', 'B' ], wpuf_ud_get_available_letters( $filters ) );
@@ -219,14 +366,14 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
     }
 
     public function test_an_excluded_member_stays_out_when_a_date_filter_lists_ids() {
-        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile' ] );
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile', 'post_status' => 'publish' ] );
         self::factory()->post->create( [ 'post_type' => 'wpuf_input', 'post_parent' => $form, 'post_content' => maybe_serialize( [ 'input_type' => 'date', 'template' => 'date_field', 'name' => 'joined', 'label' => 'Joined', 'format' => 'dd/mm/yy', 'is_meta' => 'yes' ] ) ] );
 
         foreach ( [ 'amy', 'bob' ] as $login ) {
             update_user_meta( self::$users[ $login ], 'joined', '05/03/2026' );
         }
 
-        $args = wpuf_ud_apply_facet_filters( [ 'exclude' => [ self::$users['bob'] ] ], [ 'linked_form_id' => $form, 'filter_fields' => [ 'joined' ], 'facets' => [ 'joined' => '2026-03-01:2026-03-31' ] ] );
+        $args = wpuf_ud_apply_facet_filters( [ 'exclude' => [ self::$users['bob'] ] ], [ 'filter_fields' => [ 'joined' ], 'facets' => [ 'joined' => '2026-03-01:2026-03-31' ] ] );
 
         $this->assertSame( [ 'amy' ], wp_list_pluck( ( new WP_User_Query( $args ) )->get_results(), 'user_login' ) );
     }
@@ -264,10 +411,10 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
                 'city'   => 'Dhaka',
                 'secret' => 'x',
             ],
-            $this->settings( [ 'filter_fields' => [ 'team', 'skills', 'age' ] ] )
+            $this->settings( [ 'filter_fields' => [ 'team', 'skills', 'age', 'city' ] ] )
         );
 
-        $this->assertSame( [ 'skills' => [ 'php' ] ], $clean );
+        $this->assertSame( [ 'skills' => [ 'php' ], 'city' => 'Dhaka' ], $clean );
     }
 
     public function test_tag_filter_follows_the_classic_rules() {

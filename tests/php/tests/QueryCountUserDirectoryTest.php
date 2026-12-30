@@ -107,7 +107,6 @@ class QueryCountUserDirectoryTest extends WP_UnitTestCase {
                     'per_page'       => 50,
                     'social_fields'  => [ 'facebook', 'twitter' ],
                     'about_fields'   => [ 'team', 'city' ],
-                    'linked_form_id' => $this->form,
                     'filter_fields'  => [ 'team' ],
                     'az_index'       => true,
                     'show_member_tags' => true,

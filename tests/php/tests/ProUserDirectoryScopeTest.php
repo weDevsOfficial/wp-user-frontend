@@ -518,6 +518,15 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
             $this->assertStringContainsString( 'has-large-font-size', $look, $block );
             $this->assertSame( 1, substr_count( $html( [ 'style' => [ 'color' => [ 'gradient' => 'linear-gradient(90deg,#f00,#00f)' ] ] ] ), 'linear-gradient(90deg,#f00,#00f)' ), $block );
 
+            // Since WordPress 7.1 the editor saves a gradient of core blocks in `background`, before in `color`.
+            foreach ( [ 'background', 'color' ] as $place ) {
+                $preset = $html( [ 'style' => [ $place => [ 'gradient' => 'var:preset|gradient|vivid-cyan-blue-to-vivid-purple' ] ] ] );
+                $this->assertStringContainsString( 'background: var(--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple)', $preset, "$block $place" );
+                $this->assertStringContainsString( 'background: linear-gradient(90deg,rgb(1,2,3),#00f)', $html( [ 'style' => [ $place => [ 'gradient' => 'linear-gradient(90deg,rgb(1,2,3),#00f)' ] ] ] ), "$block $place" );
+            }
+
+            $this->assertStringContainsString( 'has-border-color has-accent-border-color', $html( [ 'borderColor' => 'accent' ] ), $block );
+
             // The color pickers of the editor write rgb() and rgba().
             $picked = $html( [ 'style' => [ 'shadow' => '6px 6px 9px rgba(0,0,0,0.2)', 'color' => [ 'gradient' => 'linear-gradient(135deg,rgb(6,147,227) 0%,rgba(155,81,224,0.5) 100%)' ] ] ] );
             $this->assertStringContainsString( 'box-shadow: 6px 6px 9px rgba(0,0,0,0.2)', $picked, $block );
@@ -530,6 +539,41 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
         }
 
         $this->assertStringContainsString( 'border-radius: 8px var(--wp--preset--spacing--20) 0 3px', wpuf_get_block_wrapper_attributes( [ 'style' => [ 'border' => [ 'radius' => $radius ] ] ], 'files' ) );
+        $this->assertStringContainsString( 'background: var(--wp--preset--gradient--sunset)', wpuf_get_block_wrapper_attributes( [ 'gradient' => 'sunset' ], 'user-profile' ) );
+        $this->assertStringContainsString( 'background: linear-gradient(#fff,#000)', wpuf_get_block_wrapper_attributes( [ 'style' => [ 'background' => [ 'gradient' => 'linear-gradient(#fff,#000)' ] ] ], 'user-profile' ) );
+    }
+
+    /**
+     * A letter that matches nobody leaves the search and the view switch in place; a directory that is
+     * empty by its own settings is only the message.
+     */
+    public function test_a_choice_that_matches_nobody_keeps_the_toolbar() {
+        if ( ! function_exists( 'wpuf_ud_sanitize_az_letter' ) ) {
+            $this->markTestSkipped( 'The letter index is not loaded.' );
+        }
+
+        self::factory()->user->create( [ 'role' => 'subscriber', 'display_name' => 'Ann' ] );
+        $html = function ( array $attributes = [] ) {
+            return $this->bare( 'WPUF\UserDirectory\Blocks' )->render_user_directory_block( $attributes + [ 'roles' => 'subscriber', 'directory_layout' => 'roundGrids', 'enable_search' => true, 'enable_view_toggle' => true, 'az_index' => true, 'table_columns' => [ 'display_name' ] ], '', new WP_Block( [ 'blockName' => 'core/paragraph', 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ] ) );
+        };
+
+        $nobody = function ( $args ) {
+            return [ 'include' => [ PHP_INT_MAX ] ] + $args;
+        };
+
+        add_filter( 'wpuf_ud_user_query_args', $nobody, 99 );
+        $_GET['az_letter'] = 'Q';
+        $none              = $html();
+        unset( $_GET['az_letter'] );
+        remove_filter( 'wpuf_ud_user_query_args', $nobody, 99 );
+
+        foreach ( [ 'wpuf-ud-search-input', 'wpuf-ud-view-switch', 'wpuf-user-list-container', 'role="list"', 'No users found.', 'Try adjusting your search or filter' ] as $part ) {
+            $this->assertStringContainsString( $part, $none );
+        }
+
+        $empty = $html( [ 'roles' => 'wpuf_no_such_role' ] );
+        $this->assertStringContainsString( 'No users found.', $empty );
+        $this->assertStringNotContainsString( 'wpuf-ud-search-input', $empty );
     }
 
     /**

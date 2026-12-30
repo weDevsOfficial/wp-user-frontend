@@ -888,7 +888,7 @@
     margin: 0;
 }
 
-.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact a,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact a:where(:not(.wpuf-ud-button)),
 .wpuf-frontend .wpuf-ud-contact__text {
     display: inline-flex;
     align-items: center;
@@ -901,7 +901,7 @@
     overflow-wrap: anywhere;
 }
 
-.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact a:hover {
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact a:where(:not(.wpuf-ud-button)):hover {
     color: var(--wpuf-ud-primary);
 }
 
@@ -914,6 +914,7 @@
 .wpuf-frontend .wpuf-ud-contact--circles {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
     gap: 16px 32px;
     width: 100%;
@@ -922,7 +923,7 @@
     border-block: 1px solid var(--wpuf-ud-line);
 }
 
-.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact--circles a,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact--circles a:where(:not(.wpuf-ud-button)),
 .wpuf-frontend .wpuf-ud-contact--circles .wpuf-ud-contact__text {
     gap: 12px;
     color: var(--wpuf-ud-text);
@@ -972,6 +973,12 @@
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-actions .wpuf-ud-button {
     min-height: 44px;
     padding-inline: 24px;
+}
+
+/* Beside the contact details */
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact .wpuf-ud-actions .wpuf-ud-button {
+    min-height: 40px;
+    padding-inline: 16px;
 }
 
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-actions .wpuf-ud-button--icon {

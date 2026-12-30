@@ -45,11 +45,11 @@ const contactsOf = ( profile ) => [
     profile.address && { key: 'address', icon: MapPin, label: __( 'Address', 'wp-user-frontend' ), value: profile.address },
 ].filter( Boolean );
 
-function Contact( { profile, variant } ) {
+function Contact( { profile, variant, children } ) {
     const items = contactsOf( profile ).filter( ( item ) => 'inline' !== variant || [ 'email', 'website' ].includes( item.key ) );
 
     if ( ! items.length ) {
-        return null;
+        return children || null;
     }
 
     return (
@@ -69,12 +69,15 @@ function Contact( { profile, variant } ) {
                     </li>
                 );
             } ) }
+            { children && <li>{ children }</li> }
         </ul>
     );
 }
 
-function Actions( { profile, variant } ) {
-    if ( ! profile.messageUrl && ! profile.editUrl ) {
+const hasActions = ( profile ) => !! ( profile.messageUrl || profile.editUrl );
+
+function Actions( { profile, variant, labelled } ) {
+    if ( ! hasActions( profile ) ) {
         return null;
     }
 
@@ -88,8 +91,10 @@ function Actions( { profile, variant } ) {
                 </a>
             ) }
             { profile.messageUrl && (
-                <a className={ stack ? 'wpuf-ud-button' : 'wpuf-ud-button wpuf-ud-button--icon' } href={ profile.messageUrl } aria-label={ stack ? undefined : __( 'Send a message', 'wp-user-frontend' ) }>
-                    { stack ? <>{ __( 'Message', 'wp-user-frontend' ) }<MessageSquare size={ 16 } aria-hidden="true" /></> : <MessageSquare size={ 18 } aria-hidden="true" /> }
+                <a className={ stack || labelled ? 'wpuf-ud-button' : 'wpuf-ud-button wpuf-ud-button--icon' } href={ profile.messageUrl } aria-label={ stack || labelled ? undefined : __( 'Send a message', 'wp-user-frontend' ) }>
+                    { stack && <>{ __( 'Message', 'wp-user-frontend' ) }<MessageSquare size={ 16 } aria-hidden="true" /></> }
+                    { ! stack && labelled && <><MessageSquare size={ 16 } aria-hidden="true" />{ __( 'Message', 'wp-user-frontend' ) }</> }
+                    { ! stack && ! labelled && <MessageSquare size={ 18 } aria-hidden="true" /> }
                 </a>
             ) }
         </div>
@@ -251,10 +256,11 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
                 <div className="wpuf-ud-profile__head">
                     { avatar }
                     { name }
-                    <Contact profile={ profile } variant={ layout.contact } />
+                    <Contact profile={ profile } variant={ layout.contact }>
+                        { hasActions( profile ) && <Actions profile={ profile } variant={ layout.actions } labelled /> }
+                    </Contact>
                     { tags }
                     { 'icons' === layout.socials && <SocialIcons socials={ profile.socials } name={ profile.name } /> }
-                    <Actions profile={ profile } variant={ layout.actions } />
                     <Bio bio={ bio } titled={ layout.bioTitle } />
                 </div>
                 { tabs }

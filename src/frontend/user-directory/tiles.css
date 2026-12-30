@@ -20,6 +20,12 @@
     overflow-wrap: anywhere;
 }
 
+/* Some themes set their own wrapping on paragraphs and headings of a page: a long address left the card. */
+.wpuf-frontend .wpuf-ud-tile *,
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk, .wpuf-ud-profile--glass, .wpuf-ud-profile--split) :is(.wpuf-ud-profile__name, .wpuf-ud-bio p, .wpuf-ud-contact *) {
+    overflow-wrap: anywhere;
+}
+
 .wpuf-frontend .wpuf-ud-tile :where(h3, p, dl, dt, dd, ul, li) {
     margin: 0;
     padding: 0;
@@ -456,6 +462,7 @@
 
 .wpuf-frontend .wpuf-ud-tile--framed .wpuf-ud-tile__facts dt {
     max-width: none;
+    color: var(--wpuf-ud-text);
     font-size: 12px;
     line-height: 18px;
 }
@@ -908,6 +915,11 @@
     transition: background-color var(--tile-move);
 }
 
+/* The link covers the frame around the sheet too: 14px and the sheet's border. */
+.wpuf-frontend .wpuf-ud-tile--glass .wpuf-ud-tile__name a::after {
+    inset: -15px;
+}
+
 /* Over the light every text takes the full text colour. */
 .wpuf-frontend .wpuf-ud-tile--glass :is(.wpuf-ud-tile__title, .wpuf-ud-tile__text, .wpuf-ud-tile__facts dt, .wpuf-ud-tile__more),
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile--glass .wpuf-ud-tile__links > a {
@@ -1237,12 +1249,29 @@
     --stage-text: var(--wpuf-ud-primary-text);
 }
 
+/* The panel is large and full of text: without a chosen button text colour it is white or black, whichever reads on the main colour. */
+@supports (color: oklch(from red l c h)) {
+    .wpuf-frontend.wpuf-ud-root:not([style*="--wpuf-fe-primary-text"]) .wpuf-ud-profile--split .wpuf-ud-profile__stage {
+        --stage-text: oklch(from var(--stage) clamp(0.16, (0.68 - l) * 1000, 1) 0 0);
+    }
+}
+
 .wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__stage > * {
     border-radius: var(--wpuf-fe-radius-lg);
 }
 
 .wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__photo {
     aspect-ratio: 4 / 3;
+}
+
+/* Fills the area and never sets its height. Not in a width query: the area is a container of its own. */
+.wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__photo > :is(.wpuf-profile-photo, .wpuf-ud-avatar) {
+    position: absolute;
+    inset: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__photo img {
+    object-position: 50% 20%;
 }
 
 /* On the coloured panel text and buttons swap colours. */
@@ -1276,11 +1305,6 @@
     .wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__photo {
         aspect-ratio: auto;
         min-height: 360px;
-    }
-
-    .wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__photo > * {
-        position: absolute;
-        inset: 0;
     }
 
     .wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__sheet {
@@ -1325,7 +1349,7 @@
     }
 
     .wpuf-frontend .wpuf-ud-tile:hover :is(.wpuf-ud-tile__photo, .wpuf-ud-tile__photo img, .wpuf-ud-tile__go svg) {
-        transform: none;
+        transform: none !important;
     }
 
     .wpuf-frontend .wpuf-ud-tile--cover:hover > .wpuf-ud-light img {

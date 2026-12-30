@@ -221,6 +221,18 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
 
         // The fields the edit gets, from this form and from another one that asks no payment.
         wp_set_current_user( $member );
+        // Paid already. 4.3.12 to 4.3.16 flagged a live post on Save Draft, and a post paid before its first
+        // submit keeps the flag as well: neither is asked to pay again, nor may it take a dearer choice.
+        foreach ( [ [ 'draft', '' ], [ 'draft', '2026-01-01 10:00:00' ], [ 'pending', '' ] ] as list( $status, $date ) ) {
+            $paid = self::factory()->post->create( [ 'post_status' => $status, 'post_author' => $member ] + ( $date ? [ 'post_date' => $date, 'post_date_gmt' => $date ] : [] ) );
+            update_post_meta( $paid, '_wpuf_draft_pending', 1 );
+            update_post_meta( $paid, '_wpuf_payment_status', 'completed' );
+            update_post_meta( $paid, '_wpuf_pricing_field_cost', 5 );
+
+            $this->assertSame( [ 'basic', '' ], $edit( $status, $member, $paid ) );
+            $this->assertSame( [ 'publish', 'completed', '5' ], [ get_post_status( $paid ), get_post_meta( $paid, '_wpuf_payment_status', true ), get_post_meta( $paid, '_wpuf_pricing_field_cost', true ) ] );
+        }
+
         // A date the member gave the draft in WordPress does not make it a submitted post.
         foreach ( [ '2020-01-01 10:00:00', gmdate( 'Y-m-d H:i:s', time() + WEEK_IN_SECONDS ) ] as $date ) {
             foreach ( [ [], [ 'wpuf_form_status' => 'new' ] ] as $more ) {

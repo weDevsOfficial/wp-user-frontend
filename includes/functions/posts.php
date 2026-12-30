@@ -1231,7 +1231,8 @@ function wpuf_form_posts_count( $form_id ) {
  * Its first Submit is a new submission: it passes the form's rules, the captcha
  * and the payment. The flag is set when Save Draft makes the post and removed when
  * it is submitted. On a published, scheduled or private post (a draft an editor
- * published) it does not count. The date says nothing: a member may set one on a draft.
+ * published) it does not count, nor on a post that is paid: 4.3.12 to 4.3.16 also set it
+ * when Save Draft was used on a live post. The date says nothing: a member may set one.
  *
  * @since WPUF_SINCE
  *
@@ -1242,7 +1243,8 @@ function wpuf_form_posts_count( $form_id ) {
 function wpuf_is_draft_pending( $post_id ) {
     return $post_id
         && get_post_meta( $post_id, '_wpuf_draft_pending', true )
-        && in_array( get_post_status( $post_id ), [ 'draft', 'auto-draft', 'pending' ], true );
+        && in_array( get_post_status( $post_id ), [ 'draft', 'auto-draft', 'pending' ], true )
+        && 'completed' !== Stores::submissions()->payment_status( $post_id );
 }
 
 /**

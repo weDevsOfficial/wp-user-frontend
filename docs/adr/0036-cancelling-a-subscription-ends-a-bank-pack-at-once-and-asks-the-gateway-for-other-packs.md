@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0036
 title: "Cancelling a subscription ends a bank pack at once and asks the gateway for other packs"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-30 for a second cancel)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-30 for a second cancel; amended 2026-12-30 for failed renewals)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -13,12 +13,12 @@ superseded_by: []
 code_paths:
   - wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php
   - wp-user-frontend/Lib/Gateway/Paypal.php
-last_verified: 2026-12-07
+last_verified: 2026-12-30
 ---
 
 # Cancelling a subscription ends a bank pack at once and asks the gateway for other packs
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-30 for a second cancel)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-30 for a second cancel; amended 2026-12-30 for failed renewals)
 
 ## Summary
 
@@ -35,6 +35,7 @@ A member (or an admin for them) cancels a subscription with a nonce-checked requ
 - **[Free]** Then `Subscription::subscriber_cancel()` marks the subscriber row.
 - **[Free]** A second cancel path exists: the `wpuf_cancel_pay` form posts to `Payment::handle_cancel_payment()` on `init`, which fires `wpuf_cancel_payment_<gateway>` (`free:includes/Frontend/Payment.php::handle_cancel_payment()`). It needs the nonce action `wpuf_cancel_pay`, which the account cancel form prints (`free:includes/User_Subscription.php`), and cancels for another user only when the actor has `manage_options`; the classic copy has the same checks since the pre-release fixes (`free:includes/Legacy/Frontend/Payment.php::handle_cancel_payment()`). Add-on gateways decide whether a cancel takes effect at once or at the end of the period.
 - **[Free] Amended 2026-12-30, both UIs.** A second cancel of the same pack, for example from another tab, changes nothing and shows no error (`Payment_Flow::user_subscription_cancel()`) (wpuf-pro#2101).
+- **[Free] Decided 2026-12-30, both UIs.** A failed renewal does not end the pack while the gateway retries the charge; the pack ends when the gateway cancels or suspends the subscription. No code changed for this. PayPal suspends after three failed payments, and that event ends the pack (`free:Lib/Gateway/Paypal.php::handle_subscription_revoked()`). For Stripe (an add-on) the site owner's setting "Retry Failed Payment" (`failed_retry`) can end it earlier, after that number of failed payments (decision of 2026-12-30, wp-user-frontend#1993).
 
 ## Settings that change it
 

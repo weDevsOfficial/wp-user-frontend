@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0034
 title: "Free stores post expiration dates from the pack and leaves applying them to an add-on"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3; amended 2026-12-30 for packs that do not end)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -13,12 +13,12 @@ superseded_by: []
 code_paths:
   - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
   - wp-user-frontend/includes/Installer.php
-last_verified: 2026-12-24
+last_verified: 2026-12-30
 ---
 
 # Free stores post expiration dates from the pack and leaves applying them to an add-on
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3; amended 2026-12-30 for packs that do not end)
 
 ## Summary
 
@@ -34,6 +34,7 @@ When the member's valid pack has post expiration on, free writes the post's expi
 - **[Free]** It then fires `wpuf_after_post_submit_expiration_settings` with the form settings, post id and user pack, so an add-on can write form-driven expiration data.
 - **[Free]** The installer schedules `wpuf_remove_expired_post_hook` daily (`free:includes/Installer.php`); free registers no callback on it. An add-on may process expired posts on this hook.
 - **[Free] Amended 2026-12-18, both UIs.** The expiration date is written once, when the post is made: an edit of a post that already has the date does not move it (`free:includes/Frontend/Forms/Post_Form_Handler.php::wpuf_user_subscription_pack()`, `free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::wpuf_user_subscription_pack()`).
+- **[Free] Amended 2026-12-30, new UI.** A pack that does not end (unlimited or recurring) sets the expiration too, but only on a post's first submission, a finished draft included: a post that is online never starts to expire because of an edit. A pack with an end date counts while it is valid (`free:includes/Frontend/Forms/Post_Form_Handler.php::pack_sets_expiration()`). `wpuf_after_post_submit_expiration_settings` passes a fourth argument, `$is_new`. The classic UI stays as in 4.x (decision of 2026-12-30, wp-user-frontend#1993).
 
 ## Settings that change it
 
@@ -48,6 +49,7 @@ When the member's valid pack has post expiration on, free writes the post's expi
 ## Edge cases
 
 - The expiration date is written as `Y-m-d` in GMT.
+- A post published before 5.0.0 under an unlimited or recurring pack has no expiration date and gets none when it is edited.
 
 ## Why
 

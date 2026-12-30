@@ -816,7 +816,7 @@
       "id": "wpuf-adr-0034",
       "file": "0034-free-stores-post-expiration-dates-from-the-pack-and-leaves-applying-them-to-an-add-on.md",
       "title": "Free stores post expiration dates from the pack and leaves applying them to an add-on",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3; amended 2026-12-30 for packs that do not end)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -832,7 +832,7 @@
         "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
         "wp-user-frontend/includes/Installer.php"
       ],
-      "last_verified": "2026-12-24"
+      "last_verified": "2026-12-30"
     },
     {
       "id": "wpuf-adr-0035",
@@ -859,7 +859,7 @@
       "id": "wpuf-adr-0036",
       "file": "0036-cancelling-a-subscription-ends-a-bank-pack-at-once-and-asks-the-gateway-for-other-packs.md",
       "title": "Cancelling a subscription ends a bank pack at once and asks the gateway for other packs",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-30 for a second cancel)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-30 for a second cancel; amended 2026-12-30 for failed renewals)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -876,7 +876,7 @@
         "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php",
         "wp-user-frontend/Lib/Gateway/Paypal.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-30"
     },
     {
       "id": "wpuf-adr-0037",
@@ -1744,7 +1744,7 @@
       "id": "wpuf-adr-0059",
       "file": "0059-a-post-submission-stores-only-what-the-forms-own-fields-offer.md",
       "title": "A post submission stores only what the form's own fields offer",
-      "status": "Accepted (amended 2026-12-18 for security pass 3; amended 2026-12-22 for wpuf-pro#2080; amended 2026-12-30 for what an edit keeps, options and Repeat Fields)",
+      "status": "Accepted (amended 2026-12-18 for security pass 3; amended 2026-12-22 for wpuf-pro#2080; amended 2026-12-30 for what an edit keeps, options and Repeat Fields; amended 2026-12-30 for hidden and locked fields)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -1761,6 +1761,7 @@
         "wpuf-adr-0058"
       ],
       "code_paths": [
+        "wp-user-frontend/includes/functions/forms.php",
         "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
         "wp-user-frontend/includes/Frontend/Forms/Submission_Validator.php",
         "wp-user-frontend/includes/Frontend/Forms/Submission_Service.php",
@@ -1772,7 +1773,7 @@
         "wp-user-frontend/includes/functions/users.php",
         "wp-user-frontend/includes/Traits/FieldableTrait.php"
       ],
-      "last_verified": "2026-12-24"
+      "last_verified": "2026-12-30"
     },
     {
       "id": "wpuf-adr-0060",

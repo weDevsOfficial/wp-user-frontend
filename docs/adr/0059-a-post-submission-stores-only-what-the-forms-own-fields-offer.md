@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0059
 title: "A post submission stores only what the form's own fields offer"
-status: "Accepted (amended 2026-12-18 for security pass 3; amended 2026-12-22 for wpuf-pro#2080; amended 2026-12-30 for what an edit keeps, options and Repeat Fields)"
+status: "Accepted (amended 2026-12-18 for security pass 3; amended 2026-12-22 for wpuf-pro#2080; amended 2026-12-30 for what an edit keeps, options and Repeat Fields; amended 2026-12-30 for hidden and locked fields)"
 version: 5.0.0
 as_of: "free 08e2c66f"
 scope: free
@@ -21,12 +21,13 @@ code_paths:
   - wp-user-frontend/includes/functions/posts.php
   - wp-user-frontend/includes/functions/users.php
   - wp-user-frontend/includes/Traits/FieldableTrait.php
-last_verified: 2026-12-27
+  - wp-user-frontend/includes/functions/forms.php
+last_verified: 2026-12-30
 ---
 
 # A post submission stores only what the form's own fields offer
 
-Status: Accepted (amended 2026-12-18 for security pass 3; amended 2026-12-22 for wpuf-pro#2080; amended 2026-12-30 for what an edit keeps, options and Repeat Fields)
+Status: Accepted (amended 2026-12-18 for security pass 3; amended 2026-12-22 for wpuf-pro#2080; amended 2026-12-30 for what an edit keeps, options and Repeat Fields; amended 2026-12-30 for hidden and locked fields)
 
 ## Summary
 
@@ -55,6 +56,8 @@ A frontend post submission takes post data only through the fields the form has,
 - **[Free] Amended 2026-12-30, both UIs.** A picked term is stored by its id, for every type of the taxonomy field, so "Cafe" and "Café" stay two terms. Text and Ajax fields match the post's own terms first, then the exact name, then a similar one (wpuf-pro#2101).
 - **[Free] Amended 2026-12-30, both UIs.** A choice counts as an option without its outer spaces, as 4.x stored them. A field that the condition of its column or step may hide can be left out, but what it posts has to be one of its options; the fields of a column hidden from the user are not saved (wpuf-pro#2101).
 - **[Free] Amended 2026-12-30, both UIs.** A required field inside a Repeat Field is checked in every entry (`Submission_Validator::check_rows()`, in the browser `rowError()`). Only "required" is checked, so an entry with an option removed later can still be saved. Not required: a field with a condition, read-only, hidden from the role, uploads, address, map and signature (wpuf-pro#2103).
+- **[Free] Amended 2026-12-30, both UIs.** Hidden Field: with `fixed_value` on, the form builder's value is saved whatever the request sends (`FieldableTrait::prepare_meta_fields()`). New fields have it on. A field saved before the setting existed does not have the key and keeps taking its value from the page, because sites fill it with their own scripts; the React form reads the input when it submits (`hiddenInputs()` in `src/frontend/kit/form/formData.js`) (decision of 2026-12-30, wp-user-frontend#1993).
+- **[Free] Amended 2026-12-30, both UIs.** An add-on can lock fields of the post being edited: every path that draws or saves an edit asks `wpuf_edit_form_fields()` (filter of the same name). A field with `read_only` keeps its stored value; one with `locked` keeps it in the wp-admin meta box too (`free:includes/functions/forms.php::wpuf_edit_form_fields()`).
 
 ## Settings that change it
 
@@ -69,6 +72,7 @@ A frontend post submission takes post data only through the fields the form has,
 - A form saved before 5.0.0 with a category field keeps working; old posts keep their stored terms and dates.
 - An admin editing through wp-admin is not affected (this is the frontend submit only).
 - Normal text with square brackets, such as `[sic]`, is stored as typed; a post made in the block editor keeps its layout when edited through the form.
+- Do not add `fixed_value` to stored hidden fields in an upgrade: the missing key is what keeps older forms working.
 
 ## Why
 

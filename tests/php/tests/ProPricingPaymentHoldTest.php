@@ -186,12 +186,32 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
 
         $this->assertSame( [ 'basic', '' ], $edit( 'publish', $member ) );
         $this->assertSame( [ 'basic', '' ], $edit( 'pending', $member ) );
+
+        // Submitted once, a draft again: expired, set back in wp-admin, or by the status after an edit.
+        $expired = self::factory()->post->create( [ 'post_status' => 'publish', 'post_author' => $member ] );
+        wp_update_post( [ 'ID' => $expired, 'post_status' => 'draft' ] );
+        $this->assertSame( [ 'basic', '' ], $edit( 'draft', $member, $expired ) );
+
+        update_post_meta( $this->form_id, 'wpuf_form_settings', [ 'edit_post_status' => 'draft' ] + $settings );
+        $twice = self::factory()->post->create( [ 'post_status' => 'publish', 'post_author' => $member ] );
+        $this->assertSame( [ 'basic', '' ], $edit( 'publish', $member, $twice ) );
+        $this->assertSame( 'draft', get_post_status( $twice ) );
+        $this->assertSame( [ 'basic', '' ], $edit( 'draft', $member, $twice ) );
+        update_post_meta( $this->form_id, 'wpuf_form_settings', $settings );
+
+        // A draft that was never submitted takes the new choice, and is charged for it.
+        $draft = self::factory()->post->create( [ 'post_status' => 'draft', 'post_author' => $member ] );
+        update_post_meta( $draft, '_wpuf_draft_pending', 1 );
+        $this->assertSame( 'gold', $edit( 'draft', $member, $draft )[0] );
+        $this->assertSame( 'pending', get_post_status( $draft ) );
+        $this->assertSame( 'pending', get_post_meta( $draft, '_wpuf_payment_status', true ) );
         $this->assertSame( 'gold', $edit( 'publish', self::factory()->user->create( [ 'role' => 'administrator' ] ) )[0] );
 
         // The fields the edit gets, from this form and from another one that asks no payment.
         wp_set_current_user( $member );
-        $fields = function ( $status, $form_id ) use ( $member ) {
+        $fields = function ( $status, $form_id, $saved_draft = false ) use ( $member ) {
             $post_id = self::factory()->post->create( [ 'post_status' => $status, 'post_author' => $member ] );
+            update_post_meta( $post_id, '_wpuf_draft_pending', $saved_draft ? 1 : '' );
             update_post_meta( $post_id, '_wpuf_form_id', $this->form_id );
             $fields = wpuf_edit_form_fields( $form_id === $this->form_id ? wpuf_get_form_fields( $form_id ) : [ [ 'template' => 'text_field', 'name' => 'plan' ], [ 'template' => 'text_field', 'name' => 'city' ] ], $post_id, $form_id );
 
@@ -201,7 +221,9 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
 
         $this->assertSame( [ true, false, true ], $fields( 'publish', $this->form_id ) );
         $this->assertSame( [ true, false ], $fields( 'publish', $other ) );
-        $this->assertSame( [ false, false, false ], $fields( 'draft', $this->form_id ) );
+        $this->assertSame( [ false, false, false ], $fields( 'draft', $this->form_id, true ) );
+        $this->assertSame( [ true, false, true ], $fields( 'draft', $this->form_id ) );
+        $this->assertSame( [ true, false, true ], $fields( 'publish', $this->form_id, true ), 'a flag left over on a live post opens nothing' );
 
         update_post_meta( $this->form_id, 'wpuf_form_settings', [ 'enable_pricing_payment' => 'off' ] + $settings );
         $this->assertSame( [ false, false, false ], $fields( 'publish', $this->form_id ) );

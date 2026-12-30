@@ -509,7 +509,18 @@ class MemberService {
             return false;
         }
 
-        return empty( $audience['role__in'] ) || (bool) array_intersect( $audience['role__in'], (array) $user->roles );
+        $listed = empty( $audience['role__in'] ) || (bool) array_intersect( $audience['role__in'], (array) $user->roles );
+
+        /**
+         * Filters whether the directory lists a user, for the profile and its tabs (Pro: the pre-filters).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param bool    $listed   Whether the roles and the exclusions let the user in
+         * @param WP_User $user     User
+         * @param array   $settings Directory settings
+         */
+        return (bool) apply_filters( 'wpuf_ud_lists_member', $listed, $user, $settings );
     }
 
     /**

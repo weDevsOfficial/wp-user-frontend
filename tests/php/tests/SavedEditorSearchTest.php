@@ -144,6 +144,26 @@ class SavedEditorSearchTest extends WP_UnitTestCase {
         }
     }
 
+    public function test_a_search_without_filters_does_not_tell_it() {
+        $page = $this->page( $this->block( 'bossman', 'Office' ) );
+        // As the Attach dialog of the media library searches (wp_ajax_find_posts()).
+        $find = function ( $words ) {
+            return get_posts( [ 'post_type' => [ 'page' ], 'post_status' => 'any', 'posts_per_page' => 50, 's' => $words, 'fields' => 'ids' ] );
+        };
+
+        foreach ( [ 'author' => [], 'editor' => [ $page ] ] as $role => $pages ) {
+            wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
+
+            $this->assertSame( $pages, $find( 'bossman@exam' ), $role );
+            $this->assertSame( [ $page ], $find( 'Office' ), $role );
+        }
+
+        // A query without a search stays without the filters.
+        wp_set_current_user( 0 );
+        $query = new WP_Query( [ 'post_type' => 'page', 'suppress_filters' => true ] );
+        $this->assertTrue( $query->get( 'suppress_filters' ) );
+    }
+
     public function test_the_words_of_a_search_stay_words() {
         global $wpdb;
 

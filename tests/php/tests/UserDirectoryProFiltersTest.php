@@ -173,6 +173,88 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
         $this->assertSame( [ 'amy' ], $this->logins( $settings, [ 'az_letter' => 'A' ] ) );
     }
 
+    public function test_a_pre_filter_that_lost_its_form_field_never_lists_everybody() {
+        $rows = function ( $field, $value, array $more = [] ) {
+            return $this->settings( [ 'pre_filters' => [ [ 'field' => $field, 'value' => $value ] ] ] + $more );
+        };
+
+        $this->assertSame( [], $this->logins( $rows( 'gone', 'blue' ), [] ) );
+        $this->assertSame( [], $this->logins( $rows( 'gone', 'blue' ), [ 'facets' => [ 'team' => 'red' ] ] ) );
+        $this->assertSame( [], $this->logins( $rows( 'team', 'blue', [ 'linked_form_id' => PHP_INT_MAX ] ), [] ) );
+        // A choice taken out of the form still means the members who hold it.
+        update_user_meta( self::$users['amy'], 'team', 'green' );
+        $this->assertSame( [ 'amy' ], $this->logins( $rows( 'team', 'green' ), [] ) );
+        $this->assertSame( [], $this->logins( $rows( 'team', 'black' ), [] ) );
+        // A row without a value is not finished: no filter yet.
+        $this->assertCount( 3, $this->logins( $rows( 'team', '' ), [] ) );
+
+        // Saving the directory again does not drop the row, only the admin does.
+        $stored = $rows( 'gone', 'blue' );
+        $save   = function ( array $input, array $stored ) {
+            return ( new DirectoryFilters() )->sanitize( [], $input, $stored );
+        };
+
+        $this->assertSame( $stored['pre_filters'], $save( $stored, $stored )['pre_filters'] );
+        $this->assertSame( [], $save( [ 'pre_filters' => [] ] + $stored, $stored )['pre_filters'] );
+        $this->assertSame( [], $save( $stored, [] )['pre_filters'] );
+
+        $deleted = [ 'linked_form_id' => 99999999 ] + $rows( 'team', 'blue' );
+        $out     = $save( $deleted, $deleted );
+        $this->assertSame( [ 99999999, $deleted['pre_filters'] ], [ $out['linked_form_id'], $out['pre_filters'] ] );
+        $this->assertSame( 0, $save( [ 'linked_form_id' => 0 ] + $deleted, $deleted )['linked_form_id'] );
+    }
+
+    public function test_letters_and_profiles_follow_the_pre_filters() {
+        $filters = [ 'roles' => [ 'subscriber' ], 'az_index_by' => 'display_name', 'linked_form_id' => self::$form ];
+        $blue    = [ [ 'field' => 'team', 'value' => 'blue' ], [ 'field' => 'skills', 'value' => 'php' ] ];
+
+        $this->assertEqualsCanonicalizing( [ 'A', 'B' ], wpuf_ud_get_available_letters( $filters ) );
+        $this->assertSame( [ 'B' ], wpuf_ud_get_available_letters( $filters + [ 'pre_filters' => $blue ] ) );
+        // The visitor's own filters do not dim letters.
+        $this->assertSame( [ 'B' ], wpuf_ud_get_available_letters( $filters + [ 'pre_filters' => $blue, 'filter_fields' => [ 'team' ], 'facets' => [ 'team' => 'red' ] ] ) );
+
+        $this->assertTrue( wpuf_ud_matches_pre_filters( self::$users['bob'], $filters + [ 'pre_filters' => $blue ] ) );
+        $this->assertFalse( wpuf_ud_matches_pre_filters( self::$users['amy'], $filters + [ 'pre_filters' => $blue ] ) );
+        $this->assertTrue( wpuf_ud_matches_pre_filters( self::$users['amy'], $filters ) );
+    }
+
+    public function test_an_excluded_member_stays_out_when_a_date_filter_lists_ids() {
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile' ] );
+        self::factory()->post->create( [ 'post_type' => 'wpuf_input', 'post_parent' => $form, 'post_content' => maybe_serialize( [ 'input_type' => 'date', 'template' => 'date_field', 'name' => 'joined', 'label' => 'Joined', 'format' => 'dd/mm/yy', 'is_meta' => 'yes' ] ) ] );
+
+        foreach ( [ 'amy', 'bob' ] as $login ) {
+            update_user_meta( self::$users[ $login ], 'joined', '05/03/2026' );
+        }
+
+        $args = wpuf_ud_apply_facet_filters( [ 'exclude' => [ self::$users['bob'] ] ], [ 'linked_form_id' => $form, 'filter_fields' => [ 'joined' ], 'facets' => [ 'joined' => '2026-03-01:2026-03-31' ] ] );
+
+        $this->assertSame( [ 'amy' ], wp_list_pluck( ( new WP_User_Query( $args ) )->get_results(), 'user_login' ) );
+    }
+
+    public function test_show_members_after_a_search_or_filter() {
+        $filters = new DirectoryFilters();
+        $wait    = $this->settings( [ 'show_members' => 'after_search', 'enable_search' => true ] );
+        $all     = [ 'alice', 'amy', 'bob' ];
+
+        $this->assertSame( 'on_load', $filters->defaults()['show_members'] );
+        $this->assertSame( 'after_search', $filters->sanitize( [], [ 'show_members' => 'after_search' ], [] )['show_members'] );
+        $this->assertSame( 'on_load', $filters->sanitize( [], [ 'show_members' => 'x' ], [] )['show_members'] );
+
+        $this->assertSame( $all, $this->logins( $this->settings(), [] ) );
+        $this->assertSame( [], $this->logins( $wait, [] ) );
+        $this->assertSame( [], $this->logins( $wait, [ 'search' => ' ', 'facets' => [], 'az_letter' => '', 'orderby' => 'user_login', 'page' => 2 ] ) );
+        $this->assertTrue( $filters->page( [], $wait, [] )['waiting'] );
+
+        foreach ( [ [ 'search' => 'a' ], [ 'az_letter' => 'A' ], [ 'facets' => [ 'team' => 'blue' ] ], [ 'wpuf_tag' => 'go' ] ] as $query ) {
+            $this->assertNotSame( [], $this->logins( $wait, $query ) );
+            $this->assertFalse( $filters->page( [], $wait, $query )['waiting'] );
+        }
+
+        // Nothing on the page to search or filter with: the members show at once.
+        $this->assertSame( $all, $this->logins( [ 'enable_search' => false, 'az_index' => false, 'filter_fields' => [] ] + $wait, [] ) );
+        $this->assertSame( [], $this->logins( [ 'enable_search' => false, 'az_index' => false ] + $wait, [ 'search' => 'a' ] ) );
+    }
+
     public function test_visitor_facets_are_kept_to_the_directory_fields_and_choices() {
         $clean = ( new DirectoryFilters() )->facets(
             [

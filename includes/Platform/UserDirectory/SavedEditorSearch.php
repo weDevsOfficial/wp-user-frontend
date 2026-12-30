@@ -30,7 +30,7 @@ class SavedEditorSearch implements Hookable {
     public function register_hooks() {
         add_filter( 'posts_search', [ $this, 'skip_saved_editor' ], 999 );
         add_filter( 'posts_search_orderby', [ $this, 'skip_saved_editor' ], 999 );
-        add_filter( 'wp_link_query_args', [ $this, 'filter_link_search' ], 999 );
+        add_action( 'pre_get_posts', [ $this, 'filter_search' ], 999 );
         add_action( 'save_post', [ $this, 'forget_pages' ], 10, 2 );
     }
 
@@ -51,20 +51,19 @@ class SavedEditorSearch implements Hookable {
     }
 
     /**
-     * The link dialog of the editor searches without filters: let it run them for these viewers.
+     * Searches that skip the filters (the link dialog of the editor, the Attach dialog of the media
+     * library, get_posts()) run them for these viewers.
      *
      * @since WPUF_SINCE
      *
-     * @param array $args WP_Query args
+     * @param \WP_Query $query Query
      *
-     * @return array
+     * @return void
      */
-    public function filter_link_search( $args ) {
-        if ( ! current_user_can( 'edit_others_pages' ) && $this->pages() ) {
-            $args['suppress_filters'] = false;
+    public function filter_search( $query ) {
+        if ( $query->get( 'suppress_filters' ) && ! empty( $query->get( 's' ) ) && ! current_user_can( 'edit_others_pages' ) && $this->pages() ) {
+            $query->set( 'suppress_filters', false );
         }
-
-        return $args;
     }
 
     /**

@@ -8,7 +8,7 @@
  * @since WPUF_SINCE
  */
 import { __, sprintf } from '@wordpress/i18n';
-import { Button, Checkbox, MultiSelect, NumberInput, Select, TextInput } from '@wpuf/components';
+import { Button, Checkbox, MultiSelect, Notice, NumberInput, Select, TextInput } from '@wpuf/components';
 import { Plus, Trash2 } from 'lucide-react';
 
 import Row from './Row';
@@ -28,6 +28,10 @@ export default function DirectoryFeatures( { draft, options, onChange } ) {
     const visitorFields = ( draft.filter_fields || [] ).map( ( entry ) => ( entry && 'object' === typeof entry ? entry.field : entry ) ).filter( Boolean );
     const preFilters = Array.isArray( draft.pre_filters ) ? draft.pre_filters : [];
     const setRow = ( index, patch ) => onChange( { pre_filters: preFilters.map( ( row, at ) => ( at === index ? { ...row, ...patch } : row ) ) } );
+    // Saved rows whose field, choice or form is gone: shown, so the admin can take them out.
+    const formGone = !! formId && ! forms.some( ( form ) => form.value === formId );
+    const withSaved = ( list, value ) => ( value && ! list.some( ( option ) => option.value === value ) ? [ ...list, { value, label: sprintf( /* translators: %s: field or choice name */ __( '%s (no longer in the form)', 'wp-user-frontend' ), value ) } ] : list );
+    const fieldGone = preFilters.some( ( row ) => row.field && row.value && ! byKey[ row.field ] );
     const tagsOn = false !== draft.show_member_tags;
 
     const valueControl = ( row, index ) => {
@@ -35,7 +39,7 @@ export default function DirectoryFeatures( { draft, options, onChange } ) {
         const label = __( 'Value', 'wp-user-frontend' );
 
         if ( field && field.choices.length ) {
-            return <Select className="w-full" options={ field.choices } value={ row.value || '' } placeholder={ label } onChange={ ( value ) => setRow( index, { value } ) } aria-label={ label } />;
+            return <Select className="w-full" options={ withSaved( field.choices, row.value ) } value={ row.value || '' } placeholder={ label } onChange={ ( value ) => setRow( index, { value } ) } aria-label={ label } />;
         }
 
         if ( field && 'number' === field.type ) {
@@ -61,25 +65,28 @@ export default function DirectoryFeatures( { draft, options, onChange } ) {
                 <Select
                     id="wpuf-ud-facets"
                     className="max-w-md"
-                    options={ [ { value: '', label: __( 'None', 'wp-user-frontend' ) }, ...forms.map( ( form ) => ( { value: form.value, label: form.label } ) ) ] }
+                    options={ [ { value: '', label: __( 'None', 'wp-user-frontend' ) }, ...forms.map( ( form ) => ( { value: form.value, label: form.label } ) ), ...( formGone ? [ { value: formId, label: __( 'The linked form is gone', 'wp-user-frontend' ) } ] : [] ) ] }
                     value={ formId }
                     onChange={ ( value ) => onChange( { linked_form_id: parseInt( value, 10 ) || 0, filter_fields: [], pre_filters: [] } ) }
                 />
-                { formId && ! fields.length && (
+                { formId && ! formGone && ! fields.length && (
                     <p className="m-0 mt-2 text-xs text-gray-500">{ __( 'This form has no dropdown, radio, checkbox, multi select, number or date fields to filter by.', 'wp-user-frontend' ) }</p>
                 ) }
             </Row>
 
-            { fields.length > 0 && (
+            { ( fields.length > 0 || preFilters.length > 0 ) && (
                 <>
                     <Row id="wpuf-ud-visitor-filters" label={ __( 'Visitor Filters', 'wp-user-frontend' ) } help={ __( 'The fields visitors can filter members by.', 'wp-user-frontend' ) }>
                         <MultiSelect id="wpuf-ud-visitor-filters" className="max-w-md" options={ fieldOptions } value={ visitorFields } onChange={ ( filter_fields ) => onChange( { filter_fields } ) } placeholder={ __( 'Select fields visitors can filter by…', 'wp-user-frontend' ) } />
                     </Row>
                     <Row label={ __( 'Pre-filter Members (always applied, hidden from visitors)', 'wp-user-frontend' ) } help={ __( 'Only members matching every row are listed.', 'wp-user-frontend' ) }>
                         <div className="flex max-w-xl flex-col gap-2">
+                            { fieldGone && (
+                                <Notice tone="warning">{ __( 'A pre-filter uses a field that is no longer in the linked form, so this directory lists nobody. Remove it or choose another field.', 'wp-user-frontend' ) }</Notice>
+                            ) }
                             { preFilters.map( ( row, index ) => (
                                 <div key={ index } className="flex items-center gap-2">
-                                    <Select className="w-1/2" options={ fieldOptions } value={ row.field || '' } placeholder={ __( 'Field', 'wp-user-frontend' ) } onChange={ ( field ) => setRow( index, { field, value: '' } ) } aria-label={ __( 'Field', 'wp-user-frontend' ) } />
+                                    <Select className="w-1/2" options={ withSaved( fieldOptions, row.field ) } value={ row.field || '' } placeholder={ __( 'Field', 'wp-user-frontend' ) } onChange={ ( field ) => setRow( index, { field, value: '' } ) } aria-label={ __( 'Field', 'wp-user-frontend' ) } />
                                     <div className="w-1/2">{ valueControl( row, index ) }</div>
                                     <button
                                         type="button"

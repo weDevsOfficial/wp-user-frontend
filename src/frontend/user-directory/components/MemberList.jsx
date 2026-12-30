@@ -135,8 +135,8 @@ export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQ
             { ! members.items.length && ! slice.loading && ! slice.error && (
                 <EmptyState
                     icon={ Users }
-                    title={ searched ? __( 'No users found matching your search criteria.', 'wp-user-frontend' ) : __( 'No users found.', 'wp-user-frontend' ) }
-                    description={ searched ? __( "Try adjusting your search or filter to find what you're looking for.", 'wp-user-frontend' ) : '' }
+                    title={ members.waiting ? __( 'Search to see members', 'wp-user-frontend' ) : searched ? __( 'No users found matching your search criteria.', 'wp-user-frontend' ) : __( 'No users found.', 'wp-user-frontend' ) }
+                    description={ members.waiting ? __( 'Use the search or the filters above to find members.', 'wp-user-frontend' ) : searched ? __( "Try adjusting your search or filter to find what you're looking for.", 'wp-user-frontend' ) : '' }
                     actions={ slice.query.search ? <button type="button" className="wpuf-ud-button" onClick={ onReset }>{ __( 'Clear search', 'wp-user-frontend' ) }</button> : null }
                 />
             ) }

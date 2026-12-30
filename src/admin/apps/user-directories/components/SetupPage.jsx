@@ -477,6 +477,11 @@ export default function SetupPage( { id: routeId, context } ) {
                                     </p>
                                 ) }
                             </div>
+                            { pro && (
+                                <Row id="wpuf-ud-show-members" label={ __( 'Show Members', 'wp-user-frontend' ) } help={ __( 'After search or filter: the directory stays empty until a visitor searches or filters. It needs the search box, the A–Z index or a visitor filter.', 'wp-user-frontend' ) }>
+                                    <Select id="wpuf-ud-show-members" className="w-56" options={ [ { value: 'on_load', label: __( 'On page load', 'wp-user-frontend' ) }, { value: 'after_search', label: __( 'After search or filter', 'wp-user-frontend' ) } ] } value={ draft.show_members || 'on_load' } onChange={ ( show_members ) => set( { show_members } ) } />
+                                </Row>
+                            ) }
                             { pro && 'layout-1' === draft.directory_layout && (
                                 <Row id="wpuf-ud-columns" label={ __( 'Table Columns', 'wp-user-frontend' ) } help={ __( 'The columns of the table, in this order. Email shows only while Show email is on; the avatar is set under Advanced Control.', 'wp-user-frontend' ) }>
                                     { /* At least one column: none saved means the default columns. */ }

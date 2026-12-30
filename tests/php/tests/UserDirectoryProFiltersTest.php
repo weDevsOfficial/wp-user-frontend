@@ -370,7 +370,7 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
     }
 
     public function test_custom_keys_are_never_internal_or_secret() {
-        foreach ( [ 'session_tokens', 'wp_capabilities', 'wp_2_user_level', '_billing', '_wpuf_pack', 'user_pass', 'my_password', 'pass', 'reset_token', 'api_key', 'user_activation_key', 'wpuf_2fa', 'last_ip', 'ip_address', 'user_analytics_info', 'tfa_priv_key_64', 'totp_key', 'backup_codes', 'auth_key', 'access_key', 'sessions', 'ipaddress', 'md5hash', 'security_answer', 'pin_code', 'verification_code', 'credentials', 'wc_session', 'bank_account', 'ssn', 'user_email', 'a b', "x' OR 1", '' ] as $key ) {
+        foreach ( [ 'session_tokens', 'wp_capabilities', 'wp_2_user_level', '_billing', '_wpuf_pack', 'user_pass', 'my_password', 'pass', 'reset_token', 'api_key', 'user_activation_key', 'wpuf_2fa', 'last_ip', 'ip_address', 'user_analytics_info', 'tfa_priv_key_64', 'totp_key', 'backup_codes', 'auth_key', 'access_key', 'sessions', 'ipaddress', 'md5hash', 'security_answer', 'pin_code', 'verification_code', 'credentials', 'wc_session', 'bank_account', 'ssn', 'lastip', 'cookie', 'jwt', 'userpass', 'confirm_code', 'user_email', 'a b', "x' OR 1", '' ] as $key ) {
             $this->assertNull( wpuf_ud_text_facet( $key ), $key );
             $this->assertSame( [], ( new DirectoryFilters() )->sanitize( [], [ 'filter_fields' => [ [ 'field' => $key, 'custom' => true ] ], 'pre_filters' => [ [ 'field' => $key, 'value' => 'x' ] ] ], [] )['filter_fields'], $key );
         }
@@ -385,87 +385,10 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
     }
 
     /**
-     * A block is written by whoever writes the post: free text would let that person read other members' data.
+     * What a directory block uses (ProUserDirectoryScopeTest::test_free_text_is_never_matched_in_a_block()).
      */
-    public function test_text_filters_in_a_block_need_the_right_to_list_users() {
-        // Hooked where the file is loaded, which the test library takes back after the first test that loads it.
-        add_action( 'wp_after_insert_post', 'wpuf_ud_record_filter_blocks', 10, 4 );
+    public function test_free_text_can_be_refused() {
         update_user_meta( self::$users['bob'], 'city', 'Rome' );
-        $admin  = self::factory()->user->create( [ 'role' => 'administrator' ] );
-        $author = self::factory()->user->create( [ 'role' => 'author' ] );
-        $block  = function ( $city ) {
-            return [ 'roles' => 'subscriber', 'pre_filters' => [ [ 'field' => 'city', 'value' => $city, 'match' => 'contains' ] ] ];
-        };
-        $save   = function ( $by, $owner, $attributes, $id = 0, $type = 'page' ) {
-            wp_set_current_user( $by );
-            $content = '<!-- wp:group --><div>' . get_comment_delimited_block_content( 'wpuf-ud/directory', $attributes, '' ) . '</div><!-- /wp:group -->';
-
-            return wp_insert_post( wp_slash( [ 'ID' => $id, 'post_type' => $type, 'post_status' => 'publish', 'post_title' => 'Block', 'post_author' => $owner, 'post_content' => $content ] ) );
-        };
-        $may    = function ( $attributes ) {
-            return wpuf_ud_block_may_match_text( $attributes, true );
-        };
-
-        // Wherever the block is shown (a loop, a pattern, a search), only who saved these settings counts.
-        $save( $author, $author, $block( 'A' ) );
-        $save( $author, $author, $block( 'A' ), 0, 'wp_block' );
-        $this->assertFalse( $may( $block( 'A' ) ) );
-        $page = $save( $admin, $admin, $block( 'B' ) );
-        $this->assertTrue( $may( $block( 'B' ) ) );
-        $this->assertFalse( $may( [ 'roles' => 'editor' ] + $block( 'B' ) ), 'other members' );
-
-        // An admin who publishes an author's post does not vouch for the block in it, nor does an author named as admin.
-        $save( $admin, $author, $block( 'C' ) );
-        $save( $author, $admin, $block( 'D' ) );
-        $this->assertSame( [ false, false ], [ $may( $block( 'C' ) ), $may( $block( 'D' ) ) ] );
-
-        // Somebody else changes the admin's page: the old settings stay good, the new ones are not.
-        $save( $author, $admin, $block( 'E' ), $page );
-        $this->assertSame( [ true, false ], [ $may( $block( 'B' ) ), $may( $block( 'E' ) ) ] );
-        $save( $admin, $admin, $block( 'F' ), $page );
-        $this->assertSame( [ false, true ], [ $may( $block( 'B' ) ), $may( $block( 'F' ) ) ] );
-
-        // An admin who saves or publishes a page does not vouch for a block somebody else put in under the admin's name.
-        $edit = function ( $by, $id, array $data ) {
-            wp_set_current_user( $by );
-            wp_update_post( wp_slash( [ 'ID' => $id ] + $data ) );
-        };
-        $theirs = $save( $author, $admin, $block( 'J' ) );
-        $edit( $admin, $theirs, [ 'post_title' => 'Only the title' ] );
-        $edit( $admin, $theirs, [ 'post_status' => 'draft' ] );
-        $edit( $admin, $theirs, [ 'post_status' => 'publish' ] );
-        $edit( $admin, $theirs, [ 'post_content' => get_post( $theirs )->post_content . '<!-- wp:paragraph --><p>More</p><!-- /wp:paragraph -->' ] );
-        $this->assertFalse( $may( $block( 'J' ) ) );
-        // Nor for one that comes back from their revision.
-        $save( $author, $admin, $block( 'K' ), $page );
-        $revision = current( wp_get_post_revisions( $page ) );
-        $edit( $admin, $page, [ 'post_content' => 'Nothing' ] );
-        wp_restore_post_revision( $revision->ID );
-        $this->assertStringContainsString( '"K"', get_post( $page )->post_content );
-        $this->assertFalse( $may( $block( 'K' ) ) );
-        // The admin's own change counts, and stays through later saves by anybody.
-        $save( $admin, $admin, $block( 'L' ), $page );
-        $edit( $author, $page, [ 'post_title' => 'By somebody else' ] );
-        $edit( $admin, $page, [ 'post_title' => 'By the admin' ] );
-        $this->assertTrue( $may( $block( 'L' ) ) );
-        wp_trash_post( $page );
-        $this->assertFalse( $may( $block( 'L' ) ) );
-
-        // Choices of a form need no such right; a block widget is the site's.
-        $this->assertTrue( $may( [ 'pre_filters' => [ [ 'field' => 'team', 'value' => 'blue' ] ], 'filter_fields' => [ 'skills' ] ] ) );
-        update_option( 'widget_block', [ 2 => [ 'content' => get_comment_delimited_block_content( 'wpuf-ud/directory', $block( 'G' ), '' ) ], '_multiwidget' => 1 ] );
-        $this->assertTrue( $may( $block( 'G' ) ) );
-        add_filter(
-            'get_block_templates',
-            function ( $templates, $query, $type ) use ( $block ) {
-                return [ 'theme//' . $type => (object) [ 'content' => 'wp_template' === $type ? get_comment_delimited_block_content( 'wpuf-ud/directory', $block( 'H' ), '' ) : '' ] ];
-            },
-            10,
-            3
-        );
-        $this->assertSame( [ true, false ], [ $may( $block( 'H' ) ), $may( $block( 'I' ) ) ] );
-        wp_set_current_user( 0 );
-
         $config = [ 'pre_filters' => [ [ 'field' => 'city', 'value' => 'Rome' ] ], 'filter_fields' => [ 'team', 'city' ] ];
         $list   = function ( $text, array $facets = [] ) use ( $config ) {
             $args = wpuf_ud_apply_facet_filters( [ 'include' => array_values( self::$users ) ], wpuf_ud_filter_config( $config, $text ) + [ 'facets' => $facets ] );

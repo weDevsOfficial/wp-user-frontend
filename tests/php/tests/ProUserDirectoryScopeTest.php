@@ -446,6 +446,80 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
         remove_role( 'zteam_role' );
     }
 
+    /**
+     * Free text (a text field, a custom meta key) finds nobody in a directory block, whoever wrote it and wherever it
+     * is asked: the list, the address, a search, a profile. For a saved directory see UserDirectoryProFiltersTest.
+     */
+    public function test_free_text_is_never_matched_in_a_block() {
+        add_role( 'ztext_role', 'Text', [ 'read' => true ] );
+        $ann = self::factory()->user->create( [ 'role' => 'ztext_role', 'display_name' => 'Zann' ] );
+        $ben = self::factory()->user->create( [ 'role' => 'ztext_role', 'display_name' => 'Zben' ] );
+        update_user_meta( $ann, 'zcity', 'Rome' );
+        update_user_meta( $ben, 'zcity', 'Oslo' );
+        add_filter( 'wpuf_ud_user_query_args', 'wpuf_ud_apply_facet_filters', 30, 2 );
+        add_filter(
+            'wpuf_ud_facet_catalog',
+            function ( $catalog ) {
+                return $catalog + [ 'zteam' => [ 'label' => 'Team', 'type' => 'select', 'choices' => [ 'red' => 'Red', 'blue' => 'Blue' ] ] ];
+            }
+        );
+        delete_transient( 'wpuf_ud_facet_catalog' );
+        update_user_meta( $ann, 'zteam', 'red' );
+
+        $rule    = function ( $field, $value ) {
+            return [ 'roles' => 'ztext_role', 'pre_filters' => [ [ 'field' => $field, 'value' => $value ] ] ];
+        };
+        $visitor = [ 'roles' => 'ztext_role', 'filter_fields' => [ 'zteam', [ 'field' => 'zcity', 'custom' => true, 'label' => 'City' ] ] ];
+        $names   = function ( $html ) {
+            return array_values( array_filter( [ 'Zann', 'Zben' ], function ( $name ) use ( $html ) { return false !== strpos( $html, $name ); } ) );
+        };
+        $list    = function ( array $attributes ) use ( $names ) {
+            return $names( $this->bare( 'WPUF\UserDirectory\Blocks' )->render_user_directory_block( $attributes + [ 'directory_layout' => 'table', 'table_columns' => [ 'display_name' ] ], '', new WP_Block( [ 'blockName' => 'core/paragraph', 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ] ) ) );
+        };
+        $search  = function ( array $attributes, array $params = [] ) {
+            $page    = self::factory()->post->create( [ 'post_type' => 'page', 'post_author' => get_users( [ 'role' => 'administrator', 'fields' => 'ID' ] )[0], 'post_content' => '<!-- wp:wpuf-ud/directory ' . wp_json_encode( $attributes ) . ' /-->' ] );
+            $request = new WP_REST_Request( 'GET', '/wpuf/v1/user_directory/search' );
+            $request->set_query_params( $params + [ 'page_id' => $page, 'block_id' => 'wpuf-directory-1', 'roles' => 'ztext_role' ] );
+
+            return (int) $this->bare( 'WPUF\UserDirectory\Api\User_Listing' )->get_users_search( $request )->get_data()['usercount'];
+        };
+        $profile = function ( array $attributes, $user ) {
+            $_GET['id'] = (string) $user;
+            $found      = $this->call( $this->bare( 'WPUF\UserDirectory\Blocks' ), 'get_profile_user_from_query', $attributes );
+            unset( $_GET['id'] );
+
+            return (bool) $found;
+        };
+
+        // An admin's block, an admin as the viewer and a visitor.
+        foreach ( [ get_users( [ 'role' => 'administrator', 'fields' => 'ID' ] )[0], 0 ] as $viewer ) {
+            wp_set_current_user( $viewer );
+            $this->assertSame( [ [], 0, false ], [ $list( $rule( 'zcity', 'Rome' ) ), $search( $rule( 'zcity', 'Rome' ) ), $profile( $rule( 'zcity', 'Rome' ), $ann ) ], "text, viewer $viewer" );
+            $this->assertSame( [ [ 'Zann' ], 1, true, false ], [ $list( $rule( 'zteam', 'red' ) ), $search( $rule( 'zteam', 'red' ) ), $profile( $rule( 'zteam', 'red' ), $ann ), $profile( $rule( 'zteam', 'red' ), $ben ) ], "choice, viewer $viewer" );
+
+            // The visitor's own text is ignored, a choice is not.
+            $_GET['facets'] = [ 'zcity' => 'Rome' ];
+            $this->assertSame( [ 'Zann', 'Zben' ], $list( $visitor ) );
+            $_GET['facets'] = [ 'zteam' => 'red' ];
+            $this->assertSame( [ 'Zann' ], $list( $visitor ) );
+            unset( $_GET['facets'] );
+            $this->assertSame( [ 2, 1 ], [ $search( $visitor, [ 'facets' => [ 'zcity' => 'Rome' ] ] ), $search( $visitor, [ 'facets' => [ 'zteam' => 'red' ] ] ) ] );
+        }
+
+        // Files, posts and messages of a member open only when a directory lists them.
+        $this->assertTrue( wpuf_ud_is_listed_member( $ann ) );
+
+        foreach ( get_posts( [ 'post_type' => 'page', 'numberposts' => -1, 'fields' => 'ids', 's' => 'ztext_role' ] ) as $page ) {
+            wp_delete_post( $page, true );
+        }
+
+        $search( $rule( 'zcity', 'Rome' ) );
+        $this->assertFalse( wpuf_ud_is_listed_member( $ann ), 'only a text rule' );
+
+        delete_transient( 'wpuf_ud_facet_catalog' );
+        remove_role( 'ztext_role' );
+    }
+
     private function bare( $class ) {
         return ( new ReflectionClass( $class ) )->newInstanceWithoutConstructor();
     }

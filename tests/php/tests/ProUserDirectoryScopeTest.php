@@ -493,6 +493,40 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
     }
 
     /**
+     * Separate corners, split block spacing, shadow, typography and gradients of a group, columns,
+     * column and profile are valid CSS (they were left out, printed "Array" or stopped the page).
+     */
+    public function test_the_wrapper_blocks_print_every_saved_style() {
+        $blocks = $this->bare( 'WPUF\UserDirectory\Blocks' );
+        $radius = [ 'topLeft' => '8px', 'topRight' => 'var:preset|spacing|20', 'bottomLeft' => '3px' ];
+
+        foreach ( [ 'group', 'columns', 'column', 'profile' ] as $block ) {
+            $html = function ( array $attributes ) use ( $blocks, $block ) {
+                return $this->call( $blocks, "build_{$block}_block_wrapper_attributes", $attributes );
+            };
+
+            $this->assertStringContainsString( 'border-radius: 8px var(--wp--preset--spacing--20) 0 3px', $html( [ 'style' => [ 'border' => [ 'radius' => $radius ] ] ] ), $block );
+            $this->assertStringContainsString( 'border-radius: 5px', $html( [ 'style' => [ 'border' => [ 'radius' => '5px' ] ] ] ), $block );
+            $this->assertStringContainsString( 'gap: 10px var(--wp--preset--spacing--40)', $html( [ 'style' => [ 'spacing' => [ 'blockGap' => [ 'top' => '10px', 'left' => 'var:preset|spacing|40' ] ] ] ] ), $block );
+            $this->assertStringContainsString( 'gap: var(--wp--style--block-gap, 0.5em) 20px', $html( [ 'style' => [ 'spacing' => [ 'blockGap' => [ 'left' => '20px' ] ] ] ] ), $block );
+            $this->assertStringContainsString( 'gap: 0', $html( [ 'style' => [ 'spacing' => [ 'blockGap' => '0' ] ] ] ), $block );
+
+            $look = $html( [ 'gradient' => 'sunset', 'fontSize' => 'large', 'style' => [ 'shadow' => 'var:preset|shadow|natural', 'typography' => [ 'lineHeight' => '1.8' ] ] ] );
+            $this->assertStringContainsString( 'box-shadow:var(--wp--preset--shadow--natural)', $look, $block );
+            $this->assertStringContainsString( 'line-height:1.8', $look, $block );
+            $this->assertStringContainsString( 'has-background has-sunset-gradient-background', $look, $block );
+            $this->assertStringContainsString( 'has-large-font-size', $look, $block );
+            $this->assertSame( 1, substr_count( $html( [ 'style' => [ 'color' => [ 'gradient' => 'linear-gradient(90deg,#f00,#00f)' ] ] ] ), 'linear-gradient(90deg,#f00,#00f)' ), $block );
+
+            // Text that is no CSS value does not leave the attribute.
+            $this->assertStringNotContainsString( '<b', $html( [ 'style' => [ 'border' => [ 'radius' => [ 'topLeft' => '"><b>' ] ], 'spacing' => [ 'blockGap' => [ 'top' => '"><b>' ] ], 'typography' => [ 'fontSize' => '"><b>' ] ] ] ), $block );
+            $this->assertStringNotContainsString( 'style=', $html( [ 'style' => [ 'border' => [ 'width' => [ 'top' => '1px' ] ], 'dimensions' => [ 'minHeight' => [ '1px' ] ] ] ] ), $block );
+        }
+
+        $this->assertStringContainsString( 'border-radius: 8px var(--wp--preset--spacing--20) 0 3px', wpuf_get_block_wrapper_attributes( [ 'style' => [ 'border' => [ 'radius' => $radius ] ] ], 'files' ) );
+    }
+
+    /**
      * The table shows a phone number only to viewers allowed to see contact details, as the e-mail.
      */
     public function test_the_block_table_hides_the_phone_from_visitors() {

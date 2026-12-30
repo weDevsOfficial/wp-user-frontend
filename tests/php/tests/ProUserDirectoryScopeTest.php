@@ -397,6 +397,9 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
         $block = function ( array $attrs ) {
             return '<!-- wp:wpuf-ud/directory ' . wp_json_encode( $attrs ) . ' /-->';
         };
+        $key   = function ( array $attrs ) {
+            return wpuf_ud_block_key( [ 'blockName' => 'wpuf-ud/directory', 'attrs' => $attrs ] );
+        };
         $total = function ( array $params ) {
             $request = new WP_REST_Request( 'GET', '/wpuf/v1/user_directory/search' );
             $request->set_query_params( $params + [ 'block_id' => 'wpuf-directory-1', 'roles' => 'zteam_role' ] );
@@ -409,12 +412,12 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
         $gone = $attrs( [ [ 'field' => 'zgone', 'value' => 'red' ] ] );
         $page = self::factory()->post->create( [ 'post_type' => 'page', 'post_content' => $block( $all ) . $block( $red ) . $block( $gone ) ] );
 
-        $this->assertSame( 2, $total( [ 'page_id' => $page, 'filter_key' => wpuf_ud_filter_key( $all ) ] ) );
-        $this->assertSame( 1, $total( [ 'page_id' => $page, 'filter_key' => wpuf_ud_filter_key( $red ) ] ) );
-        $this->assertSame( 0, $total( [ 'page_id' => $page, 'filter_key' => wpuf_ud_filter_key( $gone ) ] ) );
+        $this->assertSame( 2, $total( [ 'page_id' => $page, 'block_key' => $key( $all ) ] ) );
+        $this->assertSame( 1, $total( [ 'page_id' => $page, 'block_key' => $key( $red ) ] ) );
+        $this->assertSame( 0, $total( [ 'page_id' => $page, 'block_key' => $key( $gone ) ] ) );
 
         // Nothing says which block: one with pre-filters, also without the block's id.
-        foreach ( [ [], [ 'filter_key' => 'x' ], [ 'block_id' => '' ], [ 'filter_key' => [ 'x' ] ] ] as $params ) {
+        foreach ( [ [], [ 'block_key' => 'x' ], [ 'block_id' => '' ], [ 'block_key' => [ 'x' ] ] ] as $params ) {
             $this->assertSame( 1, $total( $params + [ 'page_id' => $page ] ) );
         }
 
@@ -423,11 +426,23 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
 
         foreach ( [ '', $block( $all ) ] as $beside ) {
             $page = self::factory()->post->create( [ 'post_type' => 'page', 'post_content' => $beside . '<!-- wp:block {"ref":' . $pattern . '} /-->' ] );
-            $this->assertSame( 0, $total( [ 'page_id' => $page, 'filter_key' => wpuf_ud_filter_key( $gone ) ] ) );
+            $this->assertSame( 0, $total( [ 'page_id' => $page, 'block_key' => $key( $gone ) ] ) );
         }
 
+        // A page kept in a cache sends no key: the page's own pattern, not another one of the site.
+        self::factory()->post->create( [ 'post_type' => 'wp_block', 'post_status' => 'publish', 'post_content' => $block( $red ) ] );
+        $page = self::factory()->post->create( [ 'post_type' => 'page', 'post_content' => '<!-- wp:block {"ref":' . $pattern . '} /-->' ] );
+        $this->assertSame( 0, $total( [ 'page_id' => $page ] ) );
+
+        // The same roles and filters: the design and the cards tell the blocks apart, WordPress' own class does not.
+        $this->assertNotSame( $key( $all ), $key( $all + [ 'directory_layout' => 'table' ] ) );
+        $this->assertSame( $key( $all ), $key( $all + [ 'className' => 'wp-elements-1' ] ) );
+        $page = self::factory()->post->create( [ 'post_type' => 'page', 'post_content' => $block( $all ) . $block( [ 'max_item' => 1 ] + $all ) ] );
+        $this->assertSame( 1, $total( [ 'page_id' => $page, 'block_key' => $key( [ 'max_item' => 1 ] + $all ) ] ) );
+        $this->assertSame( 2, $total( [ 'page_id' => $page, 'block_key' => $key( $all ) ] ) );
+
         // The key does not tell the pre-filters.
-        $this->assertMatchesRegularExpression( '/^[0-9a-f]{12}$/', wpuf_ud_filter_key( $red ) );
+        $this->assertMatchesRegularExpression( '/^[0-9a-f]{12}$/', $key( $red ) );
         remove_role( 'zteam_role' );
     }
 

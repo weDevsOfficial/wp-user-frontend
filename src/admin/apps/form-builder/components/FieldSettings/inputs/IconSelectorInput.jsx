@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from '@wordpress/el
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { STORE_NAME } from '../../../store';
-import { IconSetTabs, TextInput, fetchIconSets, iconSetOf, useIconSet } from '@wpuf/components';
+import { IconSetTabs, Notice, TextInput, fetchIconSets, iconSetOf, useIconSet } from '@wpuf/components';
 import SettingHelpText from './SettingHelpText';
 import { builderData } from '../../../utils/boot';
 
@@ -35,14 +35,17 @@ export default function IconSelectorInput( { optionField, field, value, onChange
     const triggerRef = useRef( null );
 
     const [ moreIcons, setMoreIcons ] = useState( [] );
+    const [ loadError, setLoadError ] = useState( false );
     const icons = useMemo( () => ( builderData().icons || [] ).concat( moreIcons ), [ moreIcons ] );
 
     useIconSet( iconSetOf( value ) );
 
     // Also for the name of the chosen icon; without the list its class shows.
     useEffect( () => {
+        setLoadError( false );
+
         if ( 'fontawesome' !== set ) {
-            fetchIconSets().then( setMoreIcons ).catch( () => {} );
+            fetchIconSets().then( setMoreIcons ).catch( () => setLoadError( true ) );
         }
     }, [ set, showIconPicker ] );
 
@@ -272,7 +275,12 @@ export default function IconSelectorInput( { optionField, field, value, onChange
                                 </div>
 
                                 <div className="wpuf-icon-grid-container" style={ { maxHeight: 210, overflowY: 'auto', padding: 10 } }>
-                                    { filteredIcons.length > 0 ? (
+                                    { loadError && (
+                                        <Notice tone="error" role="alert">
+                                            { __( 'The icon list could not be loaded. Close the picker and open it again to retry, or upload an image.', 'wp-user-frontend' ) }
+                                        </Notice>
+                                    ) }
+                                    { ! loadError && ( filteredIcons.length > 0 ? (
                                         <div className="wpuf-icon-grid" style={ { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 } }>
                                             { filteredIcons.map( ( icon ) => (
                                                 <button
@@ -299,7 +307,7 @@ export default function IconSelectorInput( { optionField, field, value, onChange
                                                 { __( 'Try searching with different keywords like "user", "email", "home"', 'wp-user-frontend' ) }
                                             </div>
                                         </div>
-                                    ) }
+                                    ) ) }
                                 </div>
                             </div>
                         ) }

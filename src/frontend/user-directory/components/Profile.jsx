@@ -49,6 +49,11 @@ export const contactsOf = ( profile ) => [
 function Contact( { profile, variant, children } ) {
     const items = contactsOf( profile ).filter( ( item ) => 'inline' !== variant || [ 'email', 'website' ].includes( item.key ) );
 
+    // In the centred row Message is one more item, not a button.
+    if ( 'circles' === variant && profile.messageUrl ) {
+        items.push( { key: 'message', icon: MessageSquare, label: __( 'Message', 'wp-user-frontend' ), value: __( 'Send a message', 'wp-user-frontend' ), href: profile.messageUrl } );
+    }
+
     if ( ! items.length ) {
         return children || null;
     }
@@ -319,7 +324,7 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
                     { avatar }
                     { name }
                     <Contact profile={ profile } variant={ layout.contact }>
-                        { hasActions( profile ) && <Actions profile={ profile } variant={ layout.actions } labelled /> }
+                        { profile.editUrl && <Actions profile={ { editUrl: profile.editUrl } } variant={ layout.actions } /> }
                     </Contact>
                     { tags }
                     { 'icons' === layout.socials && <SocialIcons socials={ profile.socials } name={ profile.name } /> }

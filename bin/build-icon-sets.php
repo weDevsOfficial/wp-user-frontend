@@ -3,7 +3,7 @@
  * Writes the Lucide and Hugeicons sets of the icon pickers: in assets/css/icons/ the
  * list (icons.json) and one stylesheet a set.
  *
- *   php bin/build-icon-sets.php <weDocs plugin folder>
+ * Usage: php bin/build-icon-sets.php <weDocs plugin folder>
  *
  * weDocs holds the drawings (its bin/build-icons.mjs), so both plugins offer the
  * same icons. An icon that is gone from there disappears from the forms that use
@@ -20,7 +20,14 @@ $root  = dirname( __DIR__ );
 $from  = rtrim( $argv[1], '/' ) . '/includes/Frontend/';
 $words = require $from . 'icon-list.php';
 $sets  = [
-    'lucide'    => [ array_map( function ( $icon ) { return $icon[1]; }, $words ), $from . 'icon-list.php' ],
+    'lucide'    => [
+        array_map(
+            function ( $icon ) {
+                return $icon[1];
+            }, $words
+        ),
+        $from . 'icon-list.php',
+    ],
     'hugeicons' => [ require $from . 'icon-list-hugeicons.php', $from . 'icon-list-hugeicons.php' ],
 ];
 
@@ -39,8 +46,8 @@ foreach ( $sets as $set => [ $icons, $file ] ) {
     foreach ( $icons as $name => $shapes ) {
         $svg = '';
 
-        foreach ( $shapes as [ $tag, $attributes ] ) {
-            $svg .= "<$tag";
+        foreach ( $shapes as [ $shape, $attributes ] ) {
+            $svg .= "<$shape";
 
             foreach ( $attributes as $key => $value ) {
                 $svg .= " $key='$value'";

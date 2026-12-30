@@ -8,6 +8,7 @@
 
 namespace WeDevs\Wpuf\Platform\UserDirectory;
 
+use WeDevs\Wpuf\Icon_Sets;
 use WeDevs\Wpuf\Platform\Stores\MemberContentStore;
 use WeDevs\Wpuf\Platform\Stores\Stores;
 use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
@@ -906,7 +907,12 @@ class MemberService {
          * @param array   $settings Directory settings
          * @param int     $id       Directory id
          */
-        return (array) apply_filters( 'wpuf_ud_member_profile', $profile, $user, $settings, $id );
+        $profile = (array) apply_filters( 'wpuf_ud_member_profile', $profile, $user, $settings, $id );
+
+        // Icons of the About fields, and ones a member or an add-on wrote into what shows there.
+        $profile['iconStyles'] = Icon_Sets::styles( [ $profile['about'] ?? [], $profile['sections'] ?? [] ] );
+
+        return $profile;
     }
 
     /**

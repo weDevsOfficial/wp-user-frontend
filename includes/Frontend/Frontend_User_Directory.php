@@ -8,7 +8,6 @@
 
 namespace WeDevs\Wpuf\Frontend;
 
-use WeDevs\Wpuf\Icon_Sets;
 use WeDevs\Wpuf\Frontend\Directory\Mount_Style;
 use WeDevs\Wpuf\Frontend\Directory\Directory_Finder;
 use WeDevs\Wpuf\Platform\REST\Rate_Limit;
@@ -256,11 +255,11 @@ class Frontend_User_Directory {
         $user = '' !== $key ? $members->member( $settings, $key ) : null;
         $base = get_permalink();
 
-        // Only a profile shows the icons of the About fields: now when the page is one, else when a member opens.
-        $about = (array) ( $settings['about_tabs_content'] ?? [] );
+        // Only a profile shows icons: now when the page is one, else DirectoryApp loads them when a member opens.
+        $profile = $user ? $members->profile( $user, $settings, $id ) : null;
 
-        if ( $user ) {
-            Icon_Sets::enqueue( $about );
+        foreach ( $profile['iconStyles'] ?? [] as $handle => $url ) {
+            wp_enqueue_style( $handle, $url, [], WPUF_VERSION );
         }
 
         $display = PageDisplay::of( $settings );
@@ -281,9 +280,8 @@ class Frontend_User_Directory {
                 'pretty' => (bool) get_option( 'permalink_structure' ) && is_page(),
             ],
             'members'       => $user ? null : $members->members( $id, $settings, $query ),
-            'profile'       => $user ? $members->profile( $user, $settings, $id ) : null,
+            'profile'       => $profile,
             'tab'           => $tab,
-            'iconStyles'    => $user ? [] : (object) Icon_Sets::styles( $about ),
             // Whether the page keeps its title around the list and around a profile (Page_Frame).
             'pageTitle'     => [
                 'list'    => $display['page_title'],

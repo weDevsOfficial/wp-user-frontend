@@ -47,6 +47,26 @@ class IconSetsTest extends WP_UnitTestCase {
         $this->assertSame( [ 'wpuf-font-awesome' ], $this->loaded( [ 'fields' => [ [ 'html' => '<i class="fa fa-star"></i>' ] ] ] ) );
     }
 
+    public function test_a_profile_names_the_sets_of_the_icons_it_shows() {
+        $user    = self::factory()->user->create_and_get();
+        $members = wpuf()->platform()->get( \WeDevs\Wpuf\Platform\UserDirectory\MemberService::class );
+        $value   = '';
+        $about   = function ( $profile ) use ( &$value ) {
+            $profile['about'] = [ 'items' => [ [ 'html' => $value ] ] ];
+
+            return $profile;
+        };
+
+        add_filter( 'wpuf_ud_member_profile', $about, 99 );
+
+        $this->assertSame( [], $members->profile( $user, [], 0 )['iconStyles'] );
+
+        // A member wrote it into a field.
+        $value = '<i class="fas fa-trophy"></i>';
+
+        $this->assertSame( [ 'wpuf-font-awesome' ], array_keys( $members->profile( $user, [], 0 )['iconStyles'] ) );
+    }
+
     public function test_every_icon_of_the_pickers_has_a_drawing_and_a_valid_name() {
         $list = json_decode( file_get_contents( WPUF_ROOT . '/assets/css/icons/icons.json' ), true )['icons'];
         $css  = file_get_contents( WPUF_ROOT . '/assets/css/icons/lucide.css' ) . file_get_contents( WPUF_ROOT . '/assets/css/icons/hugeicons.css' );

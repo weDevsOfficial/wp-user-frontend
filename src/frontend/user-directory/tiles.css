@@ -855,6 +855,10 @@
         grid-row: 1 / span 3;
     }
 
+    .wpuf-frontend .wpuf-ud-tile--wide .wpuf-avatar--initials {
+        font-size: 28px !important;
+    }
+
     .wpuf-frontend .wpuf-ud-tile--wide .wpuf-ud-avatar {
         width: 100% !important;
         height: auto !important;
@@ -1114,6 +1118,10 @@
     flex-direction: column;
     gap: 16px;
     padding: 4px 20px 20px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__details:empty {
+    display: none;
 }
 
 /* Contact Desk: the photo over the cover, the contact card on the right */

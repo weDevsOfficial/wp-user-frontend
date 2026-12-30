@@ -631,7 +631,7 @@ class Submission_Validator {
         $all   = $names ? get_terms(
             [
                 'taxonomy'   => $field['name'],
-                'name'       => $names,
+                'name'       => wp_slash( $names ), // WP_Term_Query takes slashed names.
                 'hide_empty' => false,
             ]
         ) : [];
@@ -665,6 +665,48 @@ class Submission_Validator {
         }
 
         return $ids;
+    }
+
+    /**
+     * The picked terms with those the post has but the field no longer offers: nobody could see
+     * them there, so an edit does not take them away. A select holds one term: a new pick replaces
+     * it. Text and Ajax fields show every term by name.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $field   Taxonomy field settings
+     * @param mixed $value   Picked term id or ids
+     * @param int   $post_id The post being edited, 0 for a new one
+     *
+     * @return mixed
+     */
+    public function with_kept_terms( array $field, $value, $post_id = 0 ) {
+        $type = isset( $field['type'] ) ? $field['type'] : 'select';
+
+        if ( ! $post_id || empty( $field['name'] ) || ! in_array( $type, [ 'select', 'multiselect', 'checkbox' ], true ) ) {
+            return $value;
+        }
+
+        $picked = array_values( array_diff( array_map( 'strval', array_filter( (array) $value, 'is_scalar' ) ), [ '', '0', '-1' ] ) );
+        $own    = wp_get_object_terms( (int) $post_id, $field['name'], [ 'fields' => 'ids' ] );
+
+        if ( is_wp_error( $own ) || ( 'select' === $type && $picked ) ) {
+            return $value;
+        }
+
+        // A default stands for "nothing picked": the site's or the form's makes way for a pick.
+        $form_id  = Stores::submissions()->form_id( (int) $post_id );
+        $settings = $form_id ? (array) wpuf_get_form_settings( $form_id ) : [];
+        $defaults = 'category' === $field['name'] ? [ get_option( 'default_category' ) ] : [ get_option( 'default_term_' . $field['name'] ) ];
+        $defaults = array_merge( $defaults, (array) ( $settings['default_cat'] ?? [] ), (array) ( $settings[ 'default_' . $field['name'] ] ?? [] ) );
+        $kept     = array_filter(
+            array_diff( array_map( 'strval', $own ), $picked ? array_map( 'strval', array_filter( $defaults, 'is_scalar' ) ) : [] ),
+            function ( $id ) use ( $field ) {
+                return ! $this->offers_terms( $field, $id );
+            }
+        );
+
+        return $kept ? array_values( array_unique( array_merge( $picked, $kept ) ) ) : $value;
     }
 
     /**

@@ -3,6 +3,17 @@ import { afterSubmit, buildPayload } from './payload';
 const schema = { id: 7, page_id: 3, nonces: { submit: 'n' } };
 
 describe( 'buildPayload', () => {
+    test( 'a term list with nothing picked posts 0, so an edit can empty it', () => {
+        [ 'checkbox', 'multiselect' ].forEach( ( type ) => {
+            const fields = [ { name: 'category', template: 'taxonomy', type } ];
+            const schema = { mode: 'edit', form_type: 'post', post: { id: 9 } };
+
+            expect( buildPayload( schema, { category: [] }, new Set( [ 'category' ] ), fields ).category ).toBe( '0' );
+            expect( buildPayload( schema, { category: [ 3 ] }, new Set( [ 'category' ] ), fields ).category ).toEqual( [ '3' ].map( Number ) );
+            expect( buildPayload( schema, { category: [] }, new Set(), fields ).category ).toBeUndefined();
+        } );
+    } );
+
     test( 'an emptied typed taxonomy field posts empty, so an edit can clear its terms', () => {
         [ 'text', 'ajax' ].forEach( ( type ) => {
             const fields = [ { name: 'category', template: 'taxonomy', type } ];

@@ -1780,7 +1780,7 @@ function wpuf_submitted_category_ids( $fields, $posted, $post_id = 0 ) {
             return array_values( array_filter( $value, 'is_int' ) );
         }
 
-        return $validator->may_store_terms( $field, $value, $post_id ) ? array_map( 'intval', $value ) : null;
+        return $validator->may_store_terms( $field, $value, $post_id ) ? array_map( 'intval', $validator->with_kept_terms( $field, $value, $post_id ) ) : null;
     }
 
     return null;

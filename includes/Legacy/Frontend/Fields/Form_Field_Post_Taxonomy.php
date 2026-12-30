@@ -127,7 +127,8 @@ class Form_Field_Post_Taxonomy extends Field_Contract {
 
         $current_user = get_current_user_id();
 
-        if ( $post_id && $this->field_settings['type'] === 'text' ) {
+        // Added to develop's copy: an Ajax field is a text box too: names, not ids.
+        if ( $post_id && in_array( $this->field_settings['type'], [ 'text', 'ajax' ], true ) ) {
             $this->terms = wp_get_post_terms( $post_id, $this->taxonomy, [ 'fields' => 'names' ] );
         } elseif ( $post_id ) {
             $this->terms = wp_get_post_terms( $post_id, $this->taxonomy, [ 'fields' => 'ids' ] );
@@ -470,6 +471,9 @@ class Form_Field_Post_Taxonomy extends Field_Contract {
         ];
 
         $tax_args = apply_filters( 'wpuf_taxonomy_checklist_args', $tax_args );
+        // Added to develop's copy: nothing selected posts 0, as the checklist does: an edit can empty the field.
+        printf( '<input type="hidden" name="%s" value="0" />', esc_attr( $this->taxonomy ) );
+
         $select   = wp_dropdown_categories( $tax_args );
 
         echo str_replace( '<select', '<select multiple="multiple" ' . $required, $select );  // phpcs:ignore

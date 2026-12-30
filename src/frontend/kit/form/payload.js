@@ -164,8 +164,8 @@ export function buildPayload( schema, values, visible, fields, extra = {} ) {
 
             if ( list.length ) {
                 body[ field.name ] = list;
-            } else if ( 'checkbox' === field.type ) {
-                // The classic checklist carries a hidden `name=0`: nothing ticked posts 0,
+            } else if ( [ 'checkbox', 'multiselect' ].includes( field.type ) ) {
+                // The classic lists carry a hidden `name=0`: nothing ticked posts 0,
                 // which clears the terms (an edit that unticks everything).
                 body[ field.name ] = '0';
             }

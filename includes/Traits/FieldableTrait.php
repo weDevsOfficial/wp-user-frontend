@@ -1018,7 +1018,7 @@ trait FieldableTrait {
                                     return $term;
                                 }
 
-                                $new_term = wp_insert_term( $term, $taxonomy['name'] );
+                                $new_term = wp_insert_term( wp_slash( $term ), $taxonomy['name'] );
 
                                 return is_wp_error( $new_term ) ? null : $new_term['term_id'];
                             }, ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->term_ids( $taxonomy, $taxonomy_name, $post_id )
@@ -1036,6 +1036,11 @@ trait FieldableTrait {
             // Only the terms the field offers, or the post already has.
             if ( isset( $taxonomy_name ) && 'text' !== $taxonomy['type'] && ! ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->may_store_terms( $taxonomy, $taxonomy_name, $post_id ) ) {
                 continue;
+            }
+
+            // Terms the field no longer offers stay on the post.
+            if ( isset( $taxonomy_name ) ) {
+                $taxonomy_name = ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->with_kept_terms( $taxonomy, $taxonomy_name, $post_id );
             }
 
             // At this point $taxonomy_name should be a single id or array of ids

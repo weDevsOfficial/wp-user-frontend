@@ -1038,6 +1038,102 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
+     * Saves with the code of the new design and with the classic copy.
+     */
+    private function savers() {
+        return [
+            'new'     => new class() {
+                use \WeDevs\Wpuf\Traits\FieldableTrait;
+
+                public $form_settings = [ 'post_type' => 'post' ];
+            },
+            'classic' => new class() {
+                use \WeDevs\Wpuf\Legacy\Frontend\FieldableTrait;
+
+                public $form_settings = [ 'post_type' => 'post' ];
+            },
+        ];
+    }
+
+    /**
+     * A term the field no longer offers was not on the form: an edit keeps it. The site's and the
+     * form's default category make way for a pick.
+     */
+    public function test_an_edit_keeps_terms_the_field_does_not_offer() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $books   = self::factory()->category->create( [ 'name' => 'Books' ] );
+        $maps    = self::factory()->category->create( [ 'name' => 'Maps' ] );
+        $staff   = self::factory()->category->create( [ 'name' => 'Staff' ] );
+        $form_d  = self::factory()->category->create( [ 'name' => 'Form default' ] );
+        $site_d  = (int) get_option( 'default_category' );
+        $offered = [ 'exclude_type' => 'include', 'exclude' => [ $books, $maps ] ];
+
+        foreach ( [ 'checkbox', 'multiselect', 'select' ] as $type ) {
+            $form_id = $this->category_form( [ 'type' => $type ] + $offered, [ 'edit_post_status' => 'publish', 'default_cat' => [ $form_d ] ] );
+            $one     = 'select' === $type;
+
+            foreach ( [
+                'untouched'       => [ [ $books, $staff ], $books, $one ? [ $books ] : [ $books, $staff ] ],
+                'emptied'         => [ [ $books, $staff ], '0', [ $staff ] ],
+                'another pick'    => [ [ $books, $staff ], $maps, $one ? [ $maps ] : [ $maps, $staff ] ],
+                'only the hidden' => [ [ $staff ], $one ? '-1' : '0', [ $staff ] ],
+                'site default'    => [ [ $site_d ], $books, [ $books ] ],
+                'form default'    => [ [ $form_d ], $books, [ $books ] ],
+            ] as $case => list( $has, $sent, $expected ) ) {
+                sort( $expected );
+                $post = $this->own_post( $form_id, [ 'post_category' => $has ] );
+                $sent = is_int( $sent ) && ! $one ? [ (string) $sent ] : (string) $sent;
+
+                $this->assertSame( 200, $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post, $this->submission( $form_id, [ 'category' => $sent ] ) )->get_status(), "$type $case" );
+                $this->assertSame( $expected, $this->categories( $post ), "$type $case" );
+
+                wp_set_post_categories( $post, $has );
+                $_REQUEST['_wpnonce'] = wp_create_nonce( 'wpuf_form_add' );
+                $_POST['category']    = $sent;
+                $this->savers()['classic']->set_custom_taxonomy( $post, [ [ 'name' => 'category', 'type' => $type ] + $offered ] );
+                unset( $_POST['category'], $_REQUEST['_wpnonce'] );
+                $this->assertSame( $expected, $this->categories( $post ), "classic $type $case" );
+            }
+        }
+    }
+
+    /**
+     * Both PHP copies print a 0 before the multiselect, so an emptied one is sent, and names in an Ajax box.
+     */
+    public function test_the_php_taxonomy_field_can_be_emptied_and_shows_names() {
+        $term = self::factory()->category->create( [ 'name' => 'Books' ] );
+        $post = self::factory()->post->create( [ 'post_category' => [ $term ] ] );
+
+        foreach ( [ '\\WeDevs\\Wpuf\\Fields\\Form_Field_Post_Taxonomy', '\\WeDevs\\Wpuf\\Legacy\\Frontend\\Fields\\Form_Field_Post_Taxonomy' ] as $class ) {
+            foreach ( [ 'multiselect' => '/type="hidden" name="category" value="0".*<select/s', 'ajax' => '/<input class="textfield[^>]*value="Books"/' ] as $type => $markup ) {
+                ob_start();
+                ( new $class( 'Category', 'taxonomy', 'category' ) )->render( [ 'id' => 1, 'name' => 'category', 'label' => 'Category', 'type' => $type, 'required' => 'no', 'exclude_type' => 'exclude', 'exclude' => [], 'css' => '', 'help' => '', 'wpuf_cond' => null ], 7, 'post', $post );
+                $this->assertMatchesRegularExpression( $markup, ob_get_clean(), $class . $type );
+            }
+        }
+    }
+
+    /**
+     * A name with a backslash is one name: found when it exists, made by a Text field when not.
+     */
+    public function test_a_term_name_with_a_backslash() {
+        $_REQUEST['_wpnonce'] = wp_create_nonce( 'wpuf_form_add' );
+
+        foreach ( $this->savers() as $copy => $saver ) {
+            $name = 'C\\D ' . $copy;
+            $post = self::factory()->post->create();
+
+            foreach ( [ 'text', 'ajax' ] as $type ) {
+                $_POST['category'] = wp_slash( $name );
+                $saver->set_custom_taxonomy( $post, [ [ 'name' => 'category', 'type' => $type, 'exclude_type' => 'exclude', 'exclude' => [] ] ] );
+                $this->assertSame( [ $name ], wp_get_object_terms( $post, 'category', [ 'fields' => 'names' ] ), $copy . $type );
+            }
+        }
+
+        unset( $_POST['category'], $_REQUEST['_wpnonce'] );
+    }
+
+    /**
      * The same for a taxonomy without parents, in every field type: ids are stored as ids.
      */
     public function test_tags_with_similar_names_are_not_swapped() {

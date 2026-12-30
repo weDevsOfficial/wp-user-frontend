@@ -458,7 +458,7 @@ class Frontend_Form_Ajax {
 
         // The browser's checks (required, e-mail, URL, number) again on the server, as the new
         // handler does. Conditional, hidden-by-visibility and skipped-step fields are not checked.
-        $error = $validated_early ? '' : ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->validate( $this->form_fields, wp_unslash( $_POST ), $form_id ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked above; values only compared, never stored.
+        $error = $validated_early ? '' : ( new \WeDevs\Wpuf\Frontend\Forms\Submission_Validator() )->validate( $this->form_fields, wp_unslash( $_POST ), $form_id, empty( $postarr['ID'] ) ? [] : [ 'post_id' => (int) $postarr['ID'] ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked above; values only compared, never stored.
 
         if ( '' !== $error ) {
             wpuf()->ajax->send_error( $error );
@@ -474,6 +474,16 @@ class Frontend_Form_Ajax {
         if ( ! empty( $error ) ) {
             wpuf()->ajax->send_error( $error );
         }
+        // Added to develop's copy: only the columns the form has a field for, as in the new handler: another
+        // column (or one that was not sent) keeps its text on an edit and stays empty on a new post.
+        $form_names = array_column( wpuf_shown_form_fields( $this->form_fields ), 'name' );
+
+        foreach ( [ 'post_title', 'post_content', 'post_excerpt' ] as $column ) {
+            if ( ! in_array( $column, $form_names, true ) || ( ! empty( $postarr['ID'] ) && ! isset( $_POST[ $column ] ) ) ) {
+                $postarr[ $column ] = ! empty( $postarr['ID'] ) ? get_post_field( $column, (int) $postarr['ID'] ) : '';
+            }
+        }
+
         // ############ It's Time to Save the World ###############
         if ( $is_update ) {
             $postarr = apply_filters( 'wpuf_update_post_args', $postarr, $form_id, $this->form_settings, $this->form_fields );

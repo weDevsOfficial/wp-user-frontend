@@ -140,6 +140,13 @@ class ProPrivateMessageTest extends WP_UnitTestCase {
             'a script'      => $word + [ 'word/media/run.php' => 'x' ],
             'a python file' => $word + [ 'word/media/run.py' => 'x' ],
             'an hta file'   => $word + [ 'run.hta' => 'x' ],
+            'phtm'          => $word + [ 'word/a.phtm' => 'x' ],
+            'phps'          => $word + [ 'word/a.phps' => 'x' ],
+            'psm1'          => $word + [ 'word/a.psm1' => 'x' ],
+            'written as a code' => [ '[Content_Types].xml' => str_replace( '</Types>', '<Override PartName="/word/o.bin" ContentType="application/vnd.ms-office.vba&#80;roject"/></Types>', $word['[Content_Types].xml'] ) ] + $word,
+            'a second list' => $word + [ '[CONTENT_TYPES].xml' => 'x' ],
+            'a huge list'   => [ '[Content_Types].xml' => $word['[Content_Types].xml'] . str_repeat( ' ', 2 * 1024 * 1024 ) ] + $word,
+            'a list that is big when packed' => [ '[Content_Types].xml' => $word['[Content_Types].xml'] . '<!--' . bin2hex( random_bytes( 100 * 1024 ) ) . '-->' ] + $word,
             'a script, caps' => $word + [ 'word/media/RUN.PHTML' => 'x' ],
         ] as $case => $entries ) {
             $this->assertWPError( $this->upload( $entries ), $case );

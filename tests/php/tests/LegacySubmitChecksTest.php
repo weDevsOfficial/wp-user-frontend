@@ -173,6 +173,52 @@ class LegacySubmitChecksTest extends WP_Ajax_UnitTestCase {
         $this->assertSame( 'Changed', get_the_title( $post_id ) );
     }
 
+    /**
+     * A form without a content or excerpt field leaves them alone on an edit; one that has the field changes it.
+     */
+    public function test_an_edit_keeps_the_columns_the_form_has_no_field_for() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $form_id = $this->form();
+        $post_id = self::factory()->post->create( [ 'post_author' => $user, 'post_title' => 'Old', 'post_content' => 'Kept "text"', 'post_excerpt' => 'Kept\\excerpt' ] );
+        update_post_meta( $post_id, '_wpuf_form_id', $form_id );
+        $edit = [ 'form_id' => $form_id, 'post_id' => $post_id, 'post_title' => 'New', 'post_content' => 'Changed' ];
+
+        $this->submit( $edit );
+        $this->assertSame( [ 'New', 'Changed' ], [ get_post( $post_id )->post_title, get_post( $post_id )->post_content ] );
+        $excerpt = get_post( $post_id )->post_excerpt;
+        $this->assertNotSame( '', $excerpt );
+
+        // The content field is taken off the form.
+        foreach ( get_children( [ 'post_parent' => $form_id, 'post_type' => 'wpuf_input' ] ) as $input ) {
+            if ( false !== strpos( $input->post_content, 'post_content' ) ) {
+                wp_delete_post( $input->ID, true );
+            }
+        }
+        clean_post_cache( $form_id );
+
+        $this->submit( [ 'post_title' => 'Newer', 'post_content' => 'Sent anyway' ] + $edit );
+        $this->assertSame( [ 'Newer', 'Changed', $excerpt ], [ get_post( $post_id )->post_title, get_post( $post_id )->post_content, get_post( $post_id )->post_excerpt ] );
+    }
+
+    /**
+     * An Ajax category that holds a term the form no longer offers can be saved: it is one the post has.
+     */
+    public function test_an_edit_with_a_term_no_longer_offered_is_saved() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        $books   = self::factory()->category->create( [ 'name' => 'Books' ] );
+        $staff   = self::factory()->category->create( [ 'name' => 'Staff' ] );
+        $form_id = $this->form( [ [ 'template' => 'taxonomy', 'input_type' => 'taxonomy', 'name' => 'category', 'type' => 'ajax', 'label' => 'Category', 'is_meta' => 'no', 'required' => 'no', 'css' => '', 'wpuf_cond' => null, 'exclude_type' => 'include', 'exclude' => [ $books ] ] ] );
+        $post_id = self::factory()->post->create( [ 'post_author' => $user, 'post_category' => [ $staff ] ] );
+        update_post_meta( $post_id, '_wpuf_form_id', $form_id );
+        $edit = [ 'form_id' => $form_id, 'post_id' => $post_id, 'category' => 'Staff, Books' ];
+
+        $this->assertSame( '', $this->error( $this->submit( $edit ) ) );
+        $this->assertEqualSets( [ $books, $staff ], wp_get_post_categories( $post_id ) );
+        $this->assertNotSame( '', $this->error( $this->submit( [ 'category' => 'Uncategorized' ] + $edit ) ), 'still not offered' );
+    }
+
     public function test_an_unpublished_form_takes_no_new_entries() {
         $form_id = $this->form();
         wp_update_post( [ 'ID' => $form_id, 'post_status' => 'draft' ] );

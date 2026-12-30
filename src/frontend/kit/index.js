@@ -23,7 +23,7 @@ import useForm, { flatten } from './form/useForm';
 import { isVisible, submitAllowed, visibleNames } from './form/conditions';
 import { messages as validationMessages, rowError, validateAll, validateField } from './form/validation';
 import { afterSubmit, buildPayload } from './form/payload';
-import { mergeFormInputs } from './form/formData';
+import { hiddenInputs, mergeFormInputs } from './form/formData';
 import useSaveProgress, { withProgress } from './form/progress';
 import { fieldComponent, registerField, registry } from './fields';
 import { CheckboxField, Counter, HiddenField, HtmlField, MultiSelect, MultiSelectField, RadioField, SectionBreakField, SelectField, TextField, TextareaField, optionsOf } from './fields/basic';
@@ -133,6 +133,7 @@ export {
     validationMessages,
     afterSubmit,
     buildPayload,
+    hiddenInputs,
     mergeFormInputs,
     useSaveProgress,
     withProgress,

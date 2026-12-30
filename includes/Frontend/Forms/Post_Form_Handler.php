@@ -517,7 +517,7 @@ class Post_Form_Handler {
             delete_post_meta( $post_id, '_wpuf_draft_pending' );
 
             // if user has a subscription pack
-            $this->wpuf_user_subscription_pack( $this->form_settings, $post_id );
+            $this->wpuf_user_subscription_pack( $this->form_settings, $post_id, ! $is_update );
             // set the post form_id for later usage
             Stores::submissions()->set_form_id( $post_id, $form_id );
 
@@ -1091,7 +1091,41 @@ class Post_Form_Handler {
         return $post_author;
     }
 
-    public function wpuf_user_subscription_pack( $form_settings, $post_id = null ) {
+    /**
+     * Whether a member's pack is active for the expiration of a post. A pack that does not end (unlimited or
+     * recurring) counts for new posts only: a post that is online already must not start to expire.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $pack   The member's pack
+     * @param bool  $is_new Whether this is the post's first submission
+     *
+     * @return bool
+     */
+    public static function pack_sets_expiration( array $pack, $is_new ) {
+        if ( ! isset( $pack['expire'] ) ) {
+            return false;
+        }
+
+        if ( '' === $pack['expire'] || 'unlimited' === strtolower( (string) $pack['expire'] ) ) {
+            return (bool) $is_new;
+        }
+
+        return strtotime( $pack['expire'] ) >= time();
+    }
+
+    /**
+     * Give a post the expiration of its author's pack, and count its featured item.
+     *
+     * @since WPUF_SINCE `$is_new` added.
+     *
+     * @param array    $form_settings Form settings
+     * @param int|null $post_id       Post id
+     * @param bool     $is_new        Whether this is the post's first submission
+     *
+     * @return void
+     */
+    public function wpuf_user_subscription_pack( $form_settings, $post_id = null, $is_new = false ) {
 
         // if user has a subscription pack
         $user_wpuf_subscription_pack = Stores::user_packs()->read( get_current_user_id() );
@@ -1103,8 +1137,7 @@ class Post_Form_Handler {
             && is_array( $user_wpuf_subscription_pack )
             && isset( $user_wpuf_subscription_pack['_enable_post_expiration'] )
             && wpuf_validate_boolean( $user_wpuf_subscription_pack['_enable_post_expiration'] )
-            && isset( $user_wpuf_subscription_pack['expire'] )
-            && strtotime( $user_wpuf_subscription_pack['expire'] ) >= time();
+            && self::pack_sets_expiration( $user_wpuf_subscription_pack, $is_new );
 
         if ( $pack_expiration_enabled ) {
             $post_expiration_time = isset( $user_wpuf_subscription_pack['_post_expiration_time'] )
@@ -1141,8 +1174,9 @@ class Post_Form_Handler {
          * @param array        $form_settings               Form settings array.
          * @param int          $post_id                     Newly created/updated post ID.
          * @param array|string $user_wpuf_subscription_pack Current user's subscription pack meta, or empty/'Cancel'.
+         * @param bool         $is_new                      Whether this is the post's first submission (since WPUF_SINCE).
          */
-        do_action( 'wpuf_after_post_submit_expiration_settings', $form_settings, $post_id, $user_wpuf_subscription_pack );
+        do_action( 'wpuf_after_post_submit_expiration_settings', $form_settings, $post_id, $user_wpuf_subscription_pack, $is_new );
 
         //Handle featured item when edit
         $sub_meta = $user_subscription->handle_featured_item( $post_id, $user_wpuf_subscription_pack );

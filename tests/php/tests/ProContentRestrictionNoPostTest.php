@@ -67,4 +67,55 @@ class ProContentRestrictionNoPostTest extends WP_UnitTestCase {
 
         $this->assertSame( 'Hello', ( new ReflectionClass( $class ) )->newInstanceWithoutConstructor()->the_content( 'Hello' ) );
     }
+
+    /**
+     * "Subscription users only": with no plan ticked any active subscription is enough, whichever plan.
+     *
+     * @dataProvider copies
+     *
+     * @param string $class Class name
+     */
+    public function test_subscription_users_only_needs_an_active_subscription( $class ) {
+        $box   = ( new ReflectionClass( $class ) )->newInstanceWithoutConstructor();
+        $reads = function ( $pack, array $plans, $type = 'subscription', array $roles = [] ) use ( $box ) {
+            $user = self::factory()->user->create( [ 'role' => 'subscriber' ] );
+
+            if ( null !== $pack ) {
+                update_user_meta( $user, '_wpuf_subscription_pack', $pack );
+            }
+
+            wp_set_current_user( $user );
+
+            return 'Secret' === $box->content_filter( $type, 'Secret', $plans, $roles );
+        };
+        $pack  = function ( $expire ) {
+            return [ 'pack_id' => 12, 'expire' => $expire, 'status' => 'completed' ];
+        };
+        $later = gmdate( 'Y-m-d H:i:s', time() + WEEK_IN_SECONDS );
+
+        // The bulk edit saves a 0 when no plan is ticked.
+        foreach ( [ [], [ 0 ] ] as $none ) {
+            foreach ( [ $later, 'unlimited', '' ] as $expire ) {
+                $this->assertTrue( $reads( $pack( $expire ), $none ), 'active: ' . $expire );
+            }
+
+            foreach ( [ null, '', 'Cancel', $pack( '2020-01-01 00:00:00' ), [ 'expire' => 'unlimited', 'pack_id' => 0 ] ] as $value ) {
+                $this->assertFalse( $reads( $value, $none ) );
+            }
+        }
+
+        $this->assertTrue( $reads( $pack( $later ), [ 12 ] ) );
+        $this->assertFalse( $reads( $pack( $later ), [ 13 ] ) );
+        $this->assertFalse( $reads( null, [ 13 ] ) );
+
+        // The other audiences stay as they were.
+        $this->assertTrue( $reads( null, [], 'loggedin' ) );
+        $this->assertTrue( $reads( null, [], 'loggedin', [ 'subscriber' ] ) );
+        $this->assertFalse( $reads( null, [], 'loggedin', [ 'editor' ] ) );
+
+        wp_set_current_user( 0 );
+        $this->assertNotSame( 'Secret', $box->content_filter( 'subscription', 'Secret' ) );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $this->assertSame( 'Secret', $box->content_filter( 'subscription', 'Secret' ) );
+    }
 }

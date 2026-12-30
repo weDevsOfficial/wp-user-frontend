@@ -987,6 +987,11 @@ trait FieldableTrait {
         $multi_repeated = []; //multi repeated fields will in sotre duplicated meta key
 
         foreach ( $meta_vars as $key => $value ) {
+            // Changed in develop's copy: a hidden field with a fixed value saves what the form builder holds, whatever the request sends.
+            if ( 'custom_hidden_field' === $value['template'] && wpuf_is_checkbox_or_toggle_on( $value['fixed_value'] ?? '' ) ) {
+                $post_data[ $value['name'] ] = (string) ( $value['meta_value'] ?? '' );
+            }
+
             $wpuf_field = wpuf()->fields->get_field( $value['template'] );
             $posted_field_data = isset( $post_data[ $value['name'] ] ) ? $post_data[ $value['name'] ] : null;
 

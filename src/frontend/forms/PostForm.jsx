@@ -11,7 +11,7 @@ import useDokanShopUrl from './useDokanShopUrl';
 import { captchaHtml, withFieldHtml } from './captchaSlots';
 import { applyFilters, doAction } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
-import { FormRenderer, ServerHtml, SkeletonFormRows, StateCard, afterSubmit, alertDialog, api, buildPayload, flatten, loginDialog, mergeFormInputs, submitAllowed, useForm, useSaveProgress, validationMessages as messages, withProgress } from '@wpuf/frontend-kit';
+import { FormRenderer, ServerHtml, SkeletonFormRows, StateCard, afterSubmit, alertDialog, api, buildPayload, flatten, loginDialog, hiddenInputs, mergeFormInputs, submitAllowed, useForm, useSaveProgress, validationMessages as messages, withProgress } from '@wpuf/frontend-kit';
 
 /**
  * Save progress (wpuf-pro#2057): the visitor's saved values are fetched first
@@ -202,7 +202,8 @@ function PostFormBody( { schema: boot, root, startStep = 0, notice = null } ) {
 
     const payload = ( withDraft = false ) => {
         // Inputs printed by hooks and server-rendered fields post too, as the classic serialize() posted them.
-        const body = mergeFormInputs( buildPayload( schema, form.values, form.visible, form.all, { ...( schema.extra_fields || {} ), ...extras() } ), root.querySelector( 'form.wpuf-form-add' ) );
+        const element = root.querySelector( 'form.wpuf-form-add' );
+        const body = mergeFormInputs( { ...buildPayload( schema, form.values, form.visible, form.all, { ...( schema.extra_fields || {} ), ...extras() } ), ...hiddenInputs( form.all, element ) }, element );
 
         if ( withDraft && draftId ) {
             body.post_id = draftId;

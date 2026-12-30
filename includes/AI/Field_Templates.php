@@ -667,6 +667,7 @@ class Field_Templates {
 				'id' => $field_id,
 				'input_type' => 'hidden',
 				'template' => 'custom_hidden_field',
+				'fixed_value' => true,
 				'required' => 'no',
 				'label' => $label,
 				'name' => self::name( $label ),

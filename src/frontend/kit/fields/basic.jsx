@@ -7,6 +7,7 @@
  *
  * @since WPUF_SINCE
  */
+import { useLayoutEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import Field, { describedBy, isReadOnly } from '../components/Field';
 import ServerHtml from '../components/ServerHtml';
@@ -116,8 +117,18 @@ export function TextField( { field, value, onChange, onBlur, formId, error, type
     );
 }
 
-export function HiddenField( { field, value } ) {
-    return <input type="hidden" name={ field.name } value={ value ?? field.meta_value ?? '' } />;
+/**
+ * The value is set once and then left alone: a script on the page may change it (hiddenInputs()),
+ * and a value React holds would be put back on the next render.
+ */
+export function HiddenField( { field } ) {
+    const input = useRef();
+
+    useLayoutEffect( () => {
+        input.current.value = field.meta_value ?? '';
+    }, [ field.meta_value ] );
+
+    return <input ref={ input } type="hidden" name={ field.name } />;
 }
 
 export function TextareaField( { field, value, onChange, onBlur, formId, error } ) {

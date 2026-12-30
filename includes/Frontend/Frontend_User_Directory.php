@@ -264,6 +264,7 @@ class Frontend_User_Directory {
             'browse'        => $browse,
             'pro'           => wpuf()->platform()->get( DirectoryService::class )->is_pro(),
             'columns'       => $members->columns( $settings ),
+            'fields'        => $members->fields( $settings ),
             'avatarSize'    => absint( $settings['avatar_size'] ?? 0 ) ? absint( $settings['avatar_size'] ) : 128,
             'query'         => $query,
             'links'         => [

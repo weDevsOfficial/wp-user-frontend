@@ -28,6 +28,19 @@ use WP_User;
 class MemberService {
 
     /**
+     * Pro's card layouts that show the About fields ticked for the list (src/frontend/user-directory/layouts.js, `tile`).
+     */
+    const FIELD_LAYOUTS = [ 'layout-11', 'layout-12', 'layout-13', 'layout-14', 'layout-15', 'layout-16', 'layout-17', 'layout-18' ];
+
+    /**
+     * The card and profile layouts (Pro) whose photo fills a large area, and the pixels to load for it.
+     */
+    const PHOTO_LAYOUTS  = [ 'layout-13', 'layout-15', 'layout-16' ];
+    const PHOTO_PROFILES = [ 'layout-5', 'layout-8' ];
+    const PHOTO_SIZE     = 480;
+
+
+    /**
      * Posts and comments per profile tab page (develop).
      *
      * @since WPUF_SINCE
@@ -411,6 +424,7 @@ class MemberService {
                 'pages'   => (int) ceil( $total / $per_page ),
                 'page'    => $page,
                 'columns' => $this->columns( $settings ),
+                'fields'  => $this->fields( $settings ),
             ],
             $settings,
             $id,
@@ -540,14 +554,14 @@ class MemberService {
             'name'     => $this->name_of( $user, (string) ( $settings['name_format'] ?? 'full_name' ) ),
             'display'  => $user->display_name,
             'initials' => $this->initials( $user, $first, $last ),
-            'avatar'   => $this->avatar( $user, $this->avatar_size( $settings ) ),
+            'avatar'   => $this->avatar( $user, in_array( $settings['directory_layout'] ?? '', self::PHOTO_LAYOUTS, true ) ? self::PHOTO_SIZE : $this->avatar_size( $settings ) ),
             'email'    => $shown['user_email'] ? $user->user_email : '',
             'website'  => esc_url_raw( $user->user_url ),
             'phone'    => $shown['wpuf_profile_phone'] ? (string) $this->users->meta( $user->ID, 'wpuf_profile_phone' ) : '',
             'socials'  => $this->socials( $user, $settings ),
         ];
 
-        if ( 'layout-1' === ( $settings['directory_layout'] ?? '' ) ) {
+        if ( in_array( $settings['directory_layout'] ?? '', array_merge( [ 'layout-1' ], self::FIELD_LAYOUTS ), true ) ) {
             $row['cells'] = $this->cells( $user, $settings, $shown );
         }
 
@@ -629,6 +643,31 @@ class MemberService {
     }
 
     /**
+     * The About fields on a card, in the admin's order (layouts of FIELD_LAYOUTS): the ones
+     * ticked for the list that the viewer may see. Their values are the row's `cells`.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $settings Settings
+     *
+     * @return array[] { key, label }
+     */
+    public function fields( array $settings ) {
+        $fields = [];
+
+        if ( in_array( $settings['directory_layout'] ?? '', self::FIELD_LAYOUTS, true ) ) {
+            foreach ( $this->listed_meta( $settings ) as $key => $label ) {
+                $fields[] = [
+                    'key'   => 'meta:' . $key,
+                    'label' => $label,
+                ];
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
      * The table layout's column keys and labels (aliases included).
      *
      * @since WPUF_SINCE
@@ -681,7 +720,7 @@ class MemberService {
     }
 
     /**
-     * The table cells of a member that are not on the card already.
+     * The table cells, or the About fields of a card, that are not in the row already.
      *
      * @param WP_User $user     Member
      * @param array   $settings Settings
@@ -702,7 +741,7 @@ class MemberService {
             'role'       => implode( ', ', $roles ),
             'posts'      => (string) (int) ( $this->posts[ $user->ID ] ?? 0 ),
             'joined'     => mysql2date( get_option( 'date_format' ), $user->user_registered ),
-            'bio'        => wp_trim_words( (string) $user->description, 20 ),
+            'bio'        => self::plain( wp_trim_words( (string) $user->description, 20 ) ),
         ];
 
         foreach ( array_keys( $this->listed_meta( $settings ) ) as $key ) {
@@ -713,11 +752,22 @@ class MemberService {
             // Email-like core fields follow the contact rule, as on the card.
             $value = isset( $shown[ $key ] ) && ! $shown[ $key ] ? '' : $user->get( $key );
 
-            $cells[ 'meta:' . $key ] = is_array( $value ) ? implode( ', ', array_map( 'strval', array_filter( $value, 'is_scalar' ) ) ) : wp_strip_all_tags( (string) $value );
+            $cells[ 'meta:' . $key ] = is_array( $value ) ? implode( ', ', array_map( 'strval', array_filter( $value, 'is_scalar' ) ) ) : self::plain( $value );
         }
 
-        // Only the columns the directory shows (the username stays private unless chosen).
-        return array_intersect_key( $cells, array_flip( wp_list_pluck( $this->columns( $settings ), 'key' ) ) );
+        // Only the columns or card fields the directory shows (the username stays private unless chosen).
+        return array_intersect_key( $cells, array_flip( wp_list_pluck( array_merge( $this->columns( $settings ), $this->fields( $settings ) ), 'key' ) ) );
+    }
+
+    /**
+     * A stored value as plain text: the app prints text, so `&amp;`, as WordPress stores a bio, is "&" again.
+     *
+     * @param mixed $value Value
+     *
+     * @return string
+     */
+    private static function plain( $value ) {
+        return html_entity_decode( wp_strip_all_tags( (string) $value ), ENT_QUOTES, 'UTF-8' );
     }
 
     /**
@@ -830,7 +880,7 @@ class MemberService {
         $cover   = (int) $this->users->meta( $user->ID, UserStore::COVER_PHOTO );
         $profile = $this->card( $user, $settings, $id, false ) + [
             'cover'      => $cover ? (string) wp_get_attachment_image_url( $cover, 'full' ) : '',
-            'bio'        => (string) $user->description,
+            'bio'        => html_entity_decode( (string) $user->description, ENT_QUOTES, 'UTF-8' ),
             'address'    => $this->address( $user ),
             'own'        => $own,
             'editUrl'    => $own && $account ? add_query_arg( 'section', 'edit-profile', $account ) : '',
@@ -842,7 +892,7 @@ class MemberService {
         $profile['photosEditable'] = $own && wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Account\Account_Service::class )->photos_editable();
         $profile['customPhoto']    = (bool) $this->users->meta( $user->ID, UserStore::PROFILE_PHOTO );
 
-        $profile['avatar'] = $this->avatar( $user, 128 );
+        $profile['avatar'] = $this->avatar( $user, in_array( $settings['profile_layout'] ?? '', self::PHOTO_PROFILES, true ) ? self::PHOTO_SIZE : 128 );
         $this->queue_gravatar_checks();
         $profile += $this->sections( $user, $profile['tabs'] );
 
@@ -1182,7 +1232,8 @@ class MemberService {
      */
     private function avatar( WP_User $user, $size ) {
         $photo = (int) $this->users->meta( $user->ID, UserStore::PROFILE_PHOTO );
-        $url   = $photo ? wp_get_attachment_image_url( $photo, $size > 150 ? 'medium' : 'thumbnail' ) : '';
+        $file  = $size > 150 ? 'medium' : 'thumbnail';
+        $url   = $photo ? wp_get_attachment_image_url( $photo, $size > 300 ? 'medium_large' : $file ) : '';
 
         if ( $url ) {
             return (string) $url;

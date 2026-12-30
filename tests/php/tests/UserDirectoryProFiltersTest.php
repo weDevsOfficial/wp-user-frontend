@@ -217,4 +217,36 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
         $this->assertSame( [], $tags->profile( [], get_userdata( self::$users['alice'] ), [ 'show_member_tags' => false ] )['tags'] );
         $this->assertSame( [], $tags->profile( [], get_userdata( self::$users['alice'] ), [ 'tag_visibility_override' => 'logged_in' ] )['tags'] );
     }
+
+    /**
+     * Expert Card shows the members' tags by the rules of the profile, read once for the whole page.
+     */
+    public function test_tags_on_the_expert_card_follow_the_profile_rules() {
+        $tags = function ( array $settings ) {
+            $items = array_map(
+                function ( $id ) {
+                    return [ 'id' => $id ];
+                },
+                array_values( self::$users )
+            );
+            $page  = ( new MemberTags() )->page( [ 'items' => $items ], [], $settings );
+
+            return array_map(
+                function ( $item ) {
+                    return isset( $item['tags'] ) ? implode( ',', wp_list_pluck( $item['tags'], 'slug' ) ) : null;
+                },
+                array_combine( array_keys( self::$users ), $page['items'] )
+            );
+        };
+        $card = [ 'directory_layout' => 'layout-14' ];
+
+        // Alice's second tag is pending, Bob shows his to signed-in visitors only.
+        $this->assertSame( [ 'alice' => 'go', 'bob' => '', 'amy' => '' ], $tags( $card ) );
+        $this->assertSame( [ null, null, null ], array_values( $tags( [ 'directory_layout' => 'layout-13' ] ) ) );
+        $this->assertSame( [ null, null, null ], array_values( $tags( $card + [ 'show_member_tags' => false ] ) ) );
+        $this->assertSame( [ null, null, null ], array_values( $tags( $card + [ 'tag_visibility_override' => 'logged_in' ] ) ) );
+
+        wp_set_current_user( self::$users['amy'] );
+        $this->assertSame( [ 'alice' => 'go', 'bob' => 'go', 'amy' => '' ], $tags( $card + [ 'tag_visibility_override' => 'logged_in' ] ) );
+    }
 }

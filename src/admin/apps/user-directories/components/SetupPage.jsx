@@ -30,7 +30,10 @@ import TabsEditor from './TabsEditor';
 import UserPicker from './UserPicker';
 
 // Avatar size that suits each directory layout (develop's getOptimalAvatarSize).
-const AVATAR_FOR_LAYOUT = { 'layout-1': '48', 'layout-2': '128', 'layout-3': '128', 'layout-4': '192', 'layout-5': '128', 'layout-6': '256', 'layout-7': '256', 'layout-8': '128', 'layout-9': '128', 'layout-10': '128' };
+const AVATAR_FOR_LAYOUT = { 'layout-1': '48', 'layout-2': '128', 'layout-3': '128', 'layout-4': '192', 'layout-5': '128', 'layout-6': '256', 'layout-7': '256', 'layout-8': '128', 'layout-9': '128', 'layout-10': '128', 'layout-11': '80', 'layout-12': '80', 'layout-13': '256', 'layout-14': '80', 'layout-15': '256', 'layout-16': '256', 'layout-17': '128', 'layout-18': '128' };
+
+// Pro's cards that show the About fields ticked for the list (MemberService::FIELD_LAYOUTS).
+const FIELD_LAYOUTS = [ 'layout-11', 'layout-12', 'layout-13', 'layout-14', 'layout-15', 'layout-16', 'layout-17', 'layout-18' ];
 
 // An on/off setting as the server reads it (MemberService::enabled(): unset is on).
 const isOn = ( value ) => undefined === value || [ true, 1, '1', 'yes', 'on', 'true' ].includes( value );
@@ -468,6 +471,11 @@ export default function SetupPage( { id: routeId, context } ) {
                                     value={ draft.directory_layout }
                                     onChange={ ( layout ) => set( { directory_layout: layout, avatar_size: freeSize( AVATAR_FOR_LAYOUT[ layout ] ) || draft.avatar_size } ) }
                                 />
+                                { pro && FIELD_LAYOUTS.includes( draft.directory_layout ) && (
+                                    <p id="wpuf-ud-layout-fields" className="m-0 mt-4 text-sm text-gray-500">
+                                        { __( 'This design can also show About fields, such as a job title and a team: under Profile Content, tick "Show in the member list" on a field. The first one is the line under the name, the second one the label.', 'wp-user-frontend' ) }
+                                    </p>
+                                ) }
                             </div>
                             { pro && 'layout-1' === draft.directory_layout && (
                                 <Row id="wpuf-ud-columns" label={ __( 'Table Columns', 'wp-user-frontend' ) } help={ __( 'The columns of the table, in this order. Email shows only while Show email is on; the avatar is set under Advanced Control.', 'wp-user-frontend' ) }>

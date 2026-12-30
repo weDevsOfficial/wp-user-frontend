@@ -16,6 +16,7 @@ import { AvatarPhoto, CoverPhotoActions, Notice, Skeleton, SkeletonLines, icons 
 import { store } from '../store';
 
 import { profileLayoutOf } from '../profileLayouts';
+import Light from './Light';
 import MemberAvatar from './MemberAvatar';
 import ProfileTabs from './ProfileTabs';
 import SocialIcons, { SocialList } from './SocialIcons';
@@ -38,7 +39,7 @@ const hostOf = ( url ) => {
  * @param {Object} profile Profile data.
  * @return {Object[]} { key, icon, label, value, href, external }
  */
-const contactsOf = ( profile ) => [
+export const contactsOf = ( profile ) => [
     profile.email && { key: 'email', icon: Mail, label: __( 'Email', 'wp-user-frontend' ), value: profile.email, href: `mailto:${ profile.email }` },
     profile.website && { key: 'website', icon: Globe, label: __( 'Website', 'wp-user-frontend' ), value: hostOf( profile.website ), href: profile.website, external: true },
     profile.phone && { key: 'phone', icon: Phone, label: __( 'Phone', 'wp-user-frontend' ), value: profile.phone, href: `tel:${ profile.phone }` },
@@ -56,7 +57,7 @@ function Contact( { profile, variant, children } ) {
         <ul className={ `wpuf-ud-contact wpuf-ud-contact--${ variant }` }>
             { items.map( ( item ) => {
                 const Icon = item.icon;
-                const value = 'circles' === variant ? <span><small>{ item.label }</small>{ item.value }</span> : <span>{ item.value }</span>;
+                const value = [ 'circles', 'rows' ].includes( variant ) ? <span><small>{ item.label }</small>{ item.value }</span> : <span>{ item.value }</span>;
                 const icon = 'inline' === variant ? null : <span className="wpuf-ud-contact__icon" aria-hidden="true"><Icon size={ 'circles' === variant ? 18 : 16 } /></span>;
 
                 return (
@@ -247,6 +248,67 @@ export default function Profile( { mountKey, slice, layoutKey, backHref, onBack,
                     </div>
                 </div>
                 <Bio bio={ bio } titled={ layout.bioTitle } />
+                { tabs }
+            </>
+        );
+    } else if ( 'panel' === layout.shape ) {
+        body = (
+            <div className="wpuf-ud-profile__grid">
+                <aside className="wpuf-ud-profile__card">
+                    <div className="wpuf-ud-profile__photo">
+                        { avatar }
+                        <div className="wpuf-ud-profile__bar">{ name }</div>
+                    </div>
+                    <div className="wpuf-ud-profile__details">
+                        <Bio bio={ bio } titled={ layout.bioTitle } />
+                        <Contact profile={ profile } variant={ layout.contact } />
+                        { tags }
+                        <SocialIcons socials={ profile.socials } name={ profile.name } />
+                        <Actions profile={ profile } variant={ layout.actions } />
+                    </div>
+                </aside>
+                <div className="wpuf-ud-profile__main">{ tabs }</div>
+            </div>
+        );
+    } else if ( 'desk' === layout.shape ) {
+        body = (
+            <>
+                <div className="wpuf-ud-profile__top">
+                    { avatar }
+                    <div>
+                        { name }
+                        <Bio bio={ bio } titled={ layout.bioTitle } />
+                    </div>
+                </div>
+                <div className="wpuf-ud-profile__grid">
+                    { ( contactsOf( profile ).length > 0 || hasActions( profile ) || profile.socials?.length > 0 || profile.tags?.length > 0 ) && (
+                        <aside className="wpuf-ud-profile__card">
+                            { contactsOf( profile ).length > 0 && <h2>{ __( 'Contact', 'wp-user-frontend' ) }</h2> }
+                            <Contact profile={ profile } variant={ layout.contact } />
+                            { tags }
+                            <SocialIcons socials={ profile.socials } name={ profile.name } />
+                            <Actions profile={ profile } variant={ layout.actions } />
+                        </aside>
+                    ) }
+                    <div className="wpuf-ud-profile__main">{ tabs }</div>
+                </div>
+            </>
+        );
+    } else if ( 'glass' === layout.shape || 'split' === layout.shape ) {
+        body = (
+            <>
+                <div className="wpuf-ud-profile__stage">
+                    { 'glass' === layout.shape && <Light key={ profile.cover || profile.avatar } src={ profile.cover || profile.avatar } /> }
+                    <div className="wpuf-ud-profile__photo">{ avatar }</div>
+                    <div className="wpuf-ud-profile__sheet">
+                        { name }
+                        <Bio bio={ bio } titled={ layout.bioTitle } />
+                        <Contact profile={ profile } variant={ layout.contact } />
+                        { tags }
+                        <SocialIcons socials={ profile.socials } name={ profile.name } />
+                        <Actions profile={ profile } variant={ layout.actions } labelled />
+                    </div>
+                </div>
                 { tabs }
             </>
         );

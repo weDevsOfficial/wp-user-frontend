@@ -13,6 +13,7 @@ import { mountAll } from '@wpuf/frontend-kit';
 import DirectoryApp from './components/DirectoryApp';
 import { store } from './store';
 import './user-directory.css';
+import './tiles.css';
 
 mountAll( 'user-directory', ( root, raw ) => {
     /**

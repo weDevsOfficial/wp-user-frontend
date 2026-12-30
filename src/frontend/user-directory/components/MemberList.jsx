@@ -13,6 +13,7 @@ import { EmptyState, Notice, Pagination, icons } from '@wpuf/frontend-kit';
 import AzIndex from './AzIndex';
 import FacetFilter from './FacetFilter';
 import MemberCard from './MemberCard';
+import MemberTile from './MemberTile';
 import MemberTable from './MemberTable';
 import Toolbar from './Toolbar';
 
@@ -82,8 +83,10 @@ function ViewSwitch( { id, view, onChange } ) {
  * @param {Function} props.onReset    Reset the query.
  * @param {Function} props.onOpen     Open a profile.
  * @param {Function} props.onRetry    Load the list again.
+ * @param {Function} props.tagHref    ( slug ) => the list filtered to a tag.
+ * @param {Function} props.onTag      ( slug ) => open that list in place.
  */
-export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQuery, onReset, onOpen, onRetry } ) {
+export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQuery, onReset, onOpen, onRetry, tagHref, onTag } ) {
     const members = slice.members || { items: [], total: 0, pages: 0, page: 1 };
     const filters = boot.filters || {};
     const facets = slice.query.facets || {};
@@ -122,7 +125,9 @@ export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQ
             ) }
             { members.items.length > 0 && 'table' !== layout.kind && (
                 <ul className={ `wpuf-ud-grid ${ slice.loading ? 'is-loading' : '' }` } aria-busy={ slice.loading }>
-                    { members.items.map( ( member, index ) => (
+                    { members.items.map( ( member, index ) => layout.tile ? (
+                        <MemberTile key={ member.id } member={ member } layout={ layout } fields={ members.fields || boot.fields } eager={ index < layout.cols } avatarSize={ boot.avatarSize } href={ hrefOf( member ) } onOpen={ onOpen } tagHref={ tagHref } onTag={ onTag } />
+                    ) : (
                         <MemberCard key={ member.id } member={ member } layout={ layout } eager={ index < layout.cols } avatarSize={ boot.avatarSize } href={ hrefOf( member ) } onOpen={ onOpen } />
                     ) ) }
                 </ul>

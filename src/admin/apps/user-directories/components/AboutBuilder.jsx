@@ -238,7 +238,7 @@ export default function AboutBuilder( { items = [], data = {}, roles = [], onCha
                                                     </div>
                                                 ) }
                                                 <div className="flex flex-col gap-2 md:col-span-2">
-                                                    <Checkbox id={ `${ key }-listing` } label={ __( 'Show in user listing table', 'wp-user-frontend' ) } value={ !! item.show_in_listing } onChange={ ( show_in_listing ) => update( index, { show_in_listing } ) } />
+                                                    <Checkbox id={ `${ key }-listing` } label={ __( 'Show in the member list (table and the designs with fields)', 'wp-user-frontend' ) } value={ !! item.show_in_listing } onChange={ ( show_in_listing ) => update( index, { show_in_listing } ) } />
                                                     <Checkbox id={ `${ key }-search` } label={ __( 'Search by this meta in user listing table', 'wp-user-frontend' ) } value={ !! item.search_by_meta } onChange={ ( search_by_meta ) => update( index, { search_by_meta } ) } />
                                                 </div>
                                             </>

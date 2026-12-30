@@ -181,6 +181,8 @@ export default function DirectoryApp( { mountKey, boot } ) {
                         onReset={ () => onQuery( { search: '', search_by: '', orderby: browse.orderby, order: browse.order, page: 1 } ) }
                         onOpen={ onOpen }
                         onRetry={ () => loadMembers( mountKey, query ) }
+                        tagHref={ ( slug ) => listUrl( links, tagQuery( slug ), browse ) }
+                        onTag={ onTag }
                     />
                 ) }
             </div>

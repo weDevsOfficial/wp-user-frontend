@@ -93,6 +93,57 @@ class SavedEditorSearchTest extends WP_UnitTestCase {
         }
     }
 
+    public function test_a_very_long_search_does_not_tell_it() {
+        $page = $this->page( $this->block( 'bossman', 'Office' ) );
+        wp_set_current_user( 0 );
+
+        // The longest search WordPress takes is 1600 characters; it makes 66 of each percent sign.
+        $long = ' -' . str_repeat( '%', 1590 );
+
+        $this->assertSame( [], $this->found( 'bossman' . $long ) );
+        $this->assertSame( [ $page ], $this->found( 'Office' . $long ) );
+
+        // Should PHP give up on a clause after all, the search finds nothing.
+        $clause = " AND ({$GLOBALS['wpdb']->posts}.post_content LIKE 'bossman')";
+        $found  = [];
+        // Only around our own filter, with the pages known: WordPress' queries need the usual limit.
+        add_filter(
+            'pre_transient_wpuf_saved_editor_pages',
+            function () use ( $page ) {
+                return [ $page ];
+            }
+        );
+        $limit = function ( $value ) {
+            return function ( $sql ) use ( $value ) {
+                ini_set( 'pcre.backtrack_limit', $value );
+                return $sql;
+            };
+        };
+
+        foreach ( [ 'posts_search', 'posts_search_orderby' ] as $hook ) {
+            $this->assertStringContainsString( 'SUBSTRING_INDEX', apply_filters( $hook, $clause ) );
+            $usual = ini_get( 'pcre.backtrack_limit' );
+            add_filter( $hook, $limit( '1' ), 998 );
+            add_filter( $hook, $limit( $usual ), 1000 );
+            $found[] = apply_filters( $hook, $clause );
+        }
+
+        $this->assertSame( [ ' AND 1 = 0 ', '' ], $found );
+    }
+
+    public function test_the_link_dialog_of_the_editor_does_not_tell_it() {
+        require_once ABSPATH . WPINC . '/class-wp-editor.php';
+
+        $page = $this->page( $this->block( 'bossman', 'Office' ) );
+
+        foreach ( [ 'subscriber' => 0, 'author' => 0, 'editor' => 1 ] as $role => $count ) {
+            wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
+
+            $this->assertCount( $count, (array) ( _WP_Editors::wp_link_query( [ 's' => 'bossman@exam' ] ) ?: [] ), $role );
+            $this->assertSame( [ $page ], wp_list_pluck( _WP_Editors::wp_link_query( [ 's' => 'Office' ] ), 'ID' ), $role );
+        }
+    }
+
     public function test_the_words_of_a_search_stay_words() {
         global $wpdb;
 

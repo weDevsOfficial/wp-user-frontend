@@ -30,6 +30,7 @@ class SavedEditorSearch implements Hookable {
     public function register_hooks() {
         add_filter( 'posts_search', [ $this, 'skip_saved_editor' ], 999 );
         add_filter( 'posts_search_orderby', [ $this, 'skip_saved_editor' ], 999 );
+        add_filter( 'wp_link_query_args', [ $this, 'filter_link_search' ], 999 );
         add_action( 'save_post', [ $this, 'forget_pages' ], 10, 2 );
     }
 
@@ -50,6 +51,23 @@ class SavedEditorSearch implements Hookable {
     }
 
     /**
+     * The link dialog of the editor searches without filters: let it run them for these viewers.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $args WP_Query args
+     *
+     * @return array
+     */
+    public function filter_link_search( $args ) {
+        if ( ! current_user_can( 'edit_others_pages' ) && $this->pages() ) {
+            $args['suppress_filters'] = false;
+        }
+
+        return $args;
+    }
+
+    /**
      * Let a search clause read the page content without the saved record.
      *
      * @since WPUF_SINCE
@@ -67,12 +85,7 @@ class SavedEditorSearch implements Hookable {
             return $sql;
         }
 
-        $pages = get_transient( self::PAGES );
-
-        if ( ! is_array( $pages ) ) {
-            $pages = Stores::posts()->ids_with_saved_editor();
-            set_transient( self::PAGES, $pages, DAY_IN_SECONDS );
-        }
+        $pages = $this->pages();
 
         if ( ! $pages ) {
             return $sql;
@@ -81,15 +94,37 @@ class SavedEditorSearch implements Hookable {
         $clean = $this->without_record( $column, $pages );
 
         // The search words are quoted strings of the clause: only the column outside of them is replaced.
+        // Possessive (++, *+): a long word must not reach PHP's backtrack limit.
         $clause = preg_replace_callback(
-            "/'(?:[^'\\\\]|\\\\.|'')*'|" . preg_quote( $column, '/' ) . '\b/s',
+            "/'(?:[^'\\\\]++|\\\\.|'')*+'|" . preg_quote( $column, '/' ) . '\b/s',
             function ( $found ) use ( $column, $clean ) {
                 return $column === $found[0] ? $clean : $found[0];
             },
             $sql
         );
 
-        return is_string( $clause ) ? $clause : $sql;
+        if ( is_string( $clause ) ) {
+            return $clause;
+        }
+
+        // Never the clause that reads the record: find nothing instead.
+        return 'posts_search' === current_filter() ? ' AND 1 = 0 ' : '';
+    }
+
+    /**
+     * Pages with a saved record, kept for a day.
+     *
+     * @return int[]
+     */
+    private function pages() {
+        $pages = get_transient( self::PAGES );
+
+        if ( ! is_array( $pages ) ) {
+            $pages = Stores::posts()->ids_with_saved_editor();
+            set_transient( self::PAGES, $pages, DAY_IN_SECONDS );
+        }
+
+        return $pages;
     }
 
     /**

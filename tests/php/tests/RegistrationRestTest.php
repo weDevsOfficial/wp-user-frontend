@@ -374,10 +374,16 @@ class RegistrationRestTest extends WP_UnitTestCase {
         $this->assertSame( 400, $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => 'freshuser' ] )->get_status(), 'visitors only' );
         wp_set_current_user( 0 );
 
+        // Another address: nothing is counted for it yet.
+        $address = function () { return '203.0.113.9'; };
+        add_filter( 'wpuf_rate_limit_client_address', $address );
         add_filter( 'wpuf_rate_limit', function () { return 1; } );
-        $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => 'one' ] );
+        $controller = wpuf()->platform()->get( \WeDevs\Wpuf\Pro\Platform\Frontend\RegistrationController::class );
+        $controller->can_check( new WP_REST_Request() );
+        $this->assertSame( 200, $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => 'one' ] )->get_status(), 'asking for permission does not count' );
         $this->assertSame( 429, $this->request( 'GET', '/wpuf/v1/registration/username-check', [ 'value' => 'two' ] )->get_status(), 'rate limited' );
         remove_all_filters( 'wpuf_rate_limit' );
+        remove_filter( 'wpuf_rate_limit_client_address', $address );
     }
 
     private function add_field( $form_id, array $field, $order ) {

@@ -62,4 +62,29 @@ class ProStripeCheckoutGatewayTest extends WP_UnitTestCase {
         update_option( 'wpuf_payment', [ 'stripe_api_key' => 'pk_test_x', 'stripe_api_secret' => 'sk_test_x' ] );
         $this->assertSame( [ 'bank', 'stripe' ], array_keys( $stripe->filter_checkout_gateways( $gateways ) ) );
     }
+
+    /** WordPress asks the permission callback twice a request: only the payment itself counts. */
+    public function test_a_payment_attempt_counts_once() {
+        $file = dirname( WPUF_TESTS_PLUGIN_DIR ) . '/wpuf-pro/modules/stripe/includes/stripe.php';
+
+        if ( ! class_exists( 'WP_User_Frontend_Pro' ) || ! file_exists( $file ) ) {
+            $this->markTestSkipped( 'Pro is not loaded (set WPUF_TESTS_WITH_PRO=1).' );
+        }
+
+        if ( ! class_exists( 'WPUF_Gateway_Stripe' ) ) {
+            require_once $file;
+        }
+
+        $stripe  = ( new ReflectionClass( 'WPUF_Gateway_Stripe' ) )->newInstanceWithoutConstructor();
+        $request = new WP_REST_Request( 'POST', '/wpuf/v1/payments/stripe/intent' );
+        $request->set_body_params( [ 'form_data' => '', 'wpuf_nonce' => wp_create_nonce( 'wpuf_nonce' ) ] );
+
+        for ( $attempt = 1; $attempt <= 10; $attempt++ ) {
+            $this->assertTrue( $stripe->rest_can_pay( $request ) );
+            $this->assertSame( 'wpuf_stripe_invalid_type', $stripe->rest_create_payment( $request )->get_error_code(), (string) $attempt );
+            $this->assertTrue( $stripe->rest_can_pay( $request ) );
+        }
+
+        $this->assertSame( 'wpuf_stripe_rate_limited', $stripe->rest_create_payment( $request )->get_error_code() );
+    }
 }

@@ -86,7 +86,8 @@ class SaveProgressTest extends WP_UnitTestCase {
             $request->set_body_params( $params );
         }
 
-        return rest_do_request( $request );
+        // As the server answers: the `Allow` header asks the permission callback again for every method.
+        return apply_filters( 'rest_post_dispatch', rest_do_request( $request ), rest_get_server(), $request );
     }
 
     public function test_only_this_forms_fields_are_kept_and_secrets_never() {
@@ -202,6 +203,27 @@ class SaveProgressTest extends WP_UnitTestCase {
         update_option( 'wpuf_general', [ 'admin_ui' => 'new' ] );
         update_post_meta( $this->form_id, 'wpuf_form_settings', array_merge( (array) get_post_meta( $this->form_id, 'wpuf_form_settings', true ), [ 'save_progress' => 'false' ] ) );
         $this->assertSame( 404, $this->rest( 'GET' )->get_status() );
+    }
+
+    public function test_one_request_counts_once_and_reading_has_its_own_count() {
+        update_post_meta( $this->form_id, 'wpuf_form_settings', array_merge( (array) get_post_meta( $this->form_id, 'wpuf_form_settings', true ), [ 'post_permission' => 'guest_post' ] ) );
+        $this->as_guest( str_repeat( 'g', 32 ) );
+        add_filter(
+            'wpuf_rate_limit',
+            function ( $limit, $key ) {
+                return 'progress' === $key ? 3 : $limit;
+            },
+            10,
+            2
+        );
+
+        foreach ( [ 'one', 'two', 'three' ] as $city ) {
+            $this->assertSame( 200, $this->rest( 'PUT', [ 'values' => [ 'zz_city' => $city ] ] )->get_status(), $city );
+        }
+
+        $this->assertSame( 429, $this->rest( 'PUT', [ 'values' => [ 'zz_city' => 'four' ] ] )->get_status() );
+        $this->assertSame( 200, $this->rest( 'GET' )->get_status(), 'the form still opens with what was saved' );
+        $this->assertSame( 'three', $this->service->restore( $this->form_id )['values']['zz_city'] );
     }
 
     public function test_admin_list_needs_the_form_caps_and_shows_text() {

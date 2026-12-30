@@ -65,6 +65,32 @@ test( 'typing saves after a pause, a step change at once, never the password', a
     expect( saveProgress ).toHaveBeenCalledTimes( 2 );
 } );
 
+test( 'a save refused for the limit goes again later, with what is in the form then', async () => {
+    const render = mount();
+
+    saveProgress.mockImplementationOnce( () => Promise.reject( { status: 429 } ) );
+    await render( { values: { title: '' }, step: 0 } );
+    await render( { values: { title: 'Hello' }, step: 0 } );
+    await act( async () => jest.advanceTimersByTime( 3000 ) );
+    expect( saveProgress ).toHaveBeenCalledTimes( 1 );
+
+    await act( async () => jest.advanceTimersByTime( 18000 ) );
+    await render( { values: { title: 'Hello you' }, step: 0 } );
+    await act( async () => jest.advanceTimersByTime( 2000 ) );
+    expect( saveProgress ).toHaveBeenCalledTimes( 2 );
+    expect( saveProgress.mock.calls[ 1 ][ 2 ] ).toEqual( { title: 'Hello you' } );
+} );
+
+test( 'any other refusal is not sent again', async () => {
+    const render = mount();
+
+    saveProgress.mockImplementationOnce( () => Promise.reject( { status: 403 } ) );
+    await render( { values: { title: '' }, step: 0 } );
+    await render( { values: { title: 'Hello' }, step: 0 } );
+    await act( async () => jest.advanceTimersByTime( 60000 ) );
+    expect( saveProgress ).toHaveBeenCalledTimes( 1 );
+} );
+
 test( 'restored uploads come back as the field value, only the files the server returned', () => {
     const schema2 = { fields: [
         { name: 'photos', template: 'image_upload' },

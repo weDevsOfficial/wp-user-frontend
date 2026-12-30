@@ -83,8 +83,8 @@ class ProgressController extends RestController {
     }
 
     /**
-     * The form has the setting on, the progress nonce matches and the visitor
-     * is under the limit.
+     * The form has the setting on and the progress nonce matches. Nothing is
+     * counted here: WordPress asks again for every method of the route.
      *
      * @since WPUF_SINCE
      *
@@ -110,11 +110,23 @@ class ProgressController extends RestController {
             return $this->error( 'expired', __( 'Your session has expired. Please reload the page and try again.', 'wp-user-frontend' ), 403 );
         }
 
-        if ( ! $this->limiter->allow( 'progress', 40, MINUTE_IN_SECONDS ) ) {
-            return $this->error( 'too_many', __( 'Too many saves. Please wait a moment.', 'wp-user-frontend' ), 429 );
+        return true;
+    }
+
+    /**
+     * The answer to a visitor who is over the limit. Reading has its own
+     * count, so a form still opens with what was saved.
+     *
+     * @param string $key Limit key
+     *
+     * @return WP_Error|null
+     */
+    private function over_limit( $key ) {
+        if ( $this->limiter->allow( $key, 40, MINUTE_IN_SECONDS ) ) {
+            return null;
         }
 
-        return true;
+        return $this->error( 'too_many', __( 'Too many saves. Please wait a moment.', 'wp-user-frontend' ), 429 );
     }
 
     /**
@@ -125,9 +137,15 @@ class ProgressController extends RestController {
      *
      * @param WP_REST_Request $request Request
      *
-     * @return \WP_REST_Response
+     * @return \WP_REST_Response|WP_Error
      */
     public function show( WP_REST_Request $request ) {
+        $limited = $this->over_limit( 'progress_read' );
+
+        if ( $limited ) {
+            return $limited;
+        }
+
         $response = rest_ensure_response( [ 'progress' => $this->progress->restore( (int) $request['id'] ) ] );
         $response->header( 'Cache-Control', 'no-store, private' );
 
@@ -144,6 +162,12 @@ class ProgressController extends RestController {
      * @return \WP_REST_Response|WP_Error
      */
     public function save( WP_REST_Request $request ) {
+        $limited = $this->over_limit( 'progress' );
+
+        if ( $limited ) {
+            return $limited;
+        }
+
         // A guest without an entry starts a new one: a few per hour per visitor, so saves cannot fill the database.
         if ( $this->progress->is_new_guest_entry( (int) $request['id'] ) && ! $this->limiter->allow_guest( 'progress' ) ) {
             return $this->error( 'too_many', __( 'Too many saves. Please wait a moment.', 'wp-user-frontend' ), 429 );
@@ -162,9 +186,15 @@ class ProgressController extends RestController {
      *
      * @param WP_REST_Request $request Request
      *
-     * @return \WP_REST_Response
+     * @return \WP_REST_Response|WP_Error
      */
     public function clear( WP_REST_Request $request ) {
+        $limited = $this->over_limit( 'progress' );
+
+        if ( $limited ) {
+            return $limited;
+        }
+
         $this->progress->clear( (int) $request['id'] );
 
         return rest_ensure_response( [ 'cleared' => true ] );

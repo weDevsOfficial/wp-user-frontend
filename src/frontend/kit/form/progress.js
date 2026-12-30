@@ -104,6 +104,8 @@ export default function useSaveProgress( schema, form, active, startStep = 0 ) {
     const last = useRef( null );
     const lastStep = useRef( startStep );
     const first = useRef( true );
+    const retry = useRef( 0 );
+    const latest = useRef( null );
 
     if ( null === last.current ) {
         last.current = JSON.stringify( [ values, startStep ] );
@@ -115,8 +117,17 @@ export default function useSaveProgress( schema, form, active, startStep = 0 ) {
         }
 
         last.current = key;
-        inFlight.current = saveProgress( schema.id, schema.save_progress.nonce, values, form.step ).catch( () => {} );
+        window.clearTimeout( retry.current );
+        inFlight.current = saveProgress( schema.id, schema.save_progress.nonce, values, form.step ).catch( ( error ) => {
+            // Too many saves (visitors behind one address share the limit): once more later, with what is in the form then.
+            if ( 429 === error?.status && ! stopped.current ) {
+                retry.current = window.setTimeout( () => latest.current(), 20000 );
+            }
+        } );
     }, [ enabled, schema.id, schema.save_progress, key ] ); // eslint-disable-line react-hooks/exhaustive-deps
+
+    latest.current = save;
+    useEffect( () => () => window.clearTimeout( retry.current ), [] );
 
     useEffect( () => {
         window.clearTimeout( timer.current );
@@ -148,6 +159,7 @@ export default function useSaveProgress( schema, form, active, startStep = 0 ) {
     return useCallback( () => {
         stopped.current = true;
         window.clearTimeout( timer.current );
+        window.clearTimeout( retry.current );
 
         return inFlight.current;
     }, [] );

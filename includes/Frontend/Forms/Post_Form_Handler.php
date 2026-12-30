@@ -66,7 +66,7 @@ class Post_Form_Handler {
             }
             $this->form_settings['notification'] = array_merge( $existing_notifications, $notifications );
         }
-        $this->form_fields     = $form->get_fields();
+        $this->form_fields     = wpuf_edit_form_fields( $form->get_fields(), isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0, $form_id );
         $guest_mode            = isset( $this->form_settings['post_permission'] ) && 'guest_post' === $this->form_settings['post_permission'] ? $this->form_settings['post_permission'] : '';
         $guest_verify          = isset( $this->form_settings['guest_email_verify'] ) ? $this->form_settings['guest_email_verify'] : 'false';
         $attachments_to_delete = isset( $_POST['delete_attachments'] ) ? array_map( 'sanitize_text_field', array_filter( (array) wp_unslash( $_POST['delete_attachments'] ), 'is_scalar' ) ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a single id is a list of one; the array_map() sanitizes each.

@@ -156,6 +156,58 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
     }
 
     /**
+     * The price of a submitted post is fixed: an edit through the form keeps the paid choice, also when it is
+     * sent with another form. A draft and an admin can still change it.
+     */
+    public function test_an_edit_does_not_change_the_price_of_a_submitted_post() {
+        do_action( 'rest_api_init' );
+        $settings = [ 'post_type' => 'post', 'post_status' => 'publish', 'edit_post_status' => 'publish', 'post_permission' => 'everyone', 'enable_pricing_payment' => 'on' ];
+        update_post_meta( $this->form_id, 'wpuf_form_settings', $settings );
+        $this->add_field( [ 'input_type' => 'text', 'template' => 'post_title', 'name' => 'post_title', 'is_meta' => 'no' ] );
+        $this->add_field( [ 'input_type' => 'column_field', 'template' => 'column_field', 'name' => 'columns', 'is_meta' => 'no', 'inner_fields' => [ 'column-1' => [ [ 'input_type' => 'pricing_radio', 'template' => 'pricing_radio', 'name' => 'plan', 'is_meta' => 'yes', 'inline' => 'no', 'required' => 'yes', 'help' => '', 'css' => '', 'label' => 'Plan', 'options' => [ 'basic' => 'Basic', 'gold' => 'Gold' ], 'prices' => [ 'basic' => '5', 'gold' => '50' ], 'wpuf_visibility' => [ 'selected' => 'everyone', 'choices' => [] ] ] ] ] ] );
+        update_option( 'wpuf_dashboard', [ 'enable_post_edit' => 'yes', 'disable_publish_edit' => 'off', 'disable_pending_edit' => 'off' ] );
+
+        $member = self::factory()->user->create( [ 'role' => 'author' ] );
+        $edit   = function ( $status, $user, $post_id = 0 ) use ( $member ) {
+            $post_id = $post_id ? $post_id : self::factory()->post->create( [ 'post_status' => $status, 'post_author' => $member, 'post_title' => 'Listing' ] );
+            update_post_meta( $post_id, '_wpuf_form_id', $this->form_id );
+            update_post_meta( $post_id, 'plan', 'basic' );
+            update_post_meta( $post_id, 'extras', '' );
+            wp_set_current_user( $user );
+
+            $request = new WP_REST_Request( 'PUT', '/wpuf/v1/forms/' . $this->form_id . '/submissions/' . $post_id );
+            $request->set_body_params( [ 'post_title' => 'New title', 'plan' => 'gold', 'extras' => [ 'a' ], 'page_id' => 0, 'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ) ] );
+            $response = rest_do_request( $request );
+            $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+            $this->assertSame( 'New title', get_post( $post_id )->post_title );
+
+            return [ get_post_meta( $post_id, 'plan', true ), get_post_meta( $post_id, 'extras', true ) ];
+        };
+
+        $this->assertSame( [ 'basic', '' ], $edit( 'publish', $member ) );
+        $this->assertSame( [ 'basic', '' ], $edit( 'pending', $member ) );
+        $this->assertSame( 'gold', $edit( 'publish', self::factory()->user->create( [ 'role' => 'administrator' ] ) )[0] );
+
+        // The fields the edit gets, from this form and from another one that asks no payment.
+        wp_set_current_user( $member );
+        $fields = function ( $status, $form_id ) use ( $member ) {
+            $post_id = self::factory()->post->create( [ 'post_status' => $status, 'post_author' => $member ] );
+            update_post_meta( $post_id, '_wpuf_form_id', $this->form_id );
+            $fields = wpuf_edit_form_fields( $form_id === $this->form_id ? wpuf_get_form_fields( $form_id ) : [ [ 'template' => 'text_field', 'name' => 'plan' ], [ 'template' => 'text_field', 'name' => 'city' ] ], $post_id, $form_id );
+
+            return array_map( fn( $field ) => ! empty( $field['inner_fields'] ) ? ! empty( $field['inner_fields']['column-1'][0]['locked'] ) : ! empty( $field['locked'] ), $fields );
+        };
+        $other = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish' ] );
+
+        $this->assertSame( [ true, false, true ], $fields( 'publish', $this->form_id ) );
+        $this->assertSame( [ true, false ], $fields( 'publish', $other ) );
+        $this->assertSame( [ false, false, false ], $fields( 'draft', $this->form_id ) );
+
+        update_post_meta( $this->form_id, 'wpuf_form_settings', [ 'enable_pricing_payment' => 'off' ] + $settings );
+        $this->assertSame( [ false, false, false ], $fields( 'publish', $this->form_id ) );
+    }
+
+    /**
      * One-value price fields charge a choice that comes as a list too.
      *
      * @dataProvider copies

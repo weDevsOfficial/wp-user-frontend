@@ -956,6 +956,10 @@ class Posting {
             }
         );
 
+        // A field an add-on locks for this post keeps its value here too.
+        $locked    = array_filter( wpuf_edit_form_fields( $meta_vars, $post_id, $wpuf_cf_form_id ), fn( $field ) => ! empty( $field['locked'] ) );
+        $meta_vars = array_diff_key( $meta_vars, $locked );
+
         // WPUF_Frontend_Form_Post::update_post_meta( $meta_vars, $post_id );
         $this->update_post_meta( $meta_vars, $post_id );
     }

@@ -1819,3 +1819,32 @@ function wpuf_form_field_names( $fields ) {
 
     return array_values( array_unique( $names ) );
 }
+
+/**
+ * The fields of a form for the post it edits: add-ons may lock some of them.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param array $fields  Form fields
+ * @param int   $post_id Post being edited, 0 for a new one
+ * @param int   $form_id Form id
+ *
+ * @return array
+ */
+function wpuf_edit_form_fields( $fields, $post_id, $form_id ) {
+    if ( ! $post_id ) {
+        return (array) $fields;
+    }
+
+    /**
+     * Filters the fields of a post form while it edits a post, when the form is drawn and when it is saved.
+     * A field with `read_only` keeps its stored value; one with `locked` also in the meta box of the post.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $fields  Form fields
+     * @param int   $post_id Post being edited
+     * @param int   $form_id Form id
+     */
+    return (array) apply_filters( 'wpuf_edit_form_fields', (array) $fields, (int) $post_id, (int) $form_id );
+}

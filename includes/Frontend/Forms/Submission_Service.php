@@ -127,7 +127,7 @@ class Submission_Service {
         $form_id             = isset( $input['form_id'] ) ? intval( $input['form_id'] ) : 0;
         $form                = new Form( $form_id );
         $this->form_settings = $form->get_settings();
-        $this->form_fields   = $form->get_fields();
+        $this->form_fields   = wpuf_edit_form_fields( $form->get_fields(), isset( $input['post_id'] ) ? absint( $input['post_id'] ) : 0, $form_id );
         $current_user_id     = get_current_user_id();
 
         if ( ! $form_id || 'wpuf_forms' !== get_post_type( $form_id ) ) {

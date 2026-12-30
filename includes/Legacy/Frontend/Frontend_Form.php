@@ -157,7 +157,8 @@ class Frontend_Form extends Frontend_Render_Form {
 
         $form = new Form( $form_id );
 
-        $this->form_fields = $form->get_fields();
+        // Changed in develop's copy: add-ons may lock fields of the post being edited.
+        $this->form_fields = wpuf_edit_form_fields( $form->get_fields(), $curpost->ID, $form_id );
         $this->form_settings = $form->get_settings();
 
         $disable_pending_edit = wpuf_get_option( 'disable_pending_edit', 'wpuf_dashboard', 'on' );
@@ -241,7 +242,8 @@ class Frontend_Form extends Frontend_Render_Form {
         $form_id             = isset( $_POST['form_id'] ) ? intval( wp_unslash( $_POST['form_id'] ) ) : 0;
         $form                = new Form( $form_id );
         $this->form_settings = $form->get_settings();
-        $this->form_fields   = $form->get_fields();
+        // Changed in develop's copy: add-ons may lock fields of the post being edited.
+        $this->form_fields   = wpuf_edit_form_fields( $form->get_fields(), isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0, $form_id );
         $pay_per_post        = $form->is_enabled_pay_per_post();
 
         // Added to develop's copy: only a post form saves drafts.

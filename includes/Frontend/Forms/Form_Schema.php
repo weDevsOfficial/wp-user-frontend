@@ -253,7 +253,7 @@ class Form_Schema implements Form_Schema_Provider {
 
         $form                = new Form( $form_id );
         $this->form_settings = (array) $form->get_settings();
-        $this->form_fields   = (array) $form->get_fields();
+        $this->form_fields   = wpuf_edit_form_fields( $form->get_fields(), $post_id, $form_id );
         $settings            = $this->form_settings;
         $page_id             = isset( $atts['page_id'] ) ? (int) $atts['page_id'] : (int) get_the_ID();
 

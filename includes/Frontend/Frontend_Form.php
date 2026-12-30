@@ -158,7 +158,7 @@ class Frontend_Form extends Frontend_Render_Form {
 
         $form = new Form( $form_id );
 
-        $this->form_fields = $form->get_fields();
+        $this->form_fields = wpuf_edit_form_fields( $form->get_fields(), $curpost->ID, $form_id );
         $this->form_settings = $form->get_settings();
 
         $disable_pending_edit = wpuf_get_option( 'disable_pending_edit', 'wpuf_dashboard', 'on' );

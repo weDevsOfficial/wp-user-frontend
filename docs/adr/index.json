@@ -208,7 +208,7 @@
       "id": "wpuf-adr-0009",
       "file": "0009-shortcodes-render-react-on-the-new-ui-except-theme-overrides-blocks-and-elementor.md",
       "title": "Shortcodes render React on the new UI except theme overrides blocks and Elementor",
-      "status": "Accepted (amended 2026-12-07 for the classic UI)",
+      "status": "Accepted (amended 2026-12-07 for the classic UI; amended 2026-12-30 for fonts in blocks)",
       "kind": "architecture",
       "scope": "free",
       "ui": "both",

@@ -8,6 +8,7 @@
 
 namespace WeDevs\Wpuf\Platform\Providers;
 
+use WeDevs\Wpuf\Blocks\Block_Font;
 use WeDevs\Wpuf\Frontend\Account\Account_Photos;
 use WeDevs\Wpuf\Frontend\Account\Account_Service;
 use WeDevs\Wpuf\Frontend\Appearance;
@@ -136,6 +137,12 @@ class FrontendServiceProvider extends ServiceProvider {
             Mount_Style::class,
             function ( $container ) {
                 return new Mount_Style( $container->get( Appearance::class ) );
+            }
+        );
+        $this->share_tagged(
+            Block_Font::class,
+            function () {
+                return new Block_Font();
             }
         );
         $this->share_tagged(

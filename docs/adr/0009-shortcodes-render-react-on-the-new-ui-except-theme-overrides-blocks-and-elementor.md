@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0009
 title: "Shortcodes render React on the new UI except theme overrides blocks and Elementor"
-status: "Accepted (amended 2026-12-07 for the classic UI)"
+status: "Accepted (amended 2026-12-07 for the classic UI; amended 2026-12-30 for fonts in blocks)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -20,7 +20,7 @@ last_verified: 2026-12-07
 
 # Shortcodes render React on the new UI except theme overrides blocks and Elementor
 
-Status: Accepted (amended 2026-12-07 for the classic UI)
+Status: Accepted (amended 2026-12-07 for the classic UI; amended 2026-12-30 for fonts in blocks)
 
 ## Summary
 
@@ -72,6 +72,10 @@ On a new-UI site each WPUF shortcode mounts a React app through `Frontend\Render
 ## Known gaps
 
 - None found while verifying.
+
+## Amendments
+
+- **[Free+Pro] Amended 2026-12-30.** The blocks keep their classic render and have the block editor's own Font control (`supports.typography.__experimentalFontFamily` in the `block.json` of the post form, registration form, plans and directory blocks, and of the profile's tabs, posts, comments and files; the profile had it). `free:assets/css/block-font.css`, loaded with the blocks by `free:includes/Blocks/Block_Font.php`, hands the font down to all text and fields; it weighs one id, so a font picked for the labels, fields or buttons of a form wins. On the new UI a block without a picked font has the font of the site or of Styles > Blocks, where it had a system font before; on a classic site it looks as before. A new text part in a block needs no font of its own.
 
 ## Rules for agents
 

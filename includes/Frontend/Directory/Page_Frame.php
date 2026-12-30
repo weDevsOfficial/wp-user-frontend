@@ -61,9 +61,10 @@ class Page_Frame implements Hookable {
     const EDGE = '32px';
 
     /**
-     * What stands beside the content and takes no room there: nothing to see, or beside the page itself (drawers, popups).
+     * What stands beside the content and takes no room there: nothing to see, beside the page itself
+     * (drawers, popups), a shop's empty box for notices, or Kadence's title banner once its title is hidden.
      */
-    const NO_ROOM = 'script,style,link,template,noscript,svg,.skip-link,.screen-reader-text,body>*';
+    const NO_ROOM = 'script,style,link,template,noscript,svg,.skip-link,.screen-reader-text,.woocommerce-notices-wrapper,body>*,.' . self::NO_TITLE . ' .entry-hero';
 
     /**
      * @var Directory_Finder
@@ -291,10 +292,11 @@ class Page_Frame implements Hookable {
             $alone = ':not(:has(:not(' . $no_room( 'page_header' ) . ')~* ' . $content . '))';
             $group = ' .wp-block-group:has(.wp-block-post-title):has(~' . $content . '):not(.has-background)';
             $body  = 'body' . $alone;
-            // Without the title nothing is left to keep apart either.
+            // Without the title nothing is left to keep apart either (.hero-section: what Blocksy puts it in).
             $bare = 'body.' . self::NO_TITLE . $alone;
             $css .= $body . ' :has(' . $content . '),' . $body . $group . '{margin-top:0!important;padding-top:0!important}'
                 . $bare . ' ' . $holder . ':has(.wpuf-ud-root){margin-top:0!important}'
+                . $bare . ' .hero-section:not(:has(img)):has(~' . $content . '){margin-bottom:0!important}'
                 . $body . $group . '>.wp-block-spacer:first-child,' . $bare . $group . '>.wp-block-spacer{display:none!important}'
                 . $body . '>:has(' . $content . '){padding-top:' . self::EDGE . '!important}';
         }

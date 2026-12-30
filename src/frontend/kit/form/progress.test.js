@@ -28,7 +28,11 @@ function Probe( { form, startStep } ) {
 const mount = () => {
     const root = createRoot( document.createElement( 'div' ) );
 
-    return ( form, startStep = 0 ) => act( () => root.render( createElement( Probe, { form: { all, ...form }, startStep } ) ) );
+    const render = ( form, startStep = 0 ) => act( () => root.render( createElement( Probe, { form: { all, ...form }, startStep } ) ) );
+
+    render.unmount = () => act( () => root.unmount() );
+
+    return render;
 };
 
 beforeEach( () => {
@@ -79,6 +83,41 @@ test( 'a save refused for the limit goes again later, with what is in the form t
     await act( async () => jest.advanceTimersByTime( 2000 ) );
     expect( saveProgress ).toHaveBeenCalledTimes( 2 );
     expect( saveProgress.mock.calls[ 1 ][ 2 ] ).toEqual( { title: 'Hello you' } );
+} );
+
+test( 'three tries in a row at most, and the next change saves again', async () => {
+    const render = mount();
+
+    saveProgress.mockImplementation( () => Promise.reject( { status: 429 } ) );
+    await render( { values: { title: '' }, step: 0 } );
+    await render( { values: { title: 'Hello' }, step: 0 } );
+
+    for ( let i = 0; i < 10; i++ ) {
+        await act( async () => jest.advanceTimersByTime( 20000 ) );
+    }
+
+    expect( saveProgress ).toHaveBeenCalledTimes( 4 );
+
+    saveProgress.mockImplementation( () => Promise.resolve( {} ) );
+    await render( { values: { title: 'Hello you' }, step: 0 } );
+    await act( async () => jest.advanceTimersByTime( 3000 ) );
+    expect( saveProgress ).toHaveBeenCalledTimes( 5 );
+} );
+
+test( 'a refusal that arrives after the form is gone sends nothing', async () => {
+    const render = mount();
+    let refuse;
+
+    saveProgress.mockImplementationOnce( () => new Promise( ( resolve, reject ) => {
+        refuse = reject;
+    } ) );
+    await render( { values: { title: '' }, step: 0 } );
+    await render( { values: { title: 'Hello' }, step: 0 } );
+    await act( async () => jest.advanceTimersByTime( 3000 ) );
+    await render.unmount();
+    await act( async () => refuse( { status: 429 } ) );
+    await act( async () => jest.advanceTimersByTime( 60000 ) );
+    expect( saveProgress ).toHaveBeenCalledTimes( 1 );
 } );
 
 test( 'any other refusal is not sent again', async () => {

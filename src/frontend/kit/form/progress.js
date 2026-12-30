@@ -105,6 +105,7 @@ export default function useSaveProgress( schema, form, active, startStep = 0 ) {
     const lastStep = useRef( startStep );
     const first = useRef( true );
     const retry = useRef( 0 );
+    const refused = useRef( 0 );
     const latest = useRef( null );
 
     if ( null === last.current ) {
@@ -118,16 +119,23 @@ export default function useSaveProgress( schema, form, active, startStep = 0 ) {
 
         last.current = key;
         window.clearTimeout( retry.current );
-        inFlight.current = saveProgress( schema.id, schema.save_progress.nonce, values, form.step ).catch( ( error ) => {
-            // Too many saves (visitors behind one address share the limit): once more later, with what is in the form then.
-            if ( 429 === error?.status && ! stopped.current ) {
+        inFlight.current = saveProgress( schema.id, schema.save_progress.nonce, values, form.step ).then( () => {
+            refused.current = 0;
+        } ).catch( ( error ) => {
+            // Too many saves (visitors behind one address share the limit): again later, with what is in the form then.
+            // Three times in a row at most; the next change saves again.
+            if ( 429 === error?.status && ! stopped.current && ++refused.current <= 3 ) {
                 retry.current = window.setTimeout( () => latest.current(), 20000 );
             }
         } );
     }, [ enabled, schema.id, schema.save_progress, key ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
     latest.current = save;
-    useEffect( () => () => window.clearTimeout( retry.current ), [] );
+    useEffect( () => () => {
+        // The form is gone: a refusal still on its way must not send its values later.
+        stopped.current = true;
+        window.clearTimeout( retry.current );
+    }, [] );
 
     useEffect( () => {
         window.clearTimeout( timer.current );

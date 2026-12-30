@@ -229,12 +229,12 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
 
             $none = $css( [] );
             $this->assertStringNotContainsString( 'margin-top:0', $none, 'a page with its header keeps the room of the theme' );
-            $this->assertStringNotContainsString( 'margin-bottom:0', $none );
+            $this->assertStringNotContainsString( 'padding-bottom:', $none );
 
             $no_header = $css( [ 'page_header' => false ] );
             $this->assertStringContainsString( '{margin-top:0!important;padding-top:0!important}', $no_header );
             $this->assertStringContainsString( '{padding-top:' . Page_Frame::EDGE . '!important}', $no_header );
-            $this->assertStringNotContainsString( 'margin-bottom:0', $no_header, 'the footer is still there' );
+            $this->assertStringNotContainsString( 'padding-bottom:', $no_header, 'the footer is still there' );
 
             $no_footer = $css( [ 'page_footer' => false ] );
             $this->assertStringContainsString( '{padding-bottom:' . Page_Frame::EDGE . '!important}', $no_footer );

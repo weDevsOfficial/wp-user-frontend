@@ -668,8 +668,15 @@
             WP_User_Frontend.removeErrors( self );
             WP_User_Frontend.removeErrorNotice( self );
 
-            // Added to develop's copy: the phone numbers a refused attempt added go, or a removed repeat entry is sent again.
-            self.find( 'input.wpuf-phone-number' ).remove();
+            // Added to develop's copy: the number an earlier attempt added for a phone that is gone (a removed repeat entry)
+            // is not sent. The others stay: a phone on another step is not read again.
+            self.find( 'input.wpuf-phone-number' ).filter( function() {
+                var name = this.name;
+
+                return ! self.find( 'input.wpuf_telephone' ).filter( function() {
+                    return this.name === name;
+                } ).length;
+            } ).remove();
 
             // get all the visible fields
             var visibleFields = self.find( 'input:visible, textarea:visible, select:visible, div.br-widget:visible, .wpuf-rich-validation:visible, div.wpuf-attachment-upload-filelist:visible' );

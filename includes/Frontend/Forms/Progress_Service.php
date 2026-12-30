@@ -421,8 +421,8 @@ class Progress_Service {
     }
 
     /**
-     * One value: a string, number or bool, or an array of them (two levels,
-     * for repeats and address parts).
+     * One value: a string, number or bool, or an array of them (three levels:
+     * the entries of a repeat, their fields, and a phone or ticked choices).
      *
      * @param mixed $value Value
      * @param int   $depth Nesting depth
@@ -438,14 +438,15 @@ class Progress_Service {
             return wp_kses_post( mb_substr( $value, 0, self::MAX_STRING ) );
         }
 
-        if ( is_array( $value ) && $depth < 2 ) {
+        if ( is_array( $value ) && $depth < 3 ) {
             $out = [];
 
             foreach ( $value as $key => $item ) {
                 $kept = $this->clean_value( $item, $depth + 1 );
 
                 if ( null !== $kept ) {
-                    $out[ is_int( $key ) ? $key : sanitize_key( $key ) ] = $kept;
+                    // Not sanitize_key(): a field name keeps its capital letters.
+                    $out[ is_int( $key ) ? $key : sanitize_text_field( $key ) ] = $kept;
                 }
             }
 

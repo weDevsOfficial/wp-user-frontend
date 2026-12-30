@@ -34,7 +34,8 @@ export function withProgress( schema, progress ) {
     const patch = ( fields ) => ( fields || [] ).map( ( field ) => {
         let next = field;
 
-        if ( field.inner_fields ) {
+        // A repeat keeps its fields as a list and its entries in its own value.
+        if ( 'column_field' === field.template && field.inner_fields ) {
             const inner = {};
 
             Object.keys( field.inner_fields ).forEach( ( column ) => {

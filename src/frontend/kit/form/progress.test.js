@@ -82,3 +82,15 @@ test( 'restored uploads come back as the field value, only the files the server 
     expect( out.fields[ 1 ].value ).toBe( '7' );
     expect( out.fields[ 2 ].value ).toBe( 'Hi' );
 } );
+
+test( 'a repeat field gets its entries back, a field in a column its value', () => {
+    const inner = [ { name: 'phone', template: 'phone_field' } ];
+    const rows = [ { phone: { code: 'us', number: '2015550123' } } ];
+    const out = withProgress( { fields: [
+        { name: 'rows', template: 'repeat_field', inner_fields: inner },
+        { template: 'column_field', inner_fields: { 'column-1': [ { name: 'city', template: 'text_field' }, { name: 'more', template: 'repeat_field', inner_fields: inner } ] } },
+    ] }, { values: { rows, city: 'Dhaka', more: rows } } );
+
+    expect( out.fields[ 0 ] ).toEqual( { name: 'rows', template: 'repeat_field', inner_fields: inner, value: rows } );
+    expect( out.fields[ 1 ].inner_fields[ 'column-1' ].map( ( field ) => field.value ) ).toEqual( [ 'Dhaka', rows ] );
+} );

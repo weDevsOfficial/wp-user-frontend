@@ -39,6 +39,7 @@ class SaveProgressTest extends WP_UnitTestCase {
                 [ 'signature_field', 'zz_sign', 'Signature' ],
                 [ 'toc', 'zz_terms', 'Terms' ],
                 [ 'pricing_radio', 'zz_price', 'Plan' ],
+                [ 'repeat_field', 'zz_rows', 'Rows' ],
             ] as $i => $field
         ) {
             self::factory()->post->create(
@@ -110,6 +111,20 @@ class SaveProgressTest extends WP_UnitTestCase {
         foreach ( [ 'zz_secret', 'zz_captcha', 'zz_hidden', 'zz_sign', 'zz_terms', 'zz_price', 'not_a_field' ] as $never ) {
             $this->assertArrayNotHasKey( $never, $saved['values'] );
         }
+    }
+
+    public function test_the_entries_of_a_repeat_field_come_back_whole() {
+        $this->as_guest( str_repeat( 'f', 32 ) );
+        $rows = [
+            [ 'Phone' => [ 'code' => 'us', 'number' => '2015550123' ], 'ticked' => [ 'a', 'b' ], 'text' => 'One' ],
+            [ 'text' => 'Two' ],
+        ];
+        $this->assertTrue( $this->service->save( $this->form_id, [ 'zz_rows' => $rows ] ) );
+        $this->assertSame( $rows, $this->service->restore( $this->form_id )['values']['zz_rows'] );
+
+        $rows[1]['text'] = [ [ 'deeper' => [ 'than any field' ] ] ];
+        $this->assertTrue( $this->service->save( $this->form_id, [ 'zz_rows' => $rows ] ) );
+        $this->assertStringNotContainsString( 'than any field', wp_json_encode( $this->service->restore( $this->form_id ) ) );
     }
 
     public function test_a_guest_never_sees_another_guests_or_a_users_progress() {

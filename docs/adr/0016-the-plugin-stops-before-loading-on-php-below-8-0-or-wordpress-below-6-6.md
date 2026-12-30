@@ -17,7 +17,7 @@ last_verified: 2026-12-09
 
 # The plugin stops before loading on PHP below 8.0 or WordPress below 6.6
 
-Status: Accepted
+Status: Accepted (amended 2026-12-09: tested up to WordPress 7.2)
 
 ## Summary
 

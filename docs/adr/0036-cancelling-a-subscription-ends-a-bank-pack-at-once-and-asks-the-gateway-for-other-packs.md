@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0036
 title: "Cancelling a subscription ends a bank pack at once and asks the gateway for other packs"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-30 for a second cancel)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -18,7 +18,7 @@ last_verified: 2026-12-07
 
 # Cancelling a subscription ends a bank pack at once and asks the gateway for other packs
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-30 for a second cancel)
 
 ## Summary
 
@@ -34,6 +34,7 @@ A member (or an admin for them) cancels a subscription with a nonce-checked requ
 - **[Free]** Gateway `bank` (or `bank/manual`): the user pack becomes `Cancel`. Other gateways: `do_action( "wpuf_cancel_subscription_{$gateway}" )`; PayPal listens with `Paypal::cancel_subscription()` (`free:Lib/Gateway/Paypal.php::cancel_subscription()`), registered once by the `Paypal` class (`free:Lib/Gateway/Paypal_Gateway.php::setup_hooks()` adds no hooks of its own).
 - **[Free]** Then `Subscription::subscriber_cancel()` marks the subscriber row.
 - **[Free]** A second cancel path exists: the `wpuf_cancel_pay` form posts to `Payment::handle_cancel_payment()` on `init`, which fires `wpuf_cancel_payment_<gateway>` (`free:includes/Frontend/Payment.php::handle_cancel_payment()`). It needs the nonce action `wpuf_cancel_pay`, which the account cancel form prints (`free:includes/User_Subscription.php`), and cancels for another user only when the actor has `manage_options`; the classic copy has the same checks since the pre-release fixes (`free:includes/Legacy/Frontend/Payment.php::handle_cancel_payment()`). Add-on gateways decide whether a cancel takes effect at once or at the end of the period.
+- **[Free] Amended 2026-12-30, both UIs.** A second cancel of the same pack, for example from another tab, changes nothing and shows no error (`Payment_Flow::user_subscription_cancel()`) (wpuf-pro#2101).
 
 ## Settings that change it
 

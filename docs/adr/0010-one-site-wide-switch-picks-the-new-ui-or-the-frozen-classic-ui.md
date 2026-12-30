@@ -20,7 +20,7 @@ last_verified: 2026-12-07
 
 # One site-wide switch picks the new UI or the frozen classic UI
 
-Status: Accepted (supersedes ADR 0007 for the admin)
+Status: Accepted (supersedes ADR 0007 for the admin; amended 2026-12-29 for the classic copies of Pro modules)
 
 ## Summary
 

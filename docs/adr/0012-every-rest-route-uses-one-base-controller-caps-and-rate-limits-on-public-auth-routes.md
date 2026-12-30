@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0012
 title: "Every REST route uses one base controller Caps and rate limits on public auth routes"
-status: "Accepted (amended 2026-12-09 for the week's changes)"
+status: "Accepted (amended 2026-12-09 for the week's changes; amended 2026-12-30 for where a limit is counted)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -19,7 +19,7 @@ last_verified: 2026-12-09
 
 # Every REST route uses one base controller Caps and rate limits on public auth routes
 
-Status: Accepted (amended 2026-12-09 for the week's changes)
+Status: Accepted (amended 2026-12-09 for the week's changes; amended 2026-12-30 for where a limit is counted)
 
 ## Summary
 
@@ -37,6 +37,7 @@ Every free REST route lives under `wpuf/v1`, extends `Platform\REST\RestControll
 - **[Free]** Rate limits: `Rate_Limit::allow()` (`free:includes/Platform/REST/Rate_Limit.php::allow()`, transient based) behind the `Platform\Contracts\Rate_Limiter` contract, applied to login, two-factor, lost and reset password (`free:includes/Platform/REST/Controllers/LoginController.php::sign_in()`, `::verify_code()`, `::choose_method()`, `::lost_password()`, `::reset_password()`; `free:includes/Platform/REST/Controllers/AuthController.php::login()`, `::lost_password()`) and directory search (`free:includes/Platform/REST/Controllers/UserDirectoryMembersController.php::get_members()`), and to guest post submissions (5 a minute and 30 an hour per address) and guest uploads (30 a minute and 200 an hour) on the new UI through `Rate_Limit::allow_guest()` (`free:includes/Platform/REST/Controllers/FormsPublicController.php::create_submission()`, `free:includes/Platform/REST/Controllers/UploadsController.php::create()`; HTTP 429, signed-in users not counted, a submission counts only when it carries a valid form nonce (`wpuf_nonce`, `wpuf_form_add`) so junk posts cannot use up the limit, each limit filterable with `wpuf_rate_limit` under `guest_submit`, `guest_submit_hour`, `guest_upload`, `guest_upload_hour`, 0 turns it off); the classic UI's admin-ajax submit and upload stay as in 4.x, without a limit.
 - **[Free]** Free controllers in `includes/Platform/REST/Controllers/`: Account, AdminDashboard, Auth, Dashboard, FormList, Forms, FormsPublic, FreeModules, Login, Notices, Onboarding, PostLock, Settings, Setup, Subscribers, Subscription, Tools, Transactions, Uploads, UserDirectories, UserDirectoryMembers; plus `free:includes/AI/RestController.php`.
 - **[Free] classic UI.** The 4.x code uses admin-ajax and the frozen controllers (`FormListController`, `SubscriptionController`, `SettingsController`), which `Manager` still registers because 4.x code calls them.
+- **[Free and Pro] Amended 2026-12-30.** A limit is counted in the route's callback, never in its `permission_callback`: WordPress asks the permission callback again for every method of the route to build the `Allow` header, so one request would count several times. Moved for save progress, Pro's username check and Pro's Stripe route (wpuf-pro#2104).
 
 ## Settings that change it
 
@@ -71,6 +72,7 @@ None. The rule holds on every site.
 - Do use `Caps::*` constants for permissions.
 - Do rate limit any new public route that sends mail, checks credentials, searches users or takes guest content (`Rate_Limit::allow_guest()`).
 - Do not use `__return_true` on a route that writes or returns non-public data.
+- Do not count, write or send anything in a `permission_callback`.
 
 ## Related
 

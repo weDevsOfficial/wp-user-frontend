@@ -21,7 +21,7 @@ last_verified: 2026-12-07
 
 # Releases build with pnpm in CI and free ships to wordpress.org by tag
 
-Status: Accepted
+Status: Accepted (amended 2026-12-09 for the fork dry run and the e2e workflow)
 
 ## Summary
 

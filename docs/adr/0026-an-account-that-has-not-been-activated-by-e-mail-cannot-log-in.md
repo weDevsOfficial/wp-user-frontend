@@ -17,7 +17,7 @@ last_verified: 2026-12-09
 
 # An account that has not been activated by e-mail cannot log in
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-09 for the activated mail text)
 
 ## Summary
 

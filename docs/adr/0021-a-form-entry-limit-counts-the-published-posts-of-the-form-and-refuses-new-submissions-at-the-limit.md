@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0021
 title: "A form entry limit counts the form's published, pending, scheduled and private posts and refuses new submissions at the limit"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-30 for the form schedule)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -19,7 +19,7 @@ last_verified: 2026-12-09
 
 # A form entry limit counts the form's published, pending, scheduled and private posts and refuses new submissions at the limit
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-30 for the form schedule)
 
 ## Summary
 
@@ -36,6 +36,7 @@ When a post form has `limit_entries` on, a new submission is refused with `limit
 - **[Free]** A limit of 0 or empty means no limit.
 - **[Free]** `wpuf_form_posts_count()` counts in the database (a `WP_Query` with `fields` = ids, read through `found_posts`) every `publish`, `pending`, `future` and `private` post of the form's post type (wpuf-pro#2020: a moderated form no longer collects more entries than its limit) with `_wpuf_form_id` = the form, with no cap; `wpuf_posts_submitted_by()` returns the same posts in full (`numberposts` = -1) (`free:includes/functions/posts.php::wpuf_posts_submitted_by()`).
 - **[Free] classic UI.** The 4.x copy applies the same check (`free:includes/Legacy/Frontend/Frontend_Form_Ajax.php::submit_post()`).
+- **[Free] Amended 2026-12-30, both UIs.** The form's schedule is checked on the server too: `wpuf_form_schedule_state()` (`free:includes/functions/forms.php`) refuses a new post before the start or after the end, in the site's time. An empty start or end sets no limit (wpuf-pro#2101).
 
 ## Settings that change it
 

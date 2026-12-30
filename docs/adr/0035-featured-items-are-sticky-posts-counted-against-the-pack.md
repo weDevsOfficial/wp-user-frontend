@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0035
 title: "Featured items are sticky posts counted against the pack"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3; amended 2026-12-30 for packs that are gone)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -17,7 +17,7 @@ last_verified: 2026-12-24
 
 # Featured items are sticky posts counted against the pack
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3; amended 2026-12-30 for packs that are gone)
 
 ## Summary
 
@@ -33,6 +33,7 @@ A pack with featured items lets a member tick "feature" on a post: the post beco
 - **[Free]** It runs after each submission through `wpuf_user_subscription_pack()` and in `Payment_Flow::monitor_new_post()`.
 - **[Free]** When a non-recurring pack is cancelled with `remove_feature_item` on, the user's sticky posts are unstuck (ADR 0033).
 - **[Free] Amended 2026-12-18, both UIs.** A post the pack made sticky is marked with the post meta `_wpuf_pack_featured`; only a marked post is unstuck and gives its feature back when the box is unticked. A sticky post that was not featured through the pack (an admin's sticky post) is left alone.
+- **[Free] Amended 2026-12-30, both UIs.** Unticking "featured" works when the pack is cancelled or gone, and the last featured slot comes back as well (`User_Subscription::handle_featured_item()`) (wpuf-pro#2101).
 
 ## Settings that change it
 

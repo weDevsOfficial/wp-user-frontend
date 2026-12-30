@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0015
 title: "The user directory runs on free services and add-ons extend it through wpuf_ud filters"
-status: "Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes)"
+status: "Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes; amended 2026-12-30 for the toolbar and the tag list)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -23,7 +23,7 @@ last_verified: 2026-12-24
 
 # The user directory runs on free services and add-ons extend it through wpuf_ud filters
 
-Status: Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search)
+Status: Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes; amended 2026-12-30 for the toolbar and the tag list)
 
 ## Summary
 
@@ -47,6 +47,7 @@ In the new UI the user directory, admin setup and frontend, is free code: `Direc
 - **[Free]** Amended 2026-12-29: the same two classes (`DirectoryStyle`, `Mount_Style`) carry the corner style (square, soft, round; soft is the kit's own) and the default cover of a profile without a cover photo (plain, the primary colour, or an image stored as an attachment id). A corner in the directory uses `--wpuf-fe-radius`, `--wpuf-fe-radius-lg` or `--wpuf-ud-own-radius-sm`; avatars keep the shape of their layout.
 - **[Free]** Amended 2026-12-29: with the search box off (`enable_search`), a search in the URL or the REST request is ignored too.
 - **[Free]** Search, sort and filter choices must only offer fields the viewer may see; the same rule as reading a member. On the new UI, Search By lists only fields the visitor may see (`free:includes/Platform/UserDirectory/MemberService.php::search_fields()`), and `::members()` accepts a `search_by` only from that list. Without the add-on's field access check (`wpuf_ud_check_field_viewer_access()`), restricted fields are never offered for search or sort.
+- **[Free] Amended 2026-12-30, new UI.** Search, sort, the Grid / List switch and the filter share one row; the filter panel below has the full width. A list of member tags that names a directory (`[wpuf_user_tags directory="ID"]`) has that directory's colours, and its width on the directory's own page: `Frontend_User_Directory::tag_list_look()` answers Pro's filter `wpuf_ud_tag_list_look`.
 
 ## Settings that change it
 

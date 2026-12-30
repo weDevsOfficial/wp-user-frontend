@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0001
 title: "Every admin screen is one React app and old admin URLs redirect to its routes"
-status: "Accepted (amended 2026-12-07 for the classic UI, 2026-12-09 for WordPress 7.2 and the plugin menu; amended 2026-12-29 for the media window sheets)"
+status: "Accepted (amended 2026-12-07 for the classic UI, 2026-12-09 for WordPress 7.2 and the plugin menu; amended 2026-12-29 for the media window sheets; amended 2026-12-30 for the loading line and lazy screen bundles)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -19,7 +19,7 @@ last_verified: 2026-12-09
 
 # Every admin screen is one React app and old admin URLs redirect to its routes
 
-Status: Accepted (amended 2026-12-07 for the classic UI)
+Status: Accepted (amended 2026-12-07 for the classic UI, 2026-12-09 for WordPress 7.2 and the plugin menu; amended 2026-12-29 for the media window sheets; amended 2026-12-30 for the loading line and lazy screen bundles)
 
 ## Summary
 
@@ -40,6 +40,9 @@ On a new-UI site every User Frontend admin screen is one React app on `admin.php
 - **[Free] new UI.** A route switch loads the new route's held sheets first (`free:src/admin/app/index.js::preloadStyles()`), then swaps the screen inside a view transition where the browser has one (old screen out in 90ms, new one in 160ms, the page header stays put); without the View Transitions API, or with reduced motion, the swap is instant. An error while mounting inside the transition is logged and shows the not-found card.
 - **[Free] new UI.** Every screen with the shared `PageHeader` offers two menus (`free:src/admin/shared/ui/MenuBar.jsx`): WordPress's admin menu (default) or the plugin menu (a left icon rail listing every item, then the way back to WordPress's menu; the header row keeps its logo, name and buttons, without pills). The choice is per browser (`localStorage` key `wpuf-admin-menu`), nothing is stored on the server; from 783px wide the plugin menu hides WordPress's menu (body class `wpuf-menu-plugin`), on smaller screens WordPress's menu stays. With WordPress's menu collapsed (folded, auto-folded or on a phone) the header shows every item as a pill instead, the rest under "More" (`free:src/admin/shared/ui/PageHeader.jsx`, `top` = `! plugin && collapsed`). Screens without the page header keep WordPress's menu; the form builder and the AI form builder fold it to its icon rail on open and open it again on leave (`free:src/admin/apps/form-builder/skeleton.js::foldMenu()`, `::unfoldMenu()`).
 - **[Free] classic UI.** `Registry` asks `Admin\Ui_Switch` (`free:includes/Admin/Screens/Registry.php::classic()`) and renders the frozen 4.x screen from `includes/Legacy/Screens/` instead of redirecting. Screens with no classic version (Modules, Help, Premium) still open the app route (ADR 0010).
+- **[Free] Amended 2026-12-30, new UI.** A screen's bundle is not loaded with the page: its script tag is held back and the app loads it when one of the screen's routes opens (`free:includes/Admin/App/AppPage.php::route_script_tag()`, `::is_screen_script()`; `free:src/admin/app/index.js::loadScripts()`). A bundle that an add-on's script depends on still loads with the page. The bundles of Subscriptions and the AI builder load with the page.
+- **[Free] Amended 2026-12-30, new UI.** A thin line at the top (`#wpuf-top-line`) runs until the screen has what it asked for, and the old screen stays until the new one is ready. A bundle that does not arrive shows a card with "Try again"; the app never reloads the page by itself.
+- **[Free] Amended 2026-12-30, new UI.** A route added with `wpuf_admin_app_routes` that names no `mode` opens its own page (`mode` is `page`); one that runs in the app says `'mode' => 'app'`.
 
 ## Settings that change it
 
@@ -83,6 +86,7 @@ On a new-UI site every User Frontend admin screen is one React app on `admin.php
 - Do add a new admin screen to the menu through its route, so the plugin menu's rail (and the pills shown with WordPress's menu collapsed) list it; do not hard-code a second menu.
 - Do not store the menu choice on the server; it is a per-browser preference.
 - Do redirect an unregistered old admin page on `wp_admin_page_not_found` (WordPress 7.2+) and on `admin_page_access_denied` (older WordPress); hooking only the second shows a 404 on 7.2.
+- Do enqueue a screen's scripts again when a load step runs a second time; a guard that skips them makes the app think the bundle is missing.
 
 ## Related
 

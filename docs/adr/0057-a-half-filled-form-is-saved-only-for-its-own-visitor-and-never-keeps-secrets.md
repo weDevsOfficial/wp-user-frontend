@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0057
 title: "A half-filled form is saved only for its own visitor and never keeps secrets"
-status: "Accepted (amended 2026-12-10, security pass)"
+status: "Accepted (amended 2026-12-10, security pass; amended 2026-12-30 for the request limits and Repeat Fields)"
 version: 5.0.0
 as_of: "free (save progress, 2026-12-09)"
 scope: free
@@ -22,7 +22,7 @@ last_verified: 2026-12-10
 
 # A half-filled form is saved only for its own visitor and never keeps secrets
 
-Status: Accepted (amended 2026-12-10, security pass)
+Status: Accepted (amended 2026-12-10, security pass; amended 2026-12-30 for the request limits and Repeat Fields)
 
 ## Summary
 
@@ -46,6 +46,8 @@ On the new UI a post or registration form with "Save progress" on keeps what the
 - **[Free] new UI.** The builder's Partial entries tab uses the Submissions table: All / Users / Guests tabs with counts, a search over the user's name, login and e-mail and the typed values (never field names or the token), and a row Actions menu (View values, Delete) (`PartialEntries.jsx`, `PartialEntryStore::for_form()`).
 - **[Free] new UI.** `GET admin/forms/{id}/partial-entries` (`visitor` all|user|guest, `search`) and `DELETE admin/forms/{id}/partial-entries/{entry}` need `Caps::MANAGE_FORMS` and the form's edit / delete capability; values are returned as text with their labels; an entry of another form is refused (`FormsController`).
 - **[Free] Amended 2026-12-10.** Saving and restoring follow who may fill the form in: on a post form a guest only when the form allows guest posting (`post_permission = guest_post`, else 401), a member only in the form's roles when it is role based (else 403) (`Progress_Service::can_access()`). New guest entries are capped per address: `Rate_Limit::GUEST_LIMITS['progress']` 5 a minute, 20 an hour (429).
+- **[Free] Amended 2026-12-30, new UI.** Saving and clearing share 40 requests a minute (key `progress`), reading has its own 40 (key `progress_read`), so a form still opens with what was saved (`ProgressController::over_limit()`). A save refused with 429 goes again after 20 seconds with what is in the form then, three times in a row at most, and never after the form was sent or closed (`useSaveProgress`) (wpuf-pro#2104).
+- **[Free] Amended 2026-12-30, new UI.** The entries of a Repeat Field are kept whole: text, choices, ticked lists and a phone with its country. `withProgress()` reads `inner_fields` as columns only for `column_field`; `Progress_Service::clean_value()` keeps three levels (wpuf-pro#2103).
 
 ## Settings that change it
 
@@ -87,6 +89,7 @@ A guest fills in First Name and Password on a registration form and closes the t
 - Do read and write entries only through `Stores::partials()` and `Progress_Service`.
 - Do add a template to `Progress_Service::SKIP` (and `progress.js` SKIP) when a new field type holds a secret, consent or payment data.
 - Do not put saved values into the page or the schema markup.
+- Do not read a Repeat Field's `inner_fields` as columns: it is a list, and the entries are in the field's own value.
 
 ## Related
 

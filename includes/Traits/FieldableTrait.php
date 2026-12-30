@@ -165,9 +165,26 @@ trait FieldableTrait {
         }
     }
 
-    public function set_default_taxonomy( $post_id ) {
+    /**
+     * Give a post the form's default terms
+     *
+     * A default is for what nobody picked: not for a taxonomy the request just
+     * stored, and on an edit only where the post has no term at all.
+     *
+     * @param int      $post_id Post ID
+     * @param string[] $stored  Taxonomies the request stored terms for
+     *
+     * @return void
+     */
+    public function set_default_taxonomy( $post_id, $stored = [] ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the submit and draft handlers check the nonce.
+        $is_edit         = ! empty( $_POST['post_id'] );
         $post_taxonomies = get_object_taxonomies( $this->form_settings['post_type'] ?? '', 'objects' );
         foreach ( $post_taxonomies as $tax ) {
+            if ( in_array( $tax->name, $stored, true ) || ( $is_edit && wp_get_object_terms( $post_id, $tax->name, [ 'fields' => 'ids' ] ) ) ) {
+                continue;
+            }
+
             if ( $tax->hierarchical ) {
                 $name = 'default_' . $tax->name;
                 if ( isset( $this->form_settings[ $name ] ) && ! empty( $this->form_settings[ $name ] ) ) {
@@ -995,7 +1012,9 @@ trait FieldableTrait {
     public function set_custom_taxonomy( $post_id, $taxonomy_vars ) {
         check_ajax_referer( 'wpuf_form_add' );
         // save any custom taxonomies
-        $woo_attr = [];
+        $woo_attr     = [];
+        $stored       = [];
+        $use_defaults = false;
 
         foreach ( $taxonomy_vars as $taxonomy ) {
             // Each taxonomy reads its own input: one that posts nothing must not reuse
@@ -1066,6 +1085,8 @@ trait FieldableTrait {
                     register_taxonomy_for_object_type( 'download_tag', 'download' );
                 }
 
+                $stored[] = $taxonomy['name'];
+
                 if ( is_object_in_taxonomy( $this->form_settings['post_type'] ?? '', $taxonomy['name'] ) ) {
                     $tax = $taxonomy_name;
                     // if it's not an array, make it one
@@ -1108,15 +1129,21 @@ trait FieldableTrait {
                 } // is object tax
                 // isset tax
             } else {
-                // "- Select -" posts -1 (absint() made it 1, so the old term stayed): both clear the field.
-                if ( isset( $taxonomy_name ) && ( 0 === absint( $taxonomy_name ) || '-1' === (string) $taxonomy_name ) ) {
+                // "- Select -" posts -1 (absint() made it 1, so the old term stayed): both clear the field,
+                // on an edit: a new post keeps the default WordPress gave it.
+                if ( isset( $taxonomy_name ) && ! empty( $_POST['post_id'] ) && ( 0 === absint( $taxonomy_name ) || '-1' === (string) $taxonomy_name ) ) {
                     wp_set_post_terms( $post_id, [], $taxonomy['name'] );
                 }
 
                 if ( ! isset( $taxonomy['woo_attr'] ) ) {
-                    $this->set_default_taxonomy( $post_id );
+                    $use_defaults = true;
                 }
             }
+        }
+
+        // Once, after every field: a default never replaces what another field stored.
+        if ( $use_defaults ) {
+            $this->set_default_taxonomy( $post_id, $stored );
         }
 
         // if a woocommerce attribute

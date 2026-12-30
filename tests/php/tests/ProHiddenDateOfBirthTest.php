@@ -46,6 +46,11 @@ class ProHiddenDateOfBirthTest extends WP_UnitTestCase {
                 $_POST['born'] = '31/12/2999';
                 $this->assertNotSame( '', $class::validate_date_of_birth( '' ), $case . $class );
 
+                foreach ( [ '0', [ '31/12/1990' ] ] as $made_up ) {
+                    $_POST['born'] = $made_up;
+                    $this->assertNotSame( '', $class::validate_date_of_birth( '' ), $case . $class . ' made up' );
+                }
+
                 $_POST['born'] = '31/12/1990';
                 $this->assertSame( '', $class::validate_date_of_birth( '' ), $case . $class );
             }

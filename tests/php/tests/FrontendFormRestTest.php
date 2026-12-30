@@ -1090,11 +1090,63 @@ class FrontendFormRestTest extends WP_UnitTestCase {
                 wp_set_post_categories( $post, $has );
                 $_REQUEST['_wpnonce'] = wp_create_nonce( 'wpuf_form_add' );
                 $_POST['category']    = $sent;
+                $_POST['post_id']     = $post;
                 $this->savers()['classic']->set_custom_taxonomy( $post, [ [ 'name' => 'category', 'type' => $type ] + $offered ] );
-                unset( $_POST['category'], $_REQUEST['_wpnonce'] );
+                unset( $_POST['category'], $_POST['post_id'], $_REQUEST['_wpnonce'] );
                 $this->assertSame( $expected, $this->categories( $post ), "classic $type $case" );
             }
         }
+    }
+
+    /**
+     * A list left empty (0, or -1 from a select): a new post keeps the default it got, an edit is
+     * emptied. The form's default never replaces what another field stored, whatever their order.
+     */
+    public function test_an_empty_list_leaves_the_other_taxonomies_and_the_default_of_a_new_post() {
+        register_taxonomy( 'wpuf_topic', 'post', [ 'hierarchical' => true ] );
+        $_REQUEST['_wpnonce'] = wp_create_nonce( 'wpuf_form_add' );
+        $site  = (int) get_option( 'default_category' );
+        $books = self::factory()->category->create( [ 'name' => 'Books' ] );
+        $form  = self::factory()->category->create( [ 'name' => 'Form default' ] );
+        $topic = self::factory()->term->create( [ 'taxonomy' => 'wpuf_topic' ] );
+        $all   = [ 'exclude_type' => 'exclude', 'exclude' => [] ];
+
+        foreach ( $this->savers() as $copy => $saver ) {
+            foreach ( [ 'multiselect' => '0', 'checkbox' => '0', 'select' => '-1' ] as $type => $empty ) {
+                $category = [ 'name' => 'category', 'type' => $type ] + $all;
+                $other    = [ 'name' => 'wpuf_topic', 'type' => $type ] + $all;
+                $run      = function ( $fields, $posted, $has, $is_edit ) use ( $saver ) {
+                    $post = self::factory()->post->create( [ 'post_category' => $has ] );
+                    $_POST = $posted + ( $is_edit ? [ 'post_id' => $post ] : [] );
+                    $saver->set_custom_taxonomy( $post, $fields );
+                    $_POST = [];
+
+                    return $post;
+                };
+
+                $saver->form_settings = [ 'post_type' => 'post' ];
+                $this->assertSame( [ $site ], $this->categories( $run( [ $category ], [ 'category' => $empty ], [], false ) ), "$copy $type new" );
+                $this->assertSame( [], $this->categories( $run( [ $category ], [ 'category' => $empty ], [ $books ], true ) ), "$copy $type emptied" );
+
+                $saver->form_settings['default_category'] = [ $form ];
+                $this->assertSame( [ $form ], $this->categories( $run( [ $category ], [ 'category' => $empty ], [], false ) ), "$copy $type new, form default" );
+
+                foreach ( [ [ $category, $other ], [ $other, $category ] ] as $fields ) {
+                    foreach ( [ true, false ] as $is_edit ) {
+                        $post = $run( $fields, [ 'category' => 'select' === $type ? (string) $books : [ (string) $books ], 'wpuf_topic' => $empty ], [ $books ], $is_edit );
+                        $this->assertSame( [ $books ], $this->categories( $post ), "$copy $type picked beside an empty one" );
+                    }
+                }
+
+                // The category is not part of the request: hidden by a condition, or taken off the form.
+                $post = $run( [ $category, $other ], [ 'wpuf_topic' => 'select' === $type ? (string) $topic : [ (string) $topic ] ], [ $books ], true );
+                $this->assertSame( [ $books ], $this->categories( $post ), "$copy $type not sent" );
+                $this->assertSame( [ $topic ], wp_get_object_terms( $post, 'wpuf_topic', [ 'fields' => 'ids' ] ), "$copy $type other stored" );
+            }
+        }
+
+        unset( $_REQUEST['_wpnonce'] );
+        unregister_taxonomy( 'wpuf_topic' );
     }
 
     /**

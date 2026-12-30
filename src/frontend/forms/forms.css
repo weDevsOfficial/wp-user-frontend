@@ -1534,7 +1534,7 @@
     background: color-mix(in srgb, var(--wpuf-m-input-bg) 60%, transparent);
 }
 
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-instance li {
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-instance li.wpuf-el {
     margin: 0 !important;
     padding: 0 !important;
 }

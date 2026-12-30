@@ -9,8 +9,9 @@ describe( 'buildPayload', () => {
             const schema = { mode: 'edit', form_type: 'post', post: { id: 9 } };
 
             expect( buildPayload( schema, { category: [] }, new Set( [ 'category' ] ), fields ).category ).toBe( '0' );
-            expect( buildPayload( schema, { category: [ 3 ] }, new Set( [ 'category' ] ), fields ).category ).toEqual( [ '3' ].map( Number ) );
-            expect( buildPayload( schema, { category: [] }, new Set(), fields ).category ).toBeUndefined();
+            expect( buildPayload( schema, { category: [ 3 ] }, new Set( [ 'category' ] ), fields ).category ).toEqual( [ 3 ] );
+            // Hidden by a condition: it posts what it holds, so its terms stay.
+            expect( buildPayload( schema, { category: [ 3 ] }, new Set(), fields ).category ).toEqual( [ 3 ] );
         } );
     } );
 

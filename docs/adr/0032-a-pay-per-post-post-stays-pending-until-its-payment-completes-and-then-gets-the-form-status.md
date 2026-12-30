@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0032
 title: "A pay-per-post post stays pending until its payment completes and then gets the form status"
-status: "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3; amended 2026-12-30: a paid post stays paid)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -13,12 +13,12 @@ superseded_by: []
 code_paths:
   - wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php
   - wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php
-last_verified: 2026-12-24
+last_verified: 2026-12-30
 ---
 
 # A pay-per-post post stays pending until its payment completes and then gets the form status
 
-Status: Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3; amended 2026-12-30: a paid post stays paid)
 
 ## Summary
 
@@ -37,6 +37,7 @@ A post submitted on a pay-per-post form, or on a force-pack form under the fallb
 - **[Free]** The redirect to the payment page comes from `Payment_Flow::post_redirect()` on `wpuf_add_post_redirect` (new posts only): for a charged form when the member has no posts left or the pack expired, with an order id or the fallback cost, or always for pay per post; admins are never redirected (`free:includes/Admin/Subscriptions/Payment_Flow.php::post_redirect()`). The pay-per-post branch inside `Post_Form_Handler::send_mail_for_guest()` compares the on/off `payment_options` toggle with `enable_pay_per_post`, so it never runs.
 - **[Free] Amended 2026-12-18, both UIs.** The pay page takes a payment for a post only while the post's payment status (`_wpuf_payment_status`) is `pending`: a paid post, or one an admin unpublished, is not published again by paying again (`free:includes/Frontend/Payment.php::send_to_gateway()`, `free:includes/Legacy/Frontend/Payment.php::send_to_gateway()`).
 - **[Free] Amended 2026-12-24, both UIs.** The pay page shows a post's title and its payment form only to the post's author, or to a user who may edit that post. Any other logged-in user gets the plain page content, because the title may belong to a draft or a private post (`free:includes/Frontend/Checkout/Checkout_Service.php::resolve()`, `free:includes/Legacy/Frontend/Payment.php::payment_page()`). The rule holds whatever `type` the link carries, because the order summary reads the post id for every type. Before 2026-12-24 the new UI applied it to `type=post` links only and the classic copy had no such rule (found in the 5.0.0 QA run; tests `CheckoutServiceTest::test_a_post_is_offered_only_to_its_author_whatever_type_the_link_carries`, `LegacyPaymentPageOwnerTest`).
+- **[Free] Amended 2026-12-30, both UIs.** A post with the payment status `completed` stays paid: the submit handlers run the methods above on every edit too, and an edit set it back to `pending`, so the next edit took the post offline. An edit, Save Draft or a submit from an old tab changes neither its payment status nor its post status, and nobody is sent to pay for it again (`free:includes/Admin/Subscriptions/Payment_Flow.php::is_paid()`).
 
 ## Settings that change it
 

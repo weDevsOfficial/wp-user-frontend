@@ -660,6 +660,48 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
+     * A paid pay-per-post post stays paid and online when it is edited, saved as a draft or sent from an old tab, also
+     * with the flag an old Save Draft left on it. An unpaid one still waits for its payment.
+     */
+    public function test_a_paid_post_stays_paid_when_it_is_edited() {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+
+        foreach ( [ 'publish', 'draft' ] as $status ) {
+            $form = $this->form( [ 'payment_options' => 'true', 'choose_payment_option' => 'enable_pay_per_post', 'pay_per_post_cost' => '5', 'post_status' => $status, 'edit_post_status' => 'publish' ] );
+            $send = function ( $post, array $values, $method = 'PUT', $route = 'submissions' ) use ( $form ) {
+                $path = '/wpuf/v1/forms/' . $form . '/' . $route . ( 'PUT' === $method ? '/' . $post : '' );
+
+                return $this->request( $method, $path, $this->submission( $form, [ 'post_title' => 'Changed', 'post_id' => $post ] + $values ) );
+            };
+
+            foreach ( [ '', '1' ] as $flag ) {
+                $post = self::factory()->post->create( [ 'post_author' => $user, 'post_status' => $status ] );
+                update_post_meta( $post, '_wpuf_form_id', $form );
+                update_post_meta( $post, '_wpuf_order_id', 'order-' . $post );
+                update_post_meta( $post, '_wpuf_payment_status', 'completed' );
+                update_post_meta( $post, '_wpuf_draft_pending', $flag );
+
+                // Twice: the first edit set the payment back, the second took the post offline.
+                foreach ( [ $send( $post, [] ), $send( $post, [] ), $send( $post, [], 'POST', 'drafts' ), $send( $post, [ 'wpuf_form_status' => 'new' ] ) ] as $step => $response ) {
+                    $this->assertSame( 200, $response->get_status(), $status . $flag . $step . wp_json_encode( $response->get_data() ) );
+                    $this->assertStringNotContainsString( 'wpuf_pay', (string) wp_json_encode( $response->get_data() ), $status . $flag . $step );
+                }
+
+                $this->assertSame( 'completed', get_post_meta( $post, '_wpuf_payment_status', true ), $status . $flag );
+                $this->assertNotSame( 'pending', get_post_status( $post ), $status . $flag );
+            }
+
+            $draft = self::factory()->post->create( [ 'post_author' => $user, 'post_status' => 'draft' ] );
+            update_post_meta( $draft, '_wpuf_form_id', $form );
+            update_post_meta( $draft, '_wpuf_draft_pending', '1' );
+            $response = $send( $draft, [] );
+            $this->assertSame( [ 'pending', 'pending' ], [ get_post_status( $draft ), get_post_meta( $draft, '_wpuf_payment_status', true ) ] );
+            $this->assertStringContainsString( 'wpuf_pay', (string) wp_json_encode( $response->get_data() ) );
+        }
+    }
+
+    /**
      * A form field named after a reserved post meta key (WordPress's own, the WPUF state) is never saved.
      */
     public function test_submit_never_writes_a_reserved_post_meta_key() {

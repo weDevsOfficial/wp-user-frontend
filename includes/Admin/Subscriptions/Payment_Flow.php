@@ -41,6 +41,20 @@ class Payment_Flow {
     }
 
     /**
+     * Whether a post is paid. The submit handlers run these methods on every edit too: without this check an
+     * edit set a paid post back to unpaid, and the next one took it offline.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param int $post_id Post id
+     *
+     * @return bool
+     */
+    private function is_paid( $post_id ) {
+        return 'completed' === Stores::submissions()->payment_status( $post_id );
+    }
+
+    /**
      * Set the new post status if charging is active
      *
      * @param string $postdata
@@ -48,6 +62,11 @@ class Payment_Flow {
      * @return string
      */
     public function set_pending( $postdata, $form_id, $form_settings, $form_vars ) {
+        // A post that is paid already does not wait for a payment again.
+        if ( ! empty( $postdata['ID'] ) && $this->is_paid( $postdata['ID'] ) ) {
+            return $postdata;
+        }
+
         $form             = new Form( $form_id );
         $post_type        = ! empty( $form_settings['post_type'] ) ? $form_settings['post_type'] : 'post';
         $payment_options  = $form->is_charging_enabled();
@@ -122,7 +141,7 @@ class Payment_Flow {
 
             //meta added to make post have flag if post is published
             Stores::submissions()->set_quota_flag( $post_id, 'published' );
-        } elseif ( $pay_per_post || ( $force_pack && $fallback_cost && ! $has_post ) ) {
+        } elseif ( ! $this->is_paid( $post_id ) && ( $pay_per_post || ( $force_pack && $fallback_cost && ! $has_post ) ) ) {
             //there is some error and it needs payment
             //add a uniqid to track the post easily
             $order_id = uniqid( wp_rand( 10, 1000 ), false );
@@ -155,6 +174,10 @@ class Payment_Flow {
         $userdata = get_userdata( get_current_user_id() );
         $order_id = uniqid( wp_rand( 10, 1000 ), false );
 
+        if ( $this->is_paid( $post_id ) ) {
+            return;
+        }
+
         if ( Subscription::has_user_error( $form_settings ) ) {
             Stores::submissions()->set_order_once( $post_id, $order_id );
         }
@@ -174,8 +197,8 @@ class Payment_Flow {
      * @return string
      */
     public function post_redirect( $response, $post_id, $form_id, $form_settings ) {
-        // Admin users bypass payment redirect
-        if ( current_user_can( wpuf_admin_role() ) ) {
+        // Admin users bypass payment redirect, and so does a post that is paid already
+        if ( current_user_can( wpuf_admin_role() ) || $this->is_paid( $post_id ) ) {
             return $response;
         }
 

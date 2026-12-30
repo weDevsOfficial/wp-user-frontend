@@ -770,7 +770,7 @@
       "id": "wpuf-adr-0032",
       "file": "0032-a-pay-per-post-post-stays-pending-until-its-payment-completes-and-then-gets-the-form-status.md",
       "title": "A pay-per-post post stays pending until its payment completes and then gets the form status",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3; amended 2026-12-30: a paid post stays paid)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -787,7 +787,7 @@
         "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php",
         "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php"
       ],
-      "last_verified": "2026-12-24"
+      "last_verified": "2026-12-30"
     },
     {
       "id": "wpuf-adr-0033",

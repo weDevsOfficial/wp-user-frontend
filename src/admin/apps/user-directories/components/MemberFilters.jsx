@@ -10,7 +10,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Button, Checkbox, MultiSelect, Select, TextInput } from '@wpuf/components';
 import { ChevronDown, GripVertical, Plus, Trash2 } from 'lucide-react';
 
-import { allowedChoices, ends, isFilterKey, move, range, toEntry, withChoices } from './filterSettings';
+import { allowedChoices, ends, isFilterKey, move, range, readValues, toEntry, withChoices, writeValues } from './filterSettings';
 import { SortableList, SortableRow } from './Sortable';
 
 const CUSTOM = '__custom';
@@ -56,9 +56,9 @@ export function PreFilters( { fields, rows, onChange } ) {
         }
 
         if ( 'multiselect' === field?.type ) {
-            const picked = String( row.value || '' ).split( ',' ).filter( Boolean );
+            const picked = readValues( row.value );
 
-            return <MultiSelect options={ saved( picked ) } value={ picked } placeholder={ __( 'Any of…', 'wp-user-frontend' ) } onChange={ ( values ) => set( values.join( ',' ) ) } />;
+            return <MultiSelect options={ saved( picked ) } value={ picked } placeholder={ __( 'Any of…', 'wp-user-frontend' ) } onChange={ ( values ) => set( writeValues( values ) ) } />;
         }
 
         if ( 'number' === field?.type || 'date' === field?.type ) {

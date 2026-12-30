@@ -1,4 +1,4 @@
-import { allowedChoices, ends, isFilterKey, move, range, toEntry, withChoices } from './filterSettings';
+import { allowedChoices, ends, isFilterKey, move, range, readValues, toEntry, withChoices, writeValues } from './filterSettings';
 
 describe( 'filter settings', () => {
     const choices = [ { value: 'red', label: 'Red' }, { value: 'blue', label: 'Blue' } ];
@@ -17,8 +17,15 @@ describe( 'filter settings', () => {
     } );
 
     test( 'internal and secret keys are no filters', () => {
-        [ '', '_x', 'a b', 'wp_capabilities', 'session_tokens', 'my_password', 'pass', 'last_ip', 'user_email' ].forEach( ( key ) => expect( isFilterKey( key ) ).toBe( false ) );
+        [ '', '_x', 'a b', 'wp_capabilities', 'session_tokens', 'my_password', 'pass', 'last_ip', 'totp_key', 'md5hash', 'user_email' ].forEach( ( key ) => expect( isFilterKey( key ) ).toBe( false ) );
         [ 'crm_score', 'compass', 'zip', 'member-level' ].forEach( ( key ) => expect( isFilterKey( key ) ).toBe( true ) );
+    } );
+
+    test( 'an option with a comma stays one option', () => {
+        expect( readValues( writeValues( [ 'a', 'b' ] ) ) ).toEqual( [ 'a', 'b' ] );
+        expect( writeValues( [ 'a', 'b' ] ) ).toBe( 'a,b' );
+        expect( readValues( writeValues( [ 'Sales, EU' ] ) ) ).toEqual( [ 'Sales, EU' ] );
+        expect( writeValues( [] ) ).toBe( '' );
     } );
 
     test( 'ranges', () => {

@@ -140,7 +140,7 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
         $this->assertTrue( $out['az_index'] );
         $this->assertSame( 'display_name', $out['az_index_by'] );
         $this->assertSame( [ 'team', 'city', 'age' ], $out['filter_fields'] );
-        $this->assertSame( [ [ 'field' => 'team', 'value' => 'blue' ], [ 'field' => 'city', 'value' => 'x', 'match' => 'contains' ], [ 'field' => 'age', 'value' => '18-' ] ], $out['pre_filters'] );
+        $this->assertSame( [ [ 'field' => 'team', 'value' => 'blue' ], [ 'field' => 'team', 'value' => 'green' ], [ 'field' => 'city', 'value' => 'x', 'match' => 'contains' ], [ 'field' => 'age', 'value' => '18-' ] ], $out['pre_filters'] );
         $this->assertFalse( $out['show_copy_link'] );
         $this->assertTrue( $out['filters_expanded'] );
         // Only what the screen sends is touched.
@@ -193,7 +193,7 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
 
         $this->assertSame( $stored['pre_filters'], $save( $stored, $stored )['pre_filters'] );
         $this->assertSame( [], $save( [ 'pre_filters' => [] ] + $stored, $stored )['pre_filters'] );
-        $this->assertSame( [], $save( $stored, [] )['pre_filters'] );
+        $this->assertSame( $stored['pre_filters'], $save( $stored, [] )['pre_filters'] );
     }
 
     /**
@@ -310,6 +310,11 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
      * A filter walks the users table as a search does, and a text filter tries values: the same limit for both.
      */
     public function test_filtering_counts_for_the_limit_of_searches() {
+        // The free module registers the post type on a normal request.
+        if ( ! post_type_exists( 'wpuf_user_listing' ) ) {
+            register_post_type( 'wpuf_user_listing', [ 'public' => false ] );
+        }
+
         do_action( 'rest_api_init' );
         $asked = [];
         add_filter(
@@ -337,13 +342,40 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
         $this->assertSame( [], $get( [] ) );
     }
 
+    /**
+     * A rule that vanishes on save would list everybody.
+     */
+    public function test_a_rule_is_never_dropped_because_of_its_value() {
+        $save = function ( $field, $value ) {
+            return ( new DirectoryFilters() )->sanitize( [], [ 'pre_filters' => [ [ 'field' => $field, 'value' => $value ] ] ], [] )['pre_filters'];
+        };
+        add_filter(
+            'wpuf_ud_facet_catalog',
+            function ( $catalog ) {
+                $catalog['skills']['choices'] += [ 'Sales, EU' => 'Sales, EU' ];
+
+                return $catalog;
+            }
+        );
+        update_user_meta( self::$users['amy'], 'skills', 'php | Sales, EU' );
+
+        $rows = $save( 'skills', [ 'Sales, EU' ] );
+        $this->assertSame( [ [ 'field' => 'skills', 'value' => [ 'Sales, EU' ] ] ], $rows );
+        $this->assertSame( [ 'amy' ], $this->logins( $this->settings( [ 'pre_filters' => $rows ] ), [] ) );
+        $this->assertSame( 'php,js', $save( 'skills', [ 'php', 'js' ] )[0]['value'] );
+
+        $this->assertSame( '1.5-3', $save( 'age', '1.5-3' )[0]['value'] );
+        $this->assertSame( 'gone', $save( 'team', 'gone' )[0]['value'] );
+        $this->assertSame( [ [], [], [] ], [ $save( 'team', '' ), $save( 'age', '-' ), $save( 'skills', [] ) ] );
+    }
+
     public function test_custom_keys_are_never_internal_or_secret() {
-        foreach ( [ 'session_tokens', 'wp_capabilities', 'wp_2_user_level', '_billing', '_wpuf_pack', 'user_pass', 'my_password', 'pass', 'reset_token', 'api_key', 'user_activation_key', 'wpuf_2fa', 'last_ip', 'ip_address', 'user_analytics_info', 'user_email', 'a b', "x' OR 1", '' ] as $key ) {
+        foreach ( [ 'session_tokens', 'wp_capabilities', 'wp_2_user_level', '_billing', '_wpuf_pack', 'user_pass', 'my_password', 'pass', 'reset_token', 'api_key', 'user_activation_key', 'wpuf_2fa', 'last_ip', 'ip_address', 'user_analytics_info', 'tfa_priv_key_64', 'totp_key', 'backup_codes', 'auth_key', 'access_key', 'sessions', 'ipaddress', 'md5hash', 'user_email', 'a b', "x' OR 1", '' ] as $key ) {
             $this->assertNull( wpuf_ud_text_facet( $key ), $key );
             $this->assertSame( [], ( new DirectoryFilters() )->sanitize( [], [ 'filter_fields' => [ [ 'field' => $key, 'custom' => true ] ], 'pre_filters' => [ [ 'field' => $key, 'value' => 'x' ] ] ], [] )['filter_fields'], $key );
         }
 
-        foreach ( [ 'crm_score', 'billing_city', 'ship', 'compass', 'zip', 'member-level' ] as $key ) {
+        foreach ( [ 'crm_score', 'billing_city', 'ship', 'compass', 'zip', 'keyword', 'hashtag', 'preferred_session', 'member-level' ] as $key ) {
             $this->assertNotNull( wpuf_ud_text_facet( $key ), $key );
         }
 
@@ -356,17 +388,59 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
      * A block is written by whoever writes the post: free text would let that person read other members' data.
      */
     public function test_text_filters_in_a_block_need_the_right_to_list_users() {
+        // Hooked where the file is loaded, which the test library takes back after the first test that loads it.
+        add_action( 'save_post', 'wpuf_ud_record_filter_blocks', 10, 2 );
         update_user_meta( self::$users['bob'], 'city', 'Rome' );
-        $post = function ( $role, $content = '<!-- wp:wpuf-ud/directory {} /-->', $type = 'page' ) {
-            return self::factory()->post->create_and_get( [ 'post_type' => $type, 'post_author' => self::factory()->user->create( [ 'role' => $role ] ), 'post_content' => $content ] );
+        $admin  = self::factory()->user->create( [ 'role' => 'administrator' ] );
+        $author = self::factory()->user->create( [ 'role' => 'author' ] );
+        $block  = function ( $city ) {
+            return [ 'roles' => 'subscriber', 'pre_filters' => [ [ 'field' => 'city', 'value' => $city, 'match' => 'contains' ] ] ];
+        };
+        $save   = function ( $by, $owner, $attributes, $id = 0, $type = 'page' ) {
+            wp_set_current_user( $by );
+            $content = '<!-- wp:group --><div>' . get_comment_delimited_block_content( 'wpuf-ud/directory', $attributes, '' ) . '</div><!-- /wp:group -->';
+
+            return wp_insert_post( wp_slash( [ 'ID' => $id, 'post_type' => $type, 'post_status' => 'publish', 'post_title' => 'Block', 'post_author' => $owner, 'post_content' => $content ] ) );
+        };
+        $may    = function ( $attributes ) {
+            return wpuf_ud_block_may_match_text( $attributes, true );
         };
 
-        $this->assertTrue( wpuf_ud_block_may_match_text( $post( 'administrator' ), true ) );
-        $this->assertFalse( wpuf_ud_block_may_match_text( $post( 'author' ), true ) );
-        $this->assertFalse( wpuf_ud_block_may_match_text( $post( 'author', '<!-- wp:block {"ref":1} /-->' ), true ) );
-        // The block is in the template of the site, not in the author's post.
-        $this->assertTrue( wpuf_ud_block_may_match_text( $post( 'author', 'Hello' ), true ) );
-        $this->assertTrue( wpuf_ud_block_may_match_text( null, true ) );
+        // Wherever the block is shown (a loop, a pattern, a search), only who saved these settings counts.
+        $save( $author, $author, $block( 'A' ) );
+        $save( $author, $author, $block( 'A' ), 0, 'wp_block' );
+        $this->assertFalse( $may( $block( 'A' ) ) );
+        $page = $save( $admin, $admin, $block( 'B' ) );
+        $this->assertTrue( $may( $block( 'B' ) ) );
+        $this->assertFalse( $may( [ 'roles' => 'editor' ] + $block( 'B' ) ), 'other members' );
+
+        // An admin who publishes an author's post does not vouch for the block in it, nor does an author named as admin.
+        $save( $admin, $author, $block( 'C' ) );
+        $save( $author, $admin, $block( 'D' ) );
+        $this->assertSame( [ false, false ], [ $may( $block( 'C' ) ), $may( $block( 'D' ) ) ] );
+
+        // Somebody else changes the admin's page: the old settings stay good, the new ones are not.
+        $save( $author, $admin, $block( 'E' ), $page );
+        $this->assertSame( [ true, false ], [ $may( $block( 'B' ) ), $may( $block( 'E' ) ) ] );
+        $save( $admin, $admin, $block( 'F' ), $page );
+        $this->assertSame( [ false, true ], [ $may( $block( 'B' ) ), $may( $block( 'F' ) ) ] );
+        wp_trash_post( $page );
+        $this->assertFalse( $may( $block( 'F' ) ) );
+
+        // Choices of a form need no such right; a block widget is the site's.
+        $this->assertTrue( $may( [ 'pre_filters' => [ [ 'field' => 'team', 'value' => 'blue' ] ], 'filter_fields' => [ 'skills' ] ] ) );
+        update_option( 'widget_block', [ 2 => [ 'content' => get_comment_delimited_block_content( 'wpuf-ud/directory', $block( 'G' ), '' ) ], '_multiwidget' => 1 ] );
+        $this->assertTrue( $may( $block( 'G' ) ) );
+        add_filter(
+            'get_block_templates',
+            function ( $templates, $query, $type ) use ( $block ) {
+                return [ 'theme//' . $type => (object) [ 'content' => 'wp_template' === $type ? get_comment_delimited_block_content( 'wpuf-ud/directory', $block( 'H' ), '' ) : '' ] ];
+            },
+            10,
+            3
+        );
+        $this->assertSame( [ true, false ], [ $may( $block( 'H' ) ), $may( $block( 'I' ) ) ] );
+        wp_set_current_user( 0 );
 
         $config = [ 'pre_filters' => [ [ 'field' => 'city', 'value' => 'Rome' ] ], 'filter_fields' => [ 'team', 'city' ] ];
         $list   = function ( $text, array $facets = [] ) use ( $config ) {

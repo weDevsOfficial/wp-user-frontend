@@ -6,7 +6,7 @@ module.exports = {
     rootDir: __dirname,
     // Only these apps: form-builder/__mocks__ mocks @wordpress/data for its own suite.
     roots: [ '<rootDir>/forms-list', '<rootDir>/tools', '<rootDir>/transactions', '<rootDir>/user-directories', '<rootDir>/settings', '<rootDir>/subscriptions' ],
-    testMatch: [ '**/store/**/*.test.js', '**/stores/**/*.test.js' ],
+    testMatch: [ '**/store/**/*.test.js', '**/stores/**/*.test.js', '**/user-directories/components/*.test.js' ],
     testEnvironment: 'node',
     moduleNameMapper: {
         '^@wpuf/api$': '<rootDir>/__mocks__/wpuf-api.js',

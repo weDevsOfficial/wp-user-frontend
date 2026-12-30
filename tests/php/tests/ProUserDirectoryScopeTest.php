@@ -571,9 +571,35 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
             $this->assertStringContainsString( $part, $none );
         }
 
+        // Always a place for the page links: the script shows them after the choice is taken back.
+        $this->assertMatchesRegularExpression( '/wpuf-ud-pagination"[^>]*><\/div>/', $none );
+        $this->assertSame( 1, substr_count( $html(), 'wpuf-ud-pagination"' ) );
+        self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $this->assertSame( 1, substr_count( $html( [ 'users_per_page' => 1, 'per_page' => 1, 'max_item_per_page' => 1 ] ), 'wpuf-ud-pagination"' ) );
+
         $empty = $html( [ 'roles' => 'wpuf_no_such_role' ] );
         $this->assertStringContainsString( 'No users found.', $empty );
         $this->assertStringNotContainsString( 'wpuf-ud-search-input', $empty );
+    }
+
+    /**
+     * Lists in the address where one value is expected are no choice: no error, no warning.
+     */
+    public function test_lists_in_the_address_are_not_a_choice() {
+        if ( ! function_exists( 'wpuf_ud_get_active_tag_slug' ) ) {
+            require_once WPUF_PRO_ROOT . '/modules/user-directory/functions/tags.php';
+        }
+
+        $_GET['wpuf_tag'] = [ 'x' ];
+        $this->assertSame( '', wpuf_ud_get_active_tag_slug() );
+        unset( $_GET['wpuf_tag'] );
+        set_query_var( 'wpuf_user_tag', [ 'x' ] );
+        $this->assertSame( '', wpuf_ud_get_active_tag_slug() );
+        set_query_var( 'wpuf_user_tag', 'Night Owl' );
+        $this->assertSame( 'night-owl', wpuf_ud_get_active_tag_slug() );
+        set_query_var( 'wpuf_user_tag', '' );
+
+        $this->assertSame( [ 'team' => [ 'red' ], 'city' => 'Rome' ], wpuf_ud_sanitize_facets( [ 'team' => [ 'red', '' ], 'bad' => [ 'a' => [ 'b' => '1' ] ], 'city' => 'Rome' ] ) );
     }
 
     /**

@@ -168,8 +168,8 @@ class UserDirectoryMembersController extends RestController {
     public function get_members( WP_REST_Request $request ) {
         $search = (string) $request['search'];
 
-        // Searching walks the users table: keep scrapers to a human pace.
-        if ( '' !== $search && ! $this->limiter->allow( 'ud_search', 60 ) ) {
+        // Searching and filtering (an add-on's `facets`) walk the users table: keep scrapers to a human pace.
+        if ( ( '' !== $search || ! empty( $request['facets'] ) ) && ! $this->limiter->allow( 'ud_search', 60 ) ) {
             return $this->error( 'too_many_requests', __( 'Too many searches. Please wait a moment and try again.', 'wp-user-frontend' ), 429 );
         }
 

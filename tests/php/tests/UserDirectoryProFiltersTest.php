@@ -306,6 +306,37 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
         $this->assertEqualsCanonicalizing( [ 'subscriber', 'editor' ], array_keys( $roles['wp_role']['choices'] ) );
     }
 
+    /**
+     * A filter walks the users table as a search does, and a text filter tries values: the same limit for both.
+     */
+    public function test_filtering_counts_for_the_limit_of_searches() {
+        do_action( 'rest_api_init' );
+        $asked = [];
+        add_filter(
+            'wpuf_rate_limit',
+            function ( $limit, $key ) use ( &$asked ) {
+                $asked[] = $key;
+
+                return $limit;
+            },
+            10,
+            2
+        );
+        $directory = self::factory()->post->create( [ 'post_type' => 'wpuf_user_listing', 'post_status' => 'publish', 'post_content' => wp_slash( wp_json_encode( $this->settings() ) ) ] );
+        $get       = function ( array $params ) use ( $directory, &$asked ) {
+            $asked   = [];
+            $request = new WP_REST_Request( 'GET', "/wpuf/v1/user-directories/{$directory}/members" );
+            $request->set_query_params( $params );
+            $this->assertSame( 200, rest_do_request( $request )->get_status() );
+
+            return $asked;
+        };
+
+        $this->assertSame( [ 'ud_search' ], $get( [ 'search' => 'Ray' ] ) );
+        $this->assertSame( [ 'ud_search' ], $get( [ 'facets' => [ 'team' => 'red' ] ] ) );
+        $this->assertSame( [], $get( [] ) );
+    }
+
     public function test_custom_keys_are_never_internal_or_secret() {
         foreach ( [ 'session_tokens', 'wp_capabilities', 'wp_2_user_level', '_billing', '_wpuf_pack', 'user_pass', 'my_password', 'pass', 'reset_token', 'api_key', 'user_activation_key', 'wpuf_2fa', 'last_ip', 'ip_address', 'user_analytics_info', 'user_email', 'a b', "x' OR 1", '' ] as $key ) {
             $this->assertNull( wpuf_ud_text_facet( $key ), $key );

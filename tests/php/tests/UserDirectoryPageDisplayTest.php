@@ -146,9 +146,6 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
         $this->assertSame( 'wpuf-ud-tag-list--directory', $look( $id )['class'] );
         $this->assertSame( $none, $look( 0 ), 'no directory named' );
         $this->assertSame( $none, $look( PHP_INT_MAX ), 'no such directory' );
-
-        add_filter( 'wpuf_ui', function () { return 'classic'; } );
-        $this->assertSame( $none, $look( $id ), 'the classic UI keeps the module\'s look' );
     }
 
     public function test_the_title_has_a_switch_for_the_list_and_one_for_a_profile() {

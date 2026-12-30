@@ -34,6 +34,11 @@ const FIELD_DEPENDENCIES = {
         dependsOn: [ { field: 'edit_redirect_to', value: 'url' } ],
     },
 
+    // Page Display: the width in pixels only for a width of your own.
+    page_max_width: {
+        dependsOn: [ { field: 'page_width', value: 'custom' } ],
+    },
+
     // Save progress (wpuf-pro#2057): the keep time only while it is on.
     save_progress_days: {
         dependsOn: [ { field: 'save_progress', value: true } ],

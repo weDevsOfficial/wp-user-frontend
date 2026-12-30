@@ -14,6 +14,7 @@ use WeDevs\Wpuf\Frontend\Appearance;
 use WeDevs\Wpuf\Frontend\Directory\Mount_Style;
 use WeDevs\Wpuf\Frontend\Directory\Directory_Finder;
 use WeDevs\Wpuf\Frontend\Directory\Page_Frame;
+use WeDevs\Wpuf\Frontend\Forms\Form_Page;
 use WeDevs\Wpuf\Frontend\Forms\Form_Schema;
 use WeDevs\Wpuf\Frontend\Forms\Submission_Service;
 use WeDevs\Wpuf\Frontend\Forms\Upload_Service;
@@ -124,7 +125,7 @@ class FrontendServiceProvider extends ServiceProvider {
                 return new Renderer();
             }
         );
-        // The User Directory shortcode and the page around it (width, site header, footer, title).
+        // The User Directory shortcode, and the page around it or around a form (width, site header, footer, title).
         $this->container->share(
             Directory_Finder::class,
             function ( $container ) {
@@ -138,9 +139,15 @@ class FrontendServiceProvider extends ServiceProvider {
             }
         );
         $this->share_tagged(
+            Form_Page::class,
+            function () {
+                return new Form_Page();
+            }
+        );
+        $this->share_tagged(
             Page_Frame::class,
             function ( $container ) {
-                return new Page_Frame( $container->get( Directory_Finder::class ), $container->get( Renderer::class ) );
+                return new Page_Frame( $container->get( Directory_Finder::class ), $container->get( Renderer::class ), $container->get( Form_Page::class ) );
             }
         );
         $this->container->share(

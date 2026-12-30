@@ -1,6 +1,6 @@
 <?php
 /**
- * The page around a user directory
+ * The page around a user directory or a form
  *
  * @package WP_User_Frontend
  * @since WPUF_SINCE
@@ -9,6 +9,7 @@
 namespace WeDevs\Wpuf\Frontend\Directory;
 
 use WeDevs\Wpuf\Admin\Ui_Switch;
+use WeDevs\Wpuf\Frontend\Forms\Form_Page;
 use WeDevs\Wpuf\Frontend\Renderer;
 use WeDevs\Wpuf\Platform\Contracts\Hookable;
 use WeDevs\Wpuf\Platform\UserDirectory\DirectoryStyle;
@@ -21,6 +22,9 @@ use WP_Post;
  * where the new UI draws the directory; other pages are never touched. With
  * several directories on a page the first one decides. The page title gets the
  * look of the directory.
+ *
+ * A page with a form and no directory gets the same from the form's own settings
+ * (Form_Page), its title kept in the look of the theme.
  *
  * A block theme does not build the header and footer. A classic theme prints
  * them in files of its own, so there a style hides them. The title is hidden by
@@ -77,6 +81,18 @@ class Page_Frame implements Hookable {
     private $renderer;
 
     /**
+     * @var Form_Page
+     */
+    private $forms;
+
+    /**
+     * What the page is about: the mount of a directory, or a form's (Form_Page::ROOT).
+     *
+     * @var string
+     */
+    private $root = '.wpuf-ud-root';
+
+    /**
      * Page display of this page's directory (PageDisplay::of()).
      *
      * @var array
@@ -95,10 +111,12 @@ class Page_Frame implements Hookable {
      *
      * @param Directory_Finder $finder   Finds the directory of a page
      * @param Renderer         $renderer Whether the new UI draws it
+     * @param Form_Page        $forms    The page settings of a form
      */
-    public function __construct( Directory_Finder $finder, Renderer $renderer ) {
+    public function __construct( Directory_Finder $finder, Renderer $renderer, Form_Page $forms ) {
         $this->finder   = $finder;
         $this->renderer = $renderer;
+        $this->forms    = $forms;
     }
 
     /**
@@ -111,7 +129,7 @@ class Page_Frame implements Hookable {
     }
 
     /**
-     * Read the settings of this page's directory and hook what they change.
+     * Read the settings of this page's directory or form and hook what they change.
      *
      * @since WPUF_SINCE
      *
@@ -120,23 +138,16 @@ class Page_Frame implements Hookable {
     public function start() {
         $post = is_singular() ? get_queried_object() : null;
 
-        if ( ! $post instanceof WP_Post || Ui_Switch::is_classic_site() || ! $this->renderer->mounts( 'user_directory' ) ) {
+        if ( ! $post instanceof WP_Post || Ui_Switch::is_classic_site() ) {
             return;
         }
 
-        $settings = array_filter( $this->finder->settings_in( $post ) );
+        $settings = $this->renderer->mounts( 'user_directory' ) ? array_filter( $this->finder->settings_in( $post ) ) : [];
 
-        if ( ! $settings ) {
+        if ( $settings ) {
+            $this->start_directory( reset( $settings ) );
+        } elseif ( ! $this->start_form( $post ) ) {
             return;
-        }
-
-        $style         = DirectoryStyle::of( reset( $settings ) );
-        $this->display = PageDisplay::of( reset( $settings ) );
-
-        if ( 'theme' === $style['color_source'] ) {
-            $this->title_color = 'inherit';
-        } elseif ( 'custom' === $style['color_source'] && $style['text_color'] ) {
-            $this->title_color = $style['text_color'];
         }
 
         // Before the part is built: a block in it can print something in the footer (a shop's cart).
@@ -145,12 +156,51 @@ class Page_Frame implements Hookable {
             add_filter( 'pre_render_block', [ $this, 'drop_part' ], 20, 2 );
         }
 
+        add_filter( 'body_class', [ $this, 'body_class' ] );
+        add_action( 'wp_head', [ $this, 'print_style' ] );
+    }
+
+    /**
+     * Whether the page has a form with page settings of its own; a form without any changes nothing.
+     *
+     * @param WP_Post $post Post
+     *
+     * @return bool
+     */
+    private function start_form( WP_Post $post ) {
+        $display = $this->forms->display_in( $post, $this->renderer );
+
+        if ( null === $display || ! array_diff_assoc( $display, PageDisplay::DEFAULTS ) ) {
+            return false;
+        }
+
+        $this->root    = Form_Page::ROOT;
+        $this->display = $display;
+
+        return true;
+    }
+
+    /**
+     * What only the page of a directory has: the look of its title, and the module's rules for it.
+     *
+     * @param array $settings Directory settings
+     *
+     * @return void
+     */
+    private function start_directory( array $settings ) {
+        $style         = DirectoryStyle::of( $settings );
+        $this->display = PageDisplay::of( $settings );
+
+        if ( 'theme' === $style['color_source'] ) {
+            $this->title_color = 'inherit';
+        } elseif ( 'custom' === $style['color_source'] && $style['text_color'] ) {
+            $this->title_color = $style['text_color'];
+        }
+
         // The User Directory module leaves the title out around every profile; here the settings decide.
         add_filter( 'wpuf_ud_hide_profile_title', '__return_false' );
         // Its title style is for every post title on the page, a list of posts too.
         add_filter( 'wpuf_ud_style_page_title', '__return_false' );
-        add_filter( 'body_class', [ $this, 'body_class' ] );
-        add_action( 'wp_head', [ $this, 'print_style' ] );
     }
 
     /**
@@ -202,10 +252,11 @@ class Page_Frame implements Hookable {
      * @return string[]
      */
     public function body_class( $classes ) {
-        $is_profile = '' !== $this->finder->profile_key();
+        $is_form    = Form_Page::ROOT === $this->root;
+        $is_profile = ! $is_form && '' !== $this->finder->profile_key();
 
         // The module takes any query string on the page (`?dir_page=2`) for a profile.
-        if ( ! $is_profile ) {
+        if ( ! $is_form && ! $is_profile ) {
             $classes = array_diff( $classes, [ 'wpuf-single-user-profile', 'wpuf-viewing-profile' ] );
         }
 
@@ -233,7 +284,8 @@ class Page_Frame implements Hookable {
          * @param array $selectors CSS selectors by `page_header`, `page_footer`, `page_title`
          */
         $selectors = array_map( 'wp_strip_all_tags', (array) apply_filters( 'wpuf_ud_page_selectors', self::SELECTORS ) ) + self::SELECTORS;
-        $css       = $this->width_css() . $this->title_css( $selectors['page_title'] ) . $this->space_css( $selectors );
+        $is_form   = Form_Page::ROOT === $this->root;
+        $css       = $this->width_css() . ( $is_form ? '' : $this->title_css( $selectors['page_title'] ) ) . $this->space_css( $selectors );
 
         foreach ( [ 'page_header', 'page_footer' ] as $part ) {
             if ( ! $this->display[ $part ] && ! wp_is_block_theme() ) {
@@ -241,7 +293,7 @@ class Page_Frame implements Hookable {
             }
         }
 
-        if ( ! $this->display['page_title'] || ! $this->display['page_profile_title'] ) {
+        if ( ! $this->display['page_title'] || ( ! $is_form && ! $this->display['page_profile_title'] ) ) {
             $css .= '.' . self::NO_TITLE . ' :is(' . $selectors['page_title'] . ')' . self::OTHER_TITLES . '{display:none!important}';
         }
 
@@ -280,7 +332,7 @@ class Page_Frame implements Hookable {
      */
     private function space_css( array $selectors ) {
         $holder  = ':is(.entry-content,.wp-block-post-content,.page-content)';
-        $content = $holder . ' .wpuf-ud-root';
+        $content = $holder . ' ' . $this->root;
         $css     = '';
 
         // A classic theme still prints the part, hidden; a block theme does not build it.
@@ -295,7 +347,7 @@ class Page_Frame implements Hookable {
             // Without the title nothing is left to keep apart either (.hero-section: what Blocksy puts it in).
             $bare = 'body.' . self::NO_TITLE . $alone;
             $css .= $body . ' :has(' . $content . '),' . $body . $group . '{margin-top:0!important;padding-top:0!important}'
-                . $bare . ' ' . $holder . ':has(.wpuf-ud-root){margin-top:0!important}'
+                . $bare . ' ' . $holder . ':has(' . $this->root . '){margin-top:0!important}'
                 . $bare . ' .hero-section:not(:has(img)):has(~' . $content . '){margin-bottom:0!important}'
                 . $body . $group . '>.wp-block-spacer:first-child,' . $bare . $group . '>.wp-block-spacer{display:none!important}'
                 . $body . '>:has(' . $content . '){padding-top:' . self::EDGE . '!important}';
@@ -311,8 +363,8 @@ class Page_Frame implements Hookable {
     }
 
     /**
-     * Room for the directory whatever the theme gives a page: what it stands in
-     * loses its limit, the directory gets its own, for the list and a profile alike.
+     * Room for the directory or form whatever the theme gives a page: what it stands in
+     * loses its limit, and it gets its own, for the list and a profile alike.
      *
      * @return string
      */
@@ -323,8 +375,16 @@ class Page_Frame implements Hookable {
 
         $width = 'custom' === $this->display['page_width'] ? 'min(' . (int) $this->display['page_max_width'] . 'px,' . self::FULL_WIDTH . ')' : self::FULL_WIDTH;
 
-        return 'body :has(.wpuf-ud-root){max-width:none!important}'
-            . ':is(.wpuf-frontend.wpuf-ud-root,.wpuf-ud-tag-list.alignwide){width:auto!important;max-width:' . $width . '!important;margin-inline:auto!important;inset-inline:auto!important;transform:none!important}'
+        $room  = 'body :has(' . $this->root . '){max-width:none!important}';
+        $own   = 'width:auto!important;max-width:' . $width . '!important;margin-inline:auto!important;inset-inline:auto!important;transform:none!important';
+
+        if ( Form_Page::ROOT === $this->root ) {
+            // In a block theme the mount hands the width of the theme down to the form (forms.css).
+            return $room . $this->root . '{' . $own . '}' . $this->root . '>:not(script){max-width:none!important}';
+        }
+
+        return $room
+            . ':is(.wpuf-frontend.wpuf-ud-root,.wpuf-ud-tag-list.alignwide){' . $own . '}'
             // A profile has a limit of its own (user-directory.css).
             . '.wpuf-ud-root .wpuf-ud-profile{max-width:none!important}';
     }

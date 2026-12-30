@@ -8,6 +8,7 @@
 
 use WeDevs\Wpuf\Frontend\Directory\Directory_Finder;
 use WeDevs\Wpuf\Frontend\Directory\Page_Frame;
+use WeDevs\Wpuf\Frontend\Forms\Form_Page;
 use WeDevs\Wpuf\Frontend\Renderer;
 use WeDevs\Wpuf\Platform\Stores\UserDirectoryStore;
 use WeDevs\Wpuf\Platform\UserDirectory\DirectoryService;
@@ -48,7 +49,7 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
     private function open( $content, array $get = [], $mounts = true ) {
         $renderer = $this->createMock( Renderer::class );
         $renderer->method( 'mounts' )->willReturn( $mounts );
-        $frame = new Page_Frame( wpuf()->platform()->get( Directory_Finder::class ), $renderer );
+        $frame = new Page_Frame( wpuf()->platform()->get( Directory_Finder::class ), $renderer, new Form_Page() );
 
         $this->go_to( get_permalink( self::factory()->post->create( [ 'post_type' => 'page', 'post_content' => $content ] ) ) );
         $_GET = $get;

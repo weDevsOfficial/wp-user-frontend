@@ -370,12 +370,12 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
     }
 
     public function test_custom_keys_are_never_internal_or_secret() {
-        foreach ( [ 'session_tokens', 'wp_capabilities', 'wp_2_user_level', '_billing', '_wpuf_pack', 'user_pass', 'my_password', 'pass', 'reset_token', 'api_key', 'user_activation_key', 'wpuf_2fa', 'last_ip', 'ip_address', 'user_analytics_info', 'tfa_priv_key_64', 'totp_key', 'backup_codes', 'auth_key', 'access_key', 'sessions', 'ipaddress', 'md5hash', 'user_email', 'a b', "x' OR 1", '' ] as $key ) {
+        foreach ( [ 'session_tokens', 'wp_capabilities', 'wp_2_user_level', '_billing', '_wpuf_pack', 'user_pass', 'my_password', 'pass', 'reset_token', 'api_key', 'user_activation_key', 'wpuf_2fa', 'last_ip', 'ip_address', 'user_analytics_info', 'tfa_priv_key_64', 'totp_key', 'backup_codes', 'auth_key', 'access_key', 'sessions', 'ipaddress', 'md5hash', 'security_answer', 'pin_code', 'verification_code', 'credentials', 'wc_session', 'bank_account', 'ssn', 'user_email', 'a b', "x' OR 1", '' ] as $key ) {
             $this->assertNull( wpuf_ud_text_facet( $key ), $key );
             $this->assertSame( [], ( new DirectoryFilters() )->sanitize( [], [ 'filter_fields' => [ [ 'field' => $key, 'custom' => true ] ], 'pre_filters' => [ [ 'field' => $key, 'value' => 'x' ] ] ], [] )['filter_fields'], $key );
         }
 
-        foreach ( [ 'crm_score', 'billing_city', 'ship', 'compass', 'zip', 'keyword', 'hashtag', 'preferred_session', 'member-level' ] as $key ) {
+        foreach ( [ 'crm_score', 'billing_city', 'ship', 'compass', 'zip', 'keyword', 'hashtag', 'preferred_session', 'shipping', 'member-level' ] as $key ) {
             $this->assertNotNull( wpuf_ud_text_facet( $key ), $key );
         }
 
@@ -389,7 +389,7 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
      */
     public function test_text_filters_in_a_block_need_the_right_to_list_users() {
         // Hooked where the file is loaded, which the test library takes back after the first test that loads it.
-        add_action( 'save_post', 'wpuf_ud_record_filter_blocks', 10, 2 );
+        add_action( 'wp_after_insert_post', 'wpuf_ud_record_filter_blocks', 10, 4 );
         update_user_meta( self::$users['bob'], 'city', 'Rome' );
         $admin  = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $author = self::factory()->user->create( [ 'role' => 'author' ] );
@@ -424,8 +424,32 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
         $this->assertSame( [ true, false ], [ $may( $block( 'B' ) ), $may( $block( 'E' ) ) ] );
         $save( $admin, $admin, $block( 'F' ), $page );
         $this->assertSame( [ false, true ], [ $may( $block( 'B' ) ), $may( $block( 'F' ) ) ] );
+
+        // An admin who saves or publishes a page does not vouch for a block somebody else put in under the admin's name.
+        $edit = function ( $by, $id, array $data ) {
+            wp_set_current_user( $by );
+            wp_update_post( wp_slash( [ 'ID' => $id ] + $data ) );
+        };
+        $theirs = $save( $author, $admin, $block( 'J' ) );
+        $edit( $admin, $theirs, [ 'post_title' => 'Only the title' ] );
+        $edit( $admin, $theirs, [ 'post_status' => 'draft' ] );
+        $edit( $admin, $theirs, [ 'post_status' => 'publish' ] );
+        $edit( $admin, $theirs, [ 'post_content' => get_post( $theirs )->post_content . '<!-- wp:paragraph --><p>More</p><!-- /wp:paragraph -->' ] );
+        $this->assertFalse( $may( $block( 'J' ) ) );
+        // Nor for one that comes back from their revision.
+        $save( $author, $admin, $block( 'K' ), $page );
+        $revision = current( wp_get_post_revisions( $page ) );
+        $edit( $admin, $page, [ 'post_content' => 'Nothing' ] );
+        wp_restore_post_revision( $revision->ID );
+        $this->assertStringContainsString( '"K"', get_post( $page )->post_content );
+        $this->assertFalse( $may( $block( 'K' ) ) );
+        // The admin's own change counts, and stays through later saves by anybody.
+        $save( $admin, $admin, $block( 'L' ), $page );
+        $edit( $author, $page, [ 'post_title' => 'By somebody else' ] );
+        $edit( $admin, $page, [ 'post_title' => 'By the admin' ] );
+        $this->assertTrue( $may( $block( 'L' ) ) );
         wp_trash_post( $page );
-        $this->assertFalse( $may( $block( 'F' ) ) );
+        $this->assertFalse( $may( $block( 'L' ) ) );
 
         // Choices of a form need no such right; a block widget is the site's.
         $this->assertTrue( $may( [ 'pre_filters' => [ [ 'field' => 'team', 'value' => 'blue' ] ], 'filter_fields' => [ 'skills' ] ] ) );

@@ -41,7 +41,7 @@ export function move( list, from, to ) {
 
 /** Whether a typed meta key may be a filter: internal and secret keys never are (wpuf_ud_is_filterable_key()). */
 export const isFilterKey = ( key ) => /^[A-Za-z0-9][\w-]*$/.test( key )
-    && ! /password|passwd|(^|[_-])pass($|[_-])|secret|token|activation|nonce|(api|priv|private|auth|access|license|secure|encryption)[_-]?key|[_-]key([_-]?\d+)?$|hash(?!tag)|(^|[_-])(otp|totp|2fa|tfa|mfa|ip)($|[_-])|ip_?addr|(backup|recovery)[_-]?codes?|^sessions?$|session[_-]?(id|data)|user_analytics|(capabilities|user_level)$/i.test( key )
+    && ! /password|passwd|(^|[_-])pass($|[_-])|secret|token|activation|nonce|(api|priv|private|auth|access|license|secure|encryption)[_-]?key|[_-]key([_-]?\d+)?$|hash(?!tag)|(^|[_-])(otp|totp|2fa|tfa|mfa|ip)($|[_-])|ip_?addr|(backup|recovery)[_-]?codes?|^sessions?$|session[_-]?(id|data)|(wc|user|login)[_-]sessions?|security[_-]?(question|answer)|verif[a-z]*[_-]?code|credential|bank[_-]?account|card[_-]?(no|number)|(^|[_-])(pin|ssn|iban|cvv|cvc)($|[_-])|user_analytics|(capabilities|user_level)$/i.test( key )
     && ! [ 'id', 'user_login', 'user_pass', 'user_email', 'user_url', 'user_nicename', 'user_status', 'display_name' ].includes( key.toLowerCase() );
 
 /** The two ends of a stored range: "18-30" or "2026-01-01:2026-12-31"; a single value is the lower end. */

@@ -104,6 +104,42 @@ test( 'three tries in a row at most, and the next change saves again', async () 
     expect( saveProgress ).toHaveBeenCalledTimes( 5 );
 } );
 
+test( 'changes refused while the visitor types on do not use up the tries of the last one', async () => {
+    const render = mount();
+
+    saveProgress.mockImplementation( () => Promise.reject( { status: 429 } ) );
+    await render( { values: { title: '' }, step: 0 } );
+
+    for ( let i = 1; i <= 5; i++ ) {
+        await render( { values: { title: 'change ' + i }, step: 0 } );
+        await act( async () => jest.advanceTimersByTime( 3500 ) );
+    }
+
+    expect( saveProgress ).toHaveBeenCalledTimes( 5 );
+
+    saveProgress.mockImplementation( () => Promise.resolve( {} ) );
+    await act( async () => jest.advanceTimersByTime( 20000 ) );
+    expect( saveProgress ).toHaveBeenCalledTimes( 6 );
+    expect( saveProgress.mock.calls[ 5 ][ 2 ] ).toEqual( { title: 'change 5' } );
+} );
+
+test( 'an older save refused late does not send the newer one again', async () => {
+    const render = mount();
+    let refuse;
+
+    saveProgress.mockImplementationOnce( () => new Promise( ( resolve, reject ) => {
+        refuse = reject;
+    } ) );
+    await render( { values: { title: '' }, step: 0 } );
+    await render( { values: { title: 'one' }, step: 0 } );
+    await act( async () => jest.advanceTimersByTime( 3000 ) );
+    await render( { values: { title: 'two' }, step: 0 } );
+    await act( async () => jest.advanceTimersByTime( 3000 ) );
+    await act( async () => refuse( { status: 429 } ) );
+    await act( async () => jest.advanceTimersByTime( 60000 ) );
+    expect( saveProgress ).toHaveBeenCalledTimes( 2 );
+} );
+
 test( 'a refusal that arrives after the form is gone sends nothing', async () => {
     const render = mount();
     let refuse;

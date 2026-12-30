@@ -105,27 +105,26 @@ export default function useSaveProgress( schema, form, active, startStep = 0 ) {
     const lastStep = useRef( startStep );
     const first = useRef( true );
     const retry = useRef( 0 );
-    const refused = useRef( 0 );
     const latest = useRef( null );
 
     if ( null === last.current ) {
         last.current = JSON.stringify( [ values, startStep ] );
     }
 
-    const save = useCallback( () => {
+    // `tries`: how often this save was repeated by itself. A change of the visitor starts at 0 again.
+    const save = useCallback( ( tries = 0 ) => {
         if ( stopped.current || ! enabled ) {
             return;
         }
 
         last.current = key;
         window.clearTimeout( retry.current );
-        inFlight.current = saveProgress( schema.id, schema.save_progress.nonce, values, form.step ).then( () => {
-            refused.current = 0;
-        } ).catch( ( error ) => {
+        inFlight.current = saveProgress( schema.id, schema.save_progress.nonce, values, form.step ).catch( ( error ) => {
             // Too many saves (visitors behind one address share the limit): again later, with what is in the form then.
-            // Three times in a row at most; the next change saves again.
-            if ( 429 === error?.status && ! stopped.current && ++refused.current <= 3 ) {
-                retry.current = window.setTimeout( () => latest.current(), 20000 );
+            // Three times at most, and only for the newest save: a later one takes care of itself.
+            if ( 429 === error?.status && ! stopped.current && tries < 3 && key === last.current ) {
+                window.clearTimeout( retry.current );
+                retry.current = window.setTimeout( () => latest.current( tries + 1 ), 20000 );
             }
         } );
     }, [ enabled, schema.id, schema.save_progress, key ] ); // eslint-disable-line react-hooks/exhaustive-deps
@@ -159,7 +158,7 @@ export default function useSaveProgress( schema, form, active, startStep = 0 ) {
             return undefined;
         }
 
-        timer.current = window.setTimeout( save, 3000 );
+        timer.current = window.setTimeout( () => save(), 3000 );
 
         return () => window.clearTimeout( timer.current );
     }, [ enabled, active, key, form.step, save ] );

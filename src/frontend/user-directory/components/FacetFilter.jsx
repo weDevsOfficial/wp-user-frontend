@@ -8,7 +8,7 @@
  *
  * @since WPUF_SINCE
  */
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Select, icons } from '@wpuf/frontend-kit';
 
@@ -102,6 +102,7 @@ export default function FacetFilter( { facets, active, options, expanded, copyLi
     const [ open, setOpen ] = useState( !! expanded );
     const [ draft, setDraft ] = useState( active );
     const [ copied, setCopied ] = useState( false );
+    const toggle = useRef();
     const activeKey = JSON.stringify( active );
 
     // Back / Forward, a removed chip or Clear all change the applied facets from outside.
@@ -131,7 +132,7 @@ export default function FacetFilter( { facets, active, options, expanded, copyLi
 
     return (
         <div className="wpuf-ud-facets">
-            <button type="button" className="wpuf-ud-facets__toggle" aria-expanded={ open } onClick={ () => setOpen( ! open ) }>
+            <button ref={ toggle } type="button" className="wpuf-ud-facets__toggle" aria-expanded={ open } onClick={ () => setOpen( ! open ) }>
                 <ListFilter size={ 16 } aria-hidden="true" />
                 { __( 'Filter', 'wp-user-frontend' ) }
                 { count > 0 && <span className="wpuf-ud-facets__count">{ count }</span> }
@@ -141,7 +142,7 @@ export default function FacetFilter( { facets, active, options, expanded, copyLi
                 <div className="wpuf-ud-facets__panel" role="group" aria-label={ __( 'Advanced Filter', 'wp-user-frontend' ) }>
                     <div className="wpuf-ud-facets__fields">
                         { facets.map( ( facet ) => (
-                            <div key={ facet.key } className="wpuf-ud-facet" data-field={ facet.key }>
+                            <div key={ facet.key } className={ `wpuf-ud-facet${ 'date' === facet.type ? ' wpuf-ud-facet--date' : '' }` } data-field={ facet.key }>
                                 <span className="wpuf-ud-facet__label">{ facet.label }</span>
                                 { 'select' === facet.type && (
                                     <Select value={ draft[ facet.key ] || '' } label={ facet.label } options={ [ { value: '', label: __( 'Any', 'wp-user-frontend' ) }, ...choicesOf( facet ) ] } onChange={ ( value ) => set( facet.key, value ) } />
@@ -161,6 +162,8 @@ export default function FacetFilter( { facets, active, options, expanded, copyLi
                             <button type="button" className="wpuf-ud-link" onClick={ () => {
                                 setDraft( {} );
                                 onApply( {} );
+                                // This button goes away: the keyboard stays with the filter.
+                                toggle.current.focus();
                             } }>{ __( 'Clear all', 'wp-user-frontend' ) }</button>
                         ) }
                         { copyLink && (

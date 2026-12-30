@@ -1579,6 +1579,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 16px;
+    min-width: 0;
     padding: 10px 12px;
     border: 1px solid var(--wpuf-ud-line);
     border-radius: var(--wpuf-fe-radius-lg);
@@ -1689,6 +1690,18 @@
 
     .wpuf-frontend .wpuf-ud-facet__label {
         flex: 0 0 38%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* Two dates need the whole line, their label is above them. */
+    .wpuf-frontend .wpuf-ud-facet--date {
+        flex-wrap: wrap;
+    }
+
+    .wpuf-frontend .wpuf-ud-facet--date .wpuf-ud-facet__label,
+    .wpuf-frontend .wpuf-ud-facet--date .wpuf-ud-facet__range {
+        flex: 1 0 100%;
     }
 
     .wpuf-frontend .wpuf-ud-facet .wpuf-select,

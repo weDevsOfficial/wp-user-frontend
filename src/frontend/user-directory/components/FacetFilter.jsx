@@ -12,7 +12,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Select, icons } from '@wpuf/frontend-kit';
 
-const { Link, ListFilter, X } = icons;
+const { Check, Link, ListFilter, X } = icons;
 
 const isSet = ( value ) => ( Array.isArray( value ) ? value.length > 0 : '' !== value && undefined !== value && null !== value );
 
@@ -157,20 +157,21 @@ export default function FacetFilter( { facets, active, options, expanded, copyLi
                     </div>
 
                     <div className="wpuf-ud-facets__actions">
-                        <button type="button" className="wpuf-ud-link" onClick={ () => {
-                            setDraft( {} );
-                            onApply( {} );
-                        } }>{ __( 'Clear all', 'wp-user-frontend' ) }</button>
+                        { ( count > 0 || Object.values( draft ).some( isSet ) ) && (
+                            <button type="button" className="wpuf-ud-link" onClick={ () => {
+                                setDraft( {} );
+                                onApply( {} );
+                            } }>{ __( 'Clear all', 'wp-user-frontend' ) }</button>
+                        ) }
                         { copyLink && (
                             <button type="button" className="wpuf-ud-link wpuf-ud-facets__copy" title={ __( 'Copy a link to this filtered view', 'wp-user-frontend' ) } onClick={ () => copy( window.location.href ).then( () => {
                                 setCopied( true );
                                 window.setTimeout( () => setCopied( false ), 1800 );
                             } ) }>
-                                <Link size={ 15 } aria-hidden="true" />
-                                <span aria-live="polite">{ copied ? __( 'Link copied', 'wp-user-frontend' ) : __( 'Copy link', 'wp-user-frontend' ) }</span>
+                                { copied ? <Check size={ 16 } aria-hidden="true" /> : <Link size={ 16 } aria-hidden="true" /> }
+                                <span className="sr-only" aria-live="polite">{ copied ? __( 'Link copied', 'wp-user-frontend' ) : __( 'Copy link', 'wp-user-frontend' ) }</span>
                             </button>
                         ) }
-                        <span className="wpuf-ud-facets__spacer" />
                         <button type="button" className="wpuf-ud-button wpuf-ud-button--quiet" onClick={ () => setOpen( false ) }>{ __( 'Close', 'wp-user-frontend' ) }</button>
                         <button type="button" className="wpuf-ud-button" onClick={ () => {
                             onApply( draft );

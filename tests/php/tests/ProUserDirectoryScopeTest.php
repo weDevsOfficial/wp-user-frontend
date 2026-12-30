@@ -442,6 +442,29 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
     }
 
     /**
+     * The view switch closes the row of the search on the new UI; the classic UI keeps it on a line below.
+     */
+    public function test_the_view_switch_is_in_the_row_of_the_search_on_the_new_ui() {
+        self::factory()->user->create();
+        $row = function () {
+            $html = $this->bare( 'WPUF\UserDirectory\Blocks' )->render_user_directory_block( [ 'directory_layout' => 'roundGrids', 'enable_search' => true, 'enable_view_toggle' => true, 'default_view' => 'list', 'table_columns' => [ 'display_name' ] ], '', new WP_Block( [ 'blockName' => 'core/paragraph', 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ] ) );
+            $page = new DOMDocument();
+            @$page->loadHTML( '<?xml encoding="utf-8"?>' . $html ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- HTML5 tags.
+            $find = new DOMXPath( $page );
+
+            $this->assertSame( 1, $find->query( '//*[contains(@class,"wpuf-ud-view-switch")]' )->length );
+            $this->assertSame( 1, $find->query( '//*[contains(@class,"wpuf-user-listing")]/*[contains(@class,"wpuf-user-list-container")]' )->length );
+
+            return $find->query( '//*[contains(@class,"wpuf-user-directory-header")]//*[contains(@class,"wpuf-ud-view-switch")]' )->length;
+        };
+
+        $this->assertSame( 1, $row() );
+
+        add_filter( 'wpuf_ui', fn() => 'classic' );
+        $this->assertSame( 0, $row() );
+    }
+
+    /**
      * The table shows a phone number only to viewers allowed to see contact details, as the e-mail.
      */
     public function test_the_block_table_hides_the_phone_from_visitors() {

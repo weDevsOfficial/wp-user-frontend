@@ -1573,7 +1573,13 @@
     font-weight: 600;
 }
 
+/* One row: each label beside its control, the actions at the end. It wraps when the fields need more room. */
 .wpuf-frontend .wpuf-ud-facets__panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 10px 12px;
     border: 1px solid var(--wpuf-ud-line);
     border-radius: var(--wpuf-fe-radius-lg);
     background: var(--wpuf-ud-surface);
@@ -1582,22 +1588,28 @@
 }
 
 .wpuf-frontend .wpuf-ud-facets__fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 16px;
-    padding: 16px;
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    min-width: min(100%, 420px);
 }
 
 .wpuf-frontend .wpuf-ud-facet {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-facet .wpuf-select {
+    width: 190px;
 }
 
 .wpuf-frontend .wpuf-ud-facet__label {
     color: var(--wpuf-ud-body);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
 }
 
@@ -1614,7 +1626,7 @@
 }
 
 .wpuf-frontend .wpuf-ud-facet__range input {
-    width: 100%;
+    width: 84px;
     min-width: 0;
     height: 40px;
     margin: 0;
@@ -1628,6 +1640,10 @@
     font-size: 14px;
 }
 
+.wpuf-frontend .wpuf-ud-facet__range input[type="date"] {
+    width: 140px;
+}
+
 .wpuf-frontend .wpuf-ud-facet__range input:focus {
     border-color: var(--wpuf-ud-primary);
     outline: none;
@@ -1638,9 +1654,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
-    padding: 12px 16px;
-    border-top: 1px solid var(--wpuf-ud-own-border, #f3f4f6);
+    gap: 10px;
+    margin-left: auto;
 }
 
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__actions .wpuf-ud-link {
@@ -1651,12 +1666,10 @@
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__copy {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
     text-decoration: none;
-}
-
-.wpuf-frontend .wpuf-ud-facets__spacer {
-    flex: 1 1 auto;
 }
 
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--quiet,
@@ -1668,9 +1681,26 @@
 }
 
 @media (max-width: 600px) {
-    /* Close and Apply share a row below the links. */
-    .wpuf-frontend .wpuf-ud-facets__spacer {
+    /* One field in a row, the actions below them. */
+    .wpuf-frontend .wpuf-ud-facet,
+    .wpuf-frontend .wpuf-ud-facets__actions {
         flex: 1 0 100%;
+    }
+
+    .wpuf-frontend .wpuf-ud-facet__label {
+        flex: 0 0 38%;
+    }
+
+    .wpuf-frontend .wpuf-ud-facet .wpuf-select,
+    .wpuf-frontend .wpuf-ud-facet__range {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+
+    .wpuf-frontend .wpuf-ud-facet__range input,
+    .wpuf-frontend .wpuf-ud-facet__range input[type="date"] {
+        width: 100%;
     }
 
     .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__actions .wpuf-ud-button {

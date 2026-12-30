@@ -23,6 +23,8 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
             [
                 'WPUF\UserDirectory\Admin\FieldPrivacy'           => 'includes/Admin/FieldPrivacy.php',
                 'WPUF\UserDirectory\FieldVisibility'              => 'includes/FieldVisibility.php',
+                'WPUF\UserDirectory\BlockConfig'                  => 'includes/BlockConfig.php',
+                'WPUF\UserDirectory\PrettyUrls'                   => 'includes/PrettyUrls.php',
                 'WPUF\UserDirectory\Blocks'                       => 'includes/Blocks.php',
                 'WPUF\UserDirectory\UserTabsAjaxHandler'          => 'includes/UserTabsAjaxHandler.php',
                 'WPUF\UserDirectory\Api\WPUF_Pro_REST_Controller' => 'includes/Api/WPUF_Pro_REST_Controller.php',
@@ -370,6 +372,63 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
 
         wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
         $this->assertContains( $member, $search( [ 'searchable_fields' => [ 'user_email' ] ] ) );
+    }
+
+    /**
+     * A search in a directory block keeps the pre-filters of that block: beside another block, from a
+     * synced pattern, and when the request does not say which block it is.
+     */
+    public function test_a_block_search_keeps_the_pre_filters_of_its_block() {
+        $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile', 'post_status' => 'publish' ] );
+        self::factory()->post->create( [ 'post_type' => 'wpuf_input', 'post_parent' => $form, 'post_status' => 'publish', 'post_content' => maybe_serialize( [ 'input_type' => 'select', 'template' => 'dropdown_field', 'name' => 'zteam', 'label' => 'Team', 'options' => [ 'red' => 'Red', 'blue' => 'Blue' ], 'is_meta' => 'yes' ] ) ] );
+
+        add_role( 'zteam_role', 'Team', [ 'read' => true ] );
+
+        foreach ( [ 'red' => 'Zred', 'blue' => 'Zblue' ] as $team => $name ) {
+            update_user_meta( self::factory()->user->create( [ 'role' => 'zteam_role', 'display_name' => $name ] ), 'zteam', $team );
+        }
+
+        add_filter( 'wpuf_ud_user_query_args', 'wpuf_ud_apply_facet_filters', 30, 2 );
+        wp_set_current_user( 0 );
+
+        $attrs = function ( array $rows ) use ( $form ) {
+            return [ 'roles' => 'zteam_role', 'linked_form_id' => $form, 'pre_filters' => $rows ];
+        };
+        $block = function ( array $attrs ) {
+            return '<!-- wp:wpuf-ud/directory ' . wp_json_encode( $attrs ) . ' /-->';
+        };
+        $total = function ( array $params ) {
+            $request = new WP_REST_Request( 'GET', '/wpuf/v1/user_directory/search' );
+            $request->set_query_params( $params + [ 'block_id' => 'wpuf-directory-1', 'roles' => 'zteam_role' ] );
+
+            return (int) $this->bare( 'WPUF\UserDirectory\Api\User_Listing' )->get_users_search( $request )->get_data()['usercount'];
+        };
+
+        $all  = $attrs( [] );
+        $red  = $attrs( [ [ 'field' => 'zteam', 'value' => 'red' ] ] );
+        $gone = $attrs( [ [ 'field' => 'zgone', 'value' => 'red' ] ] );
+        $page = self::factory()->post->create( [ 'post_type' => 'page', 'post_content' => $block( $all ) . $block( $red ) . $block( $gone ) ] );
+
+        $this->assertSame( 2, $total( [ 'page_id' => $page, 'filter_key' => wpuf_ud_filter_key( $all ) ] ) );
+        $this->assertSame( 1, $total( [ 'page_id' => $page, 'filter_key' => wpuf_ud_filter_key( $red ) ] ) );
+        $this->assertSame( 0, $total( [ 'page_id' => $page, 'filter_key' => wpuf_ud_filter_key( $gone ) ] ) );
+
+        // Nothing says which block: one with pre-filters, also without the block's id.
+        foreach ( [ [], [ 'filter_key' => 'x' ], [ 'block_id' => '' ], [ 'filter_key' => [ 'x' ] ] ] as $params ) {
+            $this->assertSame( 1, $total( $params + [ 'page_id' => $page ] ) );
+        }
+
+        // From a synced pattern, alone on the page and beside a directory block.
+        $pattern = self::factory()->post->create( [ 'post_type' => 'wp_block', 'post_status' => 'publish', 'post_content' => $block( $gone ) ] );
+
+        foreach ( [ '', $block( $all ) ] as $beside ) {
+            $page = self::factory()->post->create( [ 'post_type' => 'page', 'post_content' => $beside . '<!-- wp:block {"ref":' . $pattern . '} /-->' ] );
+            $this->assertSame( 0, $total( [ 'page_id' => $page, 'filter_key' => wpuf_ud_filter_key( $gone ) ] ) );
+        }
+
+        // The key does not tell the pre-filters.
+        $this->assertMatchesRegularExpression( '/^[0-9a-f]{12}$/', wpuf_ud_filter_key( $red ) );
+        remove_role( 'zteam_role' );
     }
 
     private function bare( $class ) {

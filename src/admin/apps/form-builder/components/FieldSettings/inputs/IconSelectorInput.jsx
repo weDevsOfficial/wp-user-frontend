@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from '@wordpress/el
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { STORE_NAME } from '../../../store';
-import { TextInput } from '@wpuf/components';
+import { IconSetTabs, TextInput, fetchIconSets, iconSetOf, useIconSet } from '@wpuf/components';
 import SettingHelpText from './SettingHelpText';
 import { builderData } from '../../../utils/boot';
 
@@ -29,11 +29,23 @@ export default function IconSelectorInput( { optionField, field, value, onChange
     }, [ setValue, field.id, field.icon_position, updateField ] );
     const [ showIconPicker, setShowIconPicker ] = useState( false );
     const [ searchTerm, setSearchTerm ] = useState( '' );
+    const [ set, setSet ] = useState( () => iconSetOf( value ) );
     const [ activeTab, setActiveTab ] = useState( 'icon' );
     const wrapperRef = useRef( null );
     const triggerRef = useRef( null );
 
-    const icons = useMemo( () => builderData().icons || [], [] );
+    const [ moreIcons, setMoreIcons ] = useState( [] );
+    const icons = useMemo( () => ( builderData().icons || [] ).concat( moreIcons ), [ moreIcons ] );
+
+    useIconSet( iconSetOf( value ) );
+
+    // Also for the name of the chosen icon; without the list its class shows.
+    useEffect( () => {
+        if ( 'fontawesome' !== set ) {
+            fetchIconSets().then( setMoreIcons ).catch( () => {} );
+        }
+    }, [ set, showIconPicker ] );
+
     const i18n = builderData().i18n || {};
 
     const isImageValue = useMemo( () => {
@@ -55,18 +67,17 @@ export default function IconSelectorInput( { optionField, field, value, onChange
     }, [ value, isImageValue, icons, i18n ] );
 
     const filteredIcons = useMemo( () => {
-        if ( ! icons.length ) {
-            return [];
-        }
+        const ofSet = icons.filter( ( icon ) => set === iconSetOf( icon.class ) );
+
         if ( ! searchTerm ) {
-            return icons;
+            return ofSet;
         }
         const searchLower = searchTerm.toLowerCase();
-        return icons.filter( ( icon ) =>
+        return ofSet.filter( ( icon ) =>
             icon.name.toLowerCase().includes( searchLower ) ||
             icon.keywords.toLowerCase().includes( searchLower )
         );
-    }, [ icons, searchTerm ] );
+    }, [ icons, set, searchTerm ] );
 
     const iconCountLabel = useMemo( () => {
         const status = searchTerm
@@ -247,6 +258,7 @@ export default function IconSelectorInput( { optionField, field, value, onChange
                         { activeTab === 'icon' && (
                             <div>
                                 <div className="p-3 border-b border-gray-200">
+                                    <div className="mb-2"><IconSetTabs value={ set } onChange={ setSet } /></div>
                                     <TextInput
                                         value={ searchTerm }
                                         onChange={ setSearchTerm }

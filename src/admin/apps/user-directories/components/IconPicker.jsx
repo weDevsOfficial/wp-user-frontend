@@ -1,15 +1,16 @@
 /**
- * About tab field icon (Pro): a Font Awesome icon from the free plugin's
- * icon list (loaded on first open) or an uploaded image (media library).
- * Value: the icon class (`fas fa-user`) or the image URL.
+ * About tab field icon (Pro): a Font Awesome, Lucide or Hugeicons icon from the
+ * free plugin's icon list (loaded on first open) or an uploaded image (media library).
+ * Value: the icon class (`fas fa-user`, `wpuf-icon-lucide-user`) or the image URL.
  *
  * @since WPUF_SINCE
  */
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Button, Notice, SearchInput, Tabs } from '@wpuf/components';
+import { Button, IconSetTabs, Notice, SearchInput, Tabs, fetchIconSets, iconSetOf, useIconSet } from '@wpuf/components';
 import { X } from 'lucide-react';
 
+// Font Awesome; the other sets are cached by fetchIconSets().
 let iconsCache = null;
 
 const isImage = ( value ) => /^(https?:)?\/\/|^\//.test( value || '' );
@@ -18,12 +19,13 @@ const isImage = ( value ) => /^(https?:)?\/\/|^\//.test( value || '' );
  * @param {Object}   props
  * @param {string}   props.id       Trigger id.
  * @param {string}   props.value    Icon class or image URL.
- * @param {string}   props.iconsUrl Icon list (JSON).
+ * @param {string}   props.iconsUrl Font Awesome list (JSON).
  * @param {Function} props.onChange ( value ) => void
  */
 export default function IconPicker( { id, value, iconsUrl, onChange } ) {
     const [ open, setOpen ] = useState( false );
     const [ tab, setTab ] = useState( 'icon' );
+    const [ set, setSet ] = useState( () => iconSetOf( value ) );
     const [ term, setTerm ] = useState( '' );
     const [ icons, setIcons ] = useState( iconsCache || [] );
     const [ loadError, setLoadError ] = useState( false );
@@ -34,6 +36,14 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
             return;
         }
 
+        setLoadError( false );
+
+        if ( 'fontawesome' !== set ) {
+            fetchIconSets().then( setIcons ).catch( () => setLoadError( true ) );
+
+            return;
+        }
+
         // Another picker loaded the list after this one mounted.
         if ( iconsCache ) {
             setIcons( iconsCache );
@@ -41,7 +51,6 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
             return;
         }
 
-        setLoadError( false );
         window.fetch( iconsUrl ).then( ( response ) => {
             if ( ! response.ok ) {
                 throw new Error( String( response.status ) );
@@ -52,7 +61,9 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
             iconsCache = data.icons || [];
             setIcons( iconsCache );
         } ).catch( () => setLoadError( true ) );
-    }, [ open, iconsUrl ] );
+    }, [ open, iconsUrl, set ] );
+
+    useIconSet( iconSetOf( value ) );
 
     useEffect( () => {
         const close = ( event ) => box.current && ! box.current.contains( event.target ) && setOpen( false );
@@ -66,8 +77,10 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
         const needle = term.trim().toLowerCase();
 
         // `keywords` is a string in config/icons-config.json (an array in older copies).
-        return needle ? icons.filter( ( icon ) => `${ icon.name } ${ icon.class } ${ [].concat( icon.keywords || [] ).join( ' ' ) }`.toLowerCase().includes( needle ) ) : icons;
-    }, [ icons, term ] );
+        const ofSet = icons.filter( ( icon ) => set === iconSetOf( icon.class ) );
+
+        return needle ? ofSet.filter( ( icon ) => `${ icon.name } ${ icon.class } ${ [].concat( icon.keywords || [] ).join( ' ' ) }`.toLowerCase().includes( needle ) ) : ofSet;
+    }, [ icons, set, term ] );
     // The grid draws the first 240 matches; the count tells the real total.
     const shown = found.slice( 0, 240 );
 
@@ -137,6 +150,7 @@ export default function IconPicker( { id, value, iconsUrl, onChange } ) {
                     />
                     { 'icon' === tab ? (
                         <div className="mt-3">
+                            <div className="mb-2"><IconSetTabs value={ set } onChange={ setSet } /></div>
                             <SearchInput value={ term } onChange={ setTerm } placeholder={ __( 'Search icons…', 'wp-user-frontend' ) } className="w-full" />
                             { /* The list did not load: say so (opening the picker again retries) instead of "0 icons found". */ }
                             { loadError && (

@@ -219,4 +219,21 @@ class UserDirectorySettingsTest extends WP_UnitTestCase {
         $service->save( $id, 'Members', [ 'avatar_size' => '128' ] );
         $this->assertSame( '128', $this->stored( $id )['avatar_size'] );
     }
+
+    public function test_members_excluded_by_plain_ids_in_4x_stay_excluded_after_a_save_of_the_setup_screen() {
+        $service = wpuf()->platform()->get( DirectoryService::class );
+        $user    = self::factory()->user->create_and_get( [ 'display_name' => 'Left Out' ] );
+        $id      = (int) wpuf()->platform()->get( UserDirectoryStore::class )->create( 'Members', [ 'exclude_users' => $user->ID . ', 999999' ] );
+        $screen  = $service->get( $id )['settings'];
+
+        $this->assertSame( [ $user->ID, 999999 ], wp_list_pluck( $screen['excluded_users'], 'id' ) );
+        $this->assertSame( 'Left Out', $screen['excluded_users'][0]['name'] );
+
+        $service->save( $id, 'Members', $screen );
+        $this->assertSame( [ $user->ID, 999999 ], $service->excluded_ids( $this->stored( $id ) ) );
+
+        // Taking everyone off the list is still possible.
+        $service->save( $id, 'Members', [ 'excluded_users' => [] ] );
+        $this->assertSame( [], $service->get( $id )['settings']['excluded_users'] );
+    }
 }

@@ -852,6 +852,9 @@ abstract class Field_Contract {
         <div class="wpuf-label">
             <label for="<?php echo isset( $field['name'] ) ? esc_attr( $field['name'] ) . '_' . esc_attr( $form_id ) : 'cls'; ?>">
                 <?php
+                // Added to develop's copy: shows a Lucide or Hugeicons icon picked in the new UI.
+                \WeDevs\Wpuf\Icon_Sets::enqueue( array_intersect_key( $field, [ 'show_icon' => 1, 'field_icon' => 1 ] ) );
+
                 // Render icon before label if position is left
                 if ( ! empty( $field['show_icon'] ) && $field['show_icon'] === 'yes' && ! empty( $field['field_icon'] ) && ! empty( $field['icon_position'] ) && $field['icon_position'] === 'left_label' ) {
                     $icon_val = $field['field_icon'];

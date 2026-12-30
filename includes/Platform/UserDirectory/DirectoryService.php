@@ -637,11 +637,30 @@ class DirectoryService {
             return null;
         }
 
+        $settings = array_merge( $this->defaults(), $model->get_settings() );
+
+        // 4.x could store the ids alone. The setup screen reads and saves the list, and would drop them.
+        if ( empty( $settings['excluded_users'] ) && ! empty( $settings['exclude_users'] ) ) {
+            $settings['excluded_users'] = $this->sanitize_excluded(
+                array_map(
+                    function ( $id ) {
+                        $user = get_userdata( $id );
+
+                        return [
+                            'id'       => $id,
+                            'name'     => $user ? $user->display_name : '#' . $id,
+                            'username' => $user ? $user->user_login : '',
+                        ];
+                    }, $this->excluded_ids( $settings )
+                )
+            );
+        }
+
         return [
             'id'       => $model->get_id(),
             'title'    => $model->get_title(),
             'status'   => $model->get_status(),
-            'settings' => $this->free_avatar_size( array_merge( $this->defaults(), $model->get_settings() ) ),
+            'settings' => $this->free_avatar_size( $settings ),
             // The pages that show it (setup page quick actions: View page / Add to a new page).
             'pages'    => $this->pages_of( [ $model->get_id() ] )[ $model->get_id() ] ?? [],
         ];

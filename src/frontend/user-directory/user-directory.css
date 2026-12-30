@@ -581,6 +581,15 @@
     align-self: center;
 }
 
+/* No room for photo, text and button in a row (phones): the button goes below, then the text. */
+.wpuf-frontend .wpuf-ud--side .wpuf-ud-card:has(> .wpuf-ud-button) {
+    flex-wrap: wrap;
+}
+
+.wpuf-frontend .wpuf-ud--side .wpuf-ud-card:has(> .wpuf-ud-button) .wpuf-ud-card__body {
+    flex-basis: 140px;
+}
+
 .wpuf-frontend .wpuf-ud-card--skeleton {
     justify-content: center;
     min-height: 300px;

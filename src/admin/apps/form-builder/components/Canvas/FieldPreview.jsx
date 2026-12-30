@@ -1,5 +1,5 @@
 import { useSelect } from '@wordpress/data';
-import { Badge } from '@wpuf/components';
+import { Badge, iconSetOf, useIconSet } from '@wpuf/components';
 import { __ } from '@wordpress/i18n';
 import { STORE_NAME } from '../../store';
 import { getFieldPreview } from '../../extensions/registry';
@@ -43,6 +43,8 @@ export default function FieldPreview( { field, variant = 'top' } ) {
     const isProPreview = ! isProActive && config && config.pro_feature;
     const isInvisible = field.recaptcha_type && field.recaptcha_type === 'invisible_recaptcha';
     const isEditing = parseInt( editingFieldId ) === parseInt( field.id );
+
+    useIconSet( 'yes' === field.show_icon ? iconSetOf( field.field_icon ) : 'fontawesome' );
 
     const data = builderData();
     const proLink = data.pro_link || '';

@@ -398,7 +398,8 @@ class Renderer implements App_Renderer {
             return '<div class="wpuf-frontend wpuf-form-gate"><div class="' . esc_attr( $class ) . '">' . wp_kses_post( isset( $schema['state']['message'] ) ? $schema['state']['message'] : '' ) . '</div>' . ( $actions ? '<div class="wpuf-state-card__actions wpuf-form-gate__actions">' . $actions . '</div>' : '' ) . '</div>';
         }
 
-        wp_enqueue_style( 'wpuf-font-awesome' );
+        // Only the icon sets this form shows.
+        \WeDevs\Wpuf\Icon_Sets::enqueue( $schema );
 
         if ( ! empty( $schema['needs']['editor'] ) ) {
             wp_enqueue_editor();

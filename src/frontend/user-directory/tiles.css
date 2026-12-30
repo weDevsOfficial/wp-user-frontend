@@ -1252,7 +1252,7 @@
 /* The panel is large and full of text: without a chosen button text colour it is white or black, whichever reads on the main colour. */
 @supports (color: oklch(from red l c h)) {
     .wpuf-frontend.wpuf-ud-root:not([style*="--wpuf-fe-primary-text"]) .wpuf-ud-profile--split .wpuf-ud-profile__stage {
-        --stage-text: oklch(from var(--stage) clamp(0.16, (0.68 - l) * 1000, 1) 0 0);
+        --stage-text: oklch(from var(--stage) clamp(0.16, (0.58 - l) * 1000, 1) 0 0);
     }
 }
 

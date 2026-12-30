@@ -14,6 +14,7 @@ export { default as MultiSelect } from './MultiSelect';
 export { default as ColorPicker } from './ColorPicker';
 export { default as DateTime } from './DateTime';
 export { default as Tabs } from './Tabs';
+export { default as IconSetTabs, fetchIconSets, iconSetOf, useIconSet } from './IconSetTabs';
 export { default as Accordion } from './Accordion';
 export { default as ActionMenu } from './ActionMenu';
 export { default as RowActionButton } from './RowActionButton';

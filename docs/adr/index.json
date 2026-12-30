@@ -371,7 +371,7 @@
       "id": "wpuf-adr-0015",
       "file": "0015-the-user-directory-runs-on-free-services-and-add-ons-extend-it-through-wpuf-ud-filters.md",
       "title": "The user directory runs on free services and add-ons extend it through wpuf_ud filters",
-      "status": "Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes; amended 2026-12-30 for the toolbar, the tag list, viewer limits in the list and the card layouts)",
+      "status": "Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes; amended 2026-12-30 for the toolbar, the tag list, viewer limits in the list, the card layouts and the icon sets)",
       "kind": "architecture",
       "scope": "free",
       "ui": "both",

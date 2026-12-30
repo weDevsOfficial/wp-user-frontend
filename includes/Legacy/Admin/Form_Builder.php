@@ -98,6 +98,8 @@ class Form_Builder {
         global $post;
 
         wp_enqueue_style( 'wpuf-font-awesome' );
+        // Added to develop's copy: shows a Lucide or Hugeicons icon picked in the new UI.
+        \WeDevs\Wpuf\Icon_Sets::enqueue( wpuf_get_form_fields( $this->settings['post_id'] ) );
         wp_enqueue_style( 'wpuf-sweetalert2' );
         wp_enqueue_style( 'wpuf-selectize' );
         wp_enqueue_style( 'wpuf-toastr' );

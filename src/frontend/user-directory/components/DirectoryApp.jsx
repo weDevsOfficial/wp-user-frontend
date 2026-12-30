@@ -44,6 +44,15 @@ export default function DirectoryApp( { mountKey, boot } ) {
 
     const isProfile = !! slice.profile;
 
+    // The icons of the About fields load with the first member that opens.
+    useEffect( () => {
+        Object.entries( isProfile ? boot.iconStyles || {} : {} ).forEach( ( [ handle, href ] ) => {
+            if ( ! document.getElementById( `${ handle }-css` ) ) {
+                document.head.appendChild( Object.assign( document.createElement( 'link' ), { id: `${ handle }-css`, rel: 'stylesheet', href } ) );
+            }
+        } );
+    }, [ boot.iconStyles, isProfile ] );
+
     useEffect( () => syncPageTitle( boot.pageTitle, isProfile, document.getElementById( mountKey ) ), [ boot.pageTitle, isProfile, mountKey ] );
 
     const query = { ...NO_QUERY, ...slice.query };

@@ -91,16 +91,13 @@ export default function MemberList( { boot, layout, slice, hrefOf, pageHref, onQ
 
     return (
         <div className="wpuf-ud-list">
-            <Toolbar browse={ boot.browse } query={ slice.query } onChange={ onQuery } onReset={ onReset } />
+            <Toolbar browse={ boot.browse } query={ slice.query } onChange={ onQuery } onReset={ onReset }>
+                { filters.viewSwitch && <ViewSwitch id={ boot.id } view={ slice.query.view || ( 'table' === layout.kind ? 'list' : 'grid' ) } onChange={ ( view ) => onQuery( { view, page: 1 } ) } /> }
+                { ( filters.facets || [] ).length > 0 && (
+                    <FacetFilter facets={ filters.facets } active={ facets } options={ members.facetOptions } expanded={ !! filters.expanded } copyLink={ !! filters.copyLink } onApply={ ( next ) => onQuery( { facets: next, page: 1 } ) } />
+                ) }
+            </Toolbar>
 
-            { ( ( filters.facets || [] ).length > 0 || filters.viewSwitch ) && (
-                <div className="wpuf-ud-controls">
-                    { ( filters.facets || [] ).length > 0 && (
-                        <FacetFilter facets={ filters.facets } active={ facets } options={ members.facetOptions } expanded={ !! filters.expanded } copyLink={ !! filters.copyLink } onApply={ ( next ) => onQuery( { facets: next, page: 1 } ) } />
-                    ) }
-                    { filters.viewSwitch && <ViewSwitch id={ boot.id } view={ slice.query.view || ( 'table' === layout.kind ? 'list' : 'grid' ) } onChange={ ( view ) => onQuery( { view, page: 1 } ) } /> }
-                </div>
-            ) }
             { filters.az && <AzIndex az={ filters.az } active={ slice.query.az_letter || '' } onPick={ ( letter ) => onQuery( { az_letter: letter, page: 1 } ) } /> }
             { members.tag && <TagBanner tag={ members.tag } onClear={ () => onQuery( { wpuf_tag: '', page: 1 } ) } /> }
 

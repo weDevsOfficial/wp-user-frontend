@@ -73,6 +73,26 @@ class Directory_Finder {
     }
 
     /**
+     * The directory of every directory shortcode in a post, in order; 0 for one without.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param WP_Post $post Post
+     *
+     * @return int[]
+     */
+    public function ids_in( WP_Post $post ) {
+        preg_match_all( '/' . get_shortcode_regex( self::TAGS ) . '/', $post->post_content, $matches, PREG_SET_ORDER );
+
+        return array_map(
+            function ( $found ) {
+                return $this->shortcode_id( $found[2], (array) shortcode_parse_atts( $found[3] ) );
+            },
+            $matches
+        );
+    }
+
+    /**
      * Settings of every directory shortcode in a post, in order; null for one
      * that shows no published directory.
      *
@@ -83,17 +103,11 @@ class Directory_Finder {
      * @return array[]
      */
     public function settings_in( WP_Post $post ) {
-        if ( ! preg_match_all( '/' . get_shortcode_regex( self::TAGS ) . '/', $post->post_content, $matches, PREG_SET_ORDER ) ) {
-            return [];
-        }
-
         return array_map(
-            function ( $found ) {
-                $id = $this->shortcode_id( $found[2], (array) shortcode_parse_atts( $found[3] ) );
-
+            function ( $id ) {
                 return $id ? $this->members->settings( $id ) : null;
             },
-            $matches
+            $this->ids_in( $post )
         );
     }
 

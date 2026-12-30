@@ -44,6 +44,7 @@ class Frontend_User_Directory {
      */
     public function __construct() {
         add_filter( 'pre_do_shortcode_tag', [ $this, 'render' ], 20, 3 );
+        add_filter( 'wpuf_ud_tag_list_look', [ $this, 'tag_list_look' ], 10, 2 );
         // The admin list's member preview (`?wpuf_ud_preview=<id>`).
         add_action( 'template_redirect', [ $this, 'preview' ] );
         // The directory's background Gravatar checks (free and Pro).
@@ -103,6 +104,33 @@ class Frontend_User_Directory {
                 wpuf()->platform()->get( MemberService::class )->check_gravatars( $ids );
             }
         );
+    }
+
+    /**
+     * A list of member tags beside its directory: the directory's colours and corners, and
+     * on the directory's own page its width.
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $look      `class` and `style` of the list
+     * @param int   $directory The directory its links open, 0 for none
+     *
+     * @return array
+     */
+    public function tag_list_look( $look, $directory ) {
+        $settings = $directory && wpuf()->platform()->get( Renderer::class )->mounts( 'user_directory' ) ? wpuf()->platform()->get( MemberService::class )->settings( $directory ) : null;
+
+        if ( null === $settings ) {
+            return $look;
+        }
+
+        $post  = is_singular() ? get_queried_object() : null;
+        $class = $post instanceof \WP_Post && in_array( (int) $directory, $this->finder()->ids_in( $post ), true ) ? ' alignwide' : '';
+
+        return [
+            'class' => 'wpuf-ud-tag-list--directory' . $class,
+            'style' => wpuf()->platform()->get( Mount_Style::class )->of( $settings ),
+        ];
     }
 
     /**

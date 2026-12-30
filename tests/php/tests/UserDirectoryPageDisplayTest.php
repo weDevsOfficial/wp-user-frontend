@@ -124,6 +124,33 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'max-width:min(1400px,', $this->style( $this->open( "[wpuf_user_listing id=\"$custom\"][wpuf_user_listing id=\"$full\"]" ) ) );
     }
 
+    /**
+     * A tag list has the colours of its directory everywhere, its width on the directory's page only.
+     */
+    public function test_a_tag_list_looks_like_its_directory() {
+        if ( ! wpuf()->platform()->get( Renderer::class )->mounts( 'user_directory' ) ) {
+            $this->markTestSkipped( 'The user directory app is not built.' );
+        }
+
+        $id   = $this->directory( [ 'color_source' => 'custom', 'primary_color' => '#5b21b6' ] );
+        $none = [ 'class' => '', 'style' => '' ];
+        $look = function ( $directory ) use ( $none ) {
+            return apply_filters( 'wpuf_ud_tag_list_look', $none, $directory );
+        };
+
+        $this->open( '[wpuf_user_listing id="' . $id . '"]' );
+        $this->assertSame( 'wpuf-ud-tag-list--directory alignwide', $look( $id )['class'] );
+        $this->assertStringContainsString( '--wpuf-fe-primary:#5b21b6', $look( $id )['style'] );
+
+        $this->open( 'Another page' );
+        $this->assertSame( 'wpuf-ud-tag-list--directory', $look( $id )['class'] );
+        $this->assertSame( $none, $look( 0 ), 'no directory named' );
+        $this->assertSame( $none, $look( PHP_INT_MAX ), 'no such directory' );
+
+        add_filter( 'wpuf_ui', function () { return 'classic'; } );
+        $this->assertSame( $none, $look( $id ), 'the classic UI keeps the module\'s look' );
+    }
+
     public function test_the_title_has_a_switch_for_the_list_and_one_for_a_profile() {
         foreach ( [ [ true, false ], [ false, true ] ] as list( $list, $profile ) ) {
             $id      = $this->directory( [ 'page_title' => $list, 'page_profile_title' => $profile ] );

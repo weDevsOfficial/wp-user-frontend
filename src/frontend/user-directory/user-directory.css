@@ -244,17 +244,16 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin: 0 0 32px;
+    gap: 12px;
+    margin: 0 0 24px;
 }
 
 .wpuf-frontend .wpuf-ud-search {
     position: relative;
     display: flex;
     align-items: center;
-    flex: 1 1 280px;
-    max-width: 280px;
+    flex: 1 1 200px;
+    max-width: 320px;
     height: 40px;
     border: 1px solid var(--wpuf-ud-border);
     border-radius: var(--wpuf-fe-radius);
@@ -308,9 +307,11 @@
     cursor: pointer;
 }
 
+/* The first control after the search box starts the group at the end of the row. */
 .wpuf-frontend .wpuf-ud-sort {
     display: flex;
     flex-wrap: wrap;
+    margin-inline-start: auto;
     align-items: center;
     gap: 12px;
 }
@@ -1445,6 +1446,16 @@
         min-width: 0;
     }
 
+    /* Close and Apply share a row below the links. */
+    .wpuf-frontend .wpuf-ud-facets__spacer {
+        flex-basis: 100%;
+    }
+
+    .wpuf-frontend .wpuf-ud-facets__actions .wpuf-ud-button {
+        flex: 1 1 0;
+        justify-content: center;
+    }
+
     /* Every tab stays in view on a phone: they wrap instead of scrolling out of sight (#1955). */
     .wpuf-frontend .wpuf-ud-tabs__nav {
         flex-wrap: wrap;
@@ -1484,26 +1495,17 @@
 
 /* Pro: faceted filter (classic facet-bar.php) */
 
-/* Pro: the filter and the Grid / List switch on one row, right aligned (classic facet-bar.php) */
+/* Pro: the Grid / List switch and the filter close the toolbar's row; the filter's panel and chips take a row of their own. */
 
-.wpuf-frontend .wpuf-ud-controls {
-    display: flex;
-    align-items: flex-start;
-    justify-content: flex-end;
-    gap: 8px;
-    margin: 0 0 16px;
+.wpuf-frontend .wpuf-ud-toolbar .wpuf-ud-facets {
+    display: contents;
 }
 
-.wpuf-frontend .wpuf-ud-controls .wpuf-ud-facets {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    align-items: flex-end;
+.wpuf-frontend .wpuf-ud-toolbar .wpuf-ud-facets__panel,
+.wpuf-frontend .wpuf-ud-toolbar .wpuf-ud-facets__chips {
+    flex: 1 0 100%;
+    box-sizing: border-box;
     margin: 0;
-}
-
-.wpuf-frontend .wpuf-ud-controls .wpuf-ud-facets__panel {
-    align-self: stretch;
 }
 
 .wpuf-frontend .wpuf-ud-view-switch {
@@ -1519,7 +1521,7 @@
     align-items: center;
     justify-content: center;
     width: 40px;
-    height: 36px;
+    height: 38px;
     margin: 0;
     padding: 0;
     border: 0;
@@ -1545,10 +1547,6 @@
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button:focus-visible {
     outline: 2px solid var(--wpuf-ud-primary);
     outline-offset: -2px;
-}
-
-.wpuf-frontend .wpuf-ud-facets {
-    margin: 0 0 16px;
 }
 
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__toggle {
@@ -1586,7 +1584,6 @@
 }
 
 .wpuf-frontend .wpuf-ud-facets__panel {
-    margin-top: 8px;
     border: 1px solid var(--wpuf-ud-line);
     border-radius: var(--wpuf-fe-radius-lg);
     background: var(--wpuf-ud-surface);

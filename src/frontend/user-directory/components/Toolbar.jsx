@@ -16,8 +16,9 @@ const { Search, X, RotateCcw, ArrowUpNarrowWide, ArrowDownWideNarrow } = icons;
  * @param {Object}   props.query    Current query.
  * @param {Function} props.onChange ( patch, { typing } ) => void
  * @param {Function} props.onReset  Back to the directory's defaults.
+ * @param {*}        [props.children] More controls of the same row: Pro's view switch and filter.
  */
-export default function Toolbar( { browse, query, onChange, onReset } ) {
+export default function Toolbar( { browse, query, onChange, onReset, children } ) {
     const [ text, setText ] = useState( query.search || '' );
     const timer = useRef( 0 );
     // The debounced search calls the newest handler (a sort picked meanwhile is kept).
@@ -99,6 +100,8 @@ export default function Toolbar( { browse, query, onChange, onReset } ) {
                     <RotateCcw size={ 18 } aria-hidden="true" />
                 </button>
             </div>
+
+            { children }
         </div>
     );
 }

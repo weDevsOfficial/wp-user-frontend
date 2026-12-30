@@ -270,7 +270,7 @@ class Page_Frame implements Hookable {
         $width = 'custom' === $this->display['page_width'] ? 'min(' . (int) $this->display['page_max_width'] . 'px,' . self::FULL_WIDTH . ')' : self::FULL_WIDTH;
 
         return 'body :has(.wpuf-ud-root){max-width:none!important}'
-            . '.wpuf-frontend.wpuf-ud-root{width:auto!important;max-width:' . $width . '!important;margin-inline:auto!important;inset-inline:auto!important;transform:none!important}'
+            . ':is(.wpuf-frontend.wpuf-ud-root,.wpuf-ud-tag-list.alignwide){width:auto!important;max-width:' . $width . '!important;margin-inline:auto!important;inset-inline:auto!important;transform:none!important}'
             // A profile has a limit of its own (user-directory.css).
             . '.wpuf-ud-root .wpuf-ud-profile{max-width:none!important}';
     }

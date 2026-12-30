@@ -23,6 +23,11 @@ const isEmpty = ( value, field = {} ) => {
         return 0 === value.filter( ( v ) => null !== v && undefined !== v && ! none( v ) ).length;
     }
 
+    // Pro's phone with a country list: the code alone is no number.
+    if ( value && 'object' === typeof value && 'number' in value ) {
+        return none( value.number );
+    }
+
     return null === value || undefined === value || none( value );
 };
 

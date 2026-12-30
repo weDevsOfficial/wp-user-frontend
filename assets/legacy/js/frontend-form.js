@@ -668,6 +668,9 @@
             WP_User_Frontend.removeErrors( self );
             WP_User_Frontend.removeErrorNotice( self );
 
+            // Added to develop's copy: the phone numbers a refused attempt added go, or a removed repeat entry is sent again.
+            self.find( 'input.wpuf-phone-number' ).remove();
+
             // get all the visible fields
             var visibleFields = self.find( 'input:visible, textarea:visible, select:visible, div.br-widget:visible, .wpuf-rich-validation:visible, div.wpuf-attachment-upload-filelist:visible' );
 
@@ -758,6 +761,7 @@
                             // append the mobile number with country code
                             $( '<input>' )
                                 .attr( 'type', 'hidden' )
+                                .attr( 'class', 'wpuf-phone-number' )
                                 .attr( 'name', name )
                                 .attr( 'value', value )
                                 .appendTo( self );

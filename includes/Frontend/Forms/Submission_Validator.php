@@ -345,6 +345,7 @@ class Submission_Validator {
      * The first required field an entry of a Repeat Field leaves empty. The form always shows
      * one entry, so none at all counts as one empty entry. Uploads and the parts of an address
      * are not stored in an entry, a map or signature has its own script: not checked here.
+     * What the save drops (no entry 0, a list where one text belongs) is empty.
      *
      * @since WPUF_SINCE
      *
@@ -354,7 +355,7 @@ class Submission_Validator {
      * @return string Error message, '' when nothing is missing
      */
     private function check_rows( array $inner_fields, $rows ) {
-        $rows = is_array( $rows ) && $rows ? $rows : [ [] ];
+        $rows = is_array( $rows ) && isset( $rows[0] ) && is_array( $rows[0] ) ? $rows : [ [] ];
         $skip = array_merge( self::PASSIVE, self::UPLOADS, [ 'address_field', 'signature_field', 'google_map' ] );
 
         foreach ( $rows as $row ) {
@@ -369,7 +370,10 @@ class Submission_Validator {
                     continue;
                 }
 
-                if ( $this->is_empty( is_array( $row ) ? ( $row[ $inner['name'] ] ?? null ) : null, $template ) ) {
+                $value = is_array( $row ) ? ( $row[ $inner['name'] ] ?? null ) : null;
+                $value = is_array( $value ) && ! in_array( $template, [ 'checkbox_field', 'multiple_select' ], true ) ? null : $value;
+
+                if ( $this->is_empty( $value, $template ) ) {
                     $label = trim( wp_strip_all_tags( (string) ( $inner['label'] ?? '' ) ) );
 
                     return $this->required_message( '' !== $label ? $label : $inner['name'] );

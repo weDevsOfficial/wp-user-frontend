@@ -36,6 +36,14 @@ describe( 'required fields inside a Repeat Field', () => {
         expect( validateField( field, [ { name: 'x', pick: 'a' }, { name: '0', pick: 'a' } ] ) ).toBe( '' );
     } );
 
+    it( 'a phone with only its country chosen is empty', () => {
+        const phone = { template: 'phone_field', name: 'phone', label: 'Phone', required: 'yes' };
+
+        expect( rowError( phone, { code: 'bd', number: '' } ) ).toBe( 'Phone is required.' );
+        expect( rowError( phone, { code: 'bd', number: '1700000000' } ) ).toBe( '' );
+        expect( rowError( phone, '+8801700000000' ) ).toBe( '' );
+    } );
+
     it( 'not when a condition may hide them, nor what an entry does not store', () => {
         expect( rowError( { ...name, wpuf_cond: { condition_status: 'yes' } }, '' ) ).toBe( '' );
         expect( rowError( { ...name, template: 'image_upload' }, '' ) ).toBe( '' );

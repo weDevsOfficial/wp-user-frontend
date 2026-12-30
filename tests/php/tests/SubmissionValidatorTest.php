@@ -522,6 +522,8 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
                     'nothing sent'  => [ [], 'Who is required.' ],
                     'no entries'    => [ [ 'rows' => [] ], 'Who is required.' ],
                     'made up'       => [ [ 'rows' => 'text' ], 'Who is required.' ],
+                    'no first one'  => [ [ 'rows' => [ 5 => [ 'who' => 'A', 'pick' => 'x' ] ] ], 'Who is required.' ],
+                    'a list'        => [ [ 'rows' => [ [ 'who' => [ 'A' ], 'pick' => 'x' ] ] ], 'Who is required.' ],
                     'not an entry'  => [ [ 'rows' => [ 'text' ] ], 'Who is required.' ],
                     'second empty'  => [ [ 'rows' => [ [ 'who' => 'A', 'pick' => 'x' ], [ 'who' => ' ', 'pick' => 'x' ] ] ], 'Who is required.' ],
                     'none selected' => [ [ 'rows' => [ [ 'who' => 'A', 'pick' => '-1' ] ] ], 'Pick is required.' ],
@@ -531,6 +533,9 @@ class SubmissionValidatorTest extends WP_UnitTestCase {
                 ] as $case => list( $posted, $message ) ) {
                     $this->assertSame( $message, $check( $posted, $rows ), $case );
                 }
+
+                $many = $this->field( 'many', 'checkbox_field' );
+                $this->assertSame( '', $check( [ 'rows' => [ [ 'many' => [ 'x' ] ] ] ], [ 'inner_fields' => [ $many ] ] + $rows ), 'a list where one belongs' );
 
                 $yes = [ 'wpuf_cond' => [ 'condition_status' => 'yes' ] ];
                 $this->assertSame( '', $check( [], $yes + $rows ), 'the whole field may be hidden' );

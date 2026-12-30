@@ -122,6 +122,7 @@ class AppPage {
 
                 return array_merge(
                     [
+                        'screen'  => $screen,
                         'app'     => '',
                         // A route that does not say it runs in the app opens its own page.
                         'mode'    => 'page',

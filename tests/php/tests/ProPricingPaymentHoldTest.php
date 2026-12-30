@@ -98,6 +98,13 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'wpuf_pay', $response['redirect_to'] );
         $this->assertSame( 'pending', get_post_meta( $draft, '_wpuf_payment_status', true ) );
 
+        // A draft that was submitted before keeps its choice, so it is not charged, also when the request says it is new.
+        $again = self::factory()->post->create( [ 'post_status' => 'draft' ] );
+        $_POST = [ 'form_id' => $this->form_id, 'post_id' => $again, 'wpuf_form_status' => 'new', 'extras' => [ 'a' ] ];
+        $this->assertSame( 'publish', $payment->hold_until_paid( [ 'ID' => $again, 'post_status' => 'publish' ], $this->form_id, $settings, [] )['post_status'] );
+        $this->assertSame( '', $payment->redirect_to_payment( [ 'redirect_to' => '' ], $again, $this->form_id, $settings )['redirect_to'] );
+        $this->assertSame( '', get_post_meta( $again, '_wpuf_pricing_field_cost', true ) );
+
         // An edit of a published post is not charged again.
         $live = self::factory()->post->create( [ 'post_status' => 'publish' ] );
         $_POST = [ 'form_id' => $this->form_id, 'post_id' => $live, 'extras' => [ 'a' ] ];
@@ -168,7 +175,7 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
         update_option( 'wpuf_dashboard', [ 'enable_post_edit' => 'yes', 'disable_publish_edit' => 'off', 'disable_pending_edit' => 'off' ] );
 
         $member = self::factory()->user->create( [ 'role' => 'author' ] );
-        $edit   = function ( $status, $user, $post_id = 0 ) use ( $member ) {
+        $edit   = function ( $status, $user, $post_id = 0, $more = [] ) use ( $member ) {
             $post_id = $post_id ? $post_id : self::factory()->post->create( [ 'post_status' => $status, 'post_author' => $member, 'post_title' => 'Listing' ] );
             update_post_meta( $post_id, '_wpuf_form_id', $this->form_id );
             update_post_meta( $post_id, 'plan', 'basic' );
@@ -176,7 +183,7 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
             wp_set_current_user( $user );
 
             $request = new WP_REST_Request( 'PUT', '/wpuf/v1/forms/' . $this->form_id . '/submissions/' . $post_id );
-            $request->set_body_params( [ 'post_title' => 'New title', 'plan' => 'gold', 'extras' => [ 'a' ], 'page_id' => 0, 'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ) ] );
+            $request->set_body_params( [ 'post_title' => 'New title', 'plan' => 'gold', 'extras' => [ 'a' ], 'page_id' => 0, 'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ) ] + $more );
             $response = rest_do_request( $request );
             $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
             $this->assertSame( 'New title', get_post( $post_id )->post_title );
@@ -191,6 +198,11 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
         $expired = self::factory()->post->create( [ 'post_status' => 'publish', 'post_author' => $member ] );
         wp_update_post( [ 'ID' => $expired, 'post_status' => 'draft' ] );
         $this->assertSame( [ 'basic', '' ], $edit( 'draft', $member, $expired ) );
+
+        // An old tab still says that the post is new: what is stored is what was paid.
+        wp_update_post( [ 'ID' => $expired, 'post_status' => 'draft' ] );
+        $this->assertSame( [ 'basic', '' ], $edit( 'draft', $member, $expired, [ 'wpuf_form_status' => 'new' ] ) );
+        $this->assertSame( '', get_post_meta( $expired, '_wpuf_payment_status', true ) . get_post_meta( $expired, '_wpuf_pricing_field_cost', true ) );
 
         update_post_meta( $this->form_id, 'wpuf_form_settings', [ 'edit_post_status' => 'draft' ] + $settings );
         $twice = self::factory()->post->create( [ 'post_status' => 'publish', 'post_author' => $member ] );

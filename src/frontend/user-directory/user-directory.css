@@ -1446,16 +1446,6 @@
         min-width: 0;
     }
 
-    /* Close and Apply share a row below the links. */
-    .wpuf-frontend .wpuf-ud-facets__spacer {
-        flex-basis: 100%;
-    }
-
-    .wpuf-frontend .wpuf-ud-facets__actions .wpuf-ud-button {
-        flex: 1 1 0;
-        justify-content: center;
-    }
-
     /* Every tab stays in view on a phone: they wrap instead of scrolling out of sight (#1955). */
     .wpuf-frontend .wpuf-ud-tabs__nav {
         flex-wrap: wrap;
@@ -1675,6 +1665,18 @@
     border: 1px solid var(--wpuf-ud-border);
     background: var(--wpuf-ud-surface);
     color: var(--wpuf-ud-body);
+}
+
+@media (max-width: 600px) {
+    /* Close and Apply share a row below the links. */
+    .wpuf-frontend .wpuf-ud-facets__spacer {
+        flex: 1 0 100%;
+    }
+
+    .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__actions .wpuf-ud-button {
+        flex: 1 1 0;
+        justify-content: center;
+    }
 }
 
 .wpuf-frontend .wpuf-ud-facets__chips {

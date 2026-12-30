@@ -1146,8 +1146,14 @@ class FrontendFormRestTest extends WP_UnitTestCase {
                     }
                 }
 
-                $_POST                = [];
+                // A draft filed by an admin, saved without its category (a condition hides the field).
                 $saver->form_settings = [ 'post_type' => 'post', 'default_category' => [ $form ] ];
+                wp_set_post_categories( $post, [ $books ] );
+                $_POST = [ 'wpuf_topic' => $empty, 'post_id' => $post ];
+                $saver->set_custom_taxonomy( $post, [ $category, $other ], true );
+                $this->assertSame( [ $books ], $this->categories( $post ), "$copy $type draft, not sent" );
+
+                $_POST = [];
 
                 foreach ( [ [ $category, $other ], [ $other, $category ] ] as $fields ) {
                     foreach ( [ true, false ] as $is_edit ) {

@@ -574,6 +574,25 @@ const showNotFound = () => {
     }
 };
 
+/** A screen whose bundle did not load (the connection, a blocked or missing file). */
+const showNotLoaded = () => {
+    const root = container();
+
+    if ( root ) {
+        renderStateCard( root, {
+            icon: 'compass',
+            title: __( 'This screen could not be loaded', 'wp-user-frontend' ),
+            text: __( 'A file it needs did not arrive. Check your connection and try again. If it keeps happening, a cache or security plugin may be blocking the file.', 'wp-user-frontend' ),
+            actions: [
+                { label: __( 'Try again', 'wp-user-frontend' ), reload: true, primary: true },
+                { label: __( 'Go back', 'wp-user-frontend' ), back: true },
+            ],
+            logoUrl: boot.assetUrl ? boot.assetUrl + '/images/onboarding-logo.svg' : '',
+        } );
+        setTitle( __( 'This screen could not be loaded', 'wp-user-frontend' ) );
+    }
+};
+
 /**
  * Show the route of the current hash; the line along the top runs meanwhile.
  */
@@ -666,15 +685,11 @@ const showRoute = async () => {
 
     const screen = screens[ route.app ];
 
+    // Never by a reload: every address of a screen in the app leads back here.
     if ( ! screen ) {
-        // The page came from there already: asking again would never end.
-        if ( ( app.initialRoute || '' ).split( '?' )[ 0 ] === path ) {
-            unmountCurrent();
-            current = null;
-            showNotFound();
-        } else {
-            window.location.replace( pageUrl( route, params, query ) );
-        }
+        unmountCurrent();
+        current = null;
+        showNotLoaded();
 
         return;
     }

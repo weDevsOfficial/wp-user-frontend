@@ -35,7 +35,7 @@ const ICONS = {
  * @param {string}      [card.icon]     compass | lock.
  * @param {string}      card.title      Heading.
  * @param {string}      [card.text]     Explanation.
- * @param {Array}       [card.actions]  { label, href, primary, back } list (back: history.back()).
+ * @param {Array}       [card.actions]  { label, href, primary, back, reload } list (back: history.back(), reload: the page again).
  * @param {string}      [card.className] Extra class on the card.
  * @param {string}      [card.switchUrl]   The footer's classic / new UI switch.
  * @param {string}      [card.switchLabel] Its label.
@@ -68,17 +68,23 @@ export default function renderStateCard( root, { icon = 'compass', title = '', t
     actions.forEach( ( action ) => {
         const link = document.createElement( 'a' );
 
-        link.href = action.back ? '#' : action.href || '#';
+        link.href = action.back || action.reload ? '#' : action.href || '#';
         link.textContent = action.label || '';
 
         if ( action.primary ) {
             link.className = 'is-primary';
         }
 
-        if ( action.back ) {
+        if ( action.back || action.reload ) {
+            link.setAttribute( 'role', 'button' );
             link.addEventListener( 'click', ( event ) => {
                 event.preventDefault();
-                window.history.back();
+
+                if ( action.reload ) {
+                    window.location.reload();
+                } else {
+                    window.history.back();
+                }
             } );
         }
 

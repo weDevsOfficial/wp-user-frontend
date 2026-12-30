@@ -169,21 +169,21 @@ trait FieldableTrait {
      * Give a post the form's default terms
      *
      * A default is for what nobody picked: not for a taxonomy the request just
-     * stored, and on an edit only where the post has no term at all.
+     * stored. A post that was there before (a saved draft too) keeps the terms it has.
      *
      * @param int       $post_id Post ID
      * @param string[]  $stored  Taxonomies the request stored terms for
-     * @param bool|null $is_new  Whether the post was never submitted before, null to look
+     * @param string[]  $emptied Taxonomies the request left empty
      *
      * @return void
      */
-    public function set_default_taxonomy( $post_id, $stored = [], $is_new = null ) {
+    public function set_default_taxonomy( $post_id, $stored = [], $emptied = [] ) {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the submit and draft handlers check the nonce.
-        $is_new          = null === $is_new ? empty( $_POST['post_id'] ) || wpuf_is_draft_pending( $post_id ) : $is_new;
+        $is_created      = empty( $_POST['post_id'] );
         $post_taxonomies = get_object_taxonomies( $this->form_settings['post_type'] ?? '', 'objects' );
 
         foreach ( $post_taxonomies as $tax ) {
-            if ( ! $tax->hierarchical || in_array( $tax->name, $stored, true ) || ( ! $is_new && wp_get_object_terms( $post_id, $tax->name, [ 'fields' => 'ids' ] ) ) ) {
+            if ( ! $tax->hierarchical || in_array( $tax->name, $stored, true ) || ( ! $is_created && ! in_array( $tax->name, $emptied, true ) && wp_get_object_terms( $post_id, $tax->name, [ 'fields' => 'ids' ] ) ) ) {
                 continue;
             }
 
@@ -1022,6 +1022,7 @@ trait FieldableTrait {
         // save any custom taxonomies
         $woo_attr     = [];
         $stored       = [];
+        $emptied      = [];
         $use_defaults = false;
         $is_new       = null === $is_new ? empty( $_POST['post_id'] ) || wpuf_is_draft_pending( $post_id ) : $is_new;
 
@@ -1149,6 +1150,7 @@ trait FieldableTrait {
                     }
 
                     wp_set_post_terms( $post_id, $default ? [ $default ] : [], $taxonomy['name'] );
+                    $emptied[] = $taxonomy['name'];
                 }
 
                 if ( ! isset( $taxonomy['woo_attr'] ) ) {
@@ -1159,7 +1161,7 @@ trait FieldableTrait {
 
         // Once, after every field: a default never replaces what another field stored.
         if ( $use_defaults ) {
-            $this->set_default_taxonomy( $post_id, $stored, $is_new );
+            $this->set_default_taxonomy( $post_id, $stored, $emptied );
         }
 
         // if a woocommerce attribute

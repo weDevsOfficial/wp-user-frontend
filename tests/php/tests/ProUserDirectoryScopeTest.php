@@ -512,13 +512,19 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
             $this->assertStringContainsString( 'gap: 0', $html( [ 'style' => [ 'spacing' => [ 'blockGap' => '0' ] ] ] ), $block );
 
             $look = $html( [ 'gradient' => 'sunset', 'fontSize' => 'large', 'style' => [ 'shadow' => 'var:preset|shadow|natural', 'typography' => [ 'lineHeight' => '1.8' ] ] ] );
-            $this->assertStringContainsString( 'box-shadow:var(--wp--preset--shadow--natural)', $look, $block );
-            $this->assertStringContainsString( 'line-height:1.8', $look, $block );
+            $this->assertStringContainsString( 'box-shadow: var(--wp--preset--shadow--natural)', $look, $block );
+            $this->assertStringContainsString( 'line-height: 1.8', $look, $block );
             $this->assertStringContainsString( 'has-background has-sunset-gradient-background', $look, $block );
             $this->assertStringContainsString( 'has-large-font-size', $look, $block );
             $this->assertSame( 1, substr_count( $html( [ 'style' => [ 'color' => [ 'gradient' => 'linear-gradient(90deg,#f00,#00f)' ] ] ] ), 'linear-gradient(90deg,#f00,#00f)' ), $block );
 
-            // Text that is no CSS value does not leave the attribute.
+            // The color pickers of the editor write rgb() and rgba().
+            $picked = $html( [ 'style' => [ 'shadow' => '6px 6px 9px rgba(0,0,0,0.2)', 'color' => [ 'gradient' => 'linear-gradient(135deg,rgb(6,147,227) 0%,rgba(155,81,224,0.5) 100%)' ] ] ] );
+            $this->assertStringContainsString( 'box-shadow: 6px 6px 9px rgba(0,0,0,0.2)', $picked, $block );
+            $this->assertStringContainsString( 'linear-gradient(135deg,rgb(6,147,227) 0%,rgba(155,81,224,0.5) 100%)', $picked, $block );
+
+            // Text that is no CSS value does not leave the attribute, and one value cannot bring other properties.
+            $this->assertStringNotContainsString( 'fixed', $html( [ 'style' => [ 'shadow' => 'none;position:fixed', 'border' => [ 'radius' => '1px;position:fixed' ], 'typography' => [ 'fontSize' => '1px;position:fixed' ] ] ] ), $block );
             $this->assertStringNotContainsString( '<b', $html( [ 'style' => [ 'border' => [ 'radius' => [ 'topLeft' => '"><b>' ] ], 'spacing' => [ 'blockGap' => [ 'top' => '"><b>' ] ], 'typography' => [ 'fontSize' => '"><b>' ] ] ] ), $block );
             $this->assertStringNotContainsString( 'style=', $html( [ 'style' => [ 'border' => [ 'width' => [ 'top' => '1px' ] ], 'dimensions' => [ 'minHeight' => [ '1px' ] ] ] ] ), $block );
         }

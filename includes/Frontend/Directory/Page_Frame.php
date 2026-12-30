@@ -40,8 +40,8 @@ class Page_Frame implements Hookable {
      * What classic themes and page builders call the parts, and the title of the page.
      */
     const SELECTORS = [
-        'page_header' => '#masthead,#site-header,#main-header,#top-header,.site-header,.fusion-header-wrapper,[data-elementor-type="header"],body>header,#page>header',
-        'page_footer' => '#colophon,#site-footer,#main-footer,.site-footer,.fusion-footer,[data-elementor-type="footer"],body>footer,#page>footer',
+        'page_header' => '#masthead,#site-header,#main-header,#top-header,.site-header,.ct-header,.fusion-header-wrapper,[data-elementor-type="header"],body>header,#page>header',
+        'page_footer' => '#colophon,#site-footer,#main-footer,.site-footer,.ct-footer,.fusion-footer,[data-elementor-type="footer"],body>footer,#page>footer',
         'page_title'  => '.entry-title,.page-title,.wp-block-post-title,.entry-header:not(:has(img))',
     ];
 
@@ -54,6 +54,16 @@ class Page_Frame implements Hookable {
      * The widest a directory gets: the window, without some room beside it.
      */
     const FULL_WIDTH = 'calc(100vw - 2*clamp(20px,2.6vw,50px))';
+
+    /**
+     * The room left above and below the page without its site header or footer.
+     */
+    const EDGE = '32px';
+
+    /**
+     * What stands beside the content and takes no room there: nothing to see, or beside the page itself (drawers, popups).
+     */
+    const NO_ROOM = 'script,style,link,template,noscript,svg,.skip-link,.screen-reader-text,body>*';
 
     /**
      * @var Directory_Finder
@@ -222,7 +232,7 @@ class Page_Frame implements Hookable {
          * @param array $selectors CSS selectors by `page_header`, `page_footer`, `page_title`
          */
         $selectors = array_map( 'wp_strip_all_tags', (array) apply_filters( 'wpuf_ud_page_selectors', self::SELECTORS ) ) + self::SELECTORS;
-        $css       = $this->width_css() . $this->title_css( $selectors['page_title'] );
+        $css       = $this->width_css() . $this->title_css( $selectors['page_title'] ) . $this->space_css( $selectors );
 
         foreach ( [ 'page_header', 'page_footer' ] as $part ) {
             if ( ! $this->display[ $part ] && ! wp_is_block_theme() ) {
@@ -254,6 +264,48 @@ class Page_Frame implements Hookable {
         return 'body:not(#wpuf-ud) :is(' . $selector . '):not(header,.entry-header,:has(h1,h2,h3))' . self::OTHER_TITLES . '{'
             . 'font:700 clamp(22px,14px + 2.4vw,30px)/1.25 "Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;'
             . 'color:' . $this->title_color . '!important;margin:0 auto!important;padding:0 0 20px!important;text-align:center!important}';
+    }
+
+    /**
+     * Without the site header the room a theme leaves under it is an empty band,
+     * and so is the room above a footer that is not there. What the content of the
+     * page stands in loses it, and the page gets one small edge. Where something
+     * else stands above the content (a banner, breadcrumbs) the theme's room stays.
+     * A block theme can have the title in a group of its own before the content.
+     *
+     * @param array $selectors What the page calls its parts
+     *
+     * @return string
+     */
+    private function space_css( array $selectors ) {
+        $holder  = ':is(.entry-content,.wp-block-post-content,.page-content)';
+        $content = $holder . ' .wpuf-ud-root';
+        $css     = '';
+
+        // A classic theme still prints the part, hidden; a block theme does not build it.
+        $no_room = function ( $part ) use ( $selectors ) {
+            return self::NO_ROOM . ( wp_is_block_theme() || ! $selectors[ $part ] ? '' : ',' . $selectors[ $part ] );
+        };
+
+        if ( ! $this->display['page_header'] ) {
+            $alone = ':not(:has(:not(' . $no_room( 'page_header' ) . ')~* ' . $content . '))';
+            $group = ' .wp-block-group:has(.wp-block-post-title):has(~' . $content . '):not(.has-background)';
+            $body  = 'body' . $alone;
+            // Without the title nothing is left to keep apart either.
+            $bare = 'body.' . self::NO_TITLE . $alone;
+            $css .= $body . ' :has(' . $content . '),' . $body . $group . '{margin-top:0!important;padding-top:0!important}'
+                . $bare . ' ' . $holder . ':has(.wpuf-ud-root){margin-top:0!important}'
+                . $body . $group . '>.wp-block-spacer:first-child,' . $bare . $group . '>.wp-block-spacer{display:none!important}'
+                . $body . '>:has(' . $content . '){padding-top:' . self::EDGE . '!important}';
+        }
+
+        if ( ! $this->display['page_footer'] ) {
+            $last = ':has(' . $content . '):not(:has(~:not(' . $no_room( 'page_footer' ) . ')))';
+            $css .= 'body ' . $last . '{margin-bottom:0!important;padding-bottom:0!important}'
+                . 'body>' . $last . '{padding-bottom:' . self::EDGE . '!important}';
+        }
+
+        return $css;
     }
 
     /**

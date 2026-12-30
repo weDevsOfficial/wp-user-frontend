@@ -219,6 +219,29 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
         $this->assertStringNotContainsString( '<script', $css );
     }
 
+    public function test_the_room_for_a_header_or_footer_that_is_off_goes_too() {
+        $css = function ( array $settings ) {
+            return $this->style( $this->open( '[wpuf_user_listing id="' . $this->directory( $settings ) . '"]' ) );
+        };
+
+        foreach ( [ 'twentytwentyfive', 'default' ] as $theme ) {
+            switch_theme( $theme );
+
+            $none = $css( [] );
+            $this->assertStringNotContainsString( 'margin-top:0', $none, 'a page with its header keeps the room of the theme' );
+            $this->assertStringNotContainsString( 'margin-bottom:0', $none );
+
+            $no_header = $css( [ 'page_header' => false ] );
+            $this->assertStringContainsString( '{margin-top:0!important;padding-top:0!important}', $no_header );
+            $this->assertStringContainsString( '{padding-top:' . Page_Frame::EDGE . '!important}', $no_header );
+            $this->assertStringNotContainsString( 'margin-bottom:0', $no_header, 'the footer is still there' );
+
+            $no_footer = $css( [ 'page_footer' => false ] );
+            $this->assertStringContainsString( '{padding-bottom:' . Page_Frame::EDGE . '!important}', $no_footer );
+            $this->assertStringNotContainsString( 'margin-top:0', $no_footer );
+        }
+    }
+
     public function test_without_the_search_box_a_search_in_the_request_is_not_used() {
         self::factory()->user->create( [ 'display_name' => 'Zoe Unique' ] );
         self::factory()->user->create( [ 'display_name' => 'Adam Other' ] );

@@ -269,9 +269,11 @@ export default function IconSelectorInput( { optionField, field, value, onChange
                                         aria-label={ __( 'Search icons', 'wp-user-frontend' ) }
                                         className="w-full"
                                     />
-                                    <div className="text-xs text-gray-500 mt-1">
-                                        { iconCountLabel }
-                                    </div>
+                                    { ! loadError && (
+                                        <div className="text-xs text-gray-500 mt-1">
+                                            { iconCountLabel }
+                                        </div>
+                                    ) }
                                 </div>
 
                                 <div className="wpuf-icon-grid-container" style={ { maxHeight: 210, overflowY: 'auto', padding: 10 } }>

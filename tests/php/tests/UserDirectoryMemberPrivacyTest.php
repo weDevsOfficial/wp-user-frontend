@@ -105,4 +105,15 @@ class UserDirectoryMemberPrivacyTest extends WP_UnitTestCase {
         $this->assertStringContainsString( 'wpuf_field_visibility_wpuf_profile_phone', wp_json_encode( $args['meta_query'] ) );
         $this->assertNotContains( self::$member, ( new WP_User_Query( $args + [ 'fields' => 'ID' ] ) )->get_results() );
     }
+
+    public function test_a_list_sorted_by_a_hidden_field_leaves_out_members_who_hid_it() {
+        update_user_meta( self::$member, 'wpuf_profile_phone', '555-0101' );
+
+        $args = ( new \WeDevs\Wpuf\Pro\Platform\UserDirectory\MemberPrivacy() )->query( [ 'meta_key' => 'wpuf_profile_phone', 'orderby' => 'meta_value' ] );
+        $ids  = wpuf()->platform()->get( \WeDevs\Wpuf\Platform\Stores\UserStore::class )->sorted_query( $args + [ 'fields' => 'ID' ] )->get_results();
+
+        // No value, and nothing hidden: listed.
+        $this->assertContains( (string) self::$viewer, $ids );
+        $this->assertNotContains( (string) self::$member, $ids );
+    }
 }

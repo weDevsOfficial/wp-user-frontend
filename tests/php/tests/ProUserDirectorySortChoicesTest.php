@@ -42,6 +42,10 @@ class ProUserDirectorySortChoicesTest extends WP_UnitTestCase {
             ],
         ];
 
+        return wp_list_pluck( $this->members()->browse( $settings )['sort'], 'label', 'value' );
+    }
+
+    private function members() {
         $c = wpuf()->platform();
         // The tests do not boot Pro's directory module; a directory service that says Pro is on.
         $directories = new class( $c->get( UserDirectoryStore::class ), $c->get( UserStore::class ) ) extends DirectoryService {
@@ -49,9 +53,46 @@ class ProUserDirectorySortChoicesTest extends WP_UnitTestCase {
                 return true;
             }
         };
-        $members = new MemberService( $directories, $c->get( UserDirectoryStore::class ), $c->get( UserStore::class ), $c->get( MemberContentStore::class ) );
 
-        return wp_list_pluck( $members->browse( $settings )['sort'], 'label', 'value' );
+        return new MemberService( $directories, $c->get( UserDirectoryStore::class ), $c->get( UserStore::class ), $c->get( MemberContentStore::class ) );
+    }
+
+    public function test_members_without_a_value_in_the_sorted_field_come_last() {
+        $ids = [];
+
+        foreach ( [ 'd' => 'delta', 'none' => null, 'b' => 'bravo', 'blank' => '', 'a' => 'alpha' ] as $name => $value ) {
+            $ids[ $name ] = self::factory()->user->create( [ 'role' => 'author', 'display_name' => $name ] );
+
+            if ( null !== $value ) {
+                add_user_meta( $ids[ $name ], 'wpuf_team', $value );
+            }
+        }
+
+        // Stored twice: still one row.
+        add_user_meta( $ids['a'], 'wpuf_team', 'zulu' );
+
+        $settings = [
+            'roles'              => [ 'author' ],
+            'users_per_page'     => 2,
+            'orderby'            => 'wpuf_team',
+            'about_tabs_content' => [ [ 'type' => 'meta_field', 'meta_key' => 'wpuf_team', 'label' => 'Team' ] ],
+        ];
+        $names    = function ( $order, $search = '' ) use ( $settings ) {
+            $names = [];
+
+            foreach ( [ 1, 2, 3 ] as $page ) {
+                $data  = $this->members()->members( 0, $settings, [ 'order' => $order, 'page' => $page, 'search' => $search ] );
+                $names = array_merge( $names, wp_list_pluck( $data['items'], 'name' ) );
+            }
+
+            $this->assertSame( count( $names ), $data['total'] );
+
+            return $names;
+        };
+
+        $this->assertSame( [ 'a', 'b', 'd', 'none', 'blank' ], $names( 'asc' ) );
+        $this->assertSame( [ 'd', 'b', 'a', 'none', 'blank' ], $names( 'desc' ) );
+        $this->assertSame( [ 'none' ], $names( 'asc', 'none' ) );
     }
 
     public function test_a_visitor_sorts_only_by_fields_they_can_see_and_the_directory_order() {

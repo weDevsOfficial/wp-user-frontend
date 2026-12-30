@@ -150,6 +150,26 @@ class UserDirectoryMembersRestTest extends WP_UnitTestCase {
         $this->assertSame( 3, $page['total'] );
     }
 
+    public function test_a_number_field_sorts_by_number_and_leaves_other_user_queries_alone() {
+        $ids = self::factory()->user->create_many( 3, [ 'role' => 'author' ] );
+
+        add_user_meta( $ids[0], 'team_order', '10' );
+        add_user_meta( $ids[1], 'team_order', '9' );
+
+        $args  = [ 'role' => 'author', 'meta_key' => 'team_order', 'orderby' => 'meta_value_num', 'order' => 'ASC', 'fields' => 'ID' ]; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+        $other = null;
+        $nest  = function () use ( &$other, &$nest ) {
+            remove_action( 'pre_user_query', $nest, 1 );
+            $other = ( new WP_User_Query( [ 'role' => 'author', 'number' => 1 ] ) )->request;
+        };
+
+        add_action( 'pre_user_query', $nest, 1 );
+
+        $this->assertEquals( [ $ids[1], $ids[0], $ids[2] ], wpuf()->platform()->get( \WeDevs\Wpuf\Platform\Stores\UserStore::class )->sorted_query( $args )->get_results() );
+        $this->assertStringNotContainsString( 'wpuf_sort', $other );
+        $this->assertStringNotContainsString( 'wpuf_sort', ( new WP_User_Query( [ 'role' => 'author' ] ) )->request );
+    }
+
     public function test_comments_on_password_protected_posts_stay_hidden() {
         $user      = self::factory()->user->create( [ 'role' => 'author' ] );
         $open      = self::factory()->post->create( [ 'post_status' => 'publish' ] );

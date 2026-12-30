@@ -619,6 +619,25 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
     /**
      * `?search_by=` and `?orderby=` take only the fields the directory offers: no test of a hidden value.
      */
+    public function test_the_block_list_sorted_by_a_field_keeps_members_without_a_value() {
+        $ids = self::factory()->user->create_many( 3, [ 'role' => 'author' ] );
+
+        add_user_meta( $ids[0], 'wpuf_team', 'delta' );
+        add_user_meta( $ids[1], 'wpuf_team', 'bravo' );
+
+        $result = wpuf_ud_get_users(
+            [
+                'roles'        => [ 'author' ],
+                'orderby'      => 'wpuf_team',
+                'order'        => 'asc',
+                'directory_id' => 1,
+            ]
+        );
+
+        $this->assertSame( [ $ids[1], $ids[0], $ids[2] ], wp_list_pluck( $result['users'], 'ID' ) );
+        $this->assertSame( 3, $result['total'] );
+    }
+
     public function test_the_page_address_cannot_search_or_sort_by_a_hidden_field() {
         $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
         update_user_meta( $member, 'secret_code', 'zq81' );

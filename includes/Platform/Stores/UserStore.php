@@ -182,7 +182,7 @@ class UserStore implements DataStore {
      * @return array { users: \WP_User[], total: int }
      */
     public function members( array $args ) {
-        $query = new \WP_User_Query(
+        $query = $this->sorted_query(
             array_merge(
                 $args,
                 [
@@ -199,6 +199,52 @@ class UserStore implements DataStore {
             'users' => $users,
             'total' => (int) $query->get_total(),
         ];
+    }
+
+    /**
+     * A user query that lists users without a value in the field they are sorted by
+     * last, in both directions. WordPress leaves them out (`meta_key` is a condition too).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param array $args WP_User_Query arguments
+     *
+     * @return \WP_User_Query
+     */
+    public function sorted_query( array $args ) {
+        $orderby = $args['orderby'] ?? '';
+
+        if ( empty( $args['meta_key'] ) || isset( $args['meta_value'] ) || ! in_array( $orderby, [ 'meta_value', 'meta_value_num' ], true ) ) {
+            return new \WP_User_Query( $args );
+        }
+
+        $sort = static function ( $query ) use ( $args, $orderby ) {
+            global $wpdb;
+
+            // Another query of a callback of this hook is not ours.
+            if ( $query->get( 'wpuf_sort_key' ) !== $args['meta_key'] ) {
+                return;
+            }
+
+            $value = 'meta_value_num' === $orderby ? 'wpuf_sort.sort_value + 0' : 'wpuf_sort.sort_value';
+            $order = 'DESC' === strtoupper( (string) ( $args['order'] ?? '' ) ) ? 'DESC' : 'ASC';
+
+            // One row a user, also when the field is stored more than once.
+            $query->query_from   .= $wpdb->prepare( " LEFT JOIN ( SELECT user_id, MIN( meta_value ) AS sort_value FROM {$wpdb->usermeta} WHERE meta_key = %s AND meta_value <> '' GROUP BY user_id ) AS wpuf_sort ON wpuf_sort.user_id = {$wpdb->users}.ID", $args['meta_key'] );
+            $query->query_orderby = "ORDER BY wpuf_sort.sort_value IS NULL ASC, {$value} {$order}, {$wpdb->users}.ID ASC";
+        };
+
+        $args['wpuf_sort_key'] = $args['meta_key'];
+        $plain                 = array_diff_key( $args, [ 'meta_key' => 1 ] );
+        $plain['orderby']      = 'ID';
+
+        add_action( 'pre_user_query', $sort );
+
+        $query = new \WP_User_Query( $plain );
+
+        remove_action( 'pre_user_query', $sort );
+
+        return $query;
     }
 
     /**

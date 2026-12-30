@@ -112,6 +112,52 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
     }
 
     /**
+     * Pay per post and pricing fields on one form: a saved draft asked for the pay-per-post price only, could not be
+     * edited before, and went live with the dearer choice. It stays a draft now and is charged when it is submitted.
+     */
+    public function test_a_saved_draft_with_pricing_fields_is_paid_when_it_is_submitted() {
+        do_action( 'rest_api_init' );
+        $settings = [ 'post_type' => 'post', 'post_status' => 'publish', 'post_permission' => 'everyone', 'draft_post' => 'on', 'payment_options' => 'true', 'choose_payment_option' => 'enable_pay_per_post', 'pay_per_post_cost' => '10' ];
+        update_option( 'wpuf_dashboard', [ 'enable_post_edit' => 'yes', 'disable_publish_edit' => 'off', 'disable_pending_edit' => 'off' ] );
+        $this->add_field( [ 'input_type' => 'text', 'template' => 'post_title', 'name' => 'post_title', 'is_meta' => 'no' ] );
+        $this->add_field( [ 'input_type' => 'pricing_radio', 'template' => 'pricing_radio', 'name' => 'plan', 'is_meta' => 'yes', 'inline' => 'no', 'required' => 'yes', 'help' => '', 'css' => '', 'label' => 'Plan', 'options' => [ 'basic' => 'Basic', 'gold' => 'Gold' ], 'prices' => [ 'basic' => '5', 'gold' => '50' ], 'wpuf_visibility' => [ 'selected' => 'everyone', 'choices' => [] ] ] );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+
+        $send  = function ( $method, $path, array $values ) {
+            $request = new WP_REST_Request( $method, '/wpuf/v1/forms/' . $this->form_id . $path );
+            $request->set_body_params( $values + [ 'post_title' => 'Listing', 'page_id' => 0, 'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ) ] );
+
+            return rest_do_request( $request );
+        };
+        $state = function ( $post ) {
+            return [ get_post_status( $post ), (string) get_post_meta( $post, '_wpuf_payment_status', true ), (string) get_post_meta( $post, '_wpuf_pricing_field_cost', true ), (string) get_post_meta( $post, 'plan', true ) ];
+        };
+
+        update_post_meta( $this->form_id, 'wpuf_form_settings', $settings + [ 'enable_pricing_payment' => 'on' ] );
+        $draft = $send( 'POST', '/drafts', [ 'plan' => 'gold' ] )->get_data()['post_id'];
+        $this->assertSame( [ 'draft', '', '', 'gold' ], $state( $draft ), 'nothing to pay yet' );
+
+        // The member may go on with it, and a required price field can not be left out.
+        $this->assertSame( 200, $send( 'POST', '/drafts', [ 'plan' => 'basic', 'post_id' => $draft ] )->get_status() );
+        $this->assertSame( [ 'draft', '', '', 'basic' ], $state( $draft ) );
+        $this->assertGreaterThanOrEqual( 400, $send( 'PUT', '/submissions/' . $draft, [ 'plan' => '' ] )->get_status() );
+        $this->assertSame( 'draft', get_post_status( $draft ) );
+
+        $response = $send( 'PUT', '/submissions/' . $draft, [ 'plan' => 'gold' ] );
+        $this->assertStringContainsString( 'wpuf_pay', (string) wp_json_encode( $response->get_data() ) );
+        $this->assertSame( [ 'pending', 'pending', '50', 'gold' ], $state( $draft ) );
+
+        // Paid: live with what was paid for.
+        wpuf()->subscription->payment_received( [ 'post_id' => $draft, 'pack_id' => 0 ], false );
+        $this->assertSame( [ 'publish', 'completed', '50', 'gold' ], $state( $draft ) );
+
+        // A form without this payment asks for the draft as before.
+        update_post_meta( $this->form_id, 'wpuf_form_settings', $settings );
+        $plain = $send( 'POST', '/drafts', [ 'plan' => 'basic' ] )->get_data()['post_id'];
+        $this->assertSame( 'pending', $state( $plain )[1] );
+    }
+
+    /**
      * A guest post on a form with e-mail verification gets no payment redirect: its order is recorded
      * at insert, and the verification link sends it to payment instead of publishing it.
      *

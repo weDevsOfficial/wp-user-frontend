@@ -158,6 +158,76 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
     }
 
     /**
+     * The quantity is stored with the choice: a saved draft opens with it, in both designs, is charged for it, and a
+     * submitted post keeps it.
+     */
+    public function test_the_quantity_of_a_pricing_field_is_kept() {
+        do_action( 'rest_api_init' );
+        update_post_meta( $this->form_id, 'wpuf_form_settings', [ 'post_type' => 'post', 'post_status' => 'publish', 'edit_post_status' => 'publish', 'post_permission' => 'everyone', 'draft_post' => 'on', 'enable_pricing_payment' => 'on' ] );
+        update_option( 'wpuf_dashboard', [ 'enable_post_edit' => 'yes', 'disable_publish_edit' => 'off', 'disable_pending_edit' => 'off' ] );
+        $common = [ 'is_meta' => 'yes', 'inline' => 'no', 'required' => 'no', 'help' => '', 'css' => '', 'enable_quantity' => 'yes', 'show_price_label' => 'yes', 'first' => '', 'selected' => '', 'options' => [ 'basic' => 'Basic', 'gold' => 'Gold', "men's" => "Men's" ], 'prices' => [ 'basic' => '5', 'gold' => '50', "men's" => '7' ], 'wpuf_visibility' => [ 'selected' => 'everyone', 'choices' => [] ], 'wpuf_cond' => null, 'width' => 'large' ];
+        $field  = function ( $type, $name ) use ( $common ) {
+            return [ 'input_type' => 'pricing_' . $type, 'template' => 'pricing_' . $type, 'name' => $name, 'label' => $name, 'id' => 9 ] + $common;
+        };
+        $this->add_field( [ 'input_type' => 'text', 'template' => 'post_title', 'name' => 'post_title', 'is_meta' => 'no' ] );
+        $this->add_field( $field( 'radio', 'plan' ) );
+        $this->add_field( $field( 'checkbox', 'more' ) );
+        $this->add_field( [ 'input_type' => 'column_field', 'template' => 'column_field', 'name' => 'columns', 'is_meta' => 'no', 'inner_fields' => [ 'column-1' => [ $field( 'dropdown', 'size' ) ], 'column-2' => [ $field( 'multiselect', 'kinds' ) ] ] ] );
+
+        $member = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $member );
+        $send = function ( $method, $path, array $values ) {
+            $request = new WP_REST_Request( $method, '/wpuf/v1/forms/' . $this->form_id . $path );
+            $request->set_body_params( $values + [ 'post_title' => 'Listing', 'page_id' => 0, 'wpuf_nonce' => wp_create_nonce( 'wpuf_form_add' ) ] );
+            $response = rest_do_request( $request );
+            $this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+            return $response->get_data();
+        };
+        $picks = [ 'plan' => 'gold', 'plan_qty' => '3', 'more' => [ 'basic', "men's" ], 'more_qty' => [ 'basic' => '2', 'gold' => '1', "men's" => '4' ], 'size' => 'basic', 'size_qty' => '6', 'kinds' => [ 'gold' ], 'kinds_qty' => [ 'basic' => '1', 'gold' => '2' ] ];
+        $kept  = [ 'plan' => 3, 'more' => [ 'basic' => 2, "men's" => 4 ], 'size' => 6, 'kinds' => [ 'gold' => 2 ] ];
+        $draft = $send( 'POST', '/drafts', $picks )['post_id'];
+        $this->assertEquals( $kept, get_post_meta( $draft, '_wpuf_pricing_qty', true ) );
+
+        // What the new design gets.
+        $facts = ( new WeDevs\Wpuf\Pro\Frontend\Field_Facts() )->add_facts( [ 'form_type' => 'post', 'post_id' => $draft, 'fields' => [ $field( 'radio', 'plan' ) + [ 'value' => 'gold' ], $field( 'checkbox', 'more' ) + [ 'value' => [ 'basic', "men's" ] ] ] ] )['fields'];
+        $this->assertSame( [ '3', $kept['more'] ], [ $facts[0]['qty_values'], $facts[1]['qty_values'] ] );
+
+        // What the classic markup shows, new copy and classic copy.
+        foreach ( [ 'WeDevs\Wpuf\Pro\Fields\\', 'WeDevs\Wpuf\Pro\Legacy\Frontend\Fields\\' ] as $space ) {
+            foreach ( [ [ 'Radio', 'radio', 'plan', [ 1, 3, 1 ] ], [ 'Checkbox', 'checkbox', 'more', [ 2, 1, 4 ] ], [ 'Dropdown', 'dropdown', 'size', [ 6 ] ], [ 'MultiSelect', 'multiselect', 'kinds', [ 1, 2, 1 ] ] ] as list( $class, $type, $name, $boxes ) ) {
+                $class = $space . 'Field_Pricing_' . $class;
+
+                if ( ! class_exists( $class ) ) {
+                    continue;
+                }
+
+                ob_start();
+                ( new $class() )->render( $field( $type, $name ), $this->form_id, 'post', $draft );
+                preg_match_all( '/class="wpuf-pricing-quantity".*?value="(\d+)"/s', $html = ob_get_clean(), $found );
+                $this->assertSame( $boxes, array_map( 'intval', $found[1] ), $class );
+
+                if ( 'radio' === $type ) {
+                    $this->assertSame( 2, preg_match_all( '/disabled=/', $html ), 'only the box of the picked option is open' );
+                }
+            }
+        }
+
+        // Saved again with other quantities, then submitted: charged for what is stored.
+        $send( 'POST', '/drafts', [ 'post_id' => $draft, 'plan_qty' => '1' ] + $picks );
+        $this->assertArrayNotHasKey( 'plan', get_post_meta( $draft, '_wpuf_pricing_qty', true ) );
+        $send( 'PUT', '/submissions/' . $draft, $picks );
+        $this->assertEquals( $kept, get_post_meta( $draft, '_wpuf_pricing_qty', true ) );
+        $this->assertEquals( 3 * 50 + 2 * 5 + 4 * 7 + 6 * 5 + 2 * 50, get_post_meta( $draft, '_wpuf_pricing_field_cost', true ) );
+
+        // The price of a submitted post is fixed, its quantities too.
+        update_post_meta( $draft, '_wpuf_payment_status', 'completed' );
+        wp_update_post( [ 'ID' => $draft, 'post_status' => 'publish' ] );
+        $send( 'PUT', '/submissions/' . $draft, [ 'plan_qty' => '9', 'more_qty' => [ 'basic' => '9' ], 'size_qty' => '9' ] + $picks );
+        $this->assertEquals( $kept, get_post_meta( $draft, '_wpuf_pricing_qty', true ) );
+    }
+
+    /**
      * A guest post on a form with e-mail verification gets no payment redirect: its order is recorded
      * at insert, and the verification link sends it to payment instead of publishing it.
      *

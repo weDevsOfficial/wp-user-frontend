@@ -1506,9 +1506,8 @@
     border-radius: 6px;
 }
 
-/* Repeat field: a list of entries, each input with its remove / add icon
-   buttons in line at the right (the layout is in Pro's frontend-fields.css);
-   entries of several fields sit in a light box. */
+/* Repeat field: a list of entries with one Add button below (the layout is in
+   Pro's frontend-fields.css); entries of several fields sit in a light box. */
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container > p {
     margin: 0 0 4px !important;
     color: var(--wpuf-m-text);
@@ -1523,12 +1522,11 @@
     background: none !important;
 }
 
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-instance {
-    margin: 0 0 8px;
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-table th {
+    color: var(--wpuf-m-text);
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-instance--group {
-    padding: 12px;
     border: 1px solid var(--wpuf-m-border);
     border-radius: var(--wpuf-m-radius);
     background: color-mix(in srgb, var(--wpuf-m-input-bg) 60%, transparent);
@@ -1540,21 +1538,21 @@
 }
 
 .wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-controls .wpuf-repeat-btn {
-    width: 42px;
-    height: 42px;
-    min-height: 42px;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
     padding: 0 !important;
-    border: 1px solid var(--wpuf-m-border) !important;
-    border-radius: var(--wpuf-m-radius) !important;
-    background: var(--wpuf-m-input-bg) !important;
+    border: 0 !important;
+    border-radius: var(--wpuf-m-radius-sm, 6px) !important;
+    background: transparent !important;
     box-shadow: none !important;
     color: var(--wpuf-m-muted) !important;
 }
 
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-controls .wpuf-repeat-btn:hover:not(:disabled),
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-controls .wpuf-repeat-btn:focus-visible {
-    border-color: var(--wpuf-m-accent) !important;
-    color: var(--wpuf-m-accent) !important;
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-controls .wpuf-remove-repeat:hover:not(:disabled),
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-controls .wpuf-remove-repeat:focus-visible {
+    background: color-mix(in srgb, #dc2626 10%, transparent) !important;
+    color: #dc2626 !important;
     outline: none;
 }
 
@@ -1562,9 +1560,33 @@
     box-shadow: 0 0 0 3px var(--wpuf-m-ring) !important;
 }
 
-.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-controls .wpuf-remove-repeat:hover:not(:disabled) {
-    border-color: #dc2626 !important;
-    color: #dc2626 !important;
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container > .wpuf-add-repeat {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 14px !important;
+    border: 1px solid var(--wpuf-m-border) !important;
+    border-radius: var(--wpuf-m-radius) !important;
+    background: var(--wpuf-m-input-bg) !important;
+    box-shadow: none !important;
+    color: var(--wpuf-m-text) !important;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container > .wpuf-add-repeat:hover,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container > .wpuf-add-repeat:focus-visible {
+    border-color: var(--wpuf-m-accent) !important;
+    color: var(--wpuf-m-accent) !important;
+    outline: none;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container > .wpuf-add-repeat:focus,
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container .wpuf-repeat-controls .wpuf-repeat-btn:focus {
+    outline: none;
+}
+
+.wpuf-frontend.wpuf-form-root form.wpuf-form-add.wpuf-form-add:not(.wpuf-theme-style) ul.wpuf-form.wpuf-form .wpuf-repeat-container > .wpuf-add-repeat:focus-visible {
+    box-shadow: 0 0 0 3px var(--wpuf-m-ring) !important;
 }
 
 /* Insert Photo: a small ghost button above the editor. */

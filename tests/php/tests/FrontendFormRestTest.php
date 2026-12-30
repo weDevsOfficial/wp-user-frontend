@@ -1190,6 +1190,27 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
+     * A Repeat Field without inner fields (made before 4.1.9) is one stored text: sent as a list by
+     * a form that was touched, as the text itself by one that was not.
+     */
+    public function test_an_old_repeat_field_keeps_its_entries() {
+        $old  = [ 'template' => 'repeat_field', 'input_type' => 'repeat', 'name' => 'phones' ];
+        $rows = $old + [ 'inner_fields' => [ [ 'template' => 'text_field', 'input_type' => 'text', 'name' => 'a' ] ] ];
+        $save = function ( $field, $value ) {
+            $_POST = [ 'phones' => wp_slash( $value ) ];
+            $meta  = ( $this->savers()['new'] )::prepare_meta_fields( [ $field ] )[0]['phones'];
+            $_POST = [];
+
+            return $meta;
+        };
+
+        $this->assertSame( 'one | two', $save( $old, [ 'one', 'two' ] ) );
+        $this->assertSame( 'one | two', $save( $old, 'one | two' ) );
+        $this->assertSame( '', $save( $old, '' ) );
+        $this->assertSame( '', $save( $rows, 'no rows' ), 'rows are never a text' );
+    }
+
+    /**
      * Both PHP copies print a 0 before the multiselect, so an emptied one is sent, and names in an Ajax box.
      */
     public function test_the_php_taxonomy_field_can_be_emptied_and_shows_names() {

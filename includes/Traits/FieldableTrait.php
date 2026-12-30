@@ -1283,6 +1283,9 @@ trait FieldableTrait {
                             );
 
                         $meta_key_value[ $value['name'] ] = implode( self::$separator, $sanitized_repeater );
+                    } elseif ( empty( $value['inner_fields'] ) && is_string( $repeater_value ) ) {
+                        // Not touched on an edit: the React form sends the stored text back as it is.
+                        $meta_key_value[ $value['name'] ] = wpuf_strip_shortcodes_fully( sanitize_text_field( $repeater_value ) );
                     } else {
                         $meta_key_value[ $value['name'] ] = '';
                     }

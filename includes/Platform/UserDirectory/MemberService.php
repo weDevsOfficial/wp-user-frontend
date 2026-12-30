@@ -278,16 +278,7 @@ class MemberService {
         foreach ( (array) ( $settings['about_tabs_content'] ?? [] ) as $item ) {
             if ( is_array( $item ) && in_array( $item['type'] ?? '', [ 'meta_field', 'meta' ], true ) && ! empty( $item['search_by_meta'] ) && ! empty( $item['meta_key'] ) && 'user_email' !== $item['meta_key'] && ! self::is_secret_key( $item['meta_key'] ) ) {
                 // A field this visitor may not see is no search choice either: the match count would tell its values (wpuf-pro#2029).
-                $roles = (array) ( $item['viewer_roles'] ?? $item['viewer_role'] ?? [ 'all' ] );
-
-                if ( function_exists( 'wpuf_ud_check_field_viewer_access' ) ) {
-                    $access = wpuf_ud_check_field_viewer_access( [ 'viewer_roles' => $roles ] + $item );
-
-                    if ( empty( $access['has_access'] ) ) {
-                        continue;
-                    }
-                } elseif ( [ 'all' ] !== array_values( $roles ) || [ 'all' ] !== array_values( (array) ( $item['viewer_subscription_packs'] ?? [ 'all' ] ) ) ) {
-                    // Without the add-on's access check, a restricted field is no search choice (fail closed).
+                if ( ! self::viewer_may_see( $item ) ) {
                     continue;
                 }
 
@@ -781,7 +772,24 @@ class MemberService {
     }
 
     /**
-     * About meta fields shown in the table (`show_in_listing`): key => label.
+     * Whether the viewer may see an About field's value (its viewer roles and
+     * packs). Without the add-on's check only a field without limits (fail closed).
+     *
+     * @param array $item About item
+     *
+     * @return bool
+     */
+    private static function viewer_may_see( array $item ) {
+        if ( function_exists( 'wpuf_ud_viewer_may_see_value' ) ) {
+            return wpuf_ud_viewer_may_see_value( $item );
+        }
+
+        return [ 'all' ] === array_values( (array) ( $item['viewer_roles'] ?? $item['viewer_role'] ?? [ 'all' ] ) )
+            && [ 'all' ] === array_values( (array) ( $item['viewer_subscription_packs'] ?? [ 'all' ] ) );
+    }
+
+    /**
+     * About meta fields shown in the table (`show_in_listing`) that the viewer may see: key => label.
      *
      * @param array $settings Settings
      *
@@ -791,7 +799,7 @@ class MemberService {
         $listed = [];
 
         foreach ( (array) ( $settings['about_tabs_content'] ?? [] ) as $item ) {
-            if ( is_array( $item ) && in_array( $item['type'] ?? '', [ 'meta_field', 'meta' ], true ) && ! empty( $item['meta_key'] ) && ! empty( $item['show_in_listing'] ) ) {
+            if ( is_array( $item ) && in_array( $item['type'] ?? '', [ 'meta_field', 'meta' ], true ) && ! empty( $item['meta_key'] ) && ! empty( $item['show_in_listing'] ) && self::viewer_may_see( $item ) ) {
                 $key            = sanitize_key( $item['meta_key'] );
                 $listed[ $key ] = ! empty( $item['label'] ) ? (string) $item['label'] : $key;
             }
@@ -1096,19 +1104,8 @@ class MemberService {
             $key = is_array( $item ) && 'meta_field' === ( $item['type'] ?? '' ) ? (string) ( $item['meta_key'] ?? '' ) : '';
 
             // A field this visitor may not see is no sort choice either (its order would tell its values); the directory's own order stays.
-            if ( '' !== $key && $key !== $stored ) {
-                $roles = (array) ( $item['viewer_roles'] ?? $item['viewer_role'] ?? [ 'all' ] );
-
-                if ( function_exists( 'wpuf_ud_check_field_viewer_access' ) ) {
-                    $access = wpuf_ud_check_field_viewer_access( [ 'viewer_roles' => $roles ] + $item );
-
-                    if ( empty( $access['has_access'] ) ) {
-                        continue;
-                    }
-                } elseif ( [ 'all' ] !== array_values( $roles ) || [ 'all' ] !== array_values( (array) ( $item['viewer_subscription_packs'] ?? [ 'all' ] ) ) ) {
-                    // Without the add-on's access check, a restricted field is no sort choice (fail closed).
-                    continue;
-                }
+            if ( '' !== $key && $key !== $stored && ! self::viewer_may_see( $item ) ) {
+                continue;
             }
 
             if ( '' !== $key && ! isset( self::ORDERBY[ $key ] ) && ! self::is_secret_key( $key ) ) {

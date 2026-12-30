@@ -617,8 +617,17 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
     }
 
     /**
-     * `?search_by=` and `?orderby=` take only the fields the directory offers: no test of a hidden value.
+     * The editor gives a user to the parts of a block by context: one saved as an attribute puts a
+     * login name and an e-mail address into the page.
      */
+    public function test_no_block_saves_a_user_in_the_page() {
+        foreach ( glob( WPUF_PRO_ROOT . '/modules/user-directory/src/js/blocks/*/block.json' ) as $file ) {
+            $block = json_decode( file_get_contents( $file ), true );
+
+            $this->assertSame( [], array_intersect( [ 'user', 'userObject' ], array_keys( $block['attributes'] ?? [] ) ), $block['name'] );
+        }
+    }
+
     public function test_the_block_list_sorted_by_a_field_keeps_members_without_a_value() {
         $ids = self::factory()->user->create_many( 3, [ 'role' => 'author' ] );
 
@@ -638,6 +647,9 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
         $this->assertSame( 3, $result['total'] );
     }
 
+    /**
+     * `?search_by=` and `?orderby=` take only the fields the directory offers: no test of a hidden value.
+     */
     public function test_the_page_address_cannot_search_or_sort_by_a_hidden_field() {
         $member = self::factory()->user->create( [ 'role' => 'subscriber' ] );
         update_user_meta( $member, 'secret_code', 'zq81' );

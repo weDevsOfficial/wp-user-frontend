@@ -218,11 +218,12 @@ class UserStore implements DataStore {
             return new \WP_User_Query( $args );
         }
 
-        $sort = static function ( $query ) use ( $args, $orderby ) {
+        $mine = wp_unique_id( 'wpuf_sort_' );
+        $sort = static function ( $query ) use ( $args, $orderby, $mine ) {
             global $wpdb;
 
             // Another query of a callback of this hook is not ours.
-            if ( $query->get( 'wpuf_sort_key' ) !== $args['meta_key'] ) {
+            if ( $query->get( 'wpuf_sort' ) !== $mine ) {
                 return;
             }
 
@@ -234,9 +235,9 @@ class UserStore implements DataStore {
             $query->query_orderby = "ORDER BY wpuf_sort.sort_value IS NULL ASC, {$value} {$order}, {$wpdb->users}.ID ASC";
         };
 
-        $args['wpuf_sort_key'] = $args['meta_key'];
-        $plain                 = array_diff_key( $args, [ 'meta_key' => 1 ] );
-        $plain['orderby']      = 'ID';
+        $plain              = array_diff_key( $args, [ 'meta_key' => 1 ] );
+        $plain['orderby']   = 'ID';
+        $plain['wpuf_sort'] = $mine;
 
         add_action( 'pre_user_query', $sort );
 

@@ -157,15 +157,19 @@ class UserDirectoryMembersRestTest extends WP_UnitTestCase {
         add_user_meta( $ids[1], 'team_order', '9' );
 
         $args  = [ 'role' => 'author', 'meta_key' => 'team_order', 'orderby' => 'meta_value_num', 'order' => 'ASC', 'fields' => 'ID' ]; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+        $store = wpuf()->platform()->get( \WeDevs\Wpuf\Platform\Stores\UserStore::class );
         $other = null;
-        $nest  = function () use ( &$other, &$nest ) {
+        $same  = null;
+        $nest  = function () use ( &$other, &$same, &$nest, $store, $args ) {
             remove_action( 'pre_user_query', $nest, 1 );
             $other = ( new WP_User_Query( [ 'role' => 'author', 'number' => 1 ] ) )->request;
+            $same  = $store->sorted_query( $args )->get_results();
         };
 
         add_action( 'pre_user_query', $nest, 1 );
 
-        $this->assertEquals( [ $ids[1], $ids[0], $ids[2] ], wpuf()->platform()->get( \WeDevs\Wpuf\Platform\Stores\UserStore::class )->sorted_query( $args )->get_results() );
+        $this->assertEquals( [ $ids[1], $ids[0], $ids[2] ], $store->sorted_query( $args )->get_results() );
+        $this->assertEquals( [ $ids[1], $ids[0], $ids[2] ], $same, 'the same sort inside another one' );
         $this->assertStringNotContainsString( 'wpuf_sort', $other );
         $this->assertStringNotContainsString( 'wpuf_sort', ( new WP_User_Query( [ 'role' => 'author' ] ) )->request );
     }

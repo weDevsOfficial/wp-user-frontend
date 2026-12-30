@@ -792,7 +792,7 @@
     top: calc(100% + 6px);
     left: 0;
     box-sizing: border-box;
-    min-width: 100%;
+    min-width: max(100%, 140px); /* a narrow column of a Repeat Field row: the options stay on one line */
     max-width: min(420px, 90vw);
     padding: 4px;
     border: 1px solid var(--wpuf-m-border, #e5e7eb);

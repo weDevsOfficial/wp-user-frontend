@@ -574,7 +574,7 @@ class Frontend_Form_Ajax {
             }
 
             if ( ! empty( $taxonomy_vars ) ) {
-                $this->set_custom_taxonomy( $post_id, $taxonomy_vars );
+                $this->set_custom_taxonomy( $post_id, $taxonomy_vars, $is_new_submission );
             } else {
                 $this->set_default_taxonomy( $post_id );
             }

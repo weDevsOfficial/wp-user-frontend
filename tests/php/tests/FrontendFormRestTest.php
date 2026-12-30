@@ -1131,6 +1131,24 @@ class FrontendFormRestTest extends WP_UnitTestCase {
                 $saver->form_settings['default_category'] = [ $form ];
                 $this->assertSame( [ $form ], $this->categories( $run( [ $category ], [ 'category' => $empty ], [], false ) ), "$copy $type new, form default" );
 
+                $this->assertSame( [ $form ], $this->categories( $run( [ $category ], [ 'category' => $empty ], [ $books ], true ) ), "$copy $type emptied, form default" );
+
+                // A saved draft that was never submitted is still a new post, also when it is saved again.
+                foreach ( [ [ 'default_cat' => '-1' ], [ 'default_cat' => [ $form ] ], [ 'default_category' => [ $form ] ] ] as $settings ) {
+                    $saver->form_settings = [ 'post_type' => 'post' ] + $settings;
+                    $post                 = self::factory()->post->create( [ 'post_status' => 'draft', 'post_category' => [ $books ] ] );
+                    update_post_meta( $post, '_wpuf_draft_pending', 1 );
+                    $_POST = [ 'category' => $empty, 'post_id' => $post ];
+
+                    foreach ( [ null, true ] as $is_new ) {
+                        $saver->set_custom_taxonomy( $post, [ $category ], $is_new );
+                        $this->assertSame( [ is_array( reset( $settings ) ) ? $form : $site ], $this->categories( $post ), "$copy $type draft " . key( $settings ) );
+                    }
+                }
+
+                $_POST                = [];
+                $saver->form_settings = [ 'post_type' => 'post', 'default_category' => [ $form ] ];
+
                 foreach ( [ [ $category, $other ], [ $other, $category ] ] as $fields ) {
                     foreach ( [ true, false ] as $is_edit ) {
                         $post = $run( $fields, [ 'category' => 'select' === $type ? (string) $books : [ (string) $books ], 'wpuf_topic' => $empty ], [ $books ], $is_edit );
@@ -1147,6 +1165,28 @@ class FrontendFormRestTest extends WP_UnitTestCase {
 
         unset( $_REQUEST['_wpnonce'] );
         unregister_taxonomy( 'wpuf_topic' );
+    }
+
+    /**
+     * Save Draft, Save Draft again, Submit, all with an empty Multi Select: the default stays.
+     */
+    public function test_a_draft_with_an_empty_list_is_submitted_with_the_default_category() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $form_d = self::factory()->category->create( [ 'name' => 'Form default' ] );
+
+        foreach ( [ (int) get_option( 'default_category' ) => [], $form_d => [ 'default_cat' => [ $form_d ] ] ] as $expected => $settings ) {
+            $form_id = $this->category_form( [ 'type' => 'multiselect', 'exclude_type' => 'exclude', 'exclude' => [] ], [ 'post_status' => 'publish', 'draft_post' => 'on' ] + $settings );
+            $input   = $this->submission( $form_id, [ 'category' => '0' ] );
+            $draft   = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $input )->get_data();
+            $post_id = $draft['post_id'];
+            $this->assertSame( [ $expected ], $this->categories( $post_id ), 'draft' );
+
+            $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $input + [ 'post_id' => $post_id ] );
+            $this->assertSame( [ $expected ], $this->categories( $post_id ), 'saved again' );
+
+            $this->assertSame( 200, $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $post_id, $input + [ 'wpuf_form_status' => 'new' ] )->get_status() );
+            $this->assertSame( [ 'publish', [ $expected ] ], [ get_post_status( $post_id ), $this->categories( $post_id ) ], 'submitted' );
+        }
     }
 
     /**

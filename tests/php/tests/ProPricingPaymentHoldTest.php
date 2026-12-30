@@ -209,6 +209,8 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
 
                 if ( 'radio' === $type ) {
                     $this->assertSame( 2, preg_match_all( '/disabled=/', $html ), 'only the box of the picked option is open' );
+                    // The classic submit turns disabled inputs on: every option's quantity was sent, the last one counted.
+                    $this->assertSame( 1, preg_match_all( '/\sname="plan_qty"/', $html ), 'only this box has a name' );
                 }
             }
         }

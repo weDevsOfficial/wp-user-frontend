@@ -114,7 +114,7 @@ class Modules_Preview extends Pro_Prompt {
             ],
             'zapier/zapier.php' => [
                 'name'        => __( 'Zapier', 'wp-user-frontend' ),
-                'description' => __( 'Send form submissions to Zapier to pass them on to other apps.', 'wp-user-frontend' ),
+                'description' => __( 'Send new users to Zapier when they register through a form, to pass them on to other apps.', 'wp-user-frontend' ),
                 'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/zapier/',
                 'thumbnail'   => 'zapier.svg',
             ],
@@ -172,10 +172,16 @@ class Modules_Preview extends Pro_Prompt {
                 'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/stripe/',
                 'thumbnail'   => 'wpuf-stripe.svg',
             ],
+            'razorpay/wpuf-razorpay.php' => [
+                'name'        => __( 'Razorpay Payment', 'wp-user-frontend' ),
+                'description' => __( 'Take payments for subscriptions and paid posts with Razorpay.', 'wp-user-frontend' ),
+                'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/',
+                'thumbnail'   => 'razorpay.png',
+            ],
             'seo/wpuf-seo.php' => [
                 'name'        => __( 'SEO Settings', 'wp-user-frontend' ),
-                'description' => __( 'Set the search engine title and description of user directory and profile pages.', 'wp-user-frontend' ),
-                'plugin_uri'  => 'https://wedevs.com/products/plugins/wp-user-frontend-pro/seo-settings/',
+                'description' => __( 'Keep the profile pages of your members out of search engines.', 'wp-user-frontend' ),
+                'plugin_uri'  => 'https://wedevs.com/docs/wp-user-frontend-pro/modules/',
                 'thumbnail'   => 'wpuf-seo.svg',
             ],
         ];

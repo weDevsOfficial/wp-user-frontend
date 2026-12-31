@@ -35,4 +35,34 @@ class ModulesPreviewScreenTest extends WP_UnitTestCase {
         $this->assertNotEmpty( $data['upgradeUrl'] );
         $this->assertStringNotContainsString( '&amp;', $data['upgradeUrl'] );
     }
+
+    /**
+     * The free page previews every Pro module with Pro's own name, text, link and picture. User Directory is a free module there.
+     */
+    public function test_the_preview_says_what_pro_says() {
+        if ( ! function_exists( 'wpuf_pro_get_modules' ) ) {
+            $this->markTestSkipped( 'WPUF Pro is not loaded.' );
+        }
+
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+
+        $preview = ( new ReflectionClass( \WeDevs\Wpuf\Free\Modules_Preview::class ) )->newInstanceWithoutConstructor()->pro_modules_info();
+        $free    = [];
+        $pro     = [];
+
+        foreach ( $preview as $id => $module ) {
+            $free[ $id ] = [ $module['name'], $module['description'], $module['plugin_uri'], $module['thumbnail'] ];
+            $this->assertFileExists( WPUF_ROOT . '/assets/images/modules/' . $module['thumbnail'] );
+        }
+
+        foreach ( rest_do_request( new WP_REST_Request( 'GET', '/wpuf/v1/admin/modules' ) )->get_data()['items'] as $module ) {
+            $pro[ $module['id'] ] = [ $module['name'], $module['description'], $module['docs'], basename( $module['thumbnail'] ) ];
+        }
+
+        unset( $pro['user-directory/userlisting.php'] );
+        ksort( $free );
+        ksort( $pro );
+
+        $this->assertSame( $pro, $free );
+    }
 }

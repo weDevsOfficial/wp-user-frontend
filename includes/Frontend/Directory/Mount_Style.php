@@ -31,7 +31,8 @@ class Mount_Style {
     ];
 
     /**
-     * Corner sizes; soft is the kit's own. An avatar keeps the shape of its layout.
+     * Corner sizes; soft is the kit's own. `photo` is for photos that are no circle: a round one keeps the shape of
+     * its design. `pill` is for labels, tags and round icons.
      */
     const CORNERS = [
         'square' => [
@@ -39,12 +40,15 @@ class Mount_Style {
             '--wpuf-fe-radius-lg'     => '0px',
             '--wpuf-fe-radius-xl'     => '0px',
             '--wpuf-ud-own-radius-sm' => '0px',
+            '--wpuf-ud-own-photo'     => '0px',
+            '--wpuf-ud-own-pill'      => '0px',
         ],
         'round'  => [
             '--wpuf-fe-radius'        => '20px',
             '--wpuf-fe-radius-lg'     => '24px',
             '--wpuf-fe-radius-xl'     => '24px',
             '--wpuf-ud-own-radius-sm' => '12px',
+            '--wpuf-ud-own-photo'     => '24px',
         ],
     ];
 

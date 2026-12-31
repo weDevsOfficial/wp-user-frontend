@@ -304,6 +304,7 @@ class UserDirectoryPageDisplayTest extends WP_UnitTestCase {
         $this->assertSame( '', $this->mount_style( [ 'corner_style' => '9px;}' ] ) );
         $this->assertStringContainsString( '--wpuf-fe-radius:0px;', $this->mount_style( [ 'corner_style' => 'square' ] ) );
         $this->assertStringContainsString( '--wpuf-fe-radius:20px;', $this->mount_style( [ 'corner_style' => 'round' ] ) );
+        $this->assertStringContainsString( '--wpuf-ud-own-photo:0px;--wpuf-ud-own-pill:0px;', $this->mount_style( [ 'corner_style' => 'square' ] ) );
     }
 
     public function test_the_default_cover() {

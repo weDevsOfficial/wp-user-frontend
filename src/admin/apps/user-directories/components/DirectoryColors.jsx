@@ -103,7 +103,7 @@ export default function DirectoryColors( { draft, onChange } ) {
                     <SwatchPicker id={ `wpuf-ud-${ key }` } label={ label } swatches={ swatches } value={ draft[ key ] } onChange={ ( value ) => onChange( { [ key ]: value } ) } />
                 </Row>
             ) ) }
-            <Row id="wpuf-ud-corner-style" label={ __( 'Corners', 'wp-user-frontend' ) } help={ __( 'Cards, buttons, inputs and the cover. Avatars keep the shape of the layout.', 'wp-user-frontend' ) }>
+            <Row id="wpuf-ud-corner-style" label={ __( 'Corners', 'wp-user-frontend' ) } help={ __( 'Cards, buttons, inputs, labels, photos and the cover. A round photo stays round.', 'wp-user-frontend' ) }>
                 <Select
                     id="wpuf-ud-corner-style"
                     className="w-72"

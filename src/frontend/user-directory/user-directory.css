@@ -720,14 +720,14 @@
 .wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-list .wpuf-avatar--initials,
 .wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-table .wpuf-ud-avatar,
 .wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-table .wpuf-avatar--initials {
-    border-radius: 20px;
+    border-radius: var(--wpuf-ud-own-photo, 20px);
 }
 
 .wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-list .wpuf-ud-avatar,
 .wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-list .wpuf-avatar--initials,
 .wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-table .wpuf-ud-avatar,
 .wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-table .wpuf-avatar--initials {
-    border-radius: 10px;
+    border-radius: var(--wpuf-ud-own-photo, 10px);
 }
 
 /* A square avatar fills the card's width up to its size (develop's big photo layouts). */
@@ -756,7 +756,7 @@
     justify-content: center;
     width: 24px;
     height: 24px;
-    border-radius: 999px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
 }
 
 /* Pagination: the kit's buttons, centred, the current page in the layout's colour. */
@@ -956,7 +956,7 @@
     justify-content: center;
     width: 44px;
     height: 44px;
-    border-radius: 999px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
     background: var(--wpuf-ud-primary-soft);
     color: var(--wpuf-ud-primary);
 }
@@ -1053,7 +1053,7 @@
     justify-content: center;
     width: 20px;
     height: 20px;
-    border-radius: 999px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
     background: var(--wpuf-ud-primary);
 }
 
@@ -1367,7 +1367,7 @@
 
 .wpuf-frontend .wpuf-ud-files__count {
     padding: 0 8px;
-    border-radius: 999px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
     background: var(--wpuf-ud-primary-soft);
     color: var(--wpuf-ud-primary);
     font-size: 12px;
@@ -1587,7 +1587,7 @@
     min-width: 18px;
     height: 18px;
     padding: 0 4px;
-    border-radius: 999px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
     background: var(--wpuf-ud-primary);
     color: var(--wpuf-ud-primary-text);
     font-size: 11px;
@@ -1860,7 +1860,7 @@
     align-items: center;
     padding: 2px 10px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
     background: var(--wpuf-ud-primary-wash);
     color: var(--wpuf-ud-primary);
     font: inherit;

@@ -33,9 +33,9 @@ import UserPicker from './UserPicker';
 // Avatar size that suits each directory layout (develop's getOptimalAvatarSize).
 const AVATAR_FOR_LAYOUT = { 'layout-1': '48', 'layout-2': '128', 'layout-3': '128', 'layout-4': '192', 'layout-5': '128', 'layout-6': '256', 'layout-7': '256', 'layout-8': '128', 'layout-9': '128', 'layout-10': '128', 'layout-11': '80', 'layout-12': '80', 'layout-13': '256', 'layout-14': '80', 'layout-15': '256', 'layout-16': '256', 'layout-17': '128', 'layout-18': '128' };
 
-// Pro's cards that show the About fields ticked for the list (MemberService::FIELD_LAYOUTS).
 // Pro's cards whose photo fills the card: the avatar size is its height (src/frontend/user-directory/layouts.js, `fills`).
 const FILLED_LAYOUTS = [ 'layout-13', 'layout-15', 'layout-16' ];
+// Pro's cards that show the About fields ticked for the list (MemberService::FIELD_LAYOUTS).
 const FIELD_LAYOUTS = [ 'layout-11', 'layout-12', 'layout-13', 'layout-14', 'layout-15', 'layout-16', 'layout-17', 'layout-18' ];
 
 // An on/off setting as the server reads it (MemberService::enabled(): unset is on).

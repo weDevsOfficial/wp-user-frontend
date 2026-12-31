@@ -258,7 +258,32 @@
     padding-block: 8px;
 }
 
-/* Photos: round at the size of the setting, or filling their area */
+/* Photos: at the size of the setting, as far as the card has room, or filling the width of the card */
+
+.wpuf-frontend .wpuf-ud-tile {
+    --wpuf-ud-card: calc(100cqi / var(--wpuf-ud-columns, 1));
+    --wpuf-ud-photo: min(var(--wpuf-ud-size, 96px), var(--wpuf-ud-card) - 84px);
+}
+
+.wpuf-frontend .wpuf-ud-tile:is(.wpuf-ud-tile--cover, .wpuf-ud-tile--contact, .wpuf-ud-tile--expert, .wpuf-ud-tile--glass, .wpuf-ud-tile--wide) :is(.wpuf-ud-avatar, .wpuf-avatar--initials) {
+    width: var(--wpuf-ud-photo) !important;
+    height: var(--wpuf-ud-photo) !important;
+    font-size: calc(var(--wpuf-ud-photo) * 0.36) !important;
+}
+
+/* Beside the label, which stays on one line or two. */
+.wpuf-frontend .wpuf-ud-tile--contact {
+    --wpuf-ud-photo: min(var(--wpuf-ud-size, 80px), var(--wpuf-ud-card) * 0.45);
+}
+
+/* Beside the name, which keeps more than half of the card. */
+.wpuf-frontend .wpuf-ud-tile--expert {
+    --wpuf-ud-photo: min(var(--wpuf-ud-size, 80px), var(--wpuf-ud-card) * 0.38);
+}
+
+.wpuf-frontend .wpuf-ud-tile--wide {
+    --wpuf-ud-photo: min(var(--wpuf-ud-size, 128px), 26cqi);
+}
 
 .wpuf-frontend .wpuf-ud-tile__photo {
     display: block;
@@ -426,7 +451,7 @@
     position: relative;
     container-type: inline-size;
     overflow: hidden;
-    aspect-ratio: 1;
+    aspect-ratio: calc(1 / var(--wpuf-ud-share, 1));
     border-radius: var(--wpuf-fe-radius);
 }
 
@@ -585,7 +610,7 @@
 .wpuf-frontend .wpuf-ud-tile--portraits {
     container-type: inline-size;
     overflow: hidden;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: calc(0.8 / var(--wpuf-ud-share, 1));
     border-radius: var(--wpuf-fe-radius-lg);
     background: var(--wpuf-ud-primary-soft);
 }
@@ -677,7 +702,7 @@
 /* Two on a phone: taller, the name and the line under it, so the bar leaves the face free. */
 @container (max-width: 559.98px) {
     .wpuf-frontend .wpuf-ud-tile--portraits {
-        aspect-ratio: 2 / 3;
+        aspect-ratio: calc(0.667 / max(var(--wpuf-ud-share, 1), 0.9));
     }
 }
 
@@ -720,7 +745,7 @@
     }
 
     .wpuf-frontend .wpuf-ud-tile--portraits {
-        aspect-ratio: 1;
+        aspect-ratio: calc(1 / var(--wpuf-ud-share, 1));
     }
 
     .wpuf-frontend .wpuf-ud-tile__go {
@@ -743,7 +768,7 @@
 }
 
 .wpuf-frontend .wpuf-ud-tile--story .wpuf-ud-tile__frame {
-    aspect-ratio: 4 / 5;
+    aspect-ratio: calc(0.8 / var(--wpuf-ud-share, 1));
     border-radius: 0;
 }
 
@@ -777,7 +802,7 @@
 
 @container (max-width: 559.98px) {
     .wpuf-frontend .wpuf-ud-tile--story .wpuf-ud-tile__frame {
-        aspect-ratio: 1;
+        aspect-ratio: calc(1 / var(--wpuf-ud-share, 1));
     }
 }
 
@@ -841,7 +866,7 @@
 
 @container (max-width: 819.98px) {
     .wpuf-frontend .wpuf-ud-tile--wide {
-        grid-template-columns: min(var(--wpuf-ud-photo), 84px) minmax(0, 1fr);
+        grid-template-columns: var(--wpuf-ud-photo) minmax(0, 1fr);
         align-items: start;
         gap: 8px 14px;
         padding: 14px;
@@ -853,16 +878,6 @@
 
     .wpuf-frontend .wpuf-ud-tile--wide > .wpuf-ud-tile__photo {
         grid-row: 1 / span 3;
-    }
-
-    .wpuf-frontend .wpuf-ud-tile--wide .wpuf-avatar--initials {
-        font-size: 28px !important;
-    }
-
-    .wpuf-frontend .wpuf-ud-tile--wide .wpuf-ud-avatar {
-        width: 100% !important;
-        height: auto !important;
-        aspect-ratio: 1;
     }
 
     .wpuf-frontend .wpuf-ud-tile--wide .wpuf-ud-tile__more {
@@ -1084,6 +1099,30 @@
 
 .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-profile__photo .wpuf-profile-photo__remove {
     inset: 10px 10px auto auto;
+}
+
+/* Photo Panel and Split Header have a cover only when the directory has a default one; the photo lies over it. */
+.wpuf-frontend.wpuf-ud-root:not([style*="--wpuf-ud-own-cover"]) .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--split) .wpuf-ud-profile__cover {
+    display: none;
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--split) .wpuf-ud-profile__cover {
+    height: 176px;
+    margin-bottom: 24px;
+}
+
+.wpuf-frontend.wpuf-ud-root[style*="--wpuf-ud-own-cover"] :is(.wpuf-ud-profile--panel .wpuf-ud-profile__card, .wpuf-ud-profile--split .wpuf-ud-profile__stage) {
+    margin: -112px 24px 0;
+}
+
+@container (max-width: 559.98px) {
+    .wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--split) .wpuf-ud-profile__cover {
+        height: 128px;
+    }
+
+    .wpuf-frontend.wpuf-ud-root[style*="--wpuf-ud-own-cover"] :is(.wpuf-ud-profile--panel .wpuf-ud-profile__card, .wpuf-ud-profile--split .wpuf-ud-profile__stage) {
+        margin: -88px 12px 0;
+    }
 }
 
 /* Photo Panel */

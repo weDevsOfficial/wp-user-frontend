@@ -34,6 +34,8 @@ import UserPicker from './UserPicker';
 const AVATAR_FOR_LAYOUT = { 'layout-1': '48', 'layout-2': '128', 'layout-3': '128', 'layout-4': '192', 'layout-5': '128', 'layout-6': '256', 'layout-7': '256', 'layout-8': '128', 'layout-9': '128', 'layout-10': '128', 'layout-11': '80', 'layout-12': '80', 'layout-13': '256', 'layout-14': '80', 'layout-15': '256', 'layout-16': '256', 'layout-17': '128', 'layout-18': '128' };
 
 // Pro's cards that show the About fields ticked for the list (MemberService::FIELD_LAYOUTS).
+// Pro's cards whose photo fills the card: the avatar size is its height (src/frontend/user-directory/layouts.js, `fills`).
+const FILLED_LAYOUTS = [ 'layout-13', 'layout-15', 'layout-16' ];
 const FIELD_LAYOUTS = [ 'layout-11', 'layout-12', 'layout-13', 'layout-14', 'layout-15', 'layout-16', 'layout-17', 'layout-18' ];
 
 // An on/off setting as the server reads it (MemberService::enabled(): unset is on).
@@ -480,6 +482,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                 { pro && FIELD_LAYOUTS.includes( draft.directory_layout ) && (
                                     <p id="wpuf-ud-layout-fields" className="m-0 mt-4 text-sm text-gray-500">
                                         { __( 'This design can also show About fields, such as a job title and a team: under Profile Content, tick "Show in the member list" on a field. The first one is the line under the name, the second one the label.', 'wp-user-frontend' ) }
+                                        { 'layout-15' === draft.directory_layout && ' ' + __( 'Portraits has room for these two only; the bio and the other fields show on the profile.', 'wp-user-frontend' ) }
                                     </p>
                                 ) }
                             </div>
@@ -638,7 +641,7 @@ export default function SetupPage( { id: routeId, context } ) {
                             <Row
                                 label={ __( 'Avatar Size', 'wp-user-frontend' ) }
                                 /* translators: %s: avatar size in pixels */
-                                help={ recommended ? sprintf( __( 'Avatar size in the directory (profiles are not changed). Recommended for this layout: %1$s×%1$s px.', 'wp-user-frontend' ), recommended ) : __( 'Avatar size in the directory (profiles are not changed).', 'wp-user-frontend' ) }
+                                help={ ( recommended ? sprintf( __( 'Avatar size in the directory (profiles are not changed). Recommended for this layout: %1$s×%1$s px.', 'wp-user-frontend' ), recommended ) : __( 'Avatar size in the directory (profiles are not changed).', 'wp-user-frontend' ) ) + ( FILLED_LAYOUTS.includes( draft.directory_layout ) ? ' ' + __( 'In this design the photo fills the card: a smaller size makes it lower.', 'wp-user-frontend' ) : '' ) }
                             >
                                 <div role="radiogroup" aria-label={ __( 'Avatar Size', 'wp-user-frontend' ) } className="flex flex-wrap gap-2">
                                     { lockedSizes.map( ( size ) => {

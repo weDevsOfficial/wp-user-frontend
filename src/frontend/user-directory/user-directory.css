@@ -421,6 +421,7 @@
 /* The grid: 1 column on phones, the layout's columns at full width */
 
 .wpuf-frontend .wpuf-ud-grid {
+    --wpuf-ud-columns: 1;
     display: grid;
     grid-template-columns: 1fr;
     gap: 24px;
@@ -441,24 +442,28 @@
     .wpuf-frontend .wpuf-ud--cols-2 .wpuf-ud-grid,
     .wpuf-frontend .wpuf-ud--cols-3 .wpuf-ud-grid,
     .wpuf-frontend .wpuf-ud--cols-4 .wpuf-ud-grid {
+        --wpuf-ud-columns: 2;
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @container (min-width: 760px) {
     .wpuf-frontend .wpuf-ud--cols-4 .wpuf-ud-grid {
+        --wpuf-ud-columns: 3;
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
 @container (min-width: 900px) {
     .wpuf-frontend .wpuf-ud--cols-3 .wpuf-ud-grid {
+        --wpuf-ud-columns: 3;
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
 @container (min-width: 1000px) {
     .wpuf-frontend .wpuf-ud--cols-4 .wpuf-ud-grid {
+        --wpuf-ud-columns: 4;
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }

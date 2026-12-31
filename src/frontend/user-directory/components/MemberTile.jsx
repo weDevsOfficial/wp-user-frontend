@@ -10,7 +10,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { icons } from '@wpuf/frontend-kit';
 
-import { photoSize, tileFields } from '../layouts';
+import { photoShare, tileFields } from '../layouts';
 import Light from './Light';
 import MemberAvatar from './MemberAvatar';
 import { contactsOf } from './Profile';
@@ -64,7 +64,6 @@ function Links( { member, lines, text } ) {
  */
 export default function MemberTile( { member, layout, fields, eager, avatarSize, href, onOpen, tagHref, onTag } ) {
     const { title, label, text, facts } = tileFields( fields, member.cells );
-    const size = photoSize( layout, avatarSize );
     // New tab / window: let the browser follow the link.
     const inPlace = ( run ) => ( event ) => {
         if ( event.metaKey || event.ctrlKey || event.shiftKey || 1 === event.button ) {
@@ -75,7 +74,7 @@ export default function MemberTile( { member, layout, fields, eager, avatarSize,
         run();
     };
 
-    const photo = <span className="wpuf-ud-tile__photo" aria-hidden="true"><MemberAvatar member={ member } size={ size } eager={ eager } /></span>;
+    const photo = <span className="wpuf-ud-tile__photo" aria-hidden="true"><MemberAvatar member={ member } size={ avatarSize } eager={ eager } /></span>;
     const chip = label && <span className="wpuf-ud-tile__label">{ label }</span>;
     const name = <h3 className="wpuf-ud-tile__name"><a href={ href } onClick={ inPlace( () => onOpen( member ) ) }>{ member.name }</a></h3>;
     const job = title && <p className="wpuf-ud-tile__title">{ title }</p>;
@@ -114,5 +113,5 @@ export default function MemberTile( { member, layout, fields, eager, avatarSize,
         glass: () => <><Light src={ member.avatar } /><div className="wpuf-ud-tile__sheet">{ photo }{ name }{ job }{ chip }{ bio }{ list }{ foot }</div></>,
     };
 
-    return <li className={ `wpuf-ud-tile wpuf-ud-tile--${ layout.kind }` } style={ { '--wpuf-ud-photo': `${ size }px` } }>{ designs[ layout.kind ]() }</li>;
+    return <li className={ `wpuf-ud-tile wpuf-ud-tile--${ layout.kind }` } style={ layout.fills ? { '--wpuf-ud-share': photoShare( avatarSize ) } : { '--wpuf-ud-size': `${ avatarSize }px` } }>{ designs[ layout.kind ]() }</li>;
 }

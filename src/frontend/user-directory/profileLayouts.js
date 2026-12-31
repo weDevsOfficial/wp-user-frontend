@@ -17,14 +17,15 @@ export const PROFILE_LAYOUTS = {
     'layout-3': { shape: 'banner', tone: 'blue', cover: true, contact: 'inline', socials: 'icons', actions: 'row', bioTitle: false },
     // Purple card with a sidebar, no cover.
     'layout-4': { shape: 'sidebar', tone: 'purple', cover: false, contact: 'list', socials: 'list', actions: 'stack', bioTitle: true, card: true },
-    // Pro, since 5.0.0 (tiles.css). A card with a large photo, the name on it, beside the tabs.
-    'layout-5': { shape: 'panel', tone: 'blue', cover: false, contact: 'rows', socials: 'icons', actions: 'stack', bioTitle: false },
+    // Pro, since 5.0.0 (tiles.css): layout-5 and layout-8 show the cover only with a default cover set.
+    // A card with a large photo, the name on it, beside the tabs.
+    'layout-5': { shape: 'panel', tone: 'blue', cover: true, contact: 'rows', socials: 'icons', actions: 'stack', bioTitle: false },
     // The photo on the cover, the tabs, and a contact card beside them.
     'layout-6': { shape: 'desk', tone: 'blue', cover: true, contact: 'rows', socials: 'icons', actions: 'stack', bioTitle: false },
     // A frosted sheet over the member's cover or photo.
     'layout-7': { shape: 'glass', tone: 'blue', cover: false, contact: 'list', socials: 'icons', actions: 'row', bioTitle: false },
     // The photo, and a panel in the directory's colour.
-    'layout-8': { shape: 'split', tone: 'blue', cover: false, contact: 'list', socials: 'icons', actions: 'row', bioTitle: false },
+    'layout-8': { shape: 'split', tone: 'blue', cover: true, contact: 'list', socials: 'icons', actions: 'row', bioTitle: false },
 };
 
 /**

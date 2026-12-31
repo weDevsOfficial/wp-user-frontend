@@ -22,16 +22,16 @@ export const LAYOUTS = {
     'layout-8': { kind: 'side', cols: 3, tone: 'blue', avatar: 'round', lines: SIDE_LINES },
     'layout-9': { kind: 'side', cols: 3, tone: 'blue', avatar: 'rounded', lines: SIDE_LINES },
     'layout-10': { kind: 'side', cols: 2, tone: 'green', avatar: 'rounded', lines: SIDE_LINES, buttonSide: true },
-    // Pro, since 5.0.0: `tile` = MemberTile.jsx with the About fields ticked for the list; `photo` = the
-    // smallest and largest photo the image size setting gives (none: the photo fills its area).
-    'layout-11': { kind: 'cover', cols: 4, tone: 'blue', avatar: 'round', lines: CARD_LINES, tile: true, photo: [ 64, 112 ] },
-    'layout-12': { kind: 'contact', cols: 4, tone: 'blue', avatar: 'round', lines: CARD_LINES, tile: true, photo: [ 48, 80 ] },
-    'layout-13': { kind: 'framed', cols: 4, tone: 'blue', avatar: 'square', lines: CARD_LINES, tile: true },
-    'layout-14': { kind: 'expert', cols: 3, tone: 'blue', avatar: 'round', lines: CARD_LINES, tile: true, photo: [ 48, 96 ] },
-    'layout-15': { kind: 'portraits', cols: 4, tone: 'blue', avatar: 'square', lines: CARD_LINES, tile: true },
-    'layout-16': { kind: 'story', cols: 4, tone: 'blue', avatar: 'square', lines: CARD_LINES, tile: true },
-    'layout-17': { kind: 'wide', cols: 1, tone: 'blue', avatar: 'square', lines: CARD_LINES, tile: true, photo: [ 80, 160 ] },
-    'layout-18': { kind: 'glass', cols: 4, tone: 'blue', avatar: 'round', lines: CARD_LINES, tile: true, photo: [ 64, 128 ] },
+    // Pro, since 5.0.0: `tile` = MemberTile.jsx with the About fields ticked for the list; `fills` = the
+    // photo fills the width of the card, so the size setting is its height (photoShare()).
+    'layout-11': { kind: 'cover', cols: 4, tone: 'blue', avatar: 'round', lines: CARD_LINES, tile: true },
+    'layout-12': { kind: 'contact', cols: 4, tone: 'blue', avatar: 'round', lines: CARD_LINES, tile: true },
+    'layout-13': { kind: 'framed', cols: 4, tone: 'blue', avatar: 'square', lines: CARD_LINES, tile: true, fills: true },
+    'layout-14': { kind: 'expert', cols: 3, tone: 'blue', avatar: 'round', lines: CARD_LINES, tile: true },
+    'layout-15': { kind: 'portraits', cols: 4, tone: 'blue', avatar: 'square', lines: CARD_LINES, tile: true, fills: true },
+    'layout-16': { kind: 'story', cols: 4, tone: 'blue', avatar: 'square', lines: CARD_LINES, tile: true, fills: true },
+    'layout-17': { kind: 'wide', cols: 1, tone: 'blue', avatar: 'square', lines: CARD_LINES, tile: true },
+    'layout-18': { kind: 'glass', cols: 4, tone: 'blue', avatar: 'round', lines: CARD_LINES, tile: true },
 };
 
 /**
@@ -49,13 +49,13 @@ export function layoutOf( key, pro ) {
 }
 
 /**
- * The photo size of a tile: the image size setting, within what the design has room for.
+ * How high a photo that fills its card is, as a share of the design's full height: 1 at the largest
+ * size setting (256), and lower with every smaller one. Never so low that the name on a portrait covers it.
  *
- * @param {Object} layout Layout.
- * @param {number} size   Image size setting, pixels.
- * @return {number} Pixels.
+ * @param {number} size Image size setting, pixels.
+ * @return {number} Share, up to 1.
  */
-export const photoSize = ( { photo }, size ) => ( photo ? Math.min( photo[ 1 ], Math.max( photo[ 0 ], size ) ) : size );
+export const photoShare = ( size ) => Math.min( 1, Math.round( ( 0.55 + ( 0.45 * size ) / 256 ) * 100 ) / 100 );
 
 /**
  * What a tile shows of the About fields ticked for the list, by their order: the line under the

@@ -383,6 +383,7 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
      * synced pattern, and when the request does not say which block it is.
      */
     public function test_a_block_search_keeps_the_pre_filters_of_its_block() {
+        update_option( 'wpuf_ud_block_fields', [ 'zteam', 'zgone' ] );
         $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile', 'post_status' => 'publish' ] );
         self::factory()->post->create( [ 'post_type' => 'wpuf_input', 'post_parent' => $form, 'post_status' => 'publish', 'post_content' => maybe_serialize( [ 'input_type' => 'select', 'template' => 'dropdown_field', 'name' => 'zteam', 'label' => 'Team', 'options' => [ 'red' => 'Red', 'blue' => 'Blue' ], 'is_meta' => 'yes' ] ) ] );
 
@@ -455,6 +456,7 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
      * is asked: the list, the address, a search, a profile. For a saved directory see UserDirectoryProFiltersTest.
      */
     public function test_free_text_is_never_matched_in_a_block() {
+        update_option( 'wpuf_ud_block_fields', [ 'zteam', 'zcity' ] );
         add_role( 'ztext_role', 'Text', [ 'read' => true ] );
         $ann = self::factory()->user->create( [ 'role' => 'ztext_role', 'display_name' => 'Zann' ] );
         $ben = self::factory()->user->create( [ 'role' => 'ztext_role', 'display_name' => 'Zben' ] );
@@ -509,6 +511,16 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
             unset( $_GET['facets'] );
             $this->assertSame( [ 2, 1 ], [ $search( $visitor, [ 'facets' => [ 'zcity' => 'Rome' ] ] ), $search( $visitor, [ 'facets' => [ 'zteam' => 'red' ] ] ) ] );
         }
+
+        // A field no administrator allowed for blocks (wpuf-pro#2111): a rule lists nobody, a filter is not there.
+        update_option( 'wpuf_ud_block_fields', [] );
+        $this->assertSame( [ [], 0, false ], [ $list( $rule( 'zteam', 'red' ) ), $search( $rule( 'zteam', 'red' ) ), $profile( $rule( 'zteam', 'red' ), $ann ) ] );
+        $_GET['facets'] = [ 'zteam' => 'red' ];
+        $this->assertSame( [ 'Zann', 'Zben' ], $list( $visitor ) );
+        unset( $_GET['facets'] );
+        $this->assertSame( [ [], [ 'wp_role', 'user_registered' ] ], [ array_keys( wpuf_ud_visitor_facets( $visitor + [ 'facet_text' => false ] ) ), array_keys( wpuf_ud_visitor_facets( [ 'filter_fields' => [ 'wp_role', 'user_registered' ], 'facet_text' => false ] ) ) ] );
+        $this->assertSame( [ 'zteam', 'zcity' ], array_keys( wpuf_ud_visitor_facets( $visitor ) ), 'a saved directory is not asked' );
+        update_option( 'wpuf_ud_block_fields', [ 'zteam', 'zcity' ] );
 
         // Files, posts and messages of a member open only when a directory lists them.
         $this->assertTrue( wpuf_ud_is_listed_member( $ann ) );
@@ -586,7 +598,7 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
      */
     public function test_the_first_run_allows_the_fields_editors_already_use() {
         $page = function ( $role, $key, array $extra = [] ) {
-            return self::factory()->post->create( $extra + [ 'post_type' => 'page', 'post_author' => self::factory()->user->create( [ 'role' => $role ] ), 'post_content' => '<!-- wp:group --><div><!-- wp:wpuf-ud/directory {"searchable_fields":["display_name","s' . $key . '"],"orderby":"o' . $key . '"} --><!-- wp:wpuf-ud/custom-field {"metaFieldKey":"' . $key . '"} /--><!-- /wp:wpuf-ud/directory --></div><!-- /wp:group -->' ] );
+            return self::factory()->post->create( $extra + [ 'post_type' => 'page', 'post_author' => self::factory()->user->create( [ 'role' => $role ] ), 'post_content' => '<!-- wp:group --><div><!-- wp:wpuf-ud/directory {"searchable_fields":["display_name","s' . $key . '"],"orderby":"o' . $key . '","filter_fields":["f' . $key . '","wp_role"],"pre_filters":[{"field":"r' . $key . '","value":"x"}]} --><!-- wp:wpuf-ud/custom-field {"metaFieldKey":"' . $key . '"} /--><!-- /wp:wpuf-ud/directory --></div><!-- /wp:group -->' ] );
         };
 
         $page( 'administrator', 'zadmin' );
@@ -594,14 +606,16 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
         $page( 'administrator', 'zold_token' );
         $page( 'administrator', 'ztrash', [ 'post_status' => 'trash' ] );
         $page( 'author', 'zauthor' );
-        self::factory()->post->create( [ 'post_author' => self::factory()->user->create( [ 'role' => 'administrator' ] ), 'post_content' => '[wpuf_user_listing columns="display_name,zcolumn"]' ] );
+        self::factory()->post->create( [ 'post_author' => self::factory()->user->create( [ 'role' => 'administrator' ] ), 'post_content' => '[wpuf_user_listing' . "\n" . 'columns="display_name,zcolumn"]' ] );
+        update_option( 'widget_block', [ 2 => [ 'content' => '<!-- wp:wpuf-ud/custom-field {"metaFieldKey":"zwidget"} /-->' ], '_multiwidget' => 1 ] );
+        update_option( 'widget_text', [ 2 => [ 'text' => '[wpuf_user_listing searchable_fields="ztext"]' ] ] );
         // A guest's post through a form belongs to the default owner, often an administrator.
         update_post_meta( $page( 'administrator', 'zform' ), '_wpuf_form_id', 5 );
 
         delete_option( 'wpuf_ud_block_fields' );
         $keys = \WPUF\UserDirectory\BlockFields::all();
         sort( $keys );
-        $this->assertSame( [ 'ozadmin', 'ozeditor', 'szadmin', 'szeditor', 'zadmin', 'zcolumn', 'zeditor' ], $keys );
+        $this->assertSame( [ 'fzadmin', 'fzeditor', 'ozadmin', 'ozeditor', 'rzadmin', 'rzeditor', 'szadmin', 'szeditor', 'zadmin', 'zcolumn', 'zeditor', 'ztext', 'zwidget' ], $keys );
 
         // Once: what is written later needs an administrator's yes.
         $page( 'administrator', 'zlater' );
@@ -729,6 +743,7 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
      * the chosen fields leaves the view switch in place.
      */
     public function test_the_filter_panel_of_the_block_opens_by_default() {
+        update_option( 'wpuf_ud_block_fields', [ 'team' ] );
         self::factory()->user->create();
         $form = self::factory()->post->create( [ 'post_type' => 'wpuf_profile', 'post_status' => 'publish' ] );
         self::factory()->post->create( [ 'post_type' => 'wpuf_input', 'post_parent' => $form, 'post_status' => 'publish', 'post_content' => maybe_serialize( [ 'input_type' => 'select', 'template' => 'dropdown_field', 'name' => 'team', 'label' => 'Team', 'is_meta' => 'yes', 'options' => [ 'red' => 'Red' ] ] ) ] );

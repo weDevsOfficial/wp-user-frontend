@@ -26,7 +26,7 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
             return;
         }
 
-        foreach ( [ 'includes/Admin/FieldPrivacy.php' => 'WPUF\UserDirectory\Admin\FieldPrivacy', 'includes/FieldVisibility.php' => 'WPUF\UserDirectory\FieldVisibility', 'includes/Tags.php' => 'WPUF\UserDirectory\Tags' ] as $file => $class ) {
+        foreach ( [ 'includes/Admin/FieldPrivacy.php' => 'WPUF\UserDirectory\Admin\FieldPrivacy', 'includes/FieldVisibility.php' => 'WPUF\UserDirectory\FieldVisibility', 'includes/BlockFields.php' => 'WPUF\UserDirectory\BlockFields', 'includes/Tags.php' => 'WPUF\UserDirectory\Tags' ] as $file => $class ) {
             if ( ! class_exists( $class ) ) {
                 require_once $module . $file;
             }
@@ -388,6 +388,7 @@ class UserDirectoryProFiltersTest extends WP_UnitTestCase {
      * What a directory block uses (ProUserDirectoryScopeTest::test_free_text_is_never_matched_in_a_block()).
      */
     public function test_free_text_can_be_refused() {
+        update_option( 'wpuf_ud_block_fields', [ 'team' ] );
         update_user_meta( self::$users['bob'], 'city', 'Rome' );
         $config = [ 'pre_filters' => [ [ 'field' => 'city', 'value' => 'Rome' ] ], 'filter_fields' => [ 'team', 'city' ] ];
         $list   = function ( $text, array $facets = [] ) use ( $config ) {

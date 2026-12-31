@@ -122,6 +122,16 @@ class AdminSubscriptionSplitTest extends WP_UnitTestCase {
         ob_start();
         $profile->profile_subscription_update( $user );
         $profile->profile_subscription_update( $user );
+
+        // No pack chosen, and a pack that was deleted while the screen was open.
+        $gone = self::factory()->post->create( [ 'post_type' => 'wpuf_subscription' ] );
+        wp_delete_post( $gone, true );
+
+        foreach ( [ '-1', (string) $gone ] as $choice ) {
+            $_POST['pack_id'] = $choice;
+            $profile->profile_subscription_update( $user );
+        }
+
         ob_end_clean();
         $_POST    = [];
         $_REQUEST = [];

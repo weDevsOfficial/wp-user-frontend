@@ -420,7 +420,8 @@ class User_Profile {
             }
             wpuf_get_user( $user_id )->subscription()->update_meta( $user_pack );
         } else {
-            if ( $pack_id == '-1' ) {
+            // No pack chosen, or one that was deleted while the screen was open.
+            if ( ! $pack ) {
                 return;
             }
 

@@ -21,7 +21,13 @@ const ID = 'wpuf-ud-title';
 export default function TitleField( { value, saved, error, onChange } ) {
     const [ editing, setEditing ] = useState( false );
     // A directory without a name shows the box, so it reads as a field to fill in.
-    const boxed = editing || ! value || !! error;
+    const boxed = editing || ! value.trim() || !! error;
+
+    // Ends the editing; the focus goes on to the pencil, not to nowhere.
+    const finish = () => {
+        document.getElementById( ID )?.blur();
+        window.requestAnimationFrame( () => document.getElementById( `${ ID }-edit` )?.focus() );
+    };
 
     return (
         <div>
@@ -39,20 +45,22 @@ export default function TitleField( { value, saved, error, onChange } ) {
                                 onChange( saved );
                             }
                         } }
-                        onKeyDown={ ( event ) => 'Enter' === event.key && event.currentTarget.blur() }
+                        onKeyDown={ ( event ) => 'Enter' === event.key && finish() }
                         placeholder={ __( 'Name your directory', 'wp-user-frontend' ) }
                         maxLength={ 200 }
                         aria-label={ __( 'Directory Title', 'wp-user-frontend' ) }
                         aria-invalid={ !! error }
                         aria-describedby={ error ? 'wpuf-ud-title-error' : undefined }
-                        className={ `h-11 max-w-full field-sizing-content text-ellipsis px-2 text-2xl font-bold leading-8 md:text-2xl ${ value ? 'min-w-16' : 'min-w-72' } ${ boxed ? 'pr-10' : 'border-transparent bg-transparent hover:border-gray-300' }` }
+                        className={ `h-11 max-w-full field-sizing-content text-ellipsis px-2 text-2xl font-bold leading-8 md:text-2xl ${ value.trim() ? 'min-w-16' : 'min-w-72' } ${ boxed ? 'pr-10' : 'border-transparent bg-transparent hover:border-gray-300' }` }
                     />
                     { editing && (
                         <Button
                             variant="icon"
                             size="xs"
                             onMouseDown={ ( event ) => event.preventDefault() }
-                            onClick={ () => document.getElementById( ID )?.blur() }
+                            onClick={ finish }
+                            // Tab skips it: it is gone once the field loses the focus (Enter does the same).
+                            tabIndex={ -1 }
                             aria-label={ __( 'Done', 'wp-user-frontend' ) }
                             className="absolute right-2 hover:text-primary"
                         >
@@ -61,7 +69,7 @@ export default function TitleField( { value, saved, error, onChange } ) {
                     ) }
                 </div>
                 { ! boxed && (
-                    <Button variant="icon" size="sm" onClick={ () => document.getElementById( ID )?.focus() } aria-label={ __( 'Edit the directory title', 'wp-user-frontend' ) }>
+                    <Button id={ `${ ID }-edit` } variant="icon" size="sm" onClick={ () => document.getElementById( ID )?.focus() } aria-label={ __( 'Edit the directory title', 'wp-user-frontend' ) }>
                         <Pencil size={ 16 } aria-hidden="true" />
                     </Button>
                 ) }

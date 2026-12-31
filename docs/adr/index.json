@@ -675,7 +675,7 @@
         "wp-user-frontend/includes/Platform/REST/Controllers/LoginController.php",
         "wp-user-frontend/includes/Free/Simple_Login.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-27"
     },
     {
       "id": "wpuf-adr-0028",
@@ -994,7 +994,7 @@
         "wp-user-frontend/includes/Legacy/Frontend/Registration.php",
         "wp-user-frontend/includes/functions/shortcodes.php"
       ],
-      "last_verified": "2026-12-24"
+      "last_verified": "2026-12-27"
     },
     {
       "id": "wpuf-adr-0042",
@@ -1295,7 +1295,7 @@
         "wp-user-frontend/Lib/recaptchalib_noCaptcha.php",
         "wp-user-frontend/Lib/invisible_recaptcha.php"
       ],
-      "last_verified": "2026-12-09"
+      "last_verified": "2026-12-27"
     },
     {
       "id": "wpuf-readme",
@@ -1514,7 +1514,7 @@
       ],
       "related": [],
       "code_paths": [],
-      "last_verified": "2026-12-09"
+      "last_verified": "2026-12-29"
     },
     {
       "id": "wpuf-ref-settings",

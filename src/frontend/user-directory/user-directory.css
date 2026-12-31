@@ -759,6 +759,12 @@
     border-radius: var(--wpuf-ud-own-pill, 999px);
 }
 
+/* The kit's status label and empty tab icon in a profile follow the corners too. */
+
+.wpuf-frontend .wpuf-ud :is(.wpuf-pill, .wpuf-empty-state__icon) {
+    border-radius: var(--wpuf-ud-own-pill, 999px);
+}
+
 /* Pagination: the kit's buttons, centred, the current page in the layout's colour. */
 
 .wpuf-frontend .wpuf-ud .wpuf-pagination {

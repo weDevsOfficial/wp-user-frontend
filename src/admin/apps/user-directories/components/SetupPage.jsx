@@ -10,7 +10,7 @@
 import { useDispatch } from '@wordpress/data';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Accordion, Button, Notice, ErrorState, MultiSelect, NumberInput, PageFooter, PageHeader, PageShell, PicRadio, ProBadge, ProPreview, Select, Skeleton, TextInput, Checkbox, Toggle, UnsavedGuard, notify } from '@wpuf/components';
+import { Accordion, Button, Notice, ErrorState, MultiSelect, NumberInput, PageFooter, PageHeader, PageShell, PicRadio, ProBadge, ProPreview, Select, Skeleton, Checkbox, Toggle, UnsavedGuard, notify } from '@wpuf/components';
 import { AppWindow, ArrowLeft, Columns3, IdCard, LayoutGrid, ListChecks, ListFilter, Palette, Save, Settings2 } from 'lucide-react';
 
 import { addRouteGuard } from '../../../app/client';
@@ -29,6 +29,7 @@ import PageDisplay from './PageDisplay';
 import roleOptions from './roleOptions';
 import Row from './Row';
 import TabsEditor from './TabsEditor';
+import TitleField from './TitleField';
 import UserPicker from './UserPicker';
 
 // Avatar size that suits each directory layout (develop's getOptimalAvatarSize).
@@ -270,7 +271,7 @@ export default function SetupPage( { id: routeId, context } ) {
         setErrors( next );
 
         // Open the section of the first problem and focus it (About items focus themselves).
-        const first = [ [ 'title', 'basics', 'wpuf-ud-title' ], [ 'about', 'content', '' ], [ 'page_max_width', 'display', 'wpuf-ud-page-max-width' ], [ 'cover_image', 'display', 'wpuf-ud-cover-image' ], [ 'users_per_page', 'advanced', 'wpuf-ud-per-page' ], [ 'max_item', 'advanced', 'wpuf-ud-max' ] ].find( ( [ key ] ) => next[ key ] );
+        const first = [ [ 'title', '', 'wpuf-ud-title' ], [ 'about', 'content', '' ], [ 'page_max_width', 'display', 'wpuf-ud-page-max-width' ], [ 'cover_image', 'display', 'wpuf-ud-cover-image' ], [ 'users_per_page', 'advanced', 'wpuf-ud-per-page' ], [ 'max_item', 'advanced', 'wpuf-ud-max' ] ].find( ( [ key ] ) => next[ key ] );
 
         if ( first ) {
             setOpenSections( ( current ) => new Set( [ ...current, first[ 1 ] ] ) );
@@ -391,7 +392,19 @@ export default function SetupPage( { id: routeId, context } ) {
                     { __( 'User Directories', 'wp-user-frontend' ) }
                 </button>
                 <div className="mt-3">
-                    <h1 className="m-0 p-0 text-2xl font-bold leading-8 text-gray-900">{ __( 'Set up your Directory', 'wp-user-frontend' ) }</h1>
+                    { /* The directory's name stands in the place of the heading, which stays for screen readers. */ }
+                    <h1 className={ draft ? 'sr-only' : 'm-0 p-0 text-2xl font-bold leading-8 text-gray-900' }>{ __( 'Set up your Directory', 'wp-user-frontend' ) }</h1>
+                    { draft && (
+                        <TitleField
+                            value={ title }
+                            saved={ initial ? JSON.parse( initial )[ 0 ] : '' }
+                            error={ errors.title }
+                            onChange={ ( next ) => {
+                                setTitle( next );
+                                setErrors( ( current ) => ( { ...current, title: undefined } ) );
+                            } }
+                        />
+                    ) }
                     <p className="m-0 mt-1 text-sm text-gray-500">{ __( 'Choose who is listed, how the directory and the profiles look, and how visitors browse them.', 'wp-user-frontend' ) }</p>
                 </div>
 
@@ -407,23 +420,8 @@ export default function SetupPage( { id: routeId, context } ) {
                             { ...sectionProps( 'basics' ) }
                             icon={ <ListChecks size={ 16 } aria-hidden="true" /> }
                             title={ __( 'Directory Basics', 'wp-user-frontend' ) }
-                            description={ __( 'Name the directory and choose who it lists.', 'wp-user-frontend' ) }
+                            description={ __( 'Choose who the directory lists.', 'wp-user-frontend' ) }
                         >
-                            <Row id="wpuf-ud-title" label={ __( 'Directory Title', 'wp-user-frontend' ) } help={ __( 'A clear name helps you find it later among other directories.', 'wp-user-frontend' ) } error={ errors.title }>
-                                <TextInput
-                                    id="wpuf-ud-title"
-                                    value={ title }
-                                    onChange={ ( next ) => {
-                                        setTitle( next );
-                                        setErrors( ( current ) => ( { ...current, title: undefined } ) );
-                                    } }
-                                    placeholder={ __( 'Directory Title', 'wp-user-frontend' ) }
-                                    maxLength={ 200 }
-                                    aria-invalid={ !! errors.title }
-                                    aria-describedby={ errors.title ? 'wpuf-ud-title-error' : undefined }
-                                    className="h-9 w-full max-w-md px-3 text-sm"
-                                />
-                            </Row>
                             <Row id="wpuf-ud-roles" label={ __( 'Who do you want to include', 'wp-user-frontend' ) } help={ __( 'Only users with these roles are listed.', 'wp-user-frontend' ) }>
                                 <MultiSelect
                                     id="wpuf-ud-roles"

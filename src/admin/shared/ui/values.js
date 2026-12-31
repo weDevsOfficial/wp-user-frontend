@@ -159,7 +159,8 @@ export function multiSelectChoices( options ) {
  * @return {string[]} Keys.
  */
 export function shortList( keys, limit, chosen ) {
-    if ( ! limit || keys.length <= limit ) {
+    // One card more is no longer than the button that would hide it.
+    if ( ! limit || keys.length <= limit + 1 ) {
         return keys;
     }
 

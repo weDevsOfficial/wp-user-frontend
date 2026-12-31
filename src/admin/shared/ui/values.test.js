@@ -78,4 +78,5 @@ test( 'a short list has the chosen key', () => {
     expect( shortList( keys, 3, 'gone' ) ).toEqual( [ 'a', 'b', 'c' ] );
     expect( shortList( keys, 0, 'e' ) ).toEqual( keys );
     expect( shortList( keys, 5, 'e' ) ).toEqual( keys );
+    expect( shortList( keys, 4, 'e' ) ).toEqual( keys );
 } );

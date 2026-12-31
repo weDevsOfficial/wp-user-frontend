@@ -735,10 +735,9 @@ class Payment {
         }
 
         // Create a copy of data for database insert (without profile_id)
+        // The key goes also when it is null: a pack given on the profile screen (wpuf-pro#2119).
         $db_data = $data;
-        if ( isset( $db_data['profile_id'] ) ) {
-            unset( $db_data['profile_id'] );
-        }
+        unset( $db_data['profile_id'] );
 
         if ( ! $result ) {
             // The payment is still granted below (it was paid), but a row that was not written must leave a trace.

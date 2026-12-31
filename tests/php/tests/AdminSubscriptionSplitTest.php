@@ -97,4 +97,39 @@ class AdminSubscriptionSplitTest extends WP_UnitTestCase {
         $this->assertSame( 0, Stores::subscriptions()->set_default_sort_order(), 'nothing left to migrate' );
         delete_transient( 'wpuf_sort_order_migration_done' );
     }
+
+    /**
+     * wpuf-pro#2119: a pack an administrator gives on the profile screen is a recorded payment, once.
+     */
+    public function test_a_pack_given_on_the_profile_screen_is_recorded() {
+        global $wpdb;
+
+        $user = self::factory()->user->create();
+        $pack = self::factory()->post->create( [ 'post_type' => 'wpuf_subscription' ] );
+        update_post_meta( $pack, '_billing_amount', '25' );
+        update_post_meta( $pack, '_expiration_number', '30' );
+        update_post_meta( $pack, '_expiration_period', 'day' );
+        update_post_meta( $pack, '_recurring_pay', 'no' );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+
+        $_POST    = [
+            'pack_id'                 => (string) $pack,
+            'wpuf-subscription-nonce' => wp_create_nonce( 'update-profile_' . $user ),
+        ];
+        $_REQUEST = $_POST;
+        $profile  = ( new ReflectionClass( User_Profile::class ) )->newInstanceWithoutConstructor();
+
+        ob_start();
+        $profile->profile_subscription_update( $user );
+        $profile->profile_subscription_update( $user );
+        ob_end_clean();
+        $_POST    = [];
+        $_REQUEST = [];
+
+        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT status, cost, pack_id, payment_type FROM {$wpdb->prefix}wpuf_transaction WHERE user_id = %d", $user ), ARRAY_A );
+
+        $this->assertCount( 1, $rows );
+        $this->assertSame( [ 'completed', 25.0, $pack, 'bank' ], [ $rows[0]['status'], (float) $rows[0]['cost'], (int) $rows[0]['pack_id'], $rows[0]['payment_type'] ] );
+        $this->assertSame( $pack, (int) get_user_meta( $user, '_wpuf_subscription_pack', true )['pack_id'] );
+    }
 }

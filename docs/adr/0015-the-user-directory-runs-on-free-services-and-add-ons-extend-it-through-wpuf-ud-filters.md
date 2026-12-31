@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0015
 title: "The user directory runs on free services and add-ons extend it through wpuf_ud filters"
-status: "Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes; amended 2026-12-30 for the toolbar, the tag list, viewer limits in the list, the card layouts and the icon sets)"
+status: "Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes; amended 2026-12-30 for the toolbar, the tag list, viewer limits in the list, the card layouts and the icon sets; amended 2026-12-31 for roles that are gone)"
 version: 5.0.0
 as_of: "free 6be7d1af"
 scope: free
@@ -18,12 +18,12 @@ code_paths:
   - wp-user-frontend/src/admin/apps/user-directories/
   - wp-user-frontend/src/frontend/user-directory/
   - wp-user-frontend/modules/user-directory/
-last_verified: 2026-12-24
+last_verified: 2026-12-31
 ---
 
 # The user directory runs on free services and add-ons extend it through wpuf_ud filters
 
-Status: Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes; amended 2026-12-30 for the toolbar, the tag list, viewer limits in the list, the card layouts and the icon sets)
+Status: Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes; amended 2026-12-30 for the toolbar, the tag list, viewer limits in the list, the card layouts and the icon sets; amended 2026-12-31 for roles that are gone)
 
 ## Summary
 
@@ -49,6 +49,7 @@ In the new UI the user directory, admin setup and frontend, is free code: `Direc
 - **[Free]** Search, sort and filter choices must only offer fields the viewer may see; the same rule as reading a member. On the new UI, Search By lists only fields the visitor may see (`free:includes/Platform/UserDirectory/MemberService.php::search_fields()`), and `::members()` accepts a `search_by` only from that list. Without the add-on's field access check (`wpuf_ud_check_field_viewer_access()`), restricted fields are never offered for search or sort.
 - **[Free] Amended 2026-12-30, new UI.** Search, sort, the Grid / List switch and the filter share one row; the filter panel below has the full width. A list of member tags that names a directory (`[wpuf_user_tags directory="ID"]`) has that directory's colours, and its width on the directory's own page: `Frontend_User_Directory::tag_list_look()` answers Pro's filter `wpuf_ud_tag_list_look`.
 - **[Free] Amended 2026-12-30, new UI.** A site header that is off takes the room the theme leaves under it along, and a site footer that is off the room above it: what the page content stands in loses its top or bottom margin and padding, and the page keeps an edge of 32 px, at the bottom plus the margin of the directory itself (`free:includes/Frontend/Directory/Page_Frame.php::space_css()`, `EDGE`). The theme's room stays where something else stands above the content (a title banner, breadcrumbs), where a theme does not use `.entry-content`, `.wp-block-post-content` or `.page-content`, and on every page whose header and footer are on. Check a change here in block and classic themes, with the title on and off, for the list and a profile.
+- **[Free] Amended 2026-12-31, new UI.** A chosen role stays in the settings of a directory and of an About field when the site does not have it at the moment (deleted, or its plugin is off). It matches nobody, and the setup screen shows it as a missing role, so it can be taken out. Only an empty choice means everybody (`free:includes/Platform/UserDirectory/DirectoryService.php::role_keys()`, wpuf-pro#2117).
 - **[Free+Pro] Amended 2026-12-30, both UIs.** An About field ticked for the list keeps its viewer roles and packs there: other viewers get neither the column nor the value (`free:includes/Platform/UserDirectory/MemberService.php::viewer_may_see()`, `pro:modules/user-directory/functions/users.php::wpuf_ud_viewer_may_see_value()`). Search and sort choices follow the same check, and the role rule holds also with "Require Either", as in the profile.
 - **[Free+Pro] Amended 2026-12-30, new UI.** Eight card layouts (`layout-11` to `layout-18`) and four profile layouts (`layout-5` to `layout-8`) are Pro's. Like the older ones they are data and markup of free's app (`free:src/frontend/user-directory/layouts.js`, `components/MemberTile.jsx`, `tiles.css`) and cannot be saved or shown without Pro. The cards show the ticked About fields by their order (line under the name, label, facts; the bio is the text) without a new setting: the page has their labels in `fields`, a member the values in `cells` (`MemberService::FIELD_LAYOUTS`, `fields()`). The older layouts get neither. The classic UI does not offer them and opens a directory saved with one as its table and first profile.
 - **[Free+Pro] Amended 2026-12-30, new UI.** A directory sorted by a profile field lists members without a value in it last, in both directions (`free:UserStore::sorted_query()`, also behind Pro's block list). WordPress leaves them out, so a new member was in neither the list nor the search. A member who hid the field stays out of a list sorted by it. The classic UI is unchanged.

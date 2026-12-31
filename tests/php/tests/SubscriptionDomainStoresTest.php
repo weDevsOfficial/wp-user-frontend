@@ -193,4 +193,40 @@ class SubscriptionDomainStoresTest extends WP_UnitTestCase {
         update_user_meta( get_current_user_id(), '_wpuf_used_trial', 'yes' );
         $this->assertArrayNotHasKey( 'trial_status', wpuf()->subscription->get_subscription( $pack )->meta_value );
     }
+
+    /**
+     * Another pack or another end date starts the reminder mails again, however the pack came (wpuf-pro#2118).
+     */
+    public function test_a_new_pack_starts_the_reminder_mails_again() {
+        $store = \WeDevs\Wpuf\Platform\Stores\Stores::user_packs();
+        $user  = self::factory()->user->create();
+        $sent  = function () use ( $store, $user ) {
+            return [ $store->notice_sent( $user, 'wpuf_pre_sub_exp' ), $store->notice_sent( $user, 'wpuf_post_sub_exp' ) ];
+        };
+        $after = function ( $pack ) use ( $store, $user, $sent ) {
+            $store->mark_notice_sent( $user, 'wpuf_pre_sub_exp' );
+            $store->mark_notice_sent( $user, 'wpuf_post_sub_exp' );
+            $store->write( $user, $pack );
+
+            return $sent();
+        };
+        $pack  = [ 'pack_id' => 5, 'expire' => '2027-02-01 00:00:00', 'posts' => [ 'post' => 3 ] ];
+
+        $this->assertSame( [ false, false ], $after( $pack ), 'the first pack' );
+        $this->assertSame( [ true, true ], $after( [ 'posts' => [ 'post' => 2 ] ] + $pack ), 'a post used up' );
+        $this->assertSame( [ true, true ], $after( [ 'pack_id' => '5' ] + $pack ), 'the id as text' );
+        $this->assertSame( [ false, false ], $after( [ 'expire' => '2027-03-01 00:00:00' ] + $pack ), 'a new end date' );
+        $this->assertSame( [ false, false ], $after( [ 'pack_id' => 6 ] + $pack ), 'another pack' );
+        $this->assertSame( [ true, true ], $after( 'cancel' ), 'cancelled: a mail already sent is not sent again' );
+        $this->assertSame( [ false, false ], $after( $pack ), 'a pack after a cancelled one' );
+
+        // A free pack goes through add_pack(), as one given by an administrator.
+        $free = self::factory()->post->create( [ 'post_type' => 'wpuf_subscription' ] );
+        update_post_meta( $free, '_billing_amount', '0' );
+        update_post_meta( $free, '_expiration_number', '10' );
+        update_post_meta( $free, '_expiration_period', 'day' );
+        $store->mark_notice_sent( $user, 'wpuf_pre_sub_exp' );
+        wpuf_get_user( $user )->subscription()->add_pack( $free, null, false, 'free' );
+        $this->assertSame( [ false, false ], $sent() );
+    }
 }

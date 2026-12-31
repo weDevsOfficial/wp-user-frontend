@@ -196,4 +196,71 @@ class UserDirectoryMembersRestTest extends WP_UnitTestCase {
 
         $this->assertFalse( \WeDevs\Wpuf\Platform\UserDirectory\MemberService::is_secret_key( 'first_name' ) );
     }
+
+    /**
+     * A role that is gone (deleted, or its plugin is off) stays chosen and lists nobody. An empty choice means
+     * everybody, so dropping the role opened the directory and its limited fields (wpuf-pro#2117).
+     */
+    public function test_a_missing_role_never_turns_into_everybody() {
+        $service = wpuf()->platform()->get( \WeDevs\Wpuf\Platform\UserDirectory\DirectoryService::class );
+        $stored  = function ( $id ) {
+            return json_decode( get_post( $id )->post_content, true );
+        };
+
+        add_filter( 'wpuf_ud_skip_free_limits', '__return_true' );
+        self::factory()->user->create( [ 'role' => 'subscriber' ] );
+        $id    = $service->save( 0, 'Gone', [ 'roles' => [ 'zgone' ] ] );
+        $saved = $stored( $id );
+        $this->assertSame( [ 'zgone' ], $saved['roles'] );
+        $this->assertSame( 0, $service->member_count( $saved ) );
+
+        // Saved again for another reason, as the screen sends it.
+        $service->save( $id, 'Gone', [ 'primary_color' => '#111111', 'color_source' => 'custom' ] + $saved );
+        $this->assertSame( [ 'zgone' ], $stored( $id )['roles'] );
+
+        $response = rest_do_request( new WP_REST_Request( 'GET', '/wpuf/v1/user-directories/' . $id . '/members' ) );
+        $this->assertSame( [], $response->get_data()['items'] ?? null );
+
+        // The count on the setup screen.
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        $count = function ( array $roles ) {
+            $request = new WP_REST_Request( 'GET', '/wpuf/v1/admin/user-directories/member-count' );
+            $request->set_query_params( [ 'roles' => $roles ] );
+
+            return rest_do_request( $request )->get_data()['count'];
+        };
+        $this->assertSame( 0, $count( [ 'zgone' ] ) );
+        $this->assertSame( $count( [ 'administrator' ] ), $count( [ 'administrator', 'zgone' ] ) );
+        $this->assertSame( (int) count_users()['total_users'], $count( [ 'all' ] ) );
+
+        // The role is back, with a key that has capital letters too.
+        add_role( 'zgone', 'Gone' );
+        add_role( 'zCapital', 'Capital' );
+        self::factory()->user->create( [ 'role' => 'zgone' ] );
+        self::factory()->user->create( [ 'role' => 'zCapital' ] );
+        $this->assertSame( 1, $service->member_count( $stored( $id ) ) );
+        $service->save( $id, 'Gone', [ 'roles' => [ 'zCapital' ] ] + $saved );
+        $this->assertSame( [ [ 'zCapital' ], 1 ], [ $stored( $id )['roles'], $service->member_count( $stored( $id ) ) ] );
+        remove_role( 'zgone' );
+        remove_role( 'zCapital' );
+
+        // Who may see an About field (saved with Pro's module only, so asked directly).
+        $clean = new ReflectionMethod( $service, 'sanitize_about' );
+        $clean->setAccessible( true );
+        $roles = function ( $viewers, $members ) use ( $clean, $service ) {
+            $item = $clean->invoke( $service, [ [ 'id' => 1, 'type' => 'meta_field', 'label' => 'Phone', 'meta_key' => 'zphone', 'viewer_roles' => $viewers, 'profile_user_roles' => $members ] ] )[0]; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+
+            return [ $item['viewer_roles'], $item['profile_user_roles'] ];
+        };
+        $this->assertSame( [ [ 'zgone' ], [ 'zgone', 'editor' ] ], $roles( [ 'zgone' ], [ 'zgone', 'editor' ] ) );
+        $this->assertSame( [ [ 'guest' ], [ 'all' ] ], $roles( [ 'guest' ], [] ) );
+        $this->assertSame( [ [ 'all' ], [ 'all' ] ], $roles( [], [ '', [ 'x' ] ] ), 'nothing chosen is everybody' );
+
+        // No role picked lists everybody, as before.
+        $service->save( $id, 'Gone', [ 'roles' => [] ] + $saved );
+        $this->assertSame( [ 'all' ], $stored( $id )['roles'] );
+        $service->save( $id, 'Gone', [ 'roles' => [ 'all', 'editor' ] ] + $saved );
+        $this->assertSame( [ 'all' ], $stored( $id )['roles'] );
+        remove_filter( 'wpuf_ud_skip_free_limits', '__return_true' );
+    }
 }

@@ -294,10 +294,6 @@ class Payment_Flow {
             }
 
             wpuf_get_user( $info['user_id'] )->subscription()->add_pack( $info['pack_id'], $profile_id, $recurring, $info['status'] );
-
-            if ( false === $recurring ) {
-                Stores::user_packs()->clear_expiry_notices( $profile_id );
-            }
         }
     }
 

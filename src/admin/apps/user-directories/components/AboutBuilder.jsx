@@ -12,6 +12,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Button, Checkbox, MultiSelect, NumberInput, Select, TextInput, Textarea } from '@wpuf/components';
 import { ChevronDown, FileText, GripVertical, Heading, Image, MessageSquare, Plus, Tag, Trash2 } from 'lucide-react';
 
+import roleOptions from './roleOptions';
 import { SortableList, SortableRow } from './Sortable';
 
 export const TYPES = [
@@ -218,8 +219,8 @@ export default function AboutBuilder( { items = [], data = {}, roles = [], onCha
                                             </>
                                         ) }
 
-                                        { field( `${ key }-proles`, __( 'Profile User Role', 'wp-user-frontend' ), <MultiSelect id={ `${ key }-proles` } options={ profileRoles } value={ item.profile_user_roles } onChange={ ( next ) => update( index, { profile_user_roles: exclusive( next, item.profile_user_roles || [], [ 'all' ] ) } ) } />, __( 'Show this if the viewed profile has one of these roles.', 'wp-user-frontend' ) ) }
-                                        { field( `${ key }-vroles`, __( 'Viewer Role', 'wp-user-frontend' ), <MultiSelect id={ `${ key }-vroles` } options={ viewerRoles } value={ item.viewer_roles } onChange={ ( next ) => update( index, { viewer_roles: exclusive( next, item.viewer_roles || [], [ 'all', 'logged_in' ] ) } ) } />, __( 'Show this only to viewers with these roles. "Guest" is a visitor who is not logged in.', 'wp-user-frontend' ) ) }
+                                        { field( `${ key }-proles`, __( 'Profile User Role', 'wp-user-frontend' ), <MultiSelect id={ `${ key }-proles` } options={ roleOptions( profileRoles, item.profile_user_roles ) } value={ item.profile_user_roles } onChange={ ( next ) => update( index, { profile_user_roles: exclusive( next, item.profile_user_roles || [], [ 'all' ] ) } ) } />, __( 'Show this if the viewed profile has one of these roles.', 'wp-user-frontend' ) ) }
+                                        { field( `${ key }-vroles`, __( 'Viewer Role', 'wp-user-frontend' ), <MultiSelect id={ `${ key }-vroles` } options={ roleOptions( viewerRoles, item.viewer_roles ) } value={ item.viewer_roles } onChange={ ( next ) => update( index, { viewer_roles: exclusive( next, item.viewer_roles || [], [ 'all', 'logged_in' ] ) } ) } />, __( 'Show this only to viewers with these roles. "Guest" is a visitor who is not logged in.', 'wp-user-frontend' ) ) }
 
                                         { 'meta_field' === item.type && (
                                             <>

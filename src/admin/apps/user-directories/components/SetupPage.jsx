@@ -26,6 +26,7 @@ import { aboutErrors, pageWidthError } from '../store/validate';
 import IconPicker from './IconPicker';
 import DirectoryColors, { COLOR_KEYS } from './DirectoryColors';
 import PageDisplay from './PageDisplay';
+import roleOptions from './roleOptions';
 import Row from './Row';
 import TabsEditor from './TabsEditor';
 import UserPicker from './UserPicker';
@@ -427,7 +428,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                 <MultiSelect
                                     id="wpuf-ud-roles"
                                     className="max-w-md"
-                                    options={ [ { value: 'all', label: __( 'All', 'wp-user-frontend' ) }, ...( options.roles || [] ) ] }
+                                    options={ roleOptions( [ { value: 'all', label: __( 'All', 'wp-user-frontend' ) }, ...( options.roles || [] ) ], draft.roles ) }
                                     value={ draft.roles }
                                     onChange={ ( next ) => {
                                         const added = next.find( ( role ) => ! draft.roles.includes( role ) );

@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0049
 title: "Free keeps pack expiry reminder flags and clears them on a new purchase while an add-on sends the reminders"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-31 for every new pack)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -13,16 +13,16 @@ superseded_by: []
 code_paths:
   - wp-user-frontend/includes/Platform/Stores/UserPackStore.php
   - wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php
-last_verified: 2026-12-07
+last_verified: 2026-12-31
 ---
 
 # Free keeps pack expiry reminder flags and clears them on a new purchase while an add-on sends the reminders
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-31 for every new pack)
 
 ## Summary
 
-Free stores per-user flags that a pre-expiry or post-expiry reminder was sent (`wpuf_pre_sub_exp`, `wpuf_post_sub_exp`) and clears them when a one-time pack payment is received, so the next period gets new reminders; free itself sends no reminder mails.
+Free stores per-user flags that a pre-expiry or post-expiry reminder was sent (`wpuf_pre_sub_exp`, `wpuf_post_sub_exp`) and clears them when the user gets another pack or another end date, so the next period gets new reminders; free itself sends no reminder mails.
 
 ## Context
 
@@ -31,7 +31,7 @@ Free stores per-user flags that a pre-expiry or post-expiry reminder was sent (`
 ## Rule
 
 - **[Free]** `UserPackStore::notice_sent()` and `::mark_notice_sent()` read and write the flags (`free:includes/Platform/Stores/UserPackStore.php::notice_sent()`).
-- **[Free]** `Payment_Flow::payment_received()` calls `clear_expiry_notices()` for a non-recurring pack (`free:includes/Admin/Subscriptions/Payment_Flow.php::payment_received()`).
+- **[Free] Amended 2026-12-31, both UIs.** `UserPackStore::write()` clears the flags when the stored pack id or end date changes, however the pack came: a payment, a free pack, an administrator, Paid Memberships Pro or Razorpay (`free:includes/Platform/Stores/UserPackStore.php::write()`, wpuf-pro#2118). Before, only a one-time payment did.
 
 ## Settings that change it
 
@@ -43,7 +43,7 @@ None. The rule holds on every site.
 
 ## Edge cases
 
-- Recurring packs do not clear the flags on renewal.
+- A renewal of a recurring pack changes neither pack nor end date, so the flags stay. The same holds for a post that uses up a part of the pack, and for a cancelled pack.
 
 ## Why
 

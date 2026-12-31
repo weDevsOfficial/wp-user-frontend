@@ -371,7 +371,7 @@
       "id": "wpuf-adr-0015",
       "file": "0015-the-user-directory-runs-on-free-services-and-add-ons-extend-it-through-wpuf-ud-filters.md",
       "title": "The user directory runs on free services and add-ons extend it through wpuf_ud filters",
-      "status": "Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes; amended 2026-12-30 for the toolbar, the tag list, viewer limits in the list, the card layouts and the icon sets)",
+      "status": "Accepted (amended 2026-12-07 for the pre-release fixes; amended 2026-12-09 for the week's changes; amended 2026-12-14 for the classic directory e-mail search; amended 2026-12-29 for page display, colors, corners, default cover and classic themes; amended 2026-12-30 for the toolbar, the tag list, viewer limits in the list, the card layouts and the icon sets; amended 2026-12-31 for roles that are gone)",
       "kind": "architecture",
       "scope": "free",
       "ui": "both",
@@ -395,7 +395,7 @@
         "wp-user-frontend/src/frontend/user-directory/",
         "wp-user-frontend/modules/user-directory/"
       ],
-      "last_verified": "2026-12-24"
+      "last_verified": "2026-12-31"
     },
     {
       "id": "wpuf-adr-0016",
@@ -1150,7 +1150,7 @@
       "id": "wpuf-adr-0049",
       "file": "0049-free-keeps-pack-expiry-reminder-flags-and-clears-them-on-a-new-purchase-while-an-add-on-sends-the-reminders.md",
       "title": "Free keeps pack expiry reminder flags and clears them on a new purchase while an add-on sends the reminders",
-      "status": "Accepted (retroactive: documents existing code)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-31 for every new pack)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -1165,7 +1165,7 @@
         "wp-user-frontend/includes/Platform/Stores/UserPackStore.php",
         "wp-user-frontend/includes/Admin/Subscriptions/Payment_Flow.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-31"
     },
     {
       "id": "wpuf-adr-0050",

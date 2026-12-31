@@ -117,7 +117,8 @@ class UserPackStore implements DataStore {
     }
 
     /**
-     * Store a user's pack meta.
+     * Store a user's pack meta. Another pack or another end date starts the reminder mails again (wpuf-pro#2118);
+     * the same pack with fewer posts left does not.
      *
      * @since WPUF_SINCE
      *
@@ -127,7 +128,16 @@ class UserPackStore implements DataStore {
      * @return void
      */
     public function write( $user_id, $pack ) {
+        $old = $this->read( $user_id );
+        $id  = function ( $value ) {
+            return is_array( $value ) ? [ (int) ( $value['pack_id'] ?? 0 ), (string) ( $value['expire'] ?? '' ) ] : [];
+        };
+
         update_user_meta( $user_id, self::PACK, $pack );
+
+        if ( is_array( $pack ) && $id( $pack ) !== $id( $old ) ) {
+            $this->clear_expiry_notices( $user_id );
+        }
     }
 
     /**
@@ -204,7 +214,7 @@ class UserPackStore implements DataStore {
     }
 
     /**
-     * Clear the "expiry mail sent" flags (a new non-recurring pack).
+     * Clear the "expiry mail sent" flags (write() does it for a new pack or end date).
      *
      * @since WPUF_SINCE
      *

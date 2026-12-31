@@ -368,13 +368,11 @@ class UserDirectoriesController extends RestController {
      * @return \WP_REST_Response
      */
     public function get_member_count( $request ) {
-        $roles = array_values( array_intersect( array_map( 'sanitize_key', (array) $request['roles'] ), array_merge( [ 'all' ], array_keys( wp_roles()->get_names() ) ) ) );
-
         return rest_ensure_response(
             [
                 'count' => $this->service->member_count(
                     [
-                        'roles'         => $roles,
+                        'roles'         => $this->service->role_keys( $request['roles'] ),
                         'exclude_users' => array_map( 'absint', (array) $request['exclude'] ),
                     ]
                 ),

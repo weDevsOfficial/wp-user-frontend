@@ -821,8 +821,7 @@ class DirectoryService {
         }
 
         if ( isset( $input['roles'] ) ) {
-            $all   = wp_list_pluck( $options['roles'], 'value' );
-            $roles = array_values( array_intersect( array_map( 'sanitize_key', (array) $input['roles'] ), array_merge( [ 'all' ], $all ) ) );
+            $roles = $this->role_keys( $input['roles'] );
 
             // No role picked lists everyone, as develop reads an empty list.
             $out['roles'] = ( ! $roles || in_array( 'all', $roles, true ) ) ? [ 'all' ] : $roles;
@@ -902,7 +901,7 @@ class DirectoryService {
         }
 
         if ( isset( $input['about_tabs_content'] ) && is_array( $input['about_tabs_content'] ) ) {
-            $out['about_tabs_content'] = $this->sanitize_about( $input['about_tabs_content'], wp_list_pluck( $options['roles'], 'value' ) );
+            $out['about_tabs_content'] = $this->sanitize_about( $input['about_tabs_content'] );
         }
 
         /**
@@ -918,6 +917,22 @@ class DirectoryService {
          * @param array $options What the screen chooses from (options())
          */
         return (array) apply_filters( 'wpuf_ud_sanitize_settings', $out, $input, $stored, $options );
+    }
+
+    /**
+     * Chosen roles, as they are. A role the site does not have at the moment (deleted, or its plugin is off) stays
+     * and matches nobody: without it an empty choice would be left, which means everybody (wpuf-pro#2117).
+     *
+     * @since WPUF_SINCE
+     *
+     * @param mixed $roles Role keys, also `all`, `guest` and `logged_in`
+     *
+     * @return string[]
+     */
+    public function role_keys( $roles ) {
+        $roles = array_map( 'sanitize_text_field', array_filter( (array) $roles, 'is_string' ) );
+
+        return array_values( array_unique( array_filter( $roles, 'strlen' ) ) );
     }
 
     /**
@@ -1072,15 +1087,13 @@ class DirectoryService {
     /**
      * Pro's About tab items, each key checked by type.
      *
-     * @param array    $items      Items from the screen.
-     * @param string[] $site_roles The site's role keys.
+     * @param array $items Items from the screen.
      *
      * @return array[]
      */
-    private function sanitize_about( array $items, array $site_roles ) {
-        $roles = function ( $value, array $extra = [] ) use ( $site_roles ) {
-            $allowed = array_merge( [ 'all' ], $site_roles, $extra );
-            $value   = array_values( array_intersect( array_map( 'sanitize_key', (array) $value ), $allowed ) );
+    private function sanitize_about( array $items ) {
+        $roles = function ( $value ) {
+            $value = $this->role_keys( $value );
 
             return $value ? $value : [ 'all' ];
         };
@@ -1098,7 +1111,7 @@ class DirectoryService {
                 'type'               => $type,
                 'label'              => sanitize_text_field( (string) ( $item['label'] ?? '' ) ),
                 'profile_user_roles' => $roles( $item['profile_user_roles'] ?? [] ),
-                'viewer_roles'       => $roles( $item['viewer_roles'] ?? [], [ 'guest', 'logged_in' ] ),
+                'viewer_roles'       => $roles( $item['viewer_roles'] ?? [] ),
             ];
 
             if ( in_array( $type, [ 'meta_field', 'image_file' ], true ) ) {

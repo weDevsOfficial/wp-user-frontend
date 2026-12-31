@@ -1171,7 +1171,7 @@
       "id": "wpuf-adr-0050",
       "file": "0050-restricted-posts-stay-hidden-from-visitors-while-an-outdated-add-on-is-stopped.md",
       "title": "Restricted posts stay hidden from visitors while an outdated add-on is stopped",
-      "status": "Accepted (retroactive: documents existing code)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-31 for View Control, pack categories and roles)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -1186,7 +1186,7 @@
       "code_paths": [
         "wp-user-frontend/includes/Platform/VersionGuard.php"
       ],
-      "last_verified": "2026-12-07"
+      "last_verified": "2026-12-31"
     },
     {
       "id": "wpuf-adr-0051",

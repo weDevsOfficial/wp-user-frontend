@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0050
 title: "Restricted posts stay hidden from visitors while an outdated add-on is stopped"
-status: "Accepted (retroactive: documents existing code)"
+status: "Accepted (retroactive: documents existing code; amended 2026-12-31 for View Control, pack categories and roles)"
 version: 5.0.0
 as_of: "free 6f5b6dec"
 scope: free
@@ -12,16 +12,16 @@ supersedes: []
 superseded_by: []
 code_paths:
   - wp-user-frontend/includes/Platform/VersionGuard.php
-last_verified: 2026-12-07
+last_verified: 2026-12-31
 ---
 
 # Restricted posts stay hidden from visitors while an outdated add-on is stopped
 
-Status: Accepted (retroactive: documents existing code)
+Status: Accepted (retroactive: documents existing code; amended 2026-12-31 for View Control, pack categories and roles)
 
 ## Summary
 
-While the version guard keeps an outdated add-on stopped, free filters `the_content` and replaces a post the add-on restricted with "This content is available to members only.", except for site managers and, for posts limited to logged-in users, for logged-in visitors.
+While the version guard keeps an outdated add-on stopped, free filters `the_content` and replaces a post the add-on restricted with "This content is available to members only.", except for site managers and, for posts limited to logged-in users or roles, for those users.
 
 ## Context
 
@@ -29,7 +29,8 @@ While the version guard keeps an outdated add-on stopped, free filters `the_cont
 
 ## Rule
 
-- **[Free]** `VersionGuard::keep_restricted_content()` on `the_content` (priority 99) does nothing unless an add-on needs an update; managers (`Caps::MANAGE_SITE`) see the content; a logged-in-only restriction stays open to logged-in users; any other restriction shows the members-only notice (`free:includes/Platform/VersionGuard.php::keep_restricted_content()`).
+- **[Free]** `VersionGuard::keep_restricted_content()` on `the_content` (priority 99) does nothing unless an add-on needs an update; `free:includes/Platform/ClosedContent.php::can_view()` decides: administrators (`manage_options`) see the content; a restriction to logged-in users stays open to them, with chosen roles only to those roles; what needs a pack shows the members-only notice (`free:includes/Platform/VersionGuard.php::keep_restricted_content()`).
+- **[Free] Amended 2026-12-31, both UIs.** The guard also covers the View Control of the form a post came through and the categories of a pack (`free:includes/Platform/ClosedContent.php`). The shortcodes `[wpuf_restrict]` and `[wpuf_partial_restriction]` were closed already (`free:includes/Frontend/Shortcode.php::pro_restriction_fallback()`). Pro does the same while it waits for an older free (Pro ADR 0002, wpuf-pro#2113).
 
 ## Settings that change it
 
@@ -41,7 +42,7 @@ None. The rule holds on every site.
 
 ## Edge cases
 
-- Logged-in members can read logged-in-only posts; subscription-limited posts stay closed to everyone but managers.
+- Logged-in members can read logged-in-only posts, with chosen roles only members with one of them; subscription-limited posts stay closed to everyone but administrators.
 
 ## Why
 

@@ -72,14 +72,7 @@ class VersionGuard implements Hookable {
     public function keep_restricted_content( $content ) {
         $post = get_post();
 
-        if ( ! $post || ! self::pro_needs_update() || Caps::can( Caps::MANAGE_SITE ) ) {
-            return $content;
-        }
-
-        $display_to = get_post_meta( $post->ID, '_wpuf_res_display', true );
-
-        // Logged-in only stays open to members; a subscription check needs Pro, so it stays closed.
-        if ( ! in_array( $display_to, [ 'loggedin', 'subscription' ], true ) || ( 'loggedin' === $display_to && is_user_logged_in() ) ) {
+        if ( ! $post || ! self::pro_needs_update() || ClosedContent::can_view( $post->ID ) ) {
             return $content;
         }
 

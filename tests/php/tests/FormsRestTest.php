@@ -563,4 +563,26 @@ class FormsRestTest extends WP_UnitTestCase {
         $this->assertNotFalse( has_action( 'wpuf_form_builder_save_form' ) );
         $this->assertCount( 1, $GLOBALS['wp_filter']['wpuf_form_builder_save_form']->callbacks[10], 'attached once' );
     }
+
+    /**
+     * "All" counts the forms the list shows: a new form nobody saved is not one (wpuf-pro#2116).
+     */
+    public function test_the_all_count_leaves_out_forms_nobody_saved() {
+        $counts = function ( $type ) {
+            wp_cache_flush();
+
+            return wp_list_pluck( wpuf_get_forms_counts_with_status( $type ), 'count' );
+        };
+
+        foreach ( [ 'wpuf_forms', 'wpuf_profile' ] as $type ) {
+            $before = $counts( $type );
+
+            foreach ( [ 'publish', 'draft', 'pending', 'auto-draft', 'trash' ] as $status ) {
+                self::factory()->post->create( [ 'post_type' => $type, 'post_status' => $status ] );
+            }
+
+            $after = $counts( $type );
+            $this->assertSame( [ 3, 1, 1, 1 ], [ $after['all'] - $before['all'], $after['publish'] - $before['publish'], $after['draft'] - $before['draft'], $after['trash'] - $before['trash'] ], $type );
+        }
+    }
 }

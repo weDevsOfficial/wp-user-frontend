@@ -1525,9 +1525,9 @@ function wpuf_get_forms_counts_with_status( $post_type = 'wpuf_forms' ) {
     $status_count = [];
     $total_count = 0;
 
-    // Calculate total count (excluding trash)
+    // Without the trash and the new forms nobody saved: the list does not show them.
     foreach ( $post_counts as $status => $count ) {
-        if ( 'trash' !== $status ) {
+        if ( ! in_array( $status, [ 'trash', 'auto-draft' ], true ) ) {
             $total_count += (int) $count;
         }
     }

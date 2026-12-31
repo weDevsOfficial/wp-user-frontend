@@ -23,8 +23,12 @@ export default function TitleField( { value, saved, error, onChange } ) {
     // A directory without a name shows the box, so it reads as a field to fill in.
     const boxed = editing || ! value.trim() || !! error;
 
-    // Ends the editing; the focus goes on to the pencil, not to nowhere.
+    // Ends the editing; the focus goes on to the pencil, not to nowhere. Without a name there is nothing to end.
     const finish = () => {
+        if ( ! value.trim() && ! saved ) {
+            return;
+        }
+
         document.getElementById( ID )?.blur();
         window.requestAnimationFrame( () => document.getElementById( `${ ID }-edit` )?.focus() );
     };
@@ -41,8 +45,8 @@ export default function TitleField( { value, saved, error, onChange } ) {
                         onBlur={ () => {
                             setEditing( false );
 
-                            if ( ! value.trim() && saved ) {
-                                onChange( saved );
+                            if ( ! value.trim() && value !== ( saved || '' ) ) {
+                                onChange( saved || '' );
                             }
                         } }
                         onKeyDown={ ( event ) => 'Enter' === event.key && finish() }

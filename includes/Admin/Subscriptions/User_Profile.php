@@ -378,7 +378,7 @@ class User_Profile {
         $pack_id = isset( $_POST['pack_id'] ) ? intval( wp_unslash( $_POST['pack_id'] ) ) : '';
         // The user being saved, never a user id taken from the request.
         $u_id      = (int) $user_id;
-        $pack      = wpuf()->subscription->get_subscription( $pack_id );
+        $pack      = wpuf()->subscription->get_purchasable_subscription( $pack_id );
         $user_pack = wpuf()->subscription->get_user_pack( $u_id );
 
         if ( isset( $user_pack['pack_id'] ) && $pack_id == $user_pack['pack_id'] ) {
@@ -420,7 +420,7 @@ class User_Profile {
             }
             wpuf_get_user( $user_id )->subscription()->update_meta( $user_pack );
         } else {
-            // No pack chosen, or one that was deleted while the screen was open.
+            // No pack chosen, or one that was deleted or unpublished while the screen was open.
             if ( ! $pack ) {
                 return;
             }

@@ -123,11 +123,13 @@ class AdminSubscriptionSplitTest extends WP_UnitTestCase {
         $profile->profile_subscription_update( $user );
         $profile->profile_subscription_update( $user );
 
-        // No pack chosen, and a pack that was deleted while the screen was open.
+        // No pack chosen, and a pack that was deleted or moved to the trash while the screen was open.
         $gone = self::factory()->post->create( [ 'post_type' => 'wpuf_subscription' ] );
         wp_delete_post( $gone, true );
+        $trashed = self::factory()->post->create( [ 'post_type' => 'wpuf_subscription' ] );
+        wp_trash_post( $trashed );
 
-        foreach ( [ '-1', (string) $gone ] as $choice ) {
+        foreach ( [ '-1', (string) $gone, (string) $trashed ] as $choice ) {
             $_POST['pack_id'] = $choice;
             $profile->profile_subscription_update( $user );
         }

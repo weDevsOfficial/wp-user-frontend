@@ -270,6 +270,30 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         $this->assertSame( 'Nope, not today', $response->get_data()['data']['error'], 'the AJAX payload shape travels along' );
     }
 
+    /**
+     * A form takes no directory blocks, as it takes no directory shortcodes: they list members (wpuf-pro#2111).
+     */
+    public function test_a_submission_brings_in_no_directory_blocks() {
+        $form_id = $this->form( [ 'draft_post' => 'true', 'post_status' => 'publish' ] );
+        $post    = function ( $role, $path, $block ) use ( $form_id ) {
+            wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
+            $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . $path, $this->submission( $form_id, [ 'post_content' => '<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->' . $block ] ) );
+
+            return get_posts( [ 'post_type' => 'any', 'post_status' => 'any', 'author' => get_current_user_id(), 'numberposts' => 1 ] )[0]->post_content;
+        };
+        $names   = function ( $content ) {
+            return array_values( array_filter( wp_list_pluck( parse_blocks( $content ), 'blockName' ) ) );
+        };
+
+        foreach ( [ '/submissions', '/drafts' ] as $path ) {
+            foreach ( [ '<!-- wp:wpuf-ud/custom-field {"metaFieldKey":"z"} /-->', '<!--  wp:wpuf-ud/directory --><p>x</p><!-- /wp:wpuf-ud/directory -->', '<!-- wp:wpuf\-ud/directory /-->', '<!-- wp:wp\uf-\\\\ud/directory /-->' ] as $block ) {
+                $this->assertSame( [ 'core/paragraph' ], $names( $post( 'subscriber', $path, $block ) ), $path . ' ' . $block );
+            }
+
+            $this->assertSame( [ 'core/paragraph', 'wpuf-ud/custom-field' ], $names( $post( 'editor', $path, '<!-- wp:wpuf-ud/custom-field {"metaFieldKey":"z"} /-->' ) ), 'an editor may place it' );
+        }
+    }
+
     public function test_draft_saves_a_pending_draft() {
         $user_id = self::factory()->user->create( [ 'role' => 'subscriber' ] );
         wp_set_current_user( $user_id );

@@ -25,7 +25,10 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
                 'WPUF\UserDirectory\FieldVisibility'              => 'includes/FieldVisibility.php',
                 'WPUF\UserDirectory\BlockConfig'                  => 'includes/BlockConfig.php',
                 'WPUF\UserDirectory\PrettyUrls'                   => 'includes/PrettyUrls.php',
+                'WPUF\UserDirectory\BlockFields'                  => 'includes/BlockFields.php',
                 'WPUF\UserDirectory\Blocks'                       => 'includes/Blocks.php',
+                'WPUF\UserDirectory\ShortCode'                    => 'includes/ShortCode.php',
+                'WPUF\UserDirectory\FileHelper'                   => 'includes/FileHelper.php',
                 'WPUF\UserDirectory\UserTabsAjaxHandler'          => 'includes/UserTabsAjaxHandler.php',
                 'WPUF\UserDirectory\Api\WPUF_Pro_REST_Controller' => 'includes/Api/WPUF_Pro_REST_Controller.php',
                 'WPUF\UserDirectory\Api\User_Listing'             => 'includes/Api/User_Listing.php',
@@ -96,6 +99,7 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
 
     public function tear_down() {
         remove_filter( 'wpuf_ud_member_hidden_file_ids', 'wpuf_ud_hidden_file_ids', 10 );
+        unregister_meta_key( 'user', 'zpublic' );
         parent::tear_down();
     }
 
@@ -520,6 +524,113 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
         remove_role( 'ztext_role' );
     }
 
+    /**
+     * A block names a member field in the content of a page, which every author can write: it counts only when an
+     * administrator allowed the field for blocks, a secret one never (wpuf-pro#2111).
+     */
+    public function test_a_block_uses_only_the_fields_an_administrator_allowed() {
+        add_role( 'zfields_role', 'Fields', [ 'read' => true ] );
+        $member = self::factory()->user->create( [ 'role' => 'zfields_role', 'display_name' => 'Zmember', 'first_name' => 'Zfirst' ] );
+        self::factory()->user->create( [ 'role' => 'zfields_role', 'display_name' => 'Zother' ] );
+        $file   = self::factory()->attachment->create_object( 'zfile.pdf', 0, [ 'post_mime_type' => 'application/pdf', 'post_title' => 'zfile', 'post_author' => $member ] );
+
+        foreach ( [ 'zphone' => 'z-phone-1', 'zcity' => 'z-city-1', 'ztoken' => 'z-secret-1', '_zhidden' => 'z-secret-2', 'zpublic' => 'z-public-1', 'zdocs' => [ $file ], 'zfiles' => [ $file ] ] as $key => $value ) {
+            update_user_meta( $member, $key, $value );
+        }
+
+        register_meta( 'user', 'zpublic', [ 'type' => 'string', 'single' => true, 'show_in_rest' => true ] );
+        update_option( 'wpuf_ud_block_fields', [ 'zcity', 'zdocs', 'ztoken', '_zhidden' ] );
+        $this->assertSame( [ 'zcity', 'zdocs', 'ztoken', '_zhidden' ], get_option( 'wpuf_ud_block_fields' ), 'also when a secret key got into the option' );
+
+        $blocks = $this->bare( 'WPUF\UserDirectory\Blocks' );
+        $author = self::factory()->user->create( [ 'role' => 'author' ] );
+        $user   = get_userdata( $member );
+        $shown  = function ( $render, $value ) {
+            return array_values( array_filter( [ 'zphone', 'zcity', 'ztoken', '_zhidden', 'zpublic', 'first_name' ], function ( $key ) use ( $render, $value ) { return false !== strpos( $render( $key ), $value[ $key ] ); } ) );
+        };
+        $values = [ 'zphone' => 'z-phone-1', 'zcity' => 'z-city-1', 'ztoken' => 'z-secret-1', '_zhidden' => 'z-secret-2', 'zpublic' => 'z-public-1', 'first_name' => 'Zfirst' ];
+        $search = function ( $key, $term, $content = '' ) use ( $author ) {
+            $content = $content ? $content : '<!-- wp:wpuf-ud/directory ' . wp_json_encode( [ 'roles' => 'zfields_role', 'searchable_fields' => [ $key, 'display_name' ], 'available_sort_options' => [ $key ] ] ) . ' /-->';
+            $page    = self::factory()->post->create( [ 'post_author' => $author, 'post_content' => $content ] );
+            $request = new WP_REST_Request( 'GET', '/wpuf/v1/user_directory/search' );
+            $request->set_query_params( [ 'page_id' => $page, 'block_id' => '[' === $content[0] ? 'shortcode_1' : 'wpuf-directory-1', 'roles' => 'zfields_role', 'search' => $term, 'search_by' => $key ] );
+
+            return (int) $this->bare( 'WPUF\UserDirectory\Api\User_Listing' )->get_users_search( $request )->get_data()['usercount'];
+        };
+
+        foreach ( [ 0, $author ] as $viewer ) {
+            wp_set_current_user( $viewer );
+
+            $this->assertSame( [ 'zcity', 'zpublic', 'first_name' ], $shown( function ( $key ) use ( $blocks, $user ) { return $this->call( $blocks, 'render_user_custom_field_block', [ 'attrs' => [ 'metaFieldKey' => $key ] ], [ 'wpuf-ud/userObject' => $user ] ); }, $values ), 'Custom Field block' );
+            $this->assertSame( [ 'zcity', 'zpublic', 'first_name' ], $shown( function ( $key ) use ( $blocks, $user ) { return $this->call( $blocks, 'render_table_cell', $user, $key ); }, $values ), 'column' );
+
+            foreach ( [ 'zdocs' => true, 'zfiles' => false ] as $key => $expected ) {
+                $html = $this->call( $blocks, 'render_user_files_block', [ 'attrs' => [ 'metaFieldKey' => $key ] ], [ 'wpuf-ud/userObject' => $user ] );
+                $this->assertSame( $expected, false !== strpos( $html, 'zfile' ), "Files block, $key" );
+            }
+
+            $this->assertSame( [ 1, 0, 0, 0 ], [ $search( 'zcity', 'z-city' ), $search( 'zphone', 'z-phone' ), $search( 'ztoken', 'z-secret' ), $search( '_zhidden', 'z-secret' ) ], 'search' );
+            $this->assertSame( [ 1, 0 ], [ $search( 'zcity', 'z-city', '[wpuf_user_listing roles="zfields_role" searchable_fields="zcity"]' ), $search( 'zphone', 'z-phone', '[wpuf_user_listing roles="zfields_role" searchable_fields="zphone" columns="zphone"]' ) ], 'shortcode' );
+        }
+
+        // Columns, search, sort and order of a block or a shortcode, where nothing or not everything is left.
+        $clean = [ \WPUF\UserDirectory\BlockFields::class, 'clean' ];
+        $this->assertSame( [ 'orderby' => 'id', 'searchable_fields' => [ 'user_login', 'zcity' ], 'available_sort_options' => [], 'table_columns' => [ 'display_name' ] ], $clean( [ 'orderby' => 'zphone', 'searchable_fields' => [ 'user_login', 'zphone', 'zcity' ], 'available_sort_options' => [ 'ztoken' ], 'table_columns' => [ 'zphone' ] ] ) );
+        $this->assertSame( [ 'columns' => 'zcity', 'orderby' => 'zcity' ], $clean( [ 'columns' => 'zphone,zcity', 'orderby' => 'zcity' ] ) );
+
+        remove_role( 'zfields_role' );
+    }
+
+    /**
+     * After the update the pages of administrators and editors stay as they are: the fields their blocks name are allowed.
+     */
+    public function test_the_first_run_allows_the_fields_editors_already_use() {
+        $page = function ( $role, $key, array $extra = [] ) {
+            return self::factory()->post->create( $extra + [ 'post_type' => 'page', 'post_author' => self::factory()->user->create( [ 'role' => $role ] ), 'post_content' => '<!-- wp:group --><div><!-- wp:wpuf-ud/directory {"searchable_fields":["display_name","s' . $key . '"],"orderby":"o' . $key . '"} --><!-- wp:wpuf-ud/custom-field {"metaFieldKey":"' . $key . '"} /--><!-- /wp:wpuf-ud/directory --></div><!-- /wp:group -->' ] );
+        };
+
+        $page( 'administrator', 'zadmin' );
+        $page( 'editor', 'zeditor', [ 'post_type' => 'wp_block' ] );
+        $page( 'administrator', 'zold_token' );
+        $page( 'administrator', 'ztrash', [ 'post_status' => 'trash' ] );
+        $page( 'author', 'zauthor' );
+        self::factory()->post->create( [ 'post_author' => self::factory()->user->create( [ 'role' => 'administrator' ] ), 'post_content' => '[wpuf_user_listing columns="display_name,zcolumn"]' ] );
+        // A guest's post through a form belongs to the default owner, often an administrator.
+        update_post_meta( $page( 'administrator', 'zform' ), '_wpuf_form_id', 5 );
+
+        delete_option( 'wpuf_ud_block_fields' );
+        $keys = \WPUF\UserDirectory\BlockFields::all();
+        sort( $keys );
+        $this->assertSame( [ 'ozadmin', 'ozeditor', 'szadmin', 'szeditor', 'zadmin', 'zcolumn', 'zeditor' ], $keys );
+
+        // Once: what is written later needs an administrator's yes.
+        $page( 'administrator', 'zlater' );
+        $this->assertFalse( \WPUF\UserDirectory\BlockFields::allowed( 'zlater' ) );
+    }
+
+    /**
+     * The list is a setting of WordPress: administrators only, and no secret key gets in.
+     */
+    public function test_only_administrators_allow_a_field() {
+        ( $this->bare( 'WPUF\UserDirectory\BlockFields' ) )->register_setting();
+        update_option( 'wpuf_ud_block_fields', [] );
+        $save = function ( $role ) {
+            wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
+            $request = new WP_REST_Request( 'POST', '/wp/v2/settings' );
+            $request->set_param( 'wpuf_ud_block_fields', [ 'zcity', 'session_tokens', '_zhidden', 'zapi_key', 'display_name', 'zcity' ] );
+
+            return [ rest_do_request( $request )->get_status(), get_option( 'wpuf_ud_block_fields' ) ];
+        };
+
+        $this->assertSame( [ 403, [] ], $save( 'editor' ) );
+        $this->assertSame( [ 200, [ 'zcity' ] ], $save( 'administrator' ) );
+        $this->assertSame( [ 'zcity', 'zphone' ], \WPUF\UserDirectory\BlockFields::choices( [ 'zcity', 'zphone', 'session_tokens' ] ), 'an administrator picks from all' );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        $this->assertSame( [ 'zcity' ], \WPUF\UserDirectory\BlockFields::choices( [ 'zcity', 'zphone', 'session_tokens' ] ) );
+
+        unregister_setting( 'wpuf_user_directory', 'wpuf_ud_block_fields' );
+    }
+
     private function bare( $class ) {
         return ( new ReflectionClass( $class ) )->newInstanceWithoutConstructor();
     }
@@ -556,6 +667,7 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
      * A field with several values is one line of text, its label apart from it; an empty one is left out.
      */
     public function test_the_custom_field_block_shows_a_list_as_text() {
+        update_option( 'wpuf_ud_block_fields', [ 'wpuf_skills' ] );
         $member = get_userdata( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
         $blocks = $this->bare( 'WPUF\UserDirectory\Blocks' );
         $text   = function ( $value ) use ( $member, $blocks ) {
@@ -756,6 +868,7 @@ class ProUserDirectoryScopeTest extends WP_UnitTestCase {
     public function test_the_block_table_hides_the_phone_from_visitors() {
         $member = get_userdata( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
         update_user_meta( $member->ID, 'wpuf_profile_phone', '+1 555 0100' );
+        update_option( 'wpuf_ud_block_fields', [ 'wpuf_profile_phone' ] );
         $blocks = $this->bare( 'WPUF\UserDirectory\Blocks' );
 
         wp_set_current_user( 0 );

@@ -690,6 +690,29 @@ function wpuf_escape_shortcodes_in_blocks( $content ) {
 }
 
 /**
+ * Turn the directory blocks in user input into plain comments, so they print nothing
+ *
+ * They list members, as the directory shortcodes that wpuf_strip_shortcodes_fully() removes. Whoever may edit
+ * the posts of others keeps them: an editor may place these blocks in WordPress itself. WordPress removes a
+ * level of backslashes when it saves, so a name with backslashes in it counts as well.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param string $content Content
+ *
+ * @return string
+ */
+function wpuf_disable_directory_blocks( $content ) {
+    if ( current_user_can( 'edit_others_posts' ) ) {
+        return $content;
+    }
+
+    $name = implode( '\\\\*', array_map( 'preg_quote', str_split( 'wp:wpuf-ud' ) ) );
+
+    return (string) preg_replace( '#(<!--[\s\\\\/]*)' . $name . '#', '$1wpuf-ud', $content );
+}
+
+/**
  * Remove every registered shortcode from user input, until none is left
  *
  * The core strip_shortcodes() makes a single pass, so a shortcode split by another one
@@ -732,7 +755,7 @@ function wpuf_strip_shortcodes_fully( $content ) {
     }
 
     if ( false !== strpos( $content, '<!--' ) ) {
-        $content = wpuf_escape_shortcodes_in_blocks( $content );
+        $content = wpuf_escape_shortcodes_in_blocks( wpuf_disable_directory_blocks( $content ) );
     }
 
     if ( false !== strpos( $content, '<' ) ) {

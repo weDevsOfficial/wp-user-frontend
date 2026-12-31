@@ -1,7 +1,7 @@
 ---
 id: wpuf-adr-0059
 title: "A post submission stores only what the form's own fields offer"
-status: "Accepted (amended 2026-12-18 for security pass 3; amended 2026-12-22 for wpuf-pro#2080; amended 2026-12-30 for what an edit keeps, options and Repeat Fields; amended 2026-12-30 for hidden and locked fields)"
+status: "Accepted (amended 2026-12-18 for security pass 3; amended 2026-12-22 for wpuf-pro#2080; amended 2026-12-30 for what an edit keeps, options and Repeat Fields; amended 2026-12-30 for hidden and locked fields; amended 2026-12-31 for directory blocks)"
 version: 5.0.0
 as_of: "free 08e2c66f"
 scope: free
@@ -22,12 +22,12 @@ code_paths:
   - wp-user-frontend/includes/functions/users.php
   - wp-user-frontend/includes/Traits/FieldableTrait.php
   - wp-user-frontend/includes/functions/forms.php
-last_verified: 2026-12-30
+last_verified: 2026-12-31
 ---
 
 # A post submission stores only what the form's own fields offer
 
-Status: Accepted (amended 2026-12-18 for security pass 3; amended 2026-12-22 for wpuf-pro#2080; amended 2026-12-30 for what an edit keeps, options and Repeat Fields; amended 2026-12-30 for hidden and locked fields)
+Status: Accepted (amended 2026-12-18 for security pass 3; amended 2026-12-22 for wpuf-pro#2080; amended 2026-12-30 for what an edit keeps, options and Repeat Fields; amended 2026-12-30 for hidden and locked fields; amended 2026-12-31 for directory blocks)
 
 ## Summary
 
@@ -52,6 +52,7 @@ A frontend post submission takes post data only through the fields the form has,
 - **[Free] Amended 2026-12-18.** `Submission_Validator` checks the shape of the request first (`wpuf_files` is a list of ids per field; a website address is at most 100 characters), takes one value for radio and dropdown fields, and lets a field with conditional logic be left empty while a value it posts is still checked against the field's options. Stored values keep their shape in both UIs: an address keeps its six parts, a map keeps `address`, `lat` and `lng` as text, a date is one text value (`FieldableTrait::prepare_meta_fields()`).
 - **[Free] Amended 2026-12-18, both UIs.** A `.jfif` upload is accepted only when its content is a real JPEG (`Upload_Handler::resolve_jfif_filetype()`).
 - **[Free] Amended 2026-12-22, both UIs.** Shortcodes are removed from submitted text, block markup included (`free:includes/functions/shortcodes.php::wpuf_strip_shortcodes_fully()`): square brackets in block attribute texts are stored as HTML entities, a `[` still open where a block comment starts is escaped, and WPUF's own shortcodes are removed also when the request did not register them (admin-ajax). Submit and Save Draft share the helper (wpuf-pro#2080).
+- **[Free] Amended 2026-12-31, both UIs.** Directory blocks (`wpuf-ud/*`) in submitted text are turned into plain comments, as directory shortcodes are removed: they list members (`free:includes/functions/shortcodes.php::wpuf_disable_directory_blocks()`, wpuf-pro#2111). Whoever may edit the posts of others (`edit_others_posts`) keeps them. Other blocks stay.
 - **[Free] Amended 2026-12-30, both UIs.** An edit changes only what the member could see and change. A term the form no longer offers stays on the post (`Submission_Validator::with_kept_terms()`), a list emptied on purpose clears the terms, and in the classic design a title, content or excerpt the form has no field for keeps its text (wpuf-pro#2102).
 - **[Free] Amended 2026-12-30, both UIs.** A picked term is stored by its id, for every type of the taxonomy field, so "Cafe" and "Café" stay two terms. Text and Ajax fields match the post's own terms first, then the exact name, then a similar one (wpuf-pro#2101).
 - **[Free] Amended 2026-12-30, both UIs.** A choice counts as an option without its outer spaces, as 4.x stored them. A field that the condition of its column or step may hide can be left out, but what it posts has to be one of its options; the fields of a column hidden from the user are not saved (wpuf-pro#2101).

@@ -629,6 +629,8 @@ class Account_Service {
         $status      = (string) $post->post_status;
         $viewable    = ! in_array( $status, [ 'draft', 'future', 'pending' ], true );
         $payment     = (string) Stores::submissions()->payment_status( $post->ID );
+        // No "Pay Now" for a draft whose form charges nothing any more.
+        $payment     = '' !== $payment && wpuf_is_free_draft( $post->ID ) ? '' : $payment;
         $edit_page   = (int) Stores::settings()->get( 'wpuf_frontend_posting', 'edit_page_id' );
         // Not wp_nonce_url(): it HTML-escapes the URL (&amp;), which is right in an attribute and wrong in JSON.
         // Same rules as the classic posts table: wpuf_is_post_editable() (the

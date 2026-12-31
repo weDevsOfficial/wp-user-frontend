@@ -177,7 +177,7 @@ class Submission_Service {
 
         $postarr = [
             'post_type'    => $this->form_settings['post_type'],
-            'post_status'  => wpuf_get_draft_post_status( $this->form_settings ),
+            'post_status'  => wpuf_get_draft_post_status( $this->form_settings, $form_id ),
             'post_author'  => $current_user_id,
             'post_title'   => isset( $input['post_title'] ) ? wpuf_strip_shortcodes_fully( sanitize_text_field( $input['post_title'] ) ) : '',
             'post_content' => $post_content,

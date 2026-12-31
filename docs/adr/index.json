@@ -473,7 +473,7 @@
       "id": "wpuf-adr-0019",
       "file": "0019-only-the-author-or-an-editor-may-edit-a-post-from-the-frontend-and-edit-locks-apply-to-authors.md",
       "title": "Only the author or an editor may edit a post from the frontend and edit locks apply to authors",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3)",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-18 for security pass 3; amended 2026-12-31 for drafts on forms that charge nothing)",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",
@@ -491,7 +491,7 @@
         "wp-user-frontend/includes/Frontend/Forms/Post_Form_Handler.php",
         "wp-user-frontend/includes/Platform/Stores/SubmissionStore.php"
       ],
-      "last_verified": "2026-12-24"
+      "last_verified": "2026-12-31"
     },
     {
       "id": "wpuf-adr-0020",

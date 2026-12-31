@@ -1094,10 +1094,14 @@ function taxnomy_select( $terms, $attr ) {
  * @since 2.5.2
  *
  * @param array $form_settings
+ * @param int   $form_id       Form id: an expired pack matters only on a form that charges (since WPUF_SINCE)
  *
  * @return string $post_status
  */
-function wpuf_get_draft_post_status( $form_settings ) {
+function wpuf_get_draft_post_status( $form_settings, $form_id = 0 ) {
+    if ( $form_id && ! ( new \WeDevs\Wpuf\Admin\Forms\Form( $form_id ) )->is_charging_enabled() ) {
+        return 'draft';
+    }
 
     $post_status                 = 'draft';
     $current_user                = wpuf_get_user();
@@ -1245,6 +1249,23 @@ function wpuf_is_draft_pending( $post_id ) {
         && get_post_meta( $post_id, '_wpuf_draft_pending', true )
         && in_array( get_post_status( $post_id ), [ 'draft', 'auto-draft', 'pending' ], true )
         && 'completed' !== Stores::submissions()->payment_status( $post_id );
+}
+
+/**
+ * Whether a saved draft that was never submitted waits for no payment and no pack: its form charges nothing now.
+ *
+ * The member finishes it like a new post, whatever an earlier setting of the form or an expired pack left on it.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int $post_id Post id
+ *
+ * @return bool
+ */
+function wpuf_is_free_draft( $post_id ) {
+    $form_id = wpuf_is_draft_pending( $post_id ) ? (int) Stores::submissions()->form_id( $post_id ) : 0;
+
+    return $form_id && 'wpuf_forms' === get_post_type( $form_id ) && ! ( new \WeDevs\Wpuf\Admin\Forms\Form( $form_id ) )->is_charging_enabled();
 }
 
 /**
@@ -1599,7 +1620,9 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
         $disable_pending_edit = wpuf_get_option( 'disable_pending_edit', 'wpuf_dashboard', 'on' );
         $disable_publish_edit = wpuf_get_option( 'disable_publish_edit', 'wpuf_dashboard', 'off' );
 
-        if ( 'pending' === $post->post_status && wpuf_is_checkbox_or_toggle_on( $disable_pending_edit ) ) {
+        $free_draft = wpuf_is_free_draft( $post_id );
+
+        if ( 'pending' === $post->post_status && ! $free_draft && wpuf_is_checkbox_or_toggle_on( $disable_pending_edit ) ) {
             return new WP_Error(
                 'wpuf_pending_edit_disabled',
                 __( 'You can\'t edit a post while in pending mode.', 'wp-user-frontend' )
@@ -1618,7 +1641,7 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
         $user_subscription = new \WeDevs\Wpuf\User_Subscription( $current_user );
         $sub_id            = $current_user->subscription()->current_pack_id();
 
-        if ( $sub_id ) {
+        if ( $sub_id && ! $free_draft ) {
             $subs_expired = $user_subscription->expired();
 
             if ( $subs_expired ) {
@@ -1632,7 +1655,7 @@ function wpuf_user_can_edit_post( $post_id, $check_settings = true ) {
         // Check payment status for draft/pending posts
         $payment_status = Stores::submissions()->payment_status( $post_id );
 
-        if ( ( 'draft' === $post->post_status || 'pending' === $post->post_status ) && ! empty( $payment_status ) && 'completed' !== $payment_status ) {
+        if ( ( 'draft' === $post->post_status || 'pending' === $post->post_status ) && ! empty( $payment_status ) && 'completed' !== $payment_status && ! $free_draft ) {
             return new WP_Error(
                 'wpuf_payment_incomplete',
                 __( 'You cannot edit this post until payment is completed.', 'wp-user-frontend' )

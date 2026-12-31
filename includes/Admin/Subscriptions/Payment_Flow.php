@@ -67,6 +67,10 @@ class Payment_Flow {
             return $postdata;
         }
 
+        if ( ! empty( $postdata['ID'] ) ) {
+            $this->forget_old_payment( $postdata['ID'] );
+        }
+
         $form             = new Form( $form_id );
         $post_type        = ! empty( $form_settings['post_type'] ) ? $form_settings['post_type'] : 'post';
         $payment_options  = $form->is_charging_enabled();
@@ -151,6 +155,20 @@ class Payment_Flow {
     }
 
     /**
+     * Take the unpaid status off a draft whose form charged when it was saved and charges nothing now. The post
+     * would ask for the payment after its submit, and go back to pending with the next edit.
+     *
+     * @param int $post_id Post id
+     *
+     * @return void
+     */
+    private function forget_old_payment( $post_id ) {
+        if ( wpuf_is_free_draft( $post_id ) ) {
+            Stores::submissions()->clear_payment_status( $post_id );
+        }
+    }
+
+    /**
      * Check if the post is draft and charging is enabled
      *
      * @global object $userdata
@@ -164,6 +182,8 @@ class Payment_Flow {
         $form = new Form( $form_id );
 
         if ( ! $form->is_charging_enabled() ) {
+            $this->forget_old_payment( $post_id );
+
             return;
         }
 

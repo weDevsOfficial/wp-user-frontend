@@ -304,6 +304,54 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
+     * On a form that charges nothing now, a saved draft is finished like a new post: whatever the form charged
+     * when the draft was saved, and whether the member's pack has run out.
+     *
+     * @dataProvider free_drafts
+     */
+    public function test_a_draft_on_a_form_that_charges_nothing_is_finished_like_a_new_post( $saved_with, $expired_pack, $stored ) {
+        $user = self::factory()->user->create( [ 'role' => 'author' ] );
+        wp_set_current_user( $user );
+        // Members may not edit pending posts: the default of the setting.
+        update_option( 'wpuf_dashboard', [ 'enable_post_edit' => 'yes', 'disable_publish_edit' => 'off' ] );
+
+        if ( $expired_pack ) {
+            update_user_meta( $user, '_wpuf_subscription_pack', [ 'pack_id' => self::factory()->post->create( [ 'post_type' => 'wpuf_subscription' ] ), 'posts' => [ 'post' => 3 ], 'expire' => '2020-01-01', 'recurring' => 'no' ] );
+        }
+
+        $settings = [ 'draft_post' => 'true', 'post_status' => 'publish', 'edit_post_status' => 'publish', 'choose_payment_option' => 'enable_pay_per_post', 'pay_per_post_cost' => '5' ];
+        $form_id  = $this->form( $settings + [ 'payment_options' => $saved_with ] );
+        $draft    = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id ) )->get_data()['post_id'];
+        $state    = fn() => [ get_post_status( $draft ), get_post_meta( $draft, '_wpuf_payment_status', true ) ];
+        $this->assertSame( $stored, $state() );
+
+        $submit = fn() => $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $draft, $this->submission( $form_id ) )->get_status();
+
+        if ( 'on' === $saved_with ) {
+            $this->assertSame( 400, $submit(), 'the form still charges' );
+            update_post_meta( $form_id, 'wpuf_form_settings', [ 'payment_options' => 'off' ] + get_post_meta( $form_id, 'wpuf_form_settings', true ) );
+        }
+
+        $row = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Account\Account_Service::class )->post_row( get_post( $draft ) );
+        $this->assertSame( [ '', '' ], [ $row['payment_status'], $row['pay_url'] ], 'no Pay Now' );
+        $this->assertSame( 200, $submit() );
+        $this->assertSame( [ 'publish', '' ], $state() );
+
+        // It is a submitted post now: a pending one is closed to its author again.
+        wp_update_post( [ 'ID' => $draft, 'post_status' => 'pending' ] );
+        $this->assertSame( 400, $submit() );
+    }
+
+    public function free_drafts() {
+        return [
+            'payments off'                         => [ 'off', false, [ 'draft', '' ] ],
+            'payments off, expired pack'           => [ 'off', true, [ 'draft', '' ] ],
+            'saved while the form charged'         => [ 'on', false, [ 'draft', 'pending' ] ],
+            'saved while it charged, expired pack' => [ 'on', true, [ 'pending', 'pending' ] ],
+        ];
+    }
+
+    /**
      * The first Submit of a saved draft is a new entry: a form unpublished in between takes it no more,
      * while a post the form already took stays editable.
      */

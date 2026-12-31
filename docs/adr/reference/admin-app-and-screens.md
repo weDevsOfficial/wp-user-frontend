@@ -10,7 +10,7 @@ areas: [admin, routing]
 related: [wpuf-adr-0001, wpuf-adr-0002, wpuf-adr-0008, wpuf-adr-0010]
 code_paths:
   - wp-user-frontend/includes/Admin/App/ includes/Admin/Screens/ includes/Admin/Ui_Switch.php src/admin/ includes/Legacy/Screens/
-last_verified: 2026-12-07
+last_verified: 2026-12-31
 ---
 
 # Admin app, screens and the classic admin pages
@@ -25,6 +25,7 @@ last_verified: 2026-12-07
 
 ## 3. Key classes
 - `Admin\Screens\Screen` (`free:includes/Admin/Screens/Screen.php::app_routes()`) and its screens in `includes/Admin/Screens/`: AiFormBuilder, CouponsPromo, Dashboard, Help, ModulesPreview, Onboarding, PostFormsList, Premium, RegistrationPromo, Settings, Subscribers, Subscriptions, Tools, Transactions, UserDirectories, Welcome.
+- `Admin\Screens\ModulesPreview` (free without Pro, route `#/modules`): the free modules with a switch and the Pro modules as a preview (`free:includes/Free/Modules_Preview.php::pro_modules_info()`, filled by hand, not from Pro's `pack.json`).
 - `Admin\Ui_Switch` (`free:includes/Admin/Ui_Switch.php::screens()`).
 
 ## 4. Execution flow
@@ -55,6 +56,7 @@ Menu pages use `wpuf_admin_role()`; routes use `Caps` (ADR 0012).
 `wpuf_admin_app_routes`, `wpuf_admin_ui_screens`, `window.wpuf` registries and slots; an add-on adds its own `Screen` classes from its providers.
 
 ## Known gaps
-None found.
+- The Pro preview on the Modules page has 19 modules: Razorpay is missing (User Directory is there as a free module).
+- Two texts of the preview say more than the Pro modules do: Zapier "form submissions" (it sends sign-ups only) and SEO Settings.
 
 _Verified against free `6f5b6dec` on 2026-12-07; checks are listed in [verification-5.0.0.md](verification-5.0.0.md)._

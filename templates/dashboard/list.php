@@ -40,7 +40,7 @@
 			while ( $dashboard_query->have_posts() ) {
 				$dashboard_query->the_post();
 				$show_link        = ! in_array( $post->post_status, [ 'draft', 'future', 'pending' ], true );
-				$payment_status   = \WeDevs\Wpuf\Platform\Stores\Stores::submissions()->payment_status( $post->ID );
+				$payment_status   = wpuf_get_post_payment_status( $post->ID );
 				?>
             <tr>
                 <?php if ( wpuf_is_checkbox_or_toggle_on( $featured_img ) ) { ?>

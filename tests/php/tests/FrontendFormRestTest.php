@@ -326,14 +326,24 @@ class FrontendFormRestTest extends WP_UnitTestCase {
         $this->assertSame( $stored, $state() );
 
         $submit = fn() => $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $draft, $this->submission( $form_id ) )->get_status();
+        // The dashboard's "waiting for payment" line, beside an unpaid post that was submitted.
+        update_post_meta( self::factory()->post->create( [ 'post_author' => $user, 'post_status' => 'pending' ] ), '_wpuf_payment_status', 'pending' );
+        $platform = wpuf()->platform();
+        $waiting  = function () use ( $platform ) {
+            $atts = $platform->get( \WeDevs\Wpuf\Frontend\Dashboard\Dashboard_Service::class )->attributes( [] );
+
+            return implode( '', wp_list_pluck( wp_list_filter( $platform->get( \WeDevs\Wpuf\Frontend\Dashboard\Dashboard_Overview::class )->attention( $atts ), [ 'key' => 'unpaid' ] ), 'text' ) );
+        };
 
         if ( 'on' === $saved_with ) {
+            $this->assertStringStartsWith( '2 ', $waiting() );
             $this->assertSame( 400, $submit(), 'the form still charges' );
             update_post_meta( $form_id, 'wpuf_form_settings', [ 'payment_options' => 'off' ] + get_post_meta( $form_id, 'wpuf_form_settings', true ) );
         }
 
         $row = wpuf()->platform()->get( \WeDevs\Wpuf\Frontend\Account\Account_Service::class )->post_row( get_post( $draft ) );
         $this->assertSame( [ '', '' ], [ $row['payment_status'], $row['pay_url'] ], 'no Pay Now' );
+        $this->assertStringStartsWith( '1 ', $waiting(), 'the submitted post only' );
         $this->assertSame( 200, $submit() );
         $this->assertSame( [ 'publish', '' ], $state() );
 

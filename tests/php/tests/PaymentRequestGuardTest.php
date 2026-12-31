@@ -121,4 +121,30 @@ class PaymentRequestGuardTest extends WP_UnitTestCase {
             $this->assertNull( $this->sent );
         }
     }
+
+    /**
+     * A saved draft whose form charges nothing any more is not paid for, whatever the earlier setting left on it.
+     */
+    public function test_a_draft_is_paid_for_only_while_its_form_charges() {
+        $settings = [ 'post_type' => 'post', 'choose_payment_option' => 'enable_pay_per_post', 'pay_per_post_cost' => '5' ];
+        $form     = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish' ] );
+        $post     = self::factory()->post->create( [ 'post_author' => get_current_user_id(), 'post_status' => 'draft' ] );
+        update_post_meta( $post, '_wpuf_form_id', $form );
+        update_post_meta( $post, '_wpuf_draft_pending', 1 );
+        update_post_meta( $post, '_wpuf_payment_status', 'pending' );
+
+        update_post_meta( $form, 'wpuf_form_settings', $settings + [ 'payment_options' => 'on' ] );
+        $this->pay( [ 'type' => 'post', 'post_id' => $post, 'pack_id' => 0 ] );
+        $this->assertSame( $post, $this->sent['item_number'], 'the form charges' );
+
+        $this->sent = null;
+        update_post_meta( $form, 'wpuf_form_settings', $settings + [ 'payment_options' => 'off' ] );
+
+        try {
+            $this->pay( [ 'type' => 'post', 'post_id' => $post, 'pack_id' => 0 ] );
+            $this->fail( 'expected wp_die' );
+        } catch ( WPDieException $e ) {
+            $this->assertNull( $this->sent );
+        }
+    }
 }

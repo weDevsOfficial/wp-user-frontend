@@ -294,7 +294,19 @@ class Dashboard_Overview {
                     ],
                 ]
             );
-            $unpaid                 = new WP_Query( $args );
+
+            // A draft that waits for no payment any more is not counted.
+            $drafts               = new WP_Query(
+                [
+                    'posts_per_page' => -1,
+                    'meta_query'     => array_merge( $args['meta_query'], [ [ 'key' => '_wpuf_draft_pending' ] ] ),
+                ] + $args
+            );
+            $args['post__not_in'] = array_merge(
+                isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : [],
+                array_filter( wp_list_pluck( $drafts->posts, 'ID' ), 'wpuf_is_free_draft' )
+            );
+            $unpaid               = new WP_Query( $args );
 
             if ( $unpaid->found_posts ) {
                 $first   = $unpaid->posts[0];

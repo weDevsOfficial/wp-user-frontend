@@ -47,8 +47,8 @@ class LegacyPaymentPackGuardTest extends WP_UnitTestCase {
         parent::tear_down();
     }
 
-    private function pay( $pack_id ) {
-        $_POST    = [
+    private function pay( $pack_id, array $extra = [] ) {
+        $_POST    = $extra + [
             'action'              => 'wpuf_pay',
             '_wpnonce'            => wp_create_nonce( 'wpuf_payment_gateway' ),
             'type'                => 'pack',
@@ -98,6 +98,32 @@ class LegacyPaymentPackGuardTest extends WP_UnitTestCase {
             } catch ( WPDieException $e ) {
                 $this->assertNull( $this->sent );
             }
+        }
+    }
+
+    /**
+     * A saved draft whose form charges nothing any more is not paid for, whatever the earlier setting left on it.
+     */
+    public function test_a_draft_is_paid_for_only_while_its_form_charges() {
+        $settings = [ 'post_type' => 'post', 'choose_payment_option' => 'enable_pay_per_post', 'pay_per_post_cost' => '5' ];
+        $form     = self::factory()->post->create( [ 'post_type' => 'wpuf_forms', 'post_status' => 'publish' ] );
+        $post     = self::factory()->post->create( [ 'post_author' => get_current_user_id(), 'post_status' => 'draft' ] );
+        update_post_meta( $post, '_wpuf_form_id', $form );
+        update_post_meta( $post, '_wpuf_draft_pending', 1 );
+        update_post_meta( $post, '_wpuf_payment_status', 'pending' );
+
+        update_post_meta( $form, 'wpuf_form_settings', $settings + [ 'payment_options' => 'on' ] );
+        $this->pay( 0, [ 'type' => 'post', 'post_id' => $post ] );
+        $this->assertSame( $post, $this->sent['item_number'], 'the form charges' );
+
+        $this->sent = null;
+        update_post_meta( $form, 'wpuf_form_settings', $settings + [ 'payment_options' => 'off' ] );
+
+        try {
+            $this->pay( 0, [ 'type' => 'post', 'post_id' => $post ] );
+            $this->fail( 'expected wp_die' );
+        } catch ( WPDieException $e ) {
+            $this->assertNull( $this->sent );
         }
     }
 }

@@ -1269,6 +1269,22 @@ function wpuf_is_free_draft( $post_id ) {
 }
 
 /**
+ * The payment status of a post as its author meets it: a draft that waits for no payment any more has none,
+ * so nothing offers or takes a payment for it.
+ *
+ * @since WPUF_SINCE
+ *
+ * @param int $post_id Post id
+ *
+ * @return string `pending`, `completed` or empty
+ */
+function wpuf_get_post_payment_status( $post_id ) {
+    $status = (string) Stores::submissions()->payment_status( $post_id );
+
+    return '' !== $status && wpuf_is_free_draft( $post_id ) ? '' : $status;
+}
+
+/**
  * Get terms of related taxonomy
  *
  * @since  2.8.5

@@ -26,7 +26,7 @@
                 while ( $dashboard_query->have_posts() ) {
                     $dashboard_query->the_post();
                     $show_link        = ! in_array( $post->post_status, ['draft', 'future', 'pending'] );
-                    $payment_status   = get_post_meta( $post->ID, '_wpuf_payment_status', true );
+                    $payment_status   = wpuf_get_post_payment_status( $post->ID ); // Changed in develop's copy: no Pay Now for a draft that costs nothing any more.
             ?>
             <tr>
                 <?php if ( 'on' === $featured_img ) { ?>

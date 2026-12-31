@@ -158,7 +158,7 @@ if ( $action == 'del' ) {
                     while ( $dashboard_query->have_posts() ) {
                         $dashboard_query->the_post();
                         $show_link        = ! in_array( $post->post_status, [ 'draft', 'future', 'pending' ], true );
-                        $payment_status   = \WeDevs\Wpuf\Platform\Stores\Stores::submissions()->payment_status( $post->ID );
+                        $payment_status   = wpuf_get_post_payment_status( $post->ID );
                         $is_featured      = in_array( intval( $post->ID ), $stickies, true ) ? ' - ' . esc_html__( 'Featured', 'wp-user-frontend' ) . ucfirst( $post_type ) : '';
                         $title            = wp_trim_words( get_the_title(), 5 ) . $is_featured;
                         ?>

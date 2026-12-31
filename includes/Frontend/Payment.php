@@ -545,7 +545,7 @@ class Payment {
                     || 'wpuf_forms' !== get_post_type( $form_id )
                     || ( is_user_logged_in() && (int) $post->post_author !== get_current_user_id() )
                     // Only a post that waits for its payment (as Stripe): a paid or admin-unpublished post is not republished by paying again.
-                    || 'pending' !== get_post_meta( $post_id, '_wpuf_payment_status', true )
+                    || 'pending' !== wpuf_get_post_payment_status( $post_id )
                 ) {
                     wp_die( esc_html__( 'Invalid payment request.', 'wp-user-frontend' ) );
                 }

@@ -227,6 +227,33 @@ class ProPricingPaymentHoldTest extends WP_UnitTestCase {
         wp_update_post( [ 'ID' => $draft, 'post_status' => 'publish' ] );
         $send( 'PUT', '/submissions/' . $draft, [ 'plan_qty' => '9', 'more_qty' => [ 'basic' => '9' ], 'size_qty' => '9' ] + $picks );
         $this->assertEquals( $kept, get_post_meta( $draft, '_wpuf_pricing_qty', true ) );
+
+        // The edit screen of WordPress has no script: every radio option has its own box, the picked one counts.
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+        set_current_screen( 'post' );
+
+        foreach ( [ 'WeDevs\Wpuf\Pro\Fields\Field_Pricing_Radio', 'WeDevs\Wpuf\Pro\Legacy\Frontend\Fields\Field_Pricing_Radio' ] as $class ) {
+            if ( class_exists( $class ) ) {
+                ob_start();
+                ( new $class() )->render( $field( 'radio', 'plan' ), $this->form_id, 'post', $draft );
+                $html = ob_get_clean();
+                $this->assertSame( [ 3, 0 ], [ preg_match_all( '/\sname="plan_qty\[[^\]]+\]"/', $html ), preg_match_all( '/disabled=/', $html ) ], $class );
+            }
+        }
+
+        $posting = new WeDevs\Wpuf\Admin\Posting();
+        $save    = function ( $plan, array $boxes ) use ( $posting, $draft ) {
+            $_POST = wp_slash( [ 'wpuf_cf_update' => wp_create_nonce( plugin_basename( WPUF_ROOT . '/includes/Admin/Posting.php' ) ), 'wpuf_cf_form_id' => $this->form_id, 'plan' => $plan, 'plan_qty' => $boxes ] );
+            $posting->save_meta( $draft );
+            $this->assertSame( $plan, get_post_meta( $draft, 'plan', true ) );
+
+            return get_post_meta( $draft, '_wpuf_pricing_qty', true )['plan'] ?? 1;
+        };
+        $boxes = [ 'basic' => '1', 'gold' => '3', "men's" => '1' ];
+        $this->assertSame( 3, $save( 'gold', $boxes ), 'saved without a change' );
+        $this->assertSame( 1, $save( 'basic', $boxes ), 'another option does not take the quantity of the one before' );
+        $this->assertSame( 1, $save( 'basic', $boxes ), 'nor when it is saved again without a reload' );
+        $this->assertSame( 4, $save( "men's", [ "men's" => '4' ] + $boxes ) );
     }
 
     /**

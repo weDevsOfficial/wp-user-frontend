@@ -287,6 +287,23 @@ class FrontendFormRestTest extends WP_UnitTestCase {
     }
 
     /**
+     * The way to pay stays stored when payments are turned off: a draft waited for a payment nobody had set.
+     */
+    public function test_a_draft_waits_for_a_payment_only_while_payments_are_on() {
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+        update_option( 'wpuf_dashboard', [ 'enable_post_edit' => 'yes', 'disable_publish_edit' => 'off', 'disable_pending_edit' => 'off' ] );
+
+        foreach ( [ 'off' => [ '', 200, 'publish' ], 'on' => [ 'pending', 400, 'draft' ] ] as $payments => $expected ) {
+            $form_id = $this->form( [ 'draft_post' => 'true', 'post_status' => 'publish', 'payment_options' => $payments, 'choose_payment_option' => 'enable_pay_per_post', 'pay_per_post_cost' => '5' ] );
+            $draft   = $this->request( 'POST', '/wpuf/v1/forms/' . $form_id . '/drafts', $this->submission( $form_id ) )->get_data()['post_id'];
+            $payment = get_post_meta( $draft, '_wpuf_payment_status', true );
+            $submit  = $this->request( 'PUT', '/wpuf/v1/forms/' . $form_id . '/submissions/' . $draft, $this->submission( $form_id ) );
+
+            $this->assertSame( $expected, [ $payment, $submit->get_status(), get_post_status( $draft ) ], 'payments ' . $payments );
+        }
+    }
+
+    /**
      * The first Submit of a saved draft is a new entry: a form unpublished in between takes it no more,
      * while a post the form already took stays editable.
      */

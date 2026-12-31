@@ -160,16 +160,13 @@ class Payment_Flow {
     public function monitor_new_draft_post( $post_id, $form_id, $form_settings ) {
         global $userdata;
 
-        // bail out if charging is not enabled
-        $charging_enabled = '';
-        $form             = new Form( $form_id );
-        $payment_options  = $form->is_charging_enabled();
+        // bail out if charging is not enabled: the way to pay stays stored when payments are turned off
+        $form = new Form( $form_id );
 
-        if ( ! $payment_options || ! is_user_logged_in() ) {
-            $charging_enabled = 'no';
-        } else {
-            $charging_enabled = 'yes';
+        if ( ! $form->is_charging_enabled() ) {
+            return;
         }
+
         //phpcs:ignore
         $userdata = get_userdata( get_current_user_id() );
         $order_id = uniqid( wp_rand( 10, 1000 ), false );

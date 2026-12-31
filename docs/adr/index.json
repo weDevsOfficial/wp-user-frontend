@@ -543,7 +543,7 @@
       "id": "wpuf-adr-0022",
       "file": "0022-a-saved-draft-counts-as-a-new-submission-until-its-first-submit.md",
       "title": "A saved draft counts as a new submission until its first submit",
-      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-18 for security pass 3; amended 2026-12-30 for default categories; amended 2026-12-30 for drafts with a date; amended 2026-12-31 for drafts with pricing fields (Pro))",
+      "status": "Accepted (retroactive: documents existing code; amended 2026-12-07 for the pre-release fixes; amended 2026-12-18 for security pass 3; amended 2026-12-30 for default categories; amended 2026-12-30 for drafts with a date; amended 2026-12-31 for drafts with payments off or pricing fields (Pro))",
       "kind": "business-rule",
       "scope": "free",
       "ui": "both",

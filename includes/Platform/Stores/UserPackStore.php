@@ -130,7 +130,7 @@ class UserPackStore implements DataStore {
     public function write( $user_id, $pack ) {
         $old = $this->read( $user_id );
         $id  = function ( $value ) {
-            return is_array( $value ) ? [ (int) ( $value['pack_id'] ?? 0 ), (string) ( $value['expire'] ?? '' ) ] : [];
+            return is_array( $value ) ? [ (int) ( $value['pack_id'] ?? 0 ), is_scalar( $value['expire'] ?? '' ) ? (string) ( $value['expire'] ?? '' ) : '' ] : [];
         };
 
         update_user_meta( $user_id, self::PACK, $pack );

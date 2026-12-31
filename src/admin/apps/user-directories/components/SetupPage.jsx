@@ -475,6 +475,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                 <PicRadio
                                     id="wpuf-ud-directory-layout"
                                     size="lg"
+                                    limit={ 5 }
                                     utm="wpuf-user-directory-layout"
                                     options={ asMap( options.directory_layouts ) }
                                     value={ draft.directory_layout }
@@ -526,6 +527,7 @@ export default function SetupPage( { id: routeId, context } ) {
                                 <PicRadio
                                     id="wpuf-ud-profile-layout"
                                     size="lg"
+                                    limit={ 5 }
                                     utm="wpuf-user-directory-profile-layout"
                                     options={ asMap( options.profile_layouts ) }
                                     value={ draft.profile_layout }

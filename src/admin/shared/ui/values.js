@@ -149,3 +149,21 @@ export function multiSelectChoices( options ) {
 
     return { choices, empty: ! choices.length && placeholder ? String( placeholder.label ) : '' };
 }
+
+/**
+ * The first keys of a long list. A chosen key from further back takes the last place.
+ *
+ * @param {string[]} keys   All keys.
+ * @param {number}   limit  How many (0: all).
+ * @param {string}   chosen Key that has to be in it.
+ * @return {string[]} Keys.
+ */
+export function shortList( keys, limit, chosen ) {
+    if ( ! limit || keys.length <= limit ) {
+        return keys;
+    }
+
+    const first = keys.slice( 0, limit );
+
+    return first.includes( chosen ) || ! keys.includes( chosen ) ? first : [ ...first.slice( 0, -1 ), chosen ];
+}

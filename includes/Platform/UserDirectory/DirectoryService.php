@@ -930,13 +930,14 @@ class DirectoryService {
      * @return string[]
      */
     public function role_keys( $roles ) {
-        $roles = array_map( 'sanitize_text_field', array_filter( (array) $roles, 'is_string' ) );
+        $roles = array_map( 'sanitize_text_field', array_map( 'strval', array_filter( (array) $roles, 'is_scalar' ) ) );
 
         return array_values( array_unique( array_filter( $roles, 'strlen' ) ) );
     }
 
     /**
-     * Roles a directory lists ([] = every role).
+     * Roles a directory lists ([] = every role). Only roles the site has: WordPress leaves a deleted role on its
+     * members, but their profiles do not open any more. When no chosen role is left, a role nobody has.
      *
      * @since WPUF_SINCE
      *
@@ -953,7 +954,13 @@ class DirectoryService {
 
         $roles = array_map( 'trim', (array) $roles );
 
-        return in_array( 'all', $roles, true ) ? [] : $roles;
+        if ( ! $roles || in_array( 'all', $roles, true ) ) {
+            return [];
+        }
+
+        $known = array_intersect( $roles, array_map( 'strval', array_keys( wp_roles()->get_names() ) ) );
+
+        return $known ? array_values( $known ) : [ 'wpuf-missing-role' ];
     }
 
     /**

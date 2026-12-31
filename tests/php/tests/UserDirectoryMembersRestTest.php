@@ -239,6 +239,24 @@ class UserDirectoryMembersRestTest extends WP_UnitTestCase {
         self::factory()->user->create( [ 'role' => 'zgone' ] );
         self::factory()->user->create( [ 'role' => 'zCapital' ] );
         $this->assertSame( 1, $service->member_count( $stored( $id ) ) );
+
+        // Deleted while a member still holds it: WordPress leaves it on the member.
+        $holder  = get_users( [ 'role' => 'zgone' ] )[0];
+        $shown   = function () use ( $id, $holder ) {
+            $list    = rest_do_request( new WP_REST_Request( 'GET', '/wpuf/v1/user-directories/' . $id . '/members' ) )->get_data()['items'];
+            $profile = rest_do_request( new WP_REST_Request( 'GET', '/wpuf/v1/user-directories/' . $id . '/members/' . $holder->ID ) );
+
+            return [ wp_list_pluck( $list, 'id' ), $profile->get_status() ];
+        };
+        $this->assertSame( [ [ $holder->ID ], 200 ], $shown() );
+        remove_role( 'zgone' );
+        $service->save( $id, 'Gone', $stored( $id ) );
+        $this->assertSame( [ [], 404 ], $shown(), 'the list and the profile say the same' );
+        $this->assertSame( [ [ 'zgone' ], 0 ], [ $stored( $id )['roles'], $service->member_count( $stored( $id ) ) ] );
+        $this->assertSame( [ 'editor' ], $service->roles_of( [ 'roles' => [ 'zgone', 'editor' ] ] ) );
+        $this->assertSame( [ [], [], [] ], [ $service->roles_of( [] ), $service->roles_of( [ 'roles' => '' ] ), $service->roles_of( [ 'roles' => [ 'zgone', 'all' ] ] ) ] );
+        add_role( 'zgone', 'Gone' );
+        $this->assertSame( [ [ $holder->ID ], 200 ], $shown(), 'the role is back' );
         $service->save( $id, 'Gone', [ 'roles' => [ 'zCapital' ] ] + $saved );
         $this->assertSame( [ [ 'zCapital' ], 1 ], [ $stored( $id )['roles'], $service->member_count( $stored( $id ) ) ] );
         remove_role( 'zgone' );
@@ -255,6 +273,7 @@ class UserDirectoryMembersRestTest extends WP_UnitTestCase {
         $this->assertSame( [ [ 'zgone' ], [ 'zgone', 'editor' ] ], $roles( [ 'zgone' ], [ 'zgone', 'editor' ] ) );
         $this->assertSame( [ [ 'guest' ], [ 'all' ] ], $roles( [ 'guest' ], [] ) );
         $this->assertSame( [ [ 'all' ], [ 'all' ] ], $roles( [], [ '', [ 'x' ] ] ), 'nothing chosen is everybody' );
+        $this->assertSame( [ '12' ], $service->role_keys( [ 12, null, [ 'x' ], '' ] ), 'a key sent as a number' );
 
         // No role picked lists everybody, as before.
         $service->save( $id, 'Gone', [ 'roles' => [] ] + $saved );

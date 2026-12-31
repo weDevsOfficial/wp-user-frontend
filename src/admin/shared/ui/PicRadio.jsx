@@ -11,11 +11,13 @@
  *
  * @since WPUF_SINCE
  */
-import { useRef } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
-import { Check } from 'lucide-react';
+import { useRef, useState } from '@wordpress/element';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { Check, ChevronDown } from 'lucide-react';
 
+import Button from './Button';
 import ProBadge from './ProBadge';
+import { shortList } from './values';
 
 /**
  * @param {Object}   props
@@ -26,12 +28,20 @@ import ProBadge from './ProBadge';
  * @param {Function} props.onChange ( key ) => void
  * @param {string}   [props.size]   md (compact cards, default) | lg (layout pictures).
  * @param {string}   [props.utm]    utm_source of the Pro badge.
+ * @param {number}   [props.limit]  Cards before "Show more" (default: all). The chosen one is always among them.
  */
-export default function PicRadio( { id, label, options = {}, value, onChange, size = 'md', utm } ) {
-    const keys = Object.keys( options );
-    const open = keys.filter( ( key ) => ! options[ key ]?.pro );
+export default function PicRadio( { id, label, options = {}, value, onChange, size = 'md', utm, limit = 0 } ) {
+    const all = Object.keys( options );
     const refs = useRef( {} );
-    const current = keys.includes( value ) ? value : ( open[ 0 ] || keys[ 0 ] );
+    const current = all.includes( value ) ? value : ( all.find( ( key ) => ! options[ key ]?.pro ) || all[ 0 ] );
+    const [ expanded, setExpanded ] = useState( false );
+    // The card kept in the short list: the choice when it was made short, so no card moves while choosing.
+    const [ kept, setKept ] = useState( current );
+    const list = shortList( all, limit, kept );
+    const short = list.includes( current ) ? list : shortList( all, limit, current );
+    const keys = expanded ? all : short;
+    const open = keys.filter( ( key ) => ! options[ key ]?.pro );
+    const hidden = all.length - short.length;
     const large = 'lg' === size;
 
     const move = ( event, index ) => {
@@ -114,6 +124,26 @@ export default function PicRadio( { id, label, options = {}, value, onChange, si
                     );
                 } ) }
             </div>
+            { hidden > 0 && (
+                <div className="mt-4 flex justify-center">
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        aria-expanded={ expanded }
+                        aria-controls={ id }
+                        onClick={ () => {
+                            setKept( current );
+                            setExpanded( ! expanded );
+                        } }
+                    >
+                        { expanded
+                            ? __( 'Show fewer', 'wp-user-frontend' )
+                            /* translators: %d: number of designs not shown yet */
+                            : sprintf( _n( 'Show %d more', 'Show %d more', hidden, 'wp-user-frontend' ), hidden ) }
+                        <ChevronDown size={ 16 } className={ `transition-transform ${ expanded ? 'rotate-180' : '' }` } aria-hidden="true" />
+                    </Button>
+                </div>
+            ) }
         </div>
     );
 }

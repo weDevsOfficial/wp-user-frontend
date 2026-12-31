@@ -1,4 +1,4 @@
-import { multiSelectChoices, normalizeOptions, numberKeyAllowed, selectShownValue } from './values';
+import { multiSelectChoices, normalizeOptions, numberKeyAllowed, selectShownValue, shortList } from './values';
 
 test( 'number inputs block "-" unless negatives are allowed', () => {
     expect( numberKeyAllowed( '-', false ) ).toBe( false );
@@ -68,4 +68,14 @@ describe( 'multiSelectChoices', () => {
     it( 'has no note for an empty list', () => {
         expect( multiSelectChoices( [] ) ).toEqual( { choices: [], empty: '' } );
     } );
+} );
+
+test( 'a short list has the chosen key', () => {
+    const keys = [ 'a', 'b', 'c', 'd', 'e' ];
+
+    expect( shortList( keys, 3, 'b' ) ).toEqual( [ 'a', 'b', 'c' ] );
+    expect( shortList( keys, 3, 'e' ) ).toEqual( [ 'a', 'b', 'e' ] );
+    expect( shortList( keys, 3, 'gone' ) ).toEqual( [ 'a', 'b', 'c' ] );
+    expect( shortList( keys, 0, 'e' ) ).toEqual( keys );
+    expect( shortList( keys, 5, 'e' ) ).toEqual( keys );
 } );

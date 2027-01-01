@@ -1,3 +1,4 @@
+import { fillPostContent } from '../pages/formEditor';
 import { Browser, BrowserContext, Page, test, expect, chromium } from '@playwright/test';
 import { BasicLoginPage } from '../pages/basicLogin';
 import { PostFormPage } from '../pages/postForm';
@@ -258,7 +259,7 @@ test.describe( 'Post-Form-Expiration-And-Edit-Lock', () => {
             await authorPage.locator( '//form[contains(@class,"wpuf-form")]//textarea[@name="post_content"]' )
                 .fill( faker.lorem.paragraph() )
                 .catch( async () => {
-                    await authorPage.frameLocator( 'form[class*="wpuf-form"] iframe[id$="_ifr"]' ).locator( 'body' ).fill( faker.lorem.paragraph() );
+                    await fillPostContent( authorPage, faker.lorem.paragraph() );
                 } );
             await authorPage.locator( '//form[contains(@class,"wpuf-form")]//input[contains(@class,"wpuf-submit-button")]' ).click();
             await expect( authorPage.locator( '//form[contains(@class,"wpuf-form")]' ) ).toBeHidden( { timeout: 60000 } );

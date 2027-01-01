@@ -12,9 +12,7 @@ trait Form_Field_Post_Trait {
      * @return string
      */
     public function required_html5( $attr ) {
-        if ( $attr['required'] == 'yes' ) {
-            // echo ' required="required"';
-        }
+        // Prints nothing: the form's own script checks required fields, not the browser.
     }
 
     /**
@@ -25,7 +23,7 @@ trait Form_Field_Post_Trait {
      * @return string
      */
     public function required_class( $attr ) {
-        if ( $attr['required'] == 'yes' ) {
+        if ( wpuf_is_checkbox_or_toggle_on( $attr['required'] ) ) {
             echo ' required';
         }
     }
@@ -38,7 +36,7 @@ trait Form_Field_Post_Trait {
      * @return string
      */
     public function required_mark( $attr ) {
-        if ( isset( $attr['required'] ) && $attr['required'] == 'yes' ) {
+        if ( isset( $attr['required'] ) && wpuf_is_checkbox_or_toggle_on( $attr['required'] ) ) {
             return ' <span class="required">*</span>';
         }
     }

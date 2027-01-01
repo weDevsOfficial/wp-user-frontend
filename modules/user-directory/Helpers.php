@@ -250,7 +250,7 @@ function wpuf_ud_get_user_avatar_html( $user, $size = 128, $class = '' ) {
     if ( $first_name && $last_name ) {
         $initials = strtoupper( substr( $first_name, 0, 1 ) . substr( $last_name, 0, 1 ) );
     } else {
-        $name = $user->display_name ?: $user->user_login;
+        $name = $user->display_name ? $user->display_name : $user->user_login;
         $name_parts = explode( ' ', $name );
         if ( count( $name_parts ) >= 2 ) {
             $initials = strtoupper( substr( $name_parts[0], 0, 1 ) . substr( $name_parts[1], 0, 1 ) );
@@ -316,21 +316,19 @@ function wpuf_ud_get_profile_url( $user, $data = [] ) {
         if ( strpos( $current_url, 'http' ) !== 0 ) {
             $current_url = home_url( $current_url );
         }
-    } else {
+    } elseif ( is_singular() ) {
         // Fallback to detecting current URL
         // Try to get the current post/page URL
-        if ( is_singular() ) {
-            $current_url = get_permalink();
-        } elseif ( is_home() ) {
-            $current_url = home_url();
-        } elseif ( is_front_page() ) {
-            $current_url = home_url();
-        } else {
-            // Fallback to current request URL using home_url()
-            $current_url = home_url( add_query_arg( [], false ) );
-            // Strip query string
-            $current_url = strtok( $current_url, '?' );
-        }
+        $current_url = get_permalink();
+    } elseif ( is_home() ) {
+        $current_url = home_url();
+    } elseif ( is_front_page() ) {
+        $current_url = home_url();
+    } else {
+        // Fallback to current request URL using home_url()
+        $current_url = home_url( add_query_arg( [], false ) );
+        // Strip query string
+        $current_url = strtok( $current_url, '?' );
     }
 
     // Determine the user identifier based on profile base
@@ -511,7 +509,7 @@ function wpuf_ud_get_profile_data( $user, $template_data = [], $layout = 'layout
         'show_avatar'       => isset( $template_data['show_avatar'] ) ? $template_data['show_avatar'] : true,
         'enable_tabs'       => isset( $template_data['enable_tabs'] ) ? $template_data['enable_tabs'] : true,
         'default_tabs'      => $default_tabs,
-        'default_active_tab'=> isset( $template_data['default_active_tab'] ) ? $template_data['default_active_tab'] : 'about',
+        'default_active_tab' => isset( $template_data['default_active_tab'] ) ? $template_data['default_active_tab'] : 'about',
         'avatar_size'       => $avatar_size,
         'custom_tab_labels' => [
             'about'    => __( 'About', 'wp-user-frontend' ),
@@ -588,7 +586,7 @@ function wpuf_ud_get_default_template_config() {
         'show_avatar'       => true,
         'enable_tabs'       => true,
         'default_tabs'      => [ 'about', 'posts', 'comments', 'file' ],
-        'default_active_tab'=> 'about',
+        'default_active_tab' => 'about',
         'avatar_size'       => 192,
         'custom_tab_labels' => [
             'about'    => __( 'About', 'wp-user-frontend' ),
@@ -717,6 +715,7 @@ function wpuf_ud_get_block_avatar_data( $user, $size = 128, $type = 'initials' )
             'initials' => $initials,
             'size'     => $size,
             'type'     => 'custom',
+            /* translators: %s: member name */
             'alt'      => sprintf( __( '%s avatar', 'wp-user-frontend' ), $user->display_name ),
         ];
     }
@@ -727,6 +726,7 @@ function wpuf_ud_get_block_avatar_data( $user, $size = 128, $type = 'initials' )
         'initials' => $initials,
         'size'     => $size,
         'type'     => 'initials',
+        /* translators: %s: member name */
         'alt'      => sprintf( __( '%s avatar', 'wp-user-frontend' ), $user->display_name ),
     ];
 }

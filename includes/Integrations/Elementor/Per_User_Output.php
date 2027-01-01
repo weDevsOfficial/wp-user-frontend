@@ -10,7 +10,7 @@ namespace WeDevs\Wpuf\Integrations\Elementor;
 /**
  * For widgets whose output depends on the visitor (nonces, login state, data only some roles see)
  *
- * @since 4.3.16
+ * @since WPUF_SINCE
  */
 trait Per_User_Output {
 
@@ -21,7 +21,7 @@ trait Per_User_Output {
      * WPUF widget would show the first visitor's output (an admin's e-mail column or form
      * nonce) to everyone after, so the widget always renders as a shortcode at request time.
      *
-     * @since 4.3.16
+     * @since WPUF_SINCE
      *
      * @return bool
      */

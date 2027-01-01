@@ -53,6 +53,18 @@ class Form_Field_Hidden extends Field_Contract {
                 'priority'  => 11,
                 'help_text' => __( 'Enter the meta value', 'wp-user-frontend' ),
             ],
+
+            [
+                'name'      => 'fixed_value',
+                'title'     => __( 'Who sets the value', 'wp-user-frontend' ),
+                'type'      => 'checkbox',
+                'options'   => [
+                    'yes' => __( 'Always save the value above', 'wp-user-frontend' ),
+                ],
+                'section'   => 'basic',
+                'priority'  => 12,
+                'help_text' => __( 'Turn this off only when a script on the page fills in the value, for example for tracking. The visitor can then change it too.', 'wp-user-frontend' ),
+            ],
         ];
 
         return $settings;
@@ -71,6 +83,8 @@ class Form_Field_Hidden extends Field_Contract {
             'template'          => $this->get_type(),
             'name'              => '',
             'meta_value'        => '',
+            // New fields only: a field saved without it keeps taking its value from the page.
+            'fixed_value'       => true,
             'is_meta'           => 'yes',
             'id'                => 0,
             'is_new'            => true,

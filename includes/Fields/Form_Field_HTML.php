@@ -76,7 +76,7 @@ class Form_Field_HTML extends Field_Contract {
             'input_type'        => 'html',
             'template'          => $this->get_type(),
             'label'             => $this->get_name(),
-            'html'              => sprintf( '%s', __( 'HTML Section', 'wp-user-frontend' ) ),
+            'html'              => '',
             'id'                => 0,
             'is_new'            => true,
             'wpuf_cond'         => null,

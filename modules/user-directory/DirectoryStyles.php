@@ -61,11 +61,11 @@ class DirectoryStyles {
         $title_blocks = [
             'core/post-title',
             'core/query-title',
-            'core/heading' // Sometimes titles are rendered as headings
+            'core/heading', // Sometimes titles are rendered as headings
         ];
 
         // Check if this is a title block
-        if ( isset( $block['blockName'] ) && in_array( $block['blockName'], $title_blocks ) ) {
+        if ( isset( $block['blockName'] ) && in_array( $block['blockName'], $title_blocks, true ) ) {
             // Check if on a single profile page
             if ( $this->should_hide_title() ) {
                 // Add a marker for JavaScript to detect
@@ -134,10 +134,21 @@ class DirectoryStyles {
         }
 
         // Add different styles based on page type
-        if ( $this->is_single_profile_page() ) {
+        if ( $this->should_hide_title() ) {
             // Add minimal CSS for block themes as fallback
             $this->add_profile_hide_css();
-        } else {
+            return;
+        }
+
+        /**
+         * Filters whether every post title on the page of a directory gets the large title style.
+         * The new UI answers false: it styles the title of the page alone (Frontend\Directory\Page_Frame).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param bool $style Whether to print the style
+         */
+        if ( apply_filters( 'wpuf_ud_style_page_title', true ) ) {
             // Add listing page styles
             $this->output_listing_title_styles();
         }
@@ -343,7 +354,7 @@ class DirectoryStyles {
             'wpuf_profile',
             'wpuf_user',
             'username',
-            'uid'
+            'uid',
         ];
 
         foreach ( $profile_params as $param ) {
@@ -373,8 +384,8 @@ class DirectoryStyles {
             $potential_user = $matches[1];
 
             // Exclude WordPress system paths
-            $system_paths = ['page', 'feed', 'rss', 'trackback', 'comment-page', 'embed'];
-            if ( ! empty( $potential_user ) && ! in_array( $potential_user, $system_paths ) ) {
+            $system_paths = [ 'page', 'feed', 'rss', 'trackback', 'comment-page', 'embed' ];
+            if ( ! empty( $potential_user ) && ! in_array( $potential_user, $system_paths, true ) ) {
                 return true;
             }
         }
@@ -488,7 +499,15 @@ class DirectoryStyles {
             return false;
         }
 
-        return true;
+        /**
+         * Filters whether the page title is left out around a profile. The new UI answers
+         * false: there the directory's own settings decide (Frontend\Directory\Page_Frame).
+         *
+         * @since WPUF_SINCE
+         *
+         * @param bool $hide Whether to leave the title out
+         */
+        return (bool) apply_filters( 'wpuf_ud_hide_profile_title', true );
     }
 
 

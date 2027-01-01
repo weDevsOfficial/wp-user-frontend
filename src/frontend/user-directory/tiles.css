@@ -1,0 +1,1416 @@
+/**
+ * Pro's newer designs: eight member cards (MemberTile.jsx, `.wpuf-ud-tile--<kind>`)
+ * and four profile heads (Profile.jsx, `.wpuf-ud-profile--panel|desk|glass|split`).
+ * Nothing here matches the markup of the older designs. Colours, corners and the
+ * font come from the same custom properties as user-directory.css, so a directory's
+ * own settings reach every part.
+ */
+
+/* The card: the name's link covers it, contact links and tags lie above */
+
+.wpuf-frontend .wpuf-ud-tile {
+    --tile-label: color-mix(in srgb, var(--wpuf-ud-primary) 45%, var(--wpuf-ud-text));
+    --tile-move: 0.25s cubic-bezier(0.2, 0.7, 0.3, 1);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    color: var(--wpuf-ud-text);
+    overflow-wrap: anywhere;
+}
+
+/* Some themes set their own wrapping on paragraphs and headings of a page: a long address left the card. */
+.wpuf-frontend .wpuf-ud-tile *,
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk, .wpuf-ud-profile--glass, .wpuf-ud-profile--split) :is(.wpuf-ud-profile__name, .wpuf-ud-bio p, .wpuf-ud-contact *) {
+    overflow-wrap: anywhere;
+}
+
+.wpuf-frontend .wpuf-ud-tile :where(h3, p, dl, dt, dd, ul, li) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-tile__name {
+    color: var(--wpuf-ud-text);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+    letter-spacing: -0.01em;
+    unicode-bidi: plaintext;
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__name a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-ud-tile__name a::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__name a:focus-visible {
+    outline: none;
+}
+
+.wpuf-frontend .wpuf-ud-tile:has(.wpuf-ud-tile__name a:focus-visible) {
+    outline: 2px solid var(--wpuf-ud-primary);
+    outline-offset: 3px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__title {
+    color: var(--wpuf-ud-muted);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__text {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--wpuf-ud-muted);
+    font-size: 15px;
+    line-height: 22px;
+    unicode-bidi: plaintext;
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.wpuf-frontend .wpuf-ud-tile__label {
+    display: inline-block;
+    max-width: 100%;
+    padding: 2px 10px;
+    border-radius: var(--wpuf-ud-own-pill, 12px);
+    background: var(--wpuf-ud-primary-soft);
+    color: var(--tile-label);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-tile__body > :where(.wpuf-ud-tile__text, .wpuf-ud-tile__label, .wpuf-ud-tile__facts, .wpuf-ud-tile__links) {
+    margin-top: 10px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__links > a {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: var(--wpuf-fe-radius);
+    color: var(--wpuf-ud-muted);
+    font-size: 14px;
+    line-height: 20px;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__links > a:hover {
+    background: var(--wpuf-ud-primary-soft);
+    color: var(--tile-label);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile :where(.wpuf-ud-tile__links, .wpuf-ud-tile__tags) a:focus-visible {
+    outline: 2px solid var(--wpuf-ud-primary);
+    outline-offset: 1px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__links svg {
+    flex: none;
+}
+
+/* Icons line up with the text above them. */
+.wpuf-frontend .wpuf-ud-tile__body > .wpuf-ud-tile__links:not(.has-text),
+.wpuf-frontend .wpuf-ud-tile--expert > .wpuf-ud-tile__links {
+    margin-inline-start: -9px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__links .wpuf-ud-socials {
+    position: relative;
+    z-index: 2;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 6px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__links.has-text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__links.has-text > a {
+    justify-content: flex-start;
+    max-width: 100%;
+    min-height: 28px;
+    font-size: 13px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__links.has-text > a:hover {
+    background: none;
+}
+
+.wpuf-frontend .wpuf-ud-tile__links.has-text > a span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.wpuf-frontend .wpuf-ud-tile__links.has-text .wpuf-ud-socials {
+    padding: 6px 0 0;
+}
+
+.wpuf-frontend .wpuf-ud-tile__facts {
+    align-self: stretch;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__facts div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-top: 1px solid var(--wpuf-ud-line);
+    text-align: start;
+}
+
+.wpuf-frontend .wpuf-ud-tile__facts dt {
+    flex: none;
+    max-width: 50%;
+    color: var(--wpuf-ud-muted);
+    font-weight: 400;
+}
+
+.wpuf-frontend .wpuf-ud-tile__facts dd {
+    color: var(--wpuf-ud-text);
+    font-weight: 600;
+    text-align: end;
+}
+
+.wpuf-frontend .wpuf-ud-tile__more {
+    color: var(--tile-label);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    text-decoration: underline transparent;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.15s ease, background-color 0.15s ease;
+}
+
+.wpuf-frontend .wpuf-ud-tile:hover .wpuf-ud-tile__more {
+    text-decoration-color: currentcolor;
+}
+
+/* The two designs with a real button shape */
+.wpuf-frontend .wpuf-ud-tile:is(.wpuf-ud-tile--story, .wpuf-ud-tile--wide) .wpuf-ud-tile__more {
+    padding: 10px 18px;
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary-text);
+    text-align: center;
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-ud-tile:is(.wpuf-ud-tile--story, .wpuf-ud-tile--wide):hover .wpuf-ud-tile__more {
+    background: var(--wpuf-ud-primary-hover);
+}
+
+.wpuf-frontend .wpuf-ud-tile__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__foot .wpuf-ud-tile__more {
+    margin-inline-start: auto;
+    padding-block: 8px;
+}
+
+/* Photos: at the size of the setting, as far as the card has room, or filling the width of the card */
+
+.wpuf-frontend .wpuf-ud-tile {
+    --wpuf-ud-card: calc(100cqi / var(--wpuf-ud-columns, 1));
+    --wpuf-ud-photo: min(var(--wpuf-ud-size, 96px), var(--wpuf-ud-card) - 84px);
+}
+
+.wpuf-frontend .wpuf-ud-tile:is(.wpuf-ud-tile--cover, .wpuf-ud-tile--contact, .wpuf-ud-tile--expert, .wpuf-ud-tile--glass, .wpuf-ud-tile--wide) :is(.wpuf-ud-avatar, .wpuf-avatar--initials) {
+    width: var(--wpuf-ud-photo) !important;
+    height: var(--wpuf-ud-photo) !important;
+    font-size: calc(var(--wpuf-ud-photo) * 0.36) !important;
+}
+
+/* Beside the label, which stays on one line or two. */
+.wpuf-frontend .wpuf-ud-tile--contact {
+    --wpuf-ud-photo: min(var(--wpuf-ud-size, 80px), var(--wpuf-ud-card) * 0.45);
+}
+
+/* Beside the name, or above it where the name would get too narrow (.wpuf-ud-tile__head wraps). */
+.wpuf-frontend .wpuf-ud-tile--expert {
+    --wpuf-ud-photo: min(var(--wpuf-ud-size, 80px), var(--wpuf-ud-card) - 120px);
+}
+
+.wpuf-frontend .wpuf-ud-tile--wide {
+    --wpuf-ud-photo: min(var(--wpuf-ud-size, 128px), 26cqi);
+}
+
+.wpuf-frontend .wpuf-ud-tile__photo {
+    display: block;
+    flex: none;
+    line-height: 0;
+}
+
+.wpuf-frontend .wpuf-ud-tile .wpuf-ud-tile__photo :is(.wpuf-ud-avatar, .wpuf-avatar--initials) {
+    border-radius: inherit;
+}
+
+.wpuf-frontend .wpuf-ud-tile:is(.wpuf-ud-tile--cover, .wpuf-ud-tile--contact, .wpuf-ud-tile--expert, .wpuf-ud-tile--glass) .wpuf-ud-tile__photo {
+    border-radius: 999px;
+}
+
+.wpuf-frontend .wpuf-ud-tile:is(.wpuf-ud-tile--framed, .wpuf-ud-tile--portraits, .wpuf-ud-tile--story) :is(.wpuf-ud-tile__photo, .wpuf-ud-avatar),
+.wpuf-frontend .wpuf-ud-profile__photo :is(.wpuf-profile-photo, .wpuf-ud-avatar) {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none;
+    border-radius: inherit;
+}
+
+.wpuf-frontend .wpuf-ud-tile:is(.wpuf-ud-tile--framed, .wpuf-ud-tile--portraits, .wpuf-ud-tile--story) .wpuf-avatar--initials {
+    border-radius: 0;
+    font-size: clamp(36px, 22cqi, 72px) !important;
+}
+
+.wpuf-frontend .wpuf-ud-tile__photo img {
+    transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.2s ease;
+}
+
+/* The blurred photo; the directory's colour below it */
+.wpuf-frontend .wpuf-ud-light {
+    display: block;
+    overflow: hidden;
+    background: linear-gradient(140deg, var(--wpuf-ud-primary), color-mix(in srgb, var(--wpuf-ud-primary) 55%, var(--wpuf-ud-surface)));
+}
+
+.wpuf-frontend .wpuf-ud-light img {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+    filter: blur(16px) saturate(1.3);
+    transform: scale(1.4);
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* Cover Card */
+
+.wpuf-frontend .wpuf-ud-tile--cover {
+    overflow: hidden;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius-lg);
+    background: var(--wpuf-ud-surface);
+    text-align: center;
+    transition: border-color var(--tile-move), box-shadow var(--tile-move);
+}
+
+.wpuf-frontend .wpuf-ud-tile--cover > .wpuf-ud-light {
+    height: calc(var(--wpuf-ud-photo) / 2 + 30px);
+}
+
+.wpuf-frontend .wpuf-ud-tile--cover .wpuf-ud-tile__photo {
+    position: relative;
+    align-self: center;
+    margin-top: calc(var(--wpuf-ud-photo) / -2 - 4px);
+    box-shadow: 0 0 0 4px var(--wpuf-ud-surface);
+}
+
+.wpuf-frontend .wpuf-ud-tile--cover .wpuf-ud-tile__body {
+    align-items: center;
+    padding: 14px 16px 18px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--cover .wpuf-ud-tile__foot {
+    padding: 6px 16px 6px;
+    border-top: 1px solid var(--wpuf-ud-line);
+}
+
+.wpuf-frontend .wpuf-ud-tile--cover .wpuf-ud-tile__links {
+    margin-inline-start: -9px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--cover:hover {
+    border-color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-tile--cover:hover > .wpuf-ud-light img {
+    transform: scale(1.75);
+}
+
+/* Contact Card: the photo on the top edge */
+
+.wpuf-frontend .wpuf-ud--contact .wpuf-ud-grid {
+    gap: 20px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--contact {
+    margin-top: calc(var(--wpuf-ud-photo) / 2);
+    display: grid;
+    grid-template-columns: calc(var(--wpuf-ud-photo) + 6px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    padding: 12px 16px 14px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-surface);
+    transition: border-color var(--tile-move);
+}
+
+.wpuf-frontend .wpuf-ud-tile--contact .wpuf-ud-tile__photo {
+    position: absolute;
+    top: calc(var(--wpuf-ud-photo) / -2);
+    inset-inline-start: 14px;
+    box-shadow: 0 0 0 5px var(--wpuf-ud-surface);
+    transition: transform var(--tile-move);
+}
+
+/* The room of the photo: without a label the name still starts below it. */
+.wpuf-frontend .wpuf-ud-tile--contact::before {
+    content: "";
+    grid-area: 1 / 1;
+    height: calc(var(--wpuf-ud-photo) / 2 - 2px);
+}
+
+.wpuf-frontend .wpuf-ud-tile--contact > .wpuf-ud-tile__label {
+    grid-area: 1 / 2;
+    align-self: start;
+    justify-self: end;
+    max-width: 100%;
+}
+
+.wpuf-frontend .wpuf-ud-tile--contact .wpuf-ud-tile__body {
+    grid-area: 2 / 1 / auto / span 2;
+    padding-top: 8px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--contact .wpuf-ud-tile__name {
+    font-size: 17px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--contact:hover {
+    border-color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-tile--contact:hover .wpuf-ud-tile__photo {
+    transform: translateY(-4px);
+}
+
+/* Framed Photo */
+
+.wpuf-frontend .wpuf-ud-tile--framed {
+    padding: 10px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius-lg);
+    background: var(--wpuf-ud-surface);
+    transition: border-color var(--tile-move);
+}
+
+.wpuf-frontend .wpuf-ud-tile__frame {
+    position: relative;
+    container-type: inline-size;
+    overflow: hidden;
+    aspect-ratio: calc(1 / var(--wpuf-ud-share, 1));
+    border-radius: var(--wpuf-fe-radius);
+}
+
+.wpuf-frontend .wpuf-ud-tile__frame .wpuf-ud-tile__label {
+    position: absolute;
+    top: 10px;
+    inset-inline-start: 10px;
+    max-width: calc(100% - 20px);
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-text);
+}
+
+.wpuf-frontend .wpuf-ud-tile--framed .wpuf-ud-tile__body {
+    padding: 14px 6px 10px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--framed .wpuf-ud-tile__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 0;
+    padding: 10px 0;
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-primary-soft);
+}
+
+.wpuf-frontend .wpuf-ud-tile--framed .wpuf-ud-tile__facts div {
+    display: block;
+    flex: 1 1 96px;
+    min-width: 0;
+    padding: 0 12px;
+    border: 0;
+}
+
+.wpuf-frontend .wpuf-ud-tile--framed .wpuf-ud-tile__facts dt {
+    max-width: none;
+    color: var(--wpuf-ud-text);
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--framed .wpuf-ud-tile__facts dd {
+    text-align: start;
+}
+
+.wpuf-frontend .wpuf-ud-tile--framed:hover {
+    border-color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-tile:is(.wpuf-ud-tile--framed, .wpuf-ud-tile--portraits, .wpuf-ud-tile--story, .wpuf-ud-tile--wide):hover .wpuf-ud-tile__photo img {
+    transform: scale(1.06);
+}
+
+/* Expert Card */
+
+.wpuf-frontend .wpuf-ud-tile--expert {
+    gap: 14px;
+    padding: 20px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius-lg);
+    background: linear-gradient(135deg, var(--wpuf-ud-surface) 50%, var(--wpuf-ud-primary-soft)) no-repeat var(--wpuf-ud-surface) 0 0 / 0 0;
+    transition: border-color var(--tile-move);
+}
+
+.wpuf-frontend .wpuf-ud-tile--expert:hover {
+    border-color: var(--wpuf-ud-primary);
+    background-size: 100% 100%;
+}
+
+.wpuf-frontend .wpuf-ud-tile__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    padding-inline-end: 48px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__head > div {
+    flex: 1 1 130px;
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-tile__head .wpuf-ud-tile__label {
+    margin-bottom: 4px;
+}
+
+/* The arrow says that the card opens; it fills on hover. */
+.wpuf-frontend .wpuf-ud-tile__go {
+    position: absolute;
+    inset-block-start: 20px;
+    inset-inline-end: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-ud-own-pill, 999px);
+    color: var(--wpuf-ud-muted);
+    transition: background-color var(--tile-move), border-color var(--tile-move), color var(--tile-move);
+}
+
+.wpuf-frontend .wpuf-ud-tile__go svg {
+    transition: transform var(--tile-move);
+}
+
+.wpuf-frontend .wpuf-ud-tile:hover .wpuf-ud-tile__go {
+    border-color: var(--wpuf-ud-primary);
+    background: var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary-text);
+}
+
+.wpuf-frontend .wpuf-ud-tile:hover .wpuf-ud-tile__go svg {
+    transform: translate(1px, -1px);
+}
+
+.wpuf-frontend .wpuf-ud-tile--expert > .wpuf-ud-tile__links,
+.wpuf-frontend .wpuf-ud-tile--expert > .wpuf-ud-tile__tags {
+    margin-top: auto;
+}
+
+.wpuf-frontend .wpuf-ud-tile--expert > .wpuf-ud-tile__tags + .wpuf-ud-tile__links {
+    margin-top: 0;
+}
+
+.wpuf-frontend .wpuf-ud-tile .wpuf-ud-tile__tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--wpuf-ud-muted);
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__tags a {
+    position: relative;
+    z-index: 2;
+    display: block;
+    padding: 3px 12px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-ud-own-pill, 999px);
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-text);
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__tags a:hover {
+    border-color: var(--wpuf-ud-primary);
+    color: var(--tile-label);
+}
+
+/* Portraits: the name on a frosted bar over the photo */
+
+.wpuf-frontend .wpuf-ud--portraits .wpuf-ud-grid {
+    gap: 12px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--portraits {
+    container-type: inline-size;
+    overflow: hidden;
+    aspect-ratio: calc(0.8 / var(--wpuf-ud-share, 1));
+    border-radius: var(--wpuf-fe-radius-lg);
+    background: var(--wpuf-ud-primary-soft);
+}
+
+.wpuf-frontend .wpuf-ud-tile--portraits .wpuf-ud-tile__photo {
+    position: absolute;
+    inset: 0;
+}
+
+.wpuf-frontend .wpuf-ud-tile--portraits .wpuf-avatar--initials {
+    padding-bottom: 24%;
+}
+
+.wpuf-frontend .wpuf-ud-tile__bar,
+.wpuf-frontend .wpuf-ud-profile__bar {
+    --bar: color-mix(in srgb, var(--wpuf-ud-primary) 32%, #000);
+    position: relative;
+    margin: auto 8px 8px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: var(--wpuf-fe-radius);
+    background: color-mix(in srgb, var(--bar) 84%, transparent);
+    color: #fff;
+    -webkit-backdrop-filter: blur(12px) saturate(1.3);
+    backdrop-filter: blur(12px) saturate(1.3);
+}
+
+/* The contact icons stand beside the name while there is room, so the bar stays low. */
+.wpuf-frontend .wpuf-ud-tile__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.wpuf-frontend .wpuf-ud-tile__bar > div:first-child {
+    flex: 1 1 130px;
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-tile__bar :is(.wpuf-ud-tile__name, .wpuf-ud-tile__title) {
+    color: inherit;
+}
+
+.wpuf-frontend .wpuf-ud-tile__bar .wpuf-ud-tile__name {
+    font-size: 17px;
+    line-height: 22px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__bar .wpuf-ud-tile__name a:hover {
+    color: inherit;
+}
+
+/* A long name or title keeps to two lines, so the photo stays in view; the profile has all of it. */
+.wpuf-frontend .wpuf-ud-tile__bar .wpuf-ud-tile__title,
+.wpuf-frontend .wpuf-ud-tile__bar .wpuf-ud-tile__name a {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.wpuf-frontend .wpuf-ud-tile__bar .wpuf-ud-tile__links {
+    gap: 0;
+    margin-block: 0 -8px;
+    margin-inline-end: -8px;
+}
+
+/* The bar moves with the hover and the link's cover stays on the card, not on the bar. */
+.wpuf-frontend .wpuf-ud-tile__bar .wpuf-ud-tile__name a::after {
+    inset: -400px -12px -12px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__bar .wpuf-ud-tile__links > a {
+    color: #fff;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile__bar .wpuf-ud-tile__links > a:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
+
+@container (max-width: 559.98px) {
+    .wpuf-frontend .wpuf-ud--portraits .wpuf-ud-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Two on a phone: taller, the name and the line under it, so the bar leaves the face free. */
+@container (max-width: 559.98px) {
+    .wpuf-frontend .wpuf-ud-tile--portraits {
+        aspect-ratio: calc(0.667 / (0.8 + 0.2 * var(--wpuf-ud-share, 1)));
+    }
+}
+
+/* No room for a second row of icons: the social links are in the profile. */
+@container (max-width: 279.98px) {
+    .wpuf-frontend .wpuf-ud-tile__bar .wpuf-ud-socials {
+        display: none;
+    }
+}
+
+@container (max-width: 210px) {
+    .wpuf-frontend .wpuf-ud-tile__bar {
+        margin: auto 6px 6px;
+        padding: 8px 10px;
+    }
+
+    .wpuf-frontend .wpuf-ud-tile__bar .is-label {
+        display: none;
+    }
+
+    .wpuf-frontend .wpuf-ud-tile__bar .wpuf-ud-tile__links {
+        margin-inline-start: -8px;
+    }
+
+    .wpuf-frontend .wpuf-ud-tile__bar .wpuf-ud-tile__name {
+        font-size: 15px;
+        line-height: 19px;
+    }
+
+    .wpuf-frontend .wpuf-ud-tile__bar .wpuf-ud-tile__title {
+        font-size: 13px;
+        line-height: 17px;
+    }
+}
+
+/* The narrowest phones: one large portrait a row, and no arrow beside an expert's name */
+@container (max-width: 299.98px) {
+    .wpuf-frontend .wpuf-ud--portraits .wpuf-ud-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wpuf-frontend .wpuf-ud-tile--portraits {
+        aspect-ratio: calc(1 / var(--wpuf-ud-share, 1));
+    }
+
+    .wpuf-frontend .wpuf-ud-tile__head {
+        padding-inline-end: 0;
+    }
+
+    .wpuf-frontend .wpuf-ud-tile__go {
+        display: none;
+    }
+}
+
+/* Story Card */
+
+.wpuf-frontend .wpuf-ud-tile--story {
+    overflow: hidden;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius-lg);
+    background: var(--wpuf-ud-surface);
+    transition: border-color var(--tile-move);
+}
+
+.wpuf-frontend .wpuf-ud-tile--story:hover {
+    border-color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-tile--story .wpuf-ud-tile__frame {
+    aspect-ratio: calc(0.8 / var(--wpuf-ud-share, 1));
+    border-radius: 0;
+}
+
+.wpuf-frontend .wpuf-ud-tile--story .wpuf-ud-tile__body {
+    padding: 18px 20px 20px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--story .wpuf-ud-tile__name {
+    font-size: 21px;
+    line-height: 27px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--story .wpuf-ud-tile__text {
+    color: var(--wpuf-ud-text);
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--story .wpuf-ud-tile__facts {
+    border-bottom: 1px solid var(--wpuf-ud-line);
+}
+
+.wpuf-frontend .wpuf-ud-tile--story .wpuf-ud-tile__more {
+    align-self: stretch;
+    margin-top: auto;
+}
+
+.wpuf-frontend .wpuf-ud-tile--story .wpuf-ud-tile__body > :nth-last-child(2) {
+    margin-bottom: 16px;
+}
+
+@container (max-width: 559.98px) {
+    .wpuf-frontend .wpuf-ud-tile--story .wpuf-ud-tile__frame {
+        aspect-ratio: calc(1 / var(--wpuf-ud-share, 1));
+    }
+}
+
+/* Wide Row */
+
+.wpuf-frontend .wpuf-ud--wide .wpuf-ud-grid {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius-lg);
+    background: var(--wpuf-ud-surface);
+}
+
+.wpuf-frontend .wpuf-ud-tile--wide {
+    display: grid;
+    grid-template-columns: var(--wpuf-ud-photo) minmax(0, 1fr) minmax(0, 220px) auto;
+    align-items: center;
+    gap: 24px;
+    padding: 18px;
+    transition: background-color var(--tile-move);
+}
+
+.wpuf-frontend .wpuf-ud-tile--wide + .wpuf-ud-tile--wide {
+    border-top: 1px solid var(--wpuf-ud-line);
+}
+
+.wpuf-frontend .wpuf-ud-tile--wide:hover {
+    background: var(--wpuf-ud-primary-wash);
+}
+
+.wpuf-frontend .wpuf-ud-tile--wide:has(.wpuf-ud-tile__name a:focus-visible) {
+    outline-offset: -3px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--wide .wpuf-ud-tile__photo {
+    overflow: hidden;
+    border-radius: var(--wpuf-fe-radius);
+}
+
+.wpuf-frontend .wpuf-ud-tile--wide .wpuf-ud-tile__name {
+    font-size: 20px;
+    line-height: 26px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--wide .wpuf-ud-tile__text {
+    max-width: 65ch;
+    margin-top: 6px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--wide .wpuf-ud-tile__links {
+    margin-top: 4px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__aside > .wpuf-ud-tile__facts {
+    margin-top: 6px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__aside > .wpuf-ud-tile__facts div:first-child {
+    border-top: 0;
+}
+
+@container (max-width: 819.98px) {
+    .wpuf-frontend .wpuf-ud-tile--wide {
+        grid-template-columns: var(--wpuf-ud-photo) minmax(0, 1fr);
+        align-items: start;
+        gap: 8px 14px;
+        padding: 14px;
+    }
+
+    .wpuf-frontend .wpuf-ud-tile--wide > :not(.wpuf-ud-tile__photo) {
+        grid-column: 2;
+    }
+
+    .wpuf-frontend .wpuf-ud-tile--wide > .wpuf-ud-tile__photo {
+        grid-row: 1 / span 3;
+    }
+
+    .wpuf-frontend .wpuf-ud-tile--wide .wpuf-ud-tile__more {
+        justify-self: start;
+        padding: 7px 14px;
+    }
+}
+
+/* Glass Card */
+
+.wpuf-frontend .wpuf-ud-tile--glass {
+    padding: 14px;
+    border-radius: calc(var(--wpuf-fe-radius-lg) * 1.5);
+    overflow: hidden;
+}
+
+.wpuf-frontend .wpuf-ud-tile--glass > .wpuf-ud-light,
+.wpuf-frontend .wpuf-ud-profile__stage > .wpuf-ud-light {
+    position: absolute;
+    inset: 0;
+}
+
+.wpuf-frontend .wpuf-ud-tile--glass > .wpuf-ud-light img,
+.wpuf-frontend .wpuf-ud-profile__stage > .wpuf-ud-light img {
+    filter: blur(26px) saturate(1.7);
+    transform: scale(1.5);
+}
+
+.wpuf-frontend .wpuf-ud-tile--glass > .wpuf-ud-light::after,
+.wpuf-frontend .wpuf-ud-profile__stage > .wpuf-ud-light::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--wpuf-ud-primary) 62%, transparent), color-mix(in srgb, var(--wpuf-ud-primary) 12%, transparent));
+}
+
+/* The light is blurred already, so the sheet needs no blur of its own: many cards stay quick to scroll. */
+.wpuf-frontend .wpuf-ud-tile__sheet,
+.wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__stage::after {
+    border: 1px solid color-mix(in srgb, var(--wpuf-ud-surface) 65%, transparent);
+    border-radius: var(--wpuf-fe-radius-lg);
+    background: color-mix(in srgb, var(--wpuf-ud-surface) 78%, transparent);
+}
+
+.wpuf-frontend .wpuf-ud-tile__sheet {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 20px 16px 10px;
+    text-align: center;
+    transition: background-color var(--tile-move);
+}
+
+/* The link covers the frame around the sheet too: 14px and the sheet's border. */
+.wpuf-frontend .wpuf-ud-tile--glass .wpuf-ud-tile__name a::after {
+    inset: -15px;
+}
+
+/* Over the light every text takes the full text colour. */
+.wpuf-frontend .wpuf-ud-tile--glass :is(.wpuf-ud-tile__title, .wpuf-ud-tile__text, .wpuf-ud-tile__facts dt, .wpuf-ud-tile__more),
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tile--glass .wpuf-ud-tile__links > a {
+    color: var(--wpuf-ud-text);
+}
+
+.wpuf-frontend .wpuf-ud-tile--glass .wpuf-ud-tile__facts div {
+    border-color: color-mix(in srgb, var(--wpuf-ud-text) 20%, transparent);
+}
+
+.wpuf-frontend .wpuf-ud-tile--glass .wpuf-ud-tile__label {
+    background: color-mix(in srgb, var(--wpuf-ud-surface) 80%, transparent);
+    color: var(--wpuf-ud-text);
+}
+
+.wpuf-frontend .wpuf-ud-tile--glass .wpuf-ud-tile__photo {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--wpuf-ud-surface) 70%, transparent);
+}
+
+.wpuf-frontend .wpuf-ud-tile--glass .wpuf-ud-tile__name {
+    margin-top: 12px;
+}
+
+.wpuf-frontend .wpuf-ud-tile__sheet > :is(.wpuf-ud-tile__label, .wpuf-ud-tile__text, .wpuf-ud-tile__facts) {
+    margin-top: 8px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--glass .wpuf-ud-tile__foot {
+    align-self: stretch;
+    margin-top: auto;
+    padding-top: 10px;
+}
+
+.wpuf-frontend .wpuf-ud-tile--glass:hover > .wpuf-ud-light img {
+    transform: scale(1.85) rotate(8deg);
+}
+
+/* Profiles: a large photo area, one side of the grid, the frosted or coloured stage */
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk, .wpuf-ud-profile--glass, .wpuf-ud-profile--split) {
+    --tile-label: color-mix(in srgb, var(--wpuf-ud-primary) 45%, var(--wpuf-ud-text));
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk, .wpuf-ud-profile--glass, .wpuf-ud-profile--split) .wpuf-ud-profile__name {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 34px;
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk) .wpuf-ud-tabs,
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk) .wpuf-ud-tabs-skeleton {
+    margin-top: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk, .wpuf-ud-profile--glass, .wpuf-ud-profile--split) .wpuf-ud-tabs__nav {
+    justify-content: flex-start;
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk, .wpuf-ud-profile--glass, .wpuf-ud-profile--split) .wpuf-ud-bio p {
+    color: var(--wpuf-ud-muted);
+    font-size: 15px;
+    line-height: 24px;
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk, .wpuf-ud-profile--glass, .wpuf-ud-profile--split) :is(.wpuf-ud-tags, .wpuf-ud-socials) {
+    margin: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk, .wpuf-ud-profile--glass, .wpuf-ud-profile--split) .wpuf-ud-tags .wpuf-ud-side-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--desk, .wpuf-ud-profile--glass, .wpuf-ud-profile--split) .wpuf-ud-socials {
+    justify-content: flex-start;
+}
+
+.wpuf-frontend .wpuf-ud-profile__card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-self: start;
+    min-width: 0;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius-lg);
+    background: var(--wpuf-ud-surface);
+}
+
+.wpuf-frontend .wpuf-ud-profile__card h2:not(.wpuf-ud-side-title) {
+    margin: 0;
+    color: var(--wpuf-ud-text);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+}
+
+/* Contact: an icon, its name and the value on a line of their own */
+.wpuf-frontend .wpuf-ud-contact--rows {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact--rows a,
+.wpuf-frontend .wpuf-ud-contact--rows .wpuf-ud-contact__text {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    color: var(--wpuf-ud-text);
+    font-size: 15px;
+    line-height: 21px;
+}
+
+.wpuf-frontend .wpuf-ud-contact--rows small {
+    display: block;
+    color: var(--wpuf-ud-muted);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.wpuf-frontend .wpuf-ud-contact--rows .wpuf-ud-contact__icon {
+    margin-top: 2px;
+    color: var(--tile-label);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-profile__card .wpuf-ud-actions--stack .wpuf-ud-button {
+    justify-content: center;
+}
+
+/* Large photos: the change and remove buttons follow the photo's shape */
+.wpuf-frontend .wpuf-ud-profile__photo {
+    position: relative;
+    container-type: inline-size;
+    overflow: hidden;
+    aspect-ratio: 1;
+    line-height: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile__photo .wpuf-ud-profile__avatar {
+    border: 0;
+    box-shadow: none;
+}
+
+.wpuf-frontend .wpuf-ud-profile__photo .wpuf-avatar--initials {
+    border-radius: 0;
+    font-size: clamp(36px, 24cqi, 96px) !important;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-profile__photo .wpuf-profile-photo__change {
+    inset: 0;
+    border-radius: 0;
+    line-height: 1.3;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-profile__photo .wpuf-profile-photo__remove {
+    inset: 10px 10px auto auto;
+}
+
+/* Photo Panel and Split Header have a cover only when the directory has a default one; the photo lies over it. */
+.wpuf-frontend.wpuf-ud-root:not([style*="--wpuf-ud-own-cover"]) .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--split) .wpuf-ud-profile__cover {
+    display: none;
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--split) .wpuf-ud-profile__cover {
+    height: 176px;
+    margin-bottom: 24px;
+}
+
+.wpuf-frontend.wpuf-ud-root[style*="--wpuf-ud-own-cover"] :is(.wpuf-ud-profile--panel .wpuf-ud-profile__card, .wpuf-ud-profile--split .wpuf-ud-profile__stage) {
+    margin: -112px 24px 0;
+}
+
+@container (max-width: 559.98px) {
+    .wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--panel, .wpuf-ud-profile--split) .wpuf-ud-profile__cover {
+        height: 128px;
+    }
+
+    .wpuf-frontend.wpuf-ud-root[style*="--wpuf-ud-own-cover"] :is(.wpuf-ud-profile--panel .wpuf-ud-profile__card, .wpuf-ud-profile--split .wpuf-ud-profile__stage) {
+        margin: -88px 12px 0;
+    }
+}
+
+/* Photo Panel */
+
+.wpuf-frontend .wpuf-ud-profile--panel .wpuf-ud-profile__photo {
+    display: flex;
+    border-radius: var(--wpuf-fe-radius-lg) var(--wpuf-fe-radius-lg) 0 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile--panel .wpuf-ud-profile__photo > :is(.wpuf-profile-photo, .wpuf-ud-avatar) {
+    position: absolute;
+    inset: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile__bar {
+    z-index: 1;
+    width: 100%;
+    margin: auto 10px 10px;
+    padding: 12px 14px;
+    line-height: normal;
+    pointer-events: none;
+}
+
+.wpuf-frontend .wpuf-ud-profile--panel .wpuf-ud-profile__bar .wpuf-ud-profile__name {
+    color: #fff;
+    font-size: 22px;
+    line-height: 28px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__details {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 4px 20px 20px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__details:empty {
+    display: none;
+}
+
+/* Contact Desk: the photo over the cover, the contact card on the right */
+
+.wpuf-frontend .wpuf-ud-profile__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 24px;
+    margin: -56px 24px 32px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__top > :last-child {
+    flex: 1 1 260px;
+    min-width: 0;
+    padding-top: 72px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__top .wpuf-ud-bio {
+    max-width: 68ch;
+    margin-top: 6px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--desk .wpuf-ud-profile__card {
+    padding: 20px;
+}
+
+@container (max-width: 559.98px) {
+    .wpuf-frontend .wpuf-ud-profile__top {
+        margin-inline: 12px;
+    }
+
+    .wpuf-frontend .wpuf-ud-profile__top > :last-child {
+        flex-basis: 100%;
+        padding-top: 0;
+    }
+}
+
+@container (min-width: 900px) {
+    .wpuf-frontend .wpuf-ud-profile--panel .wpuf-ud-profile__grid {
+        grid-template-columns: 320px minmax(0, 1fr);
+    }
+
+    .wpuf-frontend .wpuf-ud-profile--desk .wpuf-ud-profile__grid {
+        grid-template-columns: minmax(0, 1fr) 300px;
+    }
+
+    .wpuf-frontend .wpuf-ud-profile--desk .wpuf-ud-profile__card {
+        grid-area: 1 / 2;
+    }
+
+    .wpuf-frontend .wpuf-ud-profile--desk .wpuf-ud-profile__main {
+        grid-area: 1 / 1;
+    }
+
+    .wpuf-frontend .wpuf-ud-profile--desk .wpuf-ud-profile__main:first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Glass Header and Split Header */
+
+.wpuf-frontend .wpuf-ud-profile__sheet {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--glass, .wpuf-ud-profile--split) .wpuf-ud-contact--list {
+    flex-flow: row wrap;
+    gap: 8px 20px;
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--glass, .wpuf-ud-profile--split) .wpuf-ud-contact__icon {
+    color: inherit;
+}
+
+.wpuf-frontend .wpuf-ud-profile:is(.wpuf-ud-profile--glass, .wpuf-ud-profile--split) .wpuf-ud-actions {
+    flex-wrap: wrap;
+}
+
+.wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr);
+    align-items: center;
+    gap: 28px;
+    padding: 56px;
+    overflow: hidden;
+    border-radius: calc(var(--wpuf-fe-radius-lg) * 1.5);
+}
+
+.wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__stage::after {
+    content: "";
+    position: absolute;
+    inset: 28px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__stage > :is(.wpuf-ud-profile__photo, .wpuf-ud-profile__sheet) {
+    z-index: 1;
+}
+
+.wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__sheet {
+    position: relative;
+}
+
+.wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__photo {
+    border-radius: var(--wpuf-fe-radius-lg);
+}
+
+.wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__sheet :is(.wpuf-ud-bio p, .wpuf-ud-contact__text),
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-profile--glass .wpuf-ud-profile__sheet .wpuf-ud-contact a {
+    color: var(--wpuf-ud-text);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-profile--glass .wpuf-ud-profile__sheet .wpuf-ud-tag {
+    background: color-mix(in srgb, var(--wpuf-ud-surface) 80%, transparent);
+    color: var(--wpuf-ud-text);
+}
+
+/* The directory's own default cover is the light of a member without a cover photo. */
+.wpuf-frontend.wpuf-ud-root[style*="--wpuf-ud-own-cover"] .wpuf-ud-profile__stage > .wpuf-ud-light {
+    background: var(--wpuf-ud-own-cover);
+}
+
+.wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__stage {
+    display: grid;
+    gap: 12px;
+    --stage: var(--wpuf-ud-primary);
+    --stage-text: var(--wpuf-ud-primary-text);
+}
+
+/* The panel is large and full of text: without a chosen button text colour it is white or black, whichever reads on the main colour. */
+@supports (color: oklch(from red l c h)) {
+    .wpuf-frontend.wpuf-ud-root:not([style*="--wpuf-fe-primary-text"]) .wpuf-ud-profile--split .wpuf-ud-profile__stage {
+        --stage-text: oklch(from var(--stage) clamp(0.16, (0.58 - l) * 1000, 1) 0 0);
+    }
+}
+
+.wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__stage > * {
+    border-radius: var(--wpuf-fe-radius-lg);
+}
+
+.wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__photo {
+    aspect-ratio: 4 / 3;
+}
+
+/* Fills the area and never sets its height. Not in a width query: the area is a container of its own. */
+.wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__photo > :is(.wpuf-profile-photo, .wpuf-ud-avatar) {
+    position: absolute;
+    inset: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__photo img {
+    object-position: 50% 20%;
+}
+
+/* On the coloured panel text and buttons swap colours. */
+.wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__sheet {
+    --wpuf-ud-text: var(--stage-text);
+    --wpuf-ud-body: var(--stage-text);
+    --wpuf-ud-muted: var(--stage-text);
+    --wpuf-ud-faint: var(--stage-text);
+    --wpuf-ud-dim: var(--stage-text);
+    --wpuf-ud-primary: var(--stage-text);
+    --wpuf-ud-primary-text: var(--stage);
+    --wpuf-ud-primary-hover: color-mix(in srgb, var(--stage-text) 88%, var(--stage));
+    --wpuf-ud-primary-wash: color-mix(in srgb, var(--stage-text) 16%, var(--stage));
+    padding: 28px 24px;
+    background: var(--stage);
+    color: var(--stage-text);
+}
+
+.wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-contact {
+    align-self: stretch;
+    padding-top: 14px;
+    border-top: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+}
+
+@container (min-width: 760px) {
+    .wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__stage {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    }
+
+    /* As high as the panel, which grows with its text. */
+    .wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__photo {
+        aspect-ratio: auto;
+        min-height: 360px;
+    }
+
+    .wpuf-frontend .wpuf-ud-profile--split .wpuf-ud-profile__sheet {
+        padding: 40px;
+    }
+}
+
+@container (max-width: 759.98px) {
+    .wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__stage {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        padding: 32px;
+    }
+
+    .wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__stage::after {
+        inset: 12px;
+    }
+
+    .wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__photo {
+        width: 120px;
+    }
+}
+
+/* What visitors ask of their device */
+
+@media (prefers-reduced-transparency: reduce) {
+    .wpuf-frontend .wpuf-ud-tile__sheet,
+    .wpuf-frontend .wpuf-ud-profile--glass .wpuf-ud-profile__stage::after {
+        background: var(--wpuf-ud-surface);
+    }
+
+    .wpuf-frontend .wpuf-ud-tile__bar,
+    .wpuf-frontend .wpuf-ud-profile__bar {
+        background: var(--bar);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wpuf-frontend .wpuf-ud-tile,
+    .wpuf-frontend .wpuf-ud-tile * {
+        transition: none !important;
+    }
+
+    .wpuf-frontend .wpuf-ud-tile:hover :is(.wpuf-ud-tile__photo, .wpuf-ud-tile__photo img, .wpuf-ud-tile__go svg) {
+        transform: none !important;
+    }
+
+    .wpuf-frontend .wpuf-ud-tile--cover:hover > .wpuf-ud-light img {
+        transform: scale(1.4);
+    }
+
+    .wpuf-frontend .wpuf-ud-tile--glass:hover > .wpuf-ud-light img {
+        transform: scale(1.5);
+    }
+}

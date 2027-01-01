@@ -1,0 +1,14 @@
+/**
+ * A font picked for one of our blocks (Typography > Font) reaches all of its text.
+ *
+ * The form, plan and directory sheets name fonts of their own, and a browser gives
+ * inputs and buttons one, so the block's font stops at its wrapper. Here every part
+ * takes the font of what it stands in. The rule weighs one id: more than those
+ * sheets, less than a font picked for the labels, fields or buttons of a form
+ * (`#block-id .wpuf-label`).
+ *
+ * On the new UI Block_Font adds the same for a block without a picked font: the site's font.
+ */
+:where(.wp-block-wpuf-post-form, .wp-block-wpuf-registration-form, .wp-block-wpuf-subscription-packs, .wp-block-wpuf-ud-directory, .wpuf-user-directory, .wp-block-wpuf-ud-profile, .wpuf-user-profile):where([class*="-font-family"]):not(#wpuf-font) :where(:not(i, code, pre, kbd, samp, svg *, [class*="dashicons"], .mce-ico, .mce-container *)) {
+    font-family: inherit;
+}

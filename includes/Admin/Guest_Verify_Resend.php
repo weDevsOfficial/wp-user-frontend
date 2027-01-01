@@ -12,14 +12,14 @@ use WeDevs\Wpuf\Frontend\Frontend_Form;
  * Those old links are refused, and the guest has no way to ask for a new one,
  * so an administrator can send fresh links from a notice. Nothing runs on its own.
  *
- * @since 4.3.16
+ * @since WPUF_SINCE
  */
 class Guest_Verify_Resend {
 
     /**
      * Option that hides the notice for good
      *
-     * @since 4.3.16
+     * @since WPUF_SINCE
      *
      * @var string
      */
@@ -28,7 +28,7 @@ class Guest_Verify_Resend {
     /**
      * Class constructor
      *
-     * @since 4.3.16
+     * @since WPUF_SINCE
      */
     public function __construct() {
         add_action( 'admin_notices', [ $this, 'notice' ] );
@@ -39,7 +39,7 @@ class Guest_Verify_Resend {
     /**
      * Guest posts still waiting for e-mail verification that have no token
      *
-     * @since 4.3.16
+     * @since WPUF_SINCE
      *
      * @param int $limit how many ids to return
      *
@@ -70,7 +70,7 @@ class Guest_Verify_Resend {
     /**
      * Show the notice to administrators when such posts exist
      *
-     * @since 4.3.16
+     * @since WPUF_SINCE
      *
      * @return void
      */
@@ -136,7 +136,7 @@ class Guest_Verify_Resend {
     /**
      * Send a new verification link to the author of each waiting post
      *
-     * @since 4.3.16
+     * @since WPUF_SINCE
      *
      * @return void
      */
@@ -147,7 +147,7 @@ class Guest_Verify_Resend {
             wp_die( esc_html__( 'You do not have permission to do this.', 'wp-user-frontend' ) );
         }
 
-        if ( 'on' !== wpuf_get_option( 'enable_guest_email_notification', 'wpuf_mails', 'on' ) ) {
+        if ( ! wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_guest_email_notification', 'wpuf_mails', 'on' ) ) ) {
             wp_die( esc_html__( 'Guest e-mail notification is turned off in the WP User Frontend e-mail settings, so no e-mail can be sent.', 'wp-user-frontend' ) );
         }
 
@@ -201,7 +201,7 @@ class Guest_Verify_Resend {
     /**
      * Hide the notice for good
      *
-     * @since 4.3.16
+     * @since WPUF_SINCE
      *
      * @return void
      */

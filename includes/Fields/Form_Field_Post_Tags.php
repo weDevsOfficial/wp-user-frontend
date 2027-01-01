@@ -34,8 +34,6 @@ class Form_Field_Post_Tags extends Field_Contract {
             $value = ! empty( $field_settings['default'] ) ? $field_settings['default'] : '';
         }
 
-        $query_string = '?action=wpuf_ajax_tag_search&tax=post_tag';
-        $query_string .= '&nonce=' . wp_create_nonce( 'wpuf_ajax_tag_search' );
         ?>
 
 
@@ -55,13 +53,13 @@ class Form_Field_Post_Tags extends Field_Contract {
                 />
 
                 <span class="wpuf-wordlimit-message wpuf-help"></span>
-                <?php  $this->help_text( $field_settings ); ?>
+                <?php $this->help_text( $field_settings ); ?>
             </div>
 
               <script type="text/javascript">
                 ;(function($) {
                     $(document).ready( function(){
-                        $('li.tags input[name=tags]').suggest( wpuf_frontend.ajaxurl + <?php echo wp_json_encode( $query_string ); ?>, { delay: 500, minchars: 2, multiple: true, multipleSep: ', ' } );
+                        $('li.tags input[name=tags]').suggest( <?php echo wp_json_encode( wpuf_tag_suggest_url( 'post_tag' ) ); ?>, { delay: 500, minchars: 2, multiple: true, multipleSep: ', ' } );
                     });
                 })(jQuery);
             </script>
@@ -78,7 +76,7 @@ class Form_Field_Post_Tags extends Field_Contract {
      * @return array
      */
     public function get_options_settings() {
-        $default_options      = $this->get_default_option_settings( false, ['dynamic'] );
+        $default_options      = $this->get_default_option_settings( false, [ 'dynamic' ] );
         $settings             = $this->get_default_text_option_settings();
 
         return array_merge( $default_options, $settings );
@@ -114,7 +112,7 @@ class Form_Field_Post_Tags extends Field_Contract {
     public function prepare_entry( $field ) {
         check_ajax_referer( 'wpuf_form_add' );
 
-        $field = isset( $_POST[$field['name']] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $_POST[$field['name']] ) ) ) : '';
+        $field = isset( $_POST[ $field['name'] ] ) ? strip_shortcodes( sanitize_text_field( wp_unslash( $_POST[ $field['name'] ] ) ) ) : '';
         return $field;
     }
 }

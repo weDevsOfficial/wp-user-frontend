@@ -4,6 +4,8 @@
 
 namespace WeDevs\Wpuf\Blocks;
 
+use WeDevs\Wpuf\Platform\Stores\Stores;
+
 /**
  * Post Form Gutenberg block
  *
@@ -39,12 +41,14 @@ class PostForm {
             }
         }
 
-        return array_merge( $categories, [
-            [
-                'slug'  => 'wpuf',
-                'title' => __( 'User Frontend', 'wp-user-frontend' ),
-            ],
-        ] );
+        return array_merge(
+            $categories, [
+                [
+                    'slug'  => 'wpuf',
+                    'title' => __( 'User Frontend', 'wp-user-frontend' ),
+                ],
+            ]
+        );
     }
 
     /**
@@ -94,9 +98,11 @@ class PostForm {
         // "Block type names must not contain uppercase characters" notice.
         $block_json_path = WPUF_ROOT . '/assets/js/blocks/post-form';
 
-        register_block_type( $block_json_path, [
-            'render_callback' => [ $this, 'render' ],
-        ] );
+        register_block_type(
+            $block_json_path, [
+                'render_callback' => [ $this, 'render' ],
+            ]
+        );
     }
 
     /**
@@ -107,19 +113,21 @@ class PostForm {
      * @return array
      */
     private function get_editor_data() {
-        $post_forms = get_posts( [
-            'post_type'   => 'wpuf_forms',
-            'post_status' => 'publish',
-            'numberposts' => -1,
-            'orderby'     => 'title',
-            'order'       => 'ASC',
-        ] );
+        $post_forms = get_posts(
+            [
+                'post_type'   => 'wpuf_forms',
+                'post_status' => 'publish',
+                'numberposts' => -1,
+                'orderby'     => 'title',
+                'order'       => 'ASC',
+            ]
+        );
 
         $forms_list = [];
 
         foreach ( $post_forms as $form ) {
-            $settings     = get_post_meta( $form->ID, 'wpuf_form_settings', true );
-            $is_multistep = ! empty( $settings['enable_multistep'] ) && in_array( $settings['enable_multistep'], [ 'on', 'yes' ], true );
+            $settings     = Stores::forms()->read_settings( $form->ID );
+            $is_multistep = ! empty( $settings['enable_multistep'] ) && wpuf_is_checkbox_or_toggle_on( $settings['enable_multistep'] );
 
             $forms_list[] = [
                 'id'           => $form->ID,
@@ -351,7 +359,7 @@ class PostForm {
         $block_config = [
             'label_font_size'             => $this->sanitize_css_length( $attributes['labelFontSize'] ),
             'label_color'                 => sanitize_hex_color( $attributes['labelColor'] ) ?? '',
-            'label_font_weight'           => sanitize_text_field( $attributes['labelFontWeight'] ),
+            'label_font_weight'           => $this->sanitize_font_weight( $attributes['labelFontWeight'] ),
             'label_font_family'           => $this->sanitize_font_family( $attributes['labelFontFamily'] ),
             'label_font_style'            => $this->sanitize_font_style( $attributes['labelFontStyle'] ),
             'help_text_color'             => sanitize_hex_color( $attributes['helpTextColor'] ) ?? '',
@@ -447,6 +455,7 @@ class PostForm {
             include $template_file;
         }
 
-        return ob_get_clean();
+        // The page's shortcodes run over this block's markup: a value in it must not bring its own.
+        return wpuf_escape_output_shortcodes( ob_get_clean() );
     }
 }

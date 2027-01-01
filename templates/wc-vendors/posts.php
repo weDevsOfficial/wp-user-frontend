@@ -9,14 +9,14 @@
 ?>
 <div class="wpuf-wc-vendors-submit-post-page">
     <?php
-        $action = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : '';
+        $action = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : ''; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- wpuf_load_template() includes this file inside a function.
 
-        if ( $action == 'new-post' ) {
-            require_once WPUF_ROOT . '/templates/wc-vendors/new-post.php';
-        } elseif ( $action == 'edit-post' ) {
-            require_once WPUF_ROOT . '/templates/wc-vendors/edit-post.php';
-        } else {
-            require_once WPUF_ROOT . '/templates/wc-vendors/post-listing.php';
-        }
+    if ( $action == 'new-post' ) {
+        require_once WPUF_ROOT . '/templates/wc-vendors/new-post.php';
+    } elseif ( $action == 'edit-post' ) {
+        require_once WPUF_ROOT . '/templates/wc-vendors/edit-post.php';
+    } else {
+        require_once WPUF_ROOT . '/templates/wc-vendors/post-listing.php';
+    }
     ?>
 </div>

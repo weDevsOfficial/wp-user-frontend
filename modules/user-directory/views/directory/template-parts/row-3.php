@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- a template: the directory includes it inside a method, so these are its own variables.
+
 // Get user data
 $user_name  = $user->display_name;
 $user_login = $user->user_login;
@@ -33,6 +35,9 @@ $phone = get_user_meta( $user->ID, 'wpuf_profile_phone', true );
 $show_contact_info = function_exists( 'wpuf_ud_show_contact_info' )
     ? wpuf_ud_show_contact_info( $user )
     : is_user_logged_in();
+
+// The directory's own "Show email" / "Show phone" (on when never saved).
+$directory_settings = isset( $settings ) && is_array( $settings ) ? $settings : [];
 
 // Get avatar size for card layout
 $card_avatar_size = ! empty( $avatar_size ) ? $avatar_size : 128;
@@ -70,7 +75,7 @@ $avatar = wpuf_ud_get_user_avatar_html( $user, $card_avatar_size, '!wpuf-rounded
         </h3>
 
         <!-- Email -->
-        <?php if ( $user_email && $show_contact_info ) : ?>
+        <?php if ( $user_email && $show_contact_info && \WeDevs\Wpuf\Platform\UserDirectory\MemberService::enabled( $directory_settings, 'show_email' ) ) : ?>
             <p class="wpuf-text-[14px] wpuf-font-normal wpuf-text-gray-600 !wpuf-m-0">
                 <a href="<?php echo esc_url( 'mailto:' . $user_email ); ?>" target="_blank" rel="noopener" class="wpuf-text-gray-500 hover:wpuf-text-gray-900">
                     <?php echo esc_html( $user_email ); ?>
@@ -88,7 +93,7 @@ $avatar = wpuf_ud_get_user_avatar_html( $user, $card_avatar_size, '!wpuf-rounded
         <?php endif; ?>
 
         <!-- Phone Number -->
-        <?php if ( $phone && $show_contact_info ) : ?>
+        <?php if ( $phone && $show_contact_info && \WeDevs\Wpuf\Platform\UserDirectory\MemberService::enabled( $directory_settings, 'show_phone' ) ) : ?>
             <p class="wpuf-text-[14px] wpuf-font-normal wpuf-text-gray-600 !wpuf-m-0">
                 <a href="tel:<?php echo esc_attr( $phone ); ?>" class="wpuf-text-gray-500 hover:wpuf-text-gray-900">
                     <?php echo esc_html( $phone ); ?>

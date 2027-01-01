@@ -1,6 +1,6 @@
 <?php
 
-$access        = $WCMp->vendor_caps->vendor_general_settings( 'allow_wpuf_post' );
+$access        = $WCMp->vendor_caps->vendor_general_settings( 'allow_wpuf_post' ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- WC Marketplace's own global.
 $selected_form = ( get_wcmp_vendor_settings( 'wpuf_post_forms', 'general' ) ) ? get_wcmp_vendor_settings( 'wpuf_post_forms', 'general' ) : '';
 
 if ( $access != 'yes' ) {

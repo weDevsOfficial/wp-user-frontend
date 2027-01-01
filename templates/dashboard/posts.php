@@ -1,6 +1,12 @@
 <?php
+// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- a template: wpuf_load_template() includes it inside a function, so these are its own variables.
 
-$post_type = ! empty( $_GET['section'] ) ? sanitize_text_field( wp_unslash( $_GET['section'] ) ) : 'post';
+// $current_section is passed in by Frontend_Account::posts_section() and already falls back to the Default Active Tab.
+if ( ! empty( $current_section ) && is_string( $current_section ) ) {
+    $post_type = $current_section;
+} else {
+    $post_type = ! empty( $_GET['section'] ) ? sanitize_text_field( wp_unslash( $_GET['section'] ) ) : 'post';
+}
 
 global $userdata;
 
@@ -14,16 +20,16 @@ $action = isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQU
 if ( $action == 'del' ) {
     $nonce = isset( $_REQUEST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_REQUEST['_wpnonce'] ) ) : '';
 
-    if ( isset( $nonce ) && !wp_verify_nonce( $nonce, 'wpuf_del' ) ) {
-        return ;
+    if ( isset( $nonce ) && ! wp_verify_nonce( $nonce, 'wpuf_del' ) ) {
+        return;
     }
 
-    // The link obeys the "allow delete" setting the list obeys.
+    // The link obeys the "allow delete" setting the list obeys (wpuf-pro#2028).
     $delete_on = wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) );
 
     //check, if the requested user is the post author
     $pid  = isset( $_REQUEST['pid'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['pid'] ) ) : '';
-    $type = isset( $_REQUEST['section'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['section'] ) ) : '';
+    $type = $post_type;
     $maybe_delete = get_post( $pid );
     $is_author    = $maybe_delete instanceof WP_Post && (int) $maybe_delete->post_author === (int) $userdata->ID;
 
@@ -33,7 +39,7 @@ if ( $action == 'del' ) {
         wp_trash_post( $pid );
 
         //redirect
-        $redirect = add_query_arg( [ 'section' => $type, 'msg' => 'deleted'], get_permalink() );
+        $redirect = add_query_arg( [ 'section' => $type, 'msg' => 'deleted' ], get_permalink() );
         wp_redirect( $redirect );
         exit;
     } else {
@@ -47,7 +53,7 @@ if ( $action == 'del' ) {
     // show delete success message
     $msg = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : '';
     if ( $msg == 'deleted' ) :
-    ?>
+        ?>
         <div id="wpuf-delete-msg" class="wpuf-bg-green-50 wpuf-border wpuf-border-green-200 wpuf-text-green-800 wpuf-rounded-lg wpuf-p-4 wpuf-flex wpuf-items-center wpuf-justify-between">
             <p class="wpuf-mb-0"><?php esc_html_e( 'Item Deleted successfully!', 'wp-user-frontend' ); ?></p>
             <button class="wpuf-text-green-600 hover:wpuf-text-green-800">
@@ -76,9 +82,9 @@ if ( $action == 'del' ) {
     <?php
     $args = [
         'author'         => get_current_user_id(),
-        'post_status'    => ['draft', 'future', 'pending', 'publish', 'private'],
+        'post_status'    => [ 'draft', 'future', 'pending', 'publish', 'private' ],
         'post_type'      => $post_type,
-        'posts_per_page' => wpuf_get_option( 'per_page', 'wpuf_dashboard', 5 ),
+        'posts_per_page' => wpuf_get_option( 'per_page', 'wpuf_dashboard', 10 ), // The setting's default.
         'paged'          => $pagenum,
     ];
 
@@ -151,8 +157,8 @@ if ( $action == 'del' ) {
                     $stickies      = get_option( 'sticky_posts' );
                     while ( $dashboard_query->have_posts() ) {
                         $dashboard_query->the_post();
-                        $show_link        = !in_array( $post->post_status, ['draft', 'future', 'pending'] );
-                        $payment_status   = get_post_meta( $post->ID, '_wpuf_payment_status', true );
+                        $show_link        = ! in_array( $post->post_status, [ 'draft', 'future', 'pending' ], true );
+                        $payment_status   = wpuf_get_post_payment_status( $post->ID );
                         $is_featured      = in_array( intval( $post->ID ), $stickies, true ) ? ' - ' . esc_html__( 'Featured', 'wp-user-frontend' ) . ucfirst( $post_type ) : '';
                         $title            = wp_trim_words( get_the_title(), 5 ) . $is_featured;
                         ?>
@@ -172,16 +178,14 @@ if ( $action == 'del' ) {
                                     ?>
                                 </td>
                             <?php } ?>
-                            <td data-label="<?php esc_attr_e( 'Title: ', 'wp-user-frontend' ); ?>" class="wpuf-px-6 wpuf-py-4 <?php echo 'on' === $featured_img ? 'data-column' : '' ; ?>" style="border-bottom: 1px solid #E5E7EB;">
+                            <td data-label="<?php esc_attr_e( 'Title: ', 'wp-user-frontend' ); ?>" class="wpuf-px-6 wpuf-py-4 <?php echo wpuf_is_checkbox_or_toggle_on( $featured_img ) ? 'data-column' : ''; ?>" style="border-bottom: 1px solid #E5E7EB;">
                                 <?php if ( ! $show_link ) { ?>
 
                                     <?php echo esc_html( $title ); ?>
 
                                 <?php } else { ?>
 
-                                    <a href="<?php the_permalink(); ?>" title="<?php printf(
-                                        // translators: %s is title
-                                        esc_attr__( 'Permalink to %s', 'wp-user-frontend' ), the_title_attribute( 'echo=0' ) ); ?>" rel="bookmark"><?php echo esc_html( $title ); ?></a>
+                                    <a href="<?php the_permalink(); ?>" title="<?php /* translators: %s is title */ printf( esc_attr__( 'Permalink to %s', 'wp-user-frontend' ), the_title_attribute( 'echo=0' ) ); ?>" rel="bookmark"><?php echo esc_html( $title ); ?></a>
 
                                 <?php } ?>
                             </td>
@@ -213,8 +217,7 @@ if ( $action == 'del' ) {
                                     <?php if ( empty( $payment_status ) ) { ?>
                                         <?php esc_html_e( 'Not Applicable', 'wp-user-frontend' ); ?>
                                         <?php } elseif ( $payment_status != 'completed' ) { ?>
-                                            <a href="<?php echo esc_attr( trailingslashit( get_permalink( wpuf_get_option( 'payment_page',
-                                                                                                                         'wpuf_payment' ) ) ) ); ?>?action=wpuf_pay&type=post&post_id=<?php echo esc_attr( $post->ID ); ?>"><?php esc_html_e( 'Pay Now', 'wp-user-frontend' ); ?></a>
+                                            <a href="<?php echo esc_attr( trailingslashit( get_permalink( wpuf_get_option( 'payment_page', 'wpuf_payment' ) ) ) ); ?>?action=wpuf_pay&type=post&post_id=<?php echo esc_attr( $post->ID ); ?>"><?php esc_html_e( 'Pay Now', 'wp-user-frontend' ); ?></a>
                                             <?php } elseif ( $payment_status == 'completed' ) { ?>
                                                 <?php esc_html_e( 'Completed', 'wp-user-frontend' ); ?>
                                             <?php } ?>
@@ -239,8 +242,8 @@ if ( $action == 'del' ) {
                                                 <?php
                                             }
 
-                                            if ( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) == 'yes' ) {
-                                                $del_url = add_query_arg( ['action' => 'del', 'pid' => $post->ID] );
+                                            if ( wpuf_is_checkbox_or_toggle_on( wpuf_get_option( 'enable_post_del', 'wpuf_dashboard', 'yes' ) ) ) {
+                                                $del_url = add_query_arg( [ 'action' => 'del', 'pid' => $post->ID ] );
                                                 $message = __( 'Are you sure to delete?', 'wp-user-frontend' );
                                                 ?>
                                                 <a href="<?php echo esc_url_raw( wp_nonce_url( $del_url, 'wpuf_del' ) ); ?>" class="wpuf-block wpuf-px-4 wpuf-py-2 wpuf-text-sm wpuf-text-red-600 hover:wpuf-bg-red-50 wpuf-no-underline" onclick="return confirm('<?php echo esc_attr( $message ); ?>');" role="menuitem">
@@ -255,7 +258,7 @@ if ( $action == 'del' ) {
                             </td>
                         </tr>
                         <?php
-            }
+                    }
 
                     wp_reset_postdata();
                     ?>
@@ -421,15 +424,15 @@ if ( $action == 'del' ) {
             <?php } ?>
 
             <?php
-        } else {
-            printf(
-                // translators: %s is label
-                '<div class="wpuf-message">' . esc_attr( __( 'No %s found', 'wp-user-frontend' ) ) . '</div>',
-                esc_html( $post_type_obj->label )
-            );
-            do_action( 'wpuf_account_posts_nopost', $userdata->ID, $post_type_obj );
-        }
+    } else {
+        printf(
+            // translators: %s is label
+            '<div class="wpuf-message">' . esc_attr( __( 'No %s found', 'wp-user-frontend' ) ) . '</div>',
+            esc_html( $post_type_obj->label )
+        );
+        do_action( 'wpuf_account_posts_nopost', $userdata->ID, $post_type_obj );
+    }
 
         wp_reset_postdata();
-?>
+    ?>
 </div>

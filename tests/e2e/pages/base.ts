@@ -3,6 +3,7 @@ dotenv.config({ quiet: true });
 import { expect, type Page } from '@playwright/test';
 import { Urls } from '../utils/testData';
 import { faker } from '@faker-js/faker';
+import { builderFormId } from '../utils/builderUrl';
 
 // Keep the terminal readable: page-object step logs ("✅ Clicked on //...") are
 // suppressed by default so only Playwright's own test-title lines show. Set
@@ -87,8 +88,8 @@ export class Base {
             try {
                 await go();
             } catch (error) {
-                // Leaving a screen while its last request is still running cancels this
-                // navigation once (net::ERR_ABORTED): let it settle, then go again.
+                // Leaving a React screen while its last request (e.g. a builder save) is still
+                // running is cancelled once by the screen's leave guard: let it settle, go again.
                 if (!String(error).includes('ERR_ABORTED')) {
                     throw error;
                 }
@@ -144,6 +145,29 @@ export class Base {
     // Validate an element is present in the DOM without requiring visibility.
     // Use when the *value/text is already encoded in the selector* (so presence
     // proves the data), but the element may sit in a collapsed/inactive panel —
+    /**
+     * Close the block editor's own modals when they open: the welcome guide (once per
+     * user, the dismissal is saved, so a later test sees none) and the "Choose a pattern"
+     * start screen of a new page. Waits a moment for one, never fails when none shows.
+     */
+    async dismissEditorModals(timeout: number = 5000) {
+        const modal = this.page.locator('.components-modal__frame').first();
+        for (let round = 0; round < 2; round++) {
+            const shown = await modal.waitFor({ state: 'visible', timeout: 0 === round ? timeout : 1500 }).then(() => true, () => false);
+            if (!shown) {
+                return;
+            }
+            await modal.locator('button[aria-label="Close"]').first().click().catch(() => {});
+            await modal.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+        }
+        // Keep the guide off for the rest of this user's session.
+        await this.page.evaluate(() => {
+            try {
+                (window as unknown as { wp: { data: { dispatch: (s: string) => { set: (a: string, b: string, c: boolean) => void } } } }).wp.data.dispatch('core/preferences').set('core/edit-post', 'welcomeGuide', false);
+            } catch (e) { /* not the block editor */ }
+        }).catch(() => {});
+    }
+
     // e.g. the EDD `edd_price` input on the block-editor download page renders
     // correct-but-hidden inside a collapsed price panel, so a visibility wait
     // (assertionValidate) would hang for the full test timeout.
@@ -166,35 +190,65 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
+            await expect(element).toBeVisible();
             console.log('\x1b[34m%s\x1b[0m', `✅ Asserted ${locator}`);
             await this.waitForLoading();
-            return expect(this.page.locator(locator).isVisible).toBeTruthy();
+            return true;
         } catch (error) {
             console.log('\x1b[31m%s\x1b[0m', `❌ Failed to assert ${locator}: ${error}`);
             throw error;
         }
     }
 
+    // Whether an element shows within the timeout. The React lists (and the
+    // admin app, which loads a route's stylesheet before it renders) appear a
+    // moment after the page load, so an instant isVisible() can miss them.
+    async isVisibleSoon(locator: string, timeout = 15000): Promise<boolean> {
+        return this.page.locator(locator).first().waitFor({ state: 'visible', timeout }).then(() => true, () => false);
+    }
+
     // Extract form ID from URL (can be current page URL or provided URL)
     async getFormId(): Promise<string> {
         try {
-            const targetUrl = this.page.url();
-            const urlObj = new URL(targetUrl);
-            const idParam = urlObj.searchParams.get('id');
-            return idParam;
+            return builderFormId(this.page.url()) || null;
         } catch (error) {
             console.log('\x1b[31m%s\x1b[0m', `❌ Failed to extract form ID from URL: ${error}`);
             return null;
         }
     }
 
-    // Validate and Click
+    /**
+     * Pick each value from an "Insert dynamic value" menu; each one must land in the
+     * mail body (textarea or rich-text editor) of the menu's settings row.
+     */
+    async insertMergeTags(menu: string, item: (tag: string) => string, tags: string[]) {
+        const row = this.page.locator(menu).locator('xpath=ancestor::*[starts-with(@data-testid,"setting-")][1]');
+        const body = () => row.evaluate((el) => Array.from(el.querySelectorAll('textarea')).map((t) => (t as HTMLTextAreaElement).value).join(' ')
+            + Array.from(el.querySelectorAll('[contenteditable="true"]')).map((e) => (e as HTMLElement).innerText).join(' '));
+
+        for (const tag of tags) {
+            const before = (await body()).split(tag).length;
+            await this.validateAndClick(menu);
+            await this.validateAndClick(item(tag));
+            await expect.poll(async () => (await body()).split(tag).length, { message: `${tag} was not inserted` }).toBeGreaterThan(before);
+        }
+    }
+
     async validateAndClick(locator: string) {
         try {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
+            await expect(element).toBeVisible();
+            // A save still in flight (aria-busy) ends clean or dirty: wait for it, or the
+            // check below reads the busy state and the click waits on a disabled button.
+            await expect(element.first()).not.toHaveAttribute('aria-busy', 'true', { timeout: 30000 });
+            // The builder keeps Save disabled while nothing changed (title "No changes to
+            // save", owner decision): a step that changed nothing has nothing to save.
+            if (await this.isUnchangedSave(element)) {
+                console.log('\x1b[33m%s\x1b[0m', `⏭️ Save not clicked (no changes) ${locator}`);
+                return;
+            }
             await element.click();
             await this.waitForLoading();
             console.log('\x1b[35m%s\x1b[0m', `✅ Clicked on ${locator}`);
@@ -228,24 +282,6 @@ export class Base {
         await this.waitForLoading();
         console.log('\x1b[35m%s\x1b[0m', `✅ Clicked optional ${locator}`);
         return true;
-    }
-
-    /**
-     * Dismiss an open SweetAlert2 dialog, if any.
-     *
-     * The form builder pops "Oops... You already have this field in the form"
-     * when a field that is already on the form is clicked again. Its backdrop
-     * swallows every later click, so an undismissed dialog stalls the whole
-     * spec until the test times out. No-op when no dialog is showing.
-     */
-    async dismissBlockingModal() {
-        const confirm = this.page.locator('//div[contains(@class,"swal2-container")]//button[contains(@class,"swal2-confirm")]').first();
-
-        if (await confirm.isVisible().catch(() => false)) {
-            await confirm.click();
-            await this.page.locator('//div[contains(@class,"swal2-container")]').first()
-                .waitFor({ state: 'hidden' }).catch(() => {});
-        }
     }
 
     // Validate and Click any
@@ -292,12 +328,31 @@ export class Base {
     }
 
     // Validate and Fill Strings
+    /**
+     * Fill a frontend rich text field: the React form's TipTap editor when it is
+     * on the page, the TinyMCE iframe (classic form, or a field that opened in
+     * TinyMCE) otherwise.
+     */
+    async fillRichEditor(frameSelector: string, bodySelector: string, value: string) {
+        await this.page.waitForSelector('.wpuf-tiptap-content, iframe[id$="_ifr"]', { timeout: 15000 });
+        const tiptap = this.page.locator('.wpuf-tiptap-content').first();
+
+        if (await tiptap.count()) {
+            await tiptap.click();
+            await this.page.keyboard.press('ControlOrMeta+a');
+            await this.page.keyboard.type(value);
+            return;
+        }
+
+        await this.page.frameLocator(frameSelector).locator(bodySelector).fill(value);
+    }
+
     async validateAndFillStrings(locator: string, value: string) {
         try {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
+            await expect(element).toBeVisible();
             await element.fill(value);
             await this.waitForLoading();
             console.log('\x1b[35m%s\x1b[0m', `✅ Filled ${locator} with ${value}`);
@@ -356,7 +411,7 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
+            await expect(element).toBeVisible();
             await element.fill(value.toString());
             await this.waitForLoading();
             console.log('\x1b[35m%s\x1b[0m', `✅ Filled ${locator} with ${value}`);
@@ -372,7 +427,7 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
+            await expect(element).toBeVisible();
             await element.check();
             await this.waitForLoading();
             console.log('\x1b[35m%s\x1b[0m', `✅ Checked ${locator}`);
@@ -382,17 +437,10 @@ export class Base {
         }
     }
 
-    // Match Toast Notification message(s)
-    async matchToastNotifications(extractedToast: string, matchWithToast: string) {
-        try {
-            await this.waitForLoading();
-            expect(matchWithToast).toContain(extractedToast);
-            await this.waitForLoading();
-            console.log('\x1b[32m%s\x1b[0m', `✅ Toast notification matched: "${extractedToast}"`);
-        } catch (error) {
-            console.log('\x1b[31m%s\x1b[0m', `❌ Toast notification mismatch: "${extractedToast}" not found in "${matchWithToast}": ${error}`);
-            throw error;
-        }
+    /** The list button of a React frontend select whose hidden classic <select> the locator found, or null. */
+    async selectProxyButton(element: import('@playwright/test').Locator) {
+        const isProxy = await element.first().evaluate((el) => el.tagName === 'SELECT' && el.classList.contains('wpuf-select__native')).catch(() => false);
+        return isProxy ? element.first().locator('xpath=following-sibling::*[@role="combobox"][1]') : null;
     }
 
     //SelectOptionWithLabel
@@ -401,8 +449,19 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
-            await this.page.selectOption(locator, { label: label });
+            await expect(element).toBeVisible();
+            // React screens use a plugin-ui combobox, not a native <select>; the React
+            // frontend forms keep the classic <select> hidden beside their list button.
+            const proxy = await this.selectProxyButton(element);
+            if (proxy) {
+                await proxy.click();
+                await this.page.locator('.wpuf-select.is-open [role="option"]', { hasText: label }).first().click();
+            } else if ((await element.first().getAttribute('role')) === 'combobox') {
+                await element.first().click();
+                await this.page.locator('[role="option"]', { hasText: label }).filter({ visible: true }).first().click();
+            } else {
+                await this.page.selectOption(locator, { label: label });
+            }
             await this.waitForLoading();
             console.log('\x1b[33m%s\x1b[0m', `✅ Selected ${locator} with ${label}`);
         } catch (error) {
@@ -417,8 +476,19 @@ export class Base {
             await this.waitForLoading();
             const element = this.page.locator(locator);
             await element.waitFor();
-            expect(element.isVisible).toBeTruthy();
-            await this.page.selectOption(locator, { value: value });
+            await expect(element).toBeVisible();
+            // React screens use a plugin-ui combobox, not a native <select>; the React
+            // frontend forms keep the classic <select> hidden beside their list button.
+            const proxy = await this.selectProxyButton(element);
+            if (proxy) {
+                await proxy.click();
+                await this.page.locator(`.wpuf-select.is-open [role="option"][data-value="${value}"]`).first().click();
+            } else if ((await element.first().getAttribute('role')) === 'combobox') {
+                await element.first().click();
+                await this.page.locator(`xpath=//*[@role="option"][@data-value="${value}"] >> visible=true`).first().click();
+            } else {
+                await this.page.selectOption(locator, { value: value });
+            }
             await this.waitForLoading();
             console.log('\x1b[33m%s\x1b[0m', `✅ Selected ${locator} with ${value}`);
         } catch (error) {
@@ -435,6 +505,18 @@ export class Base {
     async selectMultiSelectByValue(locator: string, value: string) {
         try {
             await this.waitForLoading();
+            // React forms: no native select, the field's combobox (li.wpuf-el.<name>) with options.
+            const name = (locator.match(/name="([^"\[]+)/) || [])[1];
+            if (name && !(await this.page.locator(locator).count())) {
+                const field = this.page.locator(`li.wpuf-el.${name}`).first();
+                await field.locator('[role="combobox"]').first().click();
+                const option = field.locator(`[role="option"][data-value="${value}"]`).or(field.locator('[role="option"]', { hasText: value })).first();
+                await option.click();
+                await this.page.keyboard.press('Escape');
+                await expect(field.locator('.wpuf-select__chips')).toContainText(value);
+                console.log('\x1b[33m%s\x1b[0m', `✅ Multiselected ${name} (React) with ${value}`);
+                return;
+            }
             const element = this.page.locator(locator).first();
             await element.waitFor({ state: 'attached' });
             const matched = await element.evaluate((select: HTMLSelectElement, val: string) => {
@@ -466,6 +548,12 @@ export class Base {
         await this.page.waitForLoadState('domcontentloaded');
     }
 
+    /** A builder Save button that is disabled because nothing changed. */
+    async isUnchangedSave(element: import('@playwright/test').Locator): Promise<boolean> {
+        const first = element.first();
+        return 'No changes to save' === (await first.getAttribute('title').catch(() => null)) && (await first.isDisabled().catch(() => false));
+    }
+
     async waitForFormSaved(formSavedLocator: string, saveButtonLocator: string) {
         // Detect the transient "Saved form data" toast with a generous timeout.
         // IMPORTANT: always return false ("saved – stop") so callers that loop
@@ -473,6 +561,11 @@ export class Base {
         // exactly once. Returning true on a flaky false-negative made those loops
         // re-enter and create DUPLICATE forms, which then broke unscoped
         // form-name selectors with Playwright strict-mode violations.
+        // Nothing changed: Save stayed disabled and no request was sent (see validateAndClick).
+        if (await this.isUnchangedSave(this.page.locator(saveButtonLocator))) {
+            console.log('\x1b[32m%s\x1b[0m', `✅ Nothing to save`);
+            return false;
+        }
         try {
             await this.waitForLoading();
             await this.page.locator(formSavedLocator).first().waitFor({ timeout: 15000 });
@@ -511,7 +604,7 @@ export class Base {
             return true;
         } catch (error) {
             console.log('\x1b[31m%s\x1b[0m', `❌ Failed to check element text ${locator}: ${error}`);
-            return false;
+            throw error;
         }
     }
 

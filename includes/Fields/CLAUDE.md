@@ -17,7 +17,7 @@ Expected subclass responsibilities:
 
 - File: `Form_Field_<Name>.php`
 - Class: `Form_Field_<Name>`
-- Keep names evergreen — no `New`, `Improved`, `V2`.
+- Keep names evergreen: no `New`, `Improved`, `V2`.
 
 ## Pro Fields
 
@@ -25,14 +25,16 @@ Expected subclass responsibilities:
 
 ## Registration
 
-Fields are instantiated and registered through `wpuf()->fields`. Check `includes/Fields_Manager.php` (or equivalent service) before adding a new field to confirm the registration pattern still matches.
+Fields are instantiated and registered through `wpuf()->fields`. Check `includes/Admin/Forms/Field_Manager.php` (the `wpuf_form_fields` filter) before adding a new field to confirm the registration pattern still matches.
 
 ## Rendering Path
 
-Rendered HTML flows through `Frontend_Render_Form` / `Render_Form`. Breaking a field's output contract will break every form using that field — test with a real form before committing.
+The React frontend reads each field through `Frontend\Forms\Form_Schema` (field data for the kit components in `src/frontend/kit/fields/`); the classic PHP render (`Frontend_Render_Form` / `Render_Form`) stays for theme template overrides, the post form block and the Elementor widgets. Breaking a field's output contract will break every form using that field, so test with a real form in both renders before committing.
+
+A site on the classic UI (ADR 0010) swaps these classes for develop's copies in `includes/Legacy/Frontend/Fields/` (`Legacy\Bootstrap::fields()`). Bugs and enhancements are fixed in the new code only, unless the classic copy runs the same broken code; a security fix (escaping, sanitizing, upload or permission checks) is always made in both, in the same PR.
 
 ## When Editing
 
 1. Read the full existing field file (many share behavior via traits like `Form_Field_Post_Trait`).
 2. Run `composer phpcs` on the changed file.
-3. Smoke-test in the form builder UI — field must appear, be draggable, save settings, and render on the frontend.
+3. Smoke-test in the React form builder: the field must appear in the field list, be added and moved on the canvas, save its settings, and render on the frontend (React and classic render).

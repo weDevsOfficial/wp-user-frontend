@@ -10,6 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- a template: the directory includes it inside a method, so these are its own variables.
+
 // Get context and data
 $block_id = isset( $block_id ) ? $block_id : 'wpuf-directory-' . uniqid();
 $page_id = isset( $page_id ) ? $page_id : get_the_ID();

@@ -3,6 +3,8 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- a template: the directory includes it inside a method, so these are its own variables.
+
 $tab_title = ! empty( $tab_title ) ? $tab_title : __( 'Comments', 'wp-user-frontend' );
 
 // Get current page from query string for comments pagination
@@ -13,29 +15,31 @@ $comments_per_page = 10;
 $total_comments_args = [
     'user_id' => $user->ID,
     'status'  => 'approve',
-    'count'   => true
+    'count'   => true,
 ];
-$total_comments_count = get_comments( $total_comments_args );
+$total_comments_count = wpuf_get_public_comments( $total_comments_args );
 
 // Calculate offset
 $offset = ( $comments_page - 1 ) * $comments_per_page;
 
 // Get paginated comments
-$comments = get_comments([
-    'user_id' => $user->ID,
-    'status'  => 'approve',
-    'orderby' => 'comment_date',
-    'order'   => 'DESC',
-    'number'  => $comments_per_page,
-    'offset'  => $offset
-]);
+$comments = wpuf_get_public_comments(
+    [
+        'user_id' => $user->ID,
+        'status'  => 'approve',
+        'orderby' => 'comment_date',
+        'order'   => 'DESC',
+        'number'  => $comments_per_page,
+        'offset'  => $offset,
+    ]
+);
 
 // Prepare pagination data
 $pagination = [
     'total_pages'   => ceil( $total_comments_count / $comments_per_page ),
     'current_page'  => $comments_page,
     'per_page'      => $comments_per_page,
-    'total_items'   => $total_comments_count
+    'total_items'   => $total_comments_count,
 ];
 ?>
 
@@ -101,10 +105,10 @@ $pagination = [
 
         // Create clean query args with only directory-related parameters
         $clean_query_args = [];
-        $preserve_params = ['dir_page', 'orderby', 'order', 'search'];
+        $preserve_params = [ 'dir_page', 'orderby', 'order', 'search' ];
         foreach ( $preserve_params as $param ) {
-            if ( isset( $all_params[$param] ) ) {
-                $clean_query_args[$param] = $all_params[$param];
+            if ( isset( $all_params[ $param ] ) ) {
+                $clean_query_args[ $param ] = $all_params[ $param ];
             }
         }
 

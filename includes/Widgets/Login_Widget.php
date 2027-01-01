@@ -22,125 +22,123 @@ class Login_Widget extends WP_Widget {
     }
 
     /**
-     * Ajax Login function
+     * Log a visitor in from the widget form (REST `auth/login`).
      *
-     * @return void
+     * @since WPUF_SINCE
+     *
+     * @param array $input `log`, `pwd`, `rememberme`, `redirect_to` and the captcha answers
+     *
+     * @return array|WP_Error `message` and `redirect` (empty: stay on the page), or the error
      */
-    public function ajax_login() {
-        $user_login     = isset( $_POST['log'] ) ? sanitize_text_field( wp_unslash( $_POST['log'] ) ) : '';
-        $user_pass      = isset( $_POST['pwd'] ) ? sanitize_text_field( wp_unslash( $_POST['pwd'] ) ) : '';
-        $rememberme     = isset( $_POST['rememberme'] ) ? sanitize_text_field( wp_unslash( $_POST['rememberme'] ) ) : false;
-        $nonce = isset( $_REQUEST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_REQUEST['_wpnonce'] ) ) : '';
-
-        if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'wpuf_lost_pass' ) ) {
-            wp_send_json_error( __( 'Permission denied', 'wp-user-frontend' ) );
-        }
+    public function login( array $input ) {
+        $user_login = isset( $input['log'] ) ? sanitize_text_field( $input['log'] ) : '';
+        $user_pass  = isset( $input['pwd'] ) ? (string) $input['pwd'] : '';
+        $remember   = ! empty( $input['rememberme'] );
 
         // Sign-in may only happen for a request that came from a page on this
-        // site. The nonce above cannot establish that: it is printed to every
+        // site. The widget nonce cannot establish that: it is printed to every
         // logged-out visitor, and a cross-site POST carries none of the
-        // visitor's cookies, so this nopriv handler would otherwise sign a
-        // visitor's browser into whichever account the other site chose,
-        // ending the session they had. Same cause as CVE-2026-17564.
+        // visitor's cookies, so this would otherwise sign a visitor's browser
+        // into whichever account the other site chose. CVE-2026-17564.
         if ( ! wpuf_is_same_origin_request() ) {
-            wp_send_json_error( __( 'Permission denied', 'wp-user-frontend' ) );
+            return new WP_Error( 'wpuf_login_cross_site', __( 'Permission denied', 'wp-user-frontend' ), [ 'status' => 403 ] );
         }
 
-        if ( empty( $user_login ) || empty( $user_pass ) ) {
-            wp_send_json_error( [ 'message' => __( 'Please fill all form fields', 'wp-user-frontend' ) ] );
-        } else {
-            $user = wp_signon(
-                [
-                    'user_login' => $user_login,
-                    'user_password' => $user_pass,
-                ], false
-            );
+        if ( '' === $user_login || '' === $user_pass ) {
+            return new WP_Error( 'wpuf_login_empty', __( 'Please fill all form fields', 'wp-user-frontend' ), [ 'status' => 400 ] );
+        }
 
-            if ( is_wp_error( $user ) ) {
-                $message = $user->get_error_message();
+        // The widget shows the login form's captcha, so it is checked like there.
+        $captcha = Simple_Login::check_widget_captcha(
+            isset( $input['g-recaptcha-response'] ) && is_string( $input['g-recaptcha-response'] ) ? sanitize_text_field( $input['g-recaptcha-response'] ) : '',
+            isset( $input['cf-turnstile-response'] ) && is_string( $input['cf-turnstile-response'] ) ? sanitize_text_field( $input['cf-turnstile-response'] ) : ''
+        );
 
-                // Same answer for an unknown account and a wrong password: the core
-                // messages name the account and would tell which ones exist.
-                if ( in_array( $user->get_error_code(), [ 'invalid_username', 'invalid_email', 'incorrect_password' ], true ) ) {
-                    /**
-                     * Message the login widget shows for a wrong username, e-mail or password.
-                     *
-                     * @since 4.3.16
-                     *
-                     * @param string $message Message
-                     */
-                    $message = apply_filters( 'wpuf_login_wrong_credentials_message', __( 'The username/email or password is incorrect. Please try again.', 'wp-user-frontend' ) );
-                }
+        if ( is_wp_error( $captcha ) ) {
+            return new WP_Error( 'wpuf_login_captcha', $captcha->get_error_message(), [ 'status' => 400 ] );
+        }
 
-                wp_send_json_error( [ 'message' => $message ] );
-            } else {
-                wp_send_json_success( [ 'message' => __( 'Login successful!', 'wp-user-frontend' ) ] );
+        $user = wp_signon(
+            [
+                'user_login'    => $user_login,
+                'user_password' => $user_pass,
+                'remember'      => $remember,
+            ],
+            is_ssl()
+        );
+
+        if ( is_wp_error( $user ) ) {
+            $message = $user->get_error_message();
+
+            // Same answer for an unknown account and a wrong password, as the login form: the
+            // core messages name the account and would tell which ones exist.
+            if ( in_array( $user->get_error_code(), [ 'invalid_username', 'invalid_email', 'incorrect_password' ], true ) ) {
+                /** This filter is documented in includes/Free/Simple_Login.php */
+                $message = apply_filters( 'wpuf_login_wrong_credentials_message', __( 'The username/email or password is incorrect. Please try again.', 'wp-user-frontend' ) );
             }
+
+            return new WP_Error( 'wpuf_login_failed', $message, [ 'status' => 403 ] );
         }
-        wp_set_auth_cookie( $user->ID, $rememberme );
+
+        // The page wp-login.php would open next: "Default Login Redirect" and other plugins hook this core filter.
+        $requested = isset( $input['redirect_to'] ) && is_string( $input['redirect_to'] ) ? esc_url_raw( $input['redirect_to'] ) : '';
+        $redirect  = apply_filters( 'login_redirect', $requested, $requested, $user ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+
+        return [
+            'message'  => __( 'Login successful!', 'wp-user-frontend' ),
+            // Empty when nobody changed it: the page reloads, its address may hold characters the clean-up drops.
+            'redirect' => $redirect === $requested ? '' : esc_url_raw( wp_validate_redirect( (string) $redirect, '' ) ),
+        ];
     }
 
     /**
-     * Ajax Logout function
+     * Log the current user out (REST `auth/logout`).
      *
-     * @return void
+     * @since WPUF_SINCE
+     *
+     * @return array `message`
      */
-    public function ajax_logout() {
-        $nonce = isset( $_REQUEST['nonce'] ) ? sanitize_key( wp_unslash( $_REQUEST['nonce'] ) ) : '';
-
-        if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'wpuf_lost_pass' ) ) {
-            wp_send_json_error( __( 'Permission denied', 'wp-user-frontend' ) );
-        }
-
+    public function logout() {
         wp_logout();
-        wp_send_json_success( [ 'message' => __( 'Logout successful!', 'wp-user-frontend' ) ] );
+
+        return [ 'message' => __( 'Logout successful!', 'wp-user-frontend' ) ];
     }
 
     /**
-     * Ajax password reset function
+     * Send the password reset e-mail from the widget form (REST `auth/lost-password`).
      *
-     * @return void
+     * @since WPUF_SINCE
+     *
+     * @param array $input `user_login`
+     *
+     * @return array|WP_Error `message`, or the error (its message is HTML: one `<p>` per error)
      */
-    public function ajax_reset_pass() {
-        $username_or_email = isset( $_POST['user_login'] ) ? sanitize_text_field( wp_unslash( $_POST['user_login'] ) ) : '';
-        $nonce = isset( $_REQUEST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_REQUEST['_wpnonce'] ) ) : '';
+    public function lost_password( array $input ) {
+        $username_or_email = isset( $input['user_login'] ) ? sanitize_text_field( $input['user_login'] ) : '';
 
-        if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'wpuf_lost_pass' ) ) {
-            wp_send_json_error( __( 'Permission denied', 'wp-user-frontend' ) );
+        if ( '' === $username_or_email ) {
+            return new WP_Error( 'wpuf_lost_password_empty', __( 'Please fill all form fields', 'wp-user-frontend' ), [ 'status' => 400 ] );
         }
 
-        // Check if input variables are empty
-        if ( empty( $username_or_email ) ) {
-            wp_send_json_error(
-                [
-                    'error' => true,
-                    'message' => __( 'Please fill all form fields', 'wp-user-frontend' ),
-                ]
-            );
-        } else {
-            $username = is_email( $username_or_email ) ? sanitize_email( $username_or_email ) : sanitize_user( $username_or_email );
+        $username = is_email( $username_or_email ) ? sanitize_email( $username_or_email ) : sanitize_user( $username_or_email );
+        $result   = $this->ajax_lostpassword_retrieve( $username );
 
-            $user_forgotten = $this->ajax_lostpassword_retrieve( $username );
-
-            // The same answer whether an account matches or not.
-            if ( is_wp_error( $user_forgotten ) && ! array_diff( $user_forgotten->get_error_codes(), [ 'invalid_email', 'invalidcombo' ] ) ) {
-                $user_forgotten = true;
-            }
-
-            if ( is_wp_error( $user_forgotten ) ) {
-                $lostpass_error_messages = $user_forgotten->errors;
-
-                $display_errors = '';
-
-                foreach ( $lostpass_error_messages as $error ) {
-                    $display_errors .= '<p>' . $error[0] . '</p>';
-                }
-
-                wp_send_json_error( [ 'message' => $display_errors ] );
-            } else {
-                wp_send_json_success( [ 'message' => __( 'If an account matches what you entered, an e-mail with a link to reset your password is on its way. Check your inbox.', 'wp-user-frontend' ) ] );
-            }
+        // The same answer whether an account matches or not (as /login/lost-password).
+        if ( is_wp_error( $result ) && ! array_diff( $result->get_error_codes(), [ 'invalid_email', 'invalidcombo' ] ) ) {
+            $result = true;
         }
+
+        if ( is_wp_error( $result ) ) {
+            $display_errors = '';
+
+            foreach ( $result->errors as $error ) {
+                $display_errors .= '<p>' . $error[0] . '</p>';
+            }
+
+            return new WP_Error( 'wpuf_lost_password_failed', wp_kses_post( $display_errors ), [ 'status' => 400 ] );
+        }
+
+        return [ 'message' => __( 'If an account matches what you entered, an e-mail with a link to reset your password is on its way. Check your inbox.', 'wp-user-frontend' ) ];
     }
 
     /**
@@ -224,10 +222,12 @@ class Login_Widget extends WP_Widget {
      * @return void
      */
     public function widget( $args, $instance ) {
-        wp_enqueue_script( 'wpuf_ajax_login' );
+        wp_enqueue_script( 'wpuf-ajax_login' ); // The handle Assets registers; the old name loaded nothing, so the form posted to wp-login.php.
         wp_localize_script(
-            'wpuf_ajax_login',
+            'wpuf-ajax_login',
             'wpuf_ajax', [
+                'rest'    => wpuf_rest_script_data(),
+                'nonce'   => wp_create_nonce( 'wpuf_lost_pass' ),
                 'ajaxurl' => admin_url( 'admin-ajax.php' ),
             ]
         );
@@ -262,7 +262,7 @@ class Login_Widget extends WP_Widget {
         <div class="login-widget-container">
             <?php
             if ( ! is_user_logged_in() ) {
-                ?>
+				?>
 
                 <!-- Login form -->
                 <div class="wpuf-ajax-login-form">
@@ -271,16 +271,18 @@ class Login_Widget extends WP_Widget {
                     <p><?php echo wp_kses_post( $log_in_header ); ?></p>
 
                     <?php
+                    add_filter( 'login_form_middle', [ Simple_Login::class, 'add_turnstile_to_widget' ] );
                     wp_login_form( $login_args );
+                    remove_filter( 'login_form_middle', [ Simple_Login::class, 'add_turnstile_to_widget' ] );
 
                     if ( get_option( 'users_can_register' ) ) {
                         $registration_url = sprintf( '<a href="%s">%s</a>', esc_url( wp_registration_url() ), __( 'Register', 'wp-user-frontend' ) );
                         echo wp_kses(
                             $registration_url, [
-                                'a' => [
-                                    'href' => [],
-                                ],
-                            ]
+								'a' => [
+									'href' => [],
+								],
+							]
                         );
                         echo esc_html( apply_filters( 'login_link_separator', ' | ' ) );
                     }

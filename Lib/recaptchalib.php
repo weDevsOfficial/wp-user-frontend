@@ -105,8 +105,10 @@ function _recaptcha_http_post($host, $path, $data, $port = 80) {
  */
 function recaptcha_get_html ($pubkey, $enable_no_captcha = false, $error = null, $use_ssl = false)
 {
+	// No site key yet: print nothing (the login and form checks skip reCAPTCHA without keys)
+	// instead of stopping the whole page, wp-login.php included.
 	if ($pubkey == null || $pubkey == '') {
-		die ("To use reCAPTCHA you must get an API key from <a href='https://www.google.com/recaptcha/admin/create'>https://www.google.com/recaptcha/admin/create</a>");
+		return '';
 	}
 
 	if ($use_ssl) {
@@ -224,13 +226,8 @@ function _recaptcha_aes_pad($val) {
 /* Mailhide related code */
 
 function _recaptcha_aes_encrypt($val,$ky) {
-	if (! function_exists ("mcrypt_encrypt")) {
-		die ("To use reCAPTCHA Mailhide, you need to have the mcrypt php module installed.");
-	}
-	$mode=MCRYPT_MODE_CBC;
-	$enc=MCRYPT_RIJNDAEL_128;
-	$val=_recaptcha_aes_pad($val);
-	return mcrypt_encrypt($enc, $ky, $val, $mode, "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0");
+	// reCAPTCHA Mailhide was shut down by Google and needed the mcrypt extension, which PHP 8 does not have.
+	die ("reCAPTCHA Mailhide is no longer available.");
 }
 
 

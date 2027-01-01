@@ -20,7 +20,8 @@ let userPassword: string = '';
 let mailpoetRegistered = false;
 
 test.beforeAll(async () => {
-    browser = await chromium.launch();
+    // HEADED=1 shows the browser (this spec launches its own).
+    browser = await chromium.launch({ headless: ! process.env.HEADED });
     context = await browser.newContext();
     page = await context.newPage();
 });
@@ -31,14 +32,14 @@ test.describe('MailPoet Registration Tests', () => {
 
     /**
      * @Test_Scenarios : [EMAIL MARKETING — MailPoet subscribe on registration]
-     * @Test_EM0001 : Admin enables the Mailpoet 3 module
+     * @Test_EM0001 : Admin enables the MailPoet module
      * @Test_EM0002 : Admin creates a registration form for MailPoet subscription
      * @Test_EM0003 : Admin enables MailPoet subscription on the registration form
      * @Test_EM0004 : Visitor registers and the account is created
      * @Test_EM0005 : Registered user is added to the MailPoet mailing list
      */
 
-    test('EM0001 : Admin enables the Mailpoet 3 module', { tag: ['@Pro', '@EmailMarketing'] }, async () => {
+    test('EM0001 : Admin enables the MailPoet module', { tag: ['@Pro', '@EmailMarketing'] }, async () => {
         await new BasicLoginPage(page).basicLogin(Users.adminUsername, Users.adminPassword);
         await new MailPoetPage(page).enableMailPoetModule();
     });

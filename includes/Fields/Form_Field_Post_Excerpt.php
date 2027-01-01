@@ -33,12 +33,12 @@ class Form_Field_Post_Excerpt extends Field_Contract {
             $value = $field_settings['default'];
         }
 
-        $req_class   = ( $field_settings['required'] == 'yes' ) ? 'required' : 'rich-editor';
+        $req_class   = ( wpuf_is_checkbox_or_toggle_on( $field_settings['required'] ) ) ? 'required' : 'rich-editor';
         $textarea_id = $field_settings['name'] ? $field_settings['name'] . '_' . $form_id : 'textarea_'; ?>
         <li <?php $this->print_list_attributes( $field_settings ); ?>>
             <?php $this->print_label( $field_settings, $form_id ); ?>
 
-            <?php if ( ! empty( $field_settings['rich'] ) && in_array( $field_settings['rich'], [ 'yes', 'teeny' ] ) ) { ?>
+            <?php if ( ! empty( $field_settings['rich'] ) && in_array( $field_settings['rich'], [ 'yes', 'teeny' ], true ) ) { ?>
                 <div class="wpuf-fields wpuf-rich-validation <?php printf( 'wpuf_%s_%s', esc_attr( $field_settings['name'] ), esc_attr( $form_id ) ); ?>" data-type="rich" data-required="<?php echo esc_attr( $field_settings['required'] ); ?>" data-id="<?php echo esc_attr( $field_settings['name'] ) . '_' . esc_attr( $form_id ); ?>" data-name="<?php echo esc_attr( $field_settings['name'] ); ?>">
             <?php } else { ?>
                 <div class="wpuf-fields">

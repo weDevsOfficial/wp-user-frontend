@@ -269,6 +269,12 @@
     }
   },
   "supports": {
+    "typography": {
+      "__experimentalFontFamily": true,
+      "__experimentalDefaultControls": {
+        "fontFamily": true
+      }
+    },
     "color": {
       "background": true,
       "text": false,

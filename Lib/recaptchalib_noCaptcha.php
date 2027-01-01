@@ -1,5 +1,5 @@
 <?php
-// phpcs:disable WordPress.NamingConventions.ValidVariableName -- legacy 4.x code, renaming would break callers.
+// phpcs:disable WordPress.NamingConventions.ValidVariableName, Generic.Files.OneObjectStructurePerFile -- third-party library, its class and property names are public.
 /**
  * This is a PHP library that handles calling reCAPTCHA.
  *    - Documentation and latest version
@@ -42,7 +42,6 @@ class WPUF_ReCaptchaResponse {
 }
 
 
-// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
 class WPUF_ReCaptcha {
 
     private static $_signupUrl = 'https://www.google.com/recaptcha/admin';
@@ -56,7 +55,7 @@ class WPUF_ReCaptcha {
      *
      * @param string $secret shared secret between site and ReCAPTCHA server.
      */
-    function __construct( $secret ) { // phpcs:ignore Squiz.Scope.MethodScope.Missing
+    public function __construct( $secret ) {
         if ( $secret == null || $secret == '' ) {
             die(
                 "To use reCAPTCHA you must get an API key from <a href='"
@@ -149,7 +148,7 @@ class WPUF_ReCaptcha {
         );
         $answers = json_decode( $getResponse, true );
 
-        // A token solved on another host is refused.
+        // Changed for wpuf-pro#2008: a token solved on another host is refused.
         if ( is_array( $answers ) && ! empty( $answers['success'] ) && ! ( function_exists( 'wpuf_captcha_hostname_matches' ) && wpuf_captcha_hostname_matches( $answers ) ) ) {
             $answers = [
                 'success'     => false,

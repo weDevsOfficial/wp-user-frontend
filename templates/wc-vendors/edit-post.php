@@ -1,1 +1,1 @@
-<?php echo do_shortcode( '[wpuf_edit]' ); ?> 
+<?php echo do_shortcode( '[wpuf_edit]' );

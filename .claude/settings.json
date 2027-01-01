@@ -15,7 +15,7 @@
       "Bash(npm install)",
       "Bash(npm ci)",
       "Bash(npx playwright:*)",
-      "Bash(grunt release)",
+      "Bash(pnpm release)",
       "Bash(grunt:*)",
       "Bash(git status)",
       "Bash(git status:*)",
@@ -102,7 +102,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "printf '%s\\n' 'WPUF non-negotiables (reminder):' '- Preserve existing hooks, filters, REST routes, template paths, and public method signatures — they are contracts.' '- Free/Pro split: never assume Pro exists. Guard with class_exists(\"WP_User_Frontend_Pro\").' '- Legacy code (jQuery form builder, LESS, Grunt, class/) coexists intentionally. Do not rewrite without explicit permission.' '- Run composer phpcs on changed PHP before claiming done.' '- Invoke the matching .claude/skills/ skill before writing code.'"
+            "command": "printf '%s\\n' 'WPUF non-negotiables (reminder):' '- Preserve existing hooks, filters, REST routes, template paths, and public method signatures: they are contracts.' '- Free/Pro split: never assume Pro exists. Guard with class_exists(\"WP_User_Frontend_Pro\").' '- Two UIs: fix bugs in the new UI; security fixes cover the classic copies (includes/Legacy) too. Legacy code coexists intentionally: do not rewrite it without explicit permission.' '- PHP 8.0 is the minimum; pnpm only in the plugin root.' '- Run composer phpcs on changed PHP before claiming done.' '- Invoke the matching .claude/skills/ skill before writing code.'"
           }
         ]
       }

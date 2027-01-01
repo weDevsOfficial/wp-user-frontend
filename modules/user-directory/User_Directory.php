@@ -125,7 +125,7 @@ class User_Directory {
         }
 
         if ( ! defined( 'WPUF_UD_FREE_ROOT' ) ) {
-            define( 'WPUF_UD_FREE_ROOT', dirname( __FILE__ ) );
+            define( 'WPUF_UD_FREE_ROOT', __DIR__ );
         }
 
         if ( ! defined( 'WPUF_UD_FREE_VIEWS' ) ) {
@@ -243,13 +243,15 @@ class User_Directory {
      * @return \WP_Post|null
      */
     public static function get_first_directory() {
-        $directories = get_posts( [
-            'post_type'      => self::POST_TYPE,
-            'post_status'    => 'publish',
-            'posts_per_page' => 1,
-            'orderby'        => 'date',
-            'order'          => 'ASC',
-        ] );
+        $directories = get_posts(
+            [
+                'post_type'      => self::POST_TYPE,
+                'post_status'    => 'publish',
+                'posts_per_page' => 1,
+                'orderby'        => 'date',
+                'order'          => 'ASC',
+            ]
+        );
 
         return ! empty( $directories ) ? $directories[0] : null;
     }

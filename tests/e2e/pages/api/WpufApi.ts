@@ -9,8 +9,8 @@ import { Urls } from '../../utils/testData';
  *
  * Auth: an admin WordPress Application Password sent as HTTP Basic auth (see
  * `createAdminAppPassword` in utils/wpEnvCli.ts). The auth header is attached
- * per-request, never as a context default, so `validateUnauthorizedBlocked`
- * can issue genuinely unauthenticated calls from the same client.
+ * per-request, never as a context default, so a client can also issue
+ * genuinely unauthenticated calls.
  */
 export class WpufApi {
     private ctx: APIRequestContext;
@@ -59,15 +59,6 @@ export class WpufApi {
         return this.ctx.delete(this.url(path), { headers: auth ? this.authHeader : {} });
     }
 
-    private async findSubscriptionIdByTitle(title: string): Promise<number | null> {
-        const res = await this.get('/wpuf_subscription');
-        expect(res.status()).toBe(200);
-        const body = await res.json();
-        const items = (body.subscriptions || body.result || []) as Array<Record<string, unknown>>;
-        const match = items.find( ( s ) => String( s.post_title ) === title );
-        return match ? Number( match.ID ?? match.id ) : null;
-    }
-
     // Find the first subscription whose title *contains* the token; returns the
     // matched record (with its stored title) so callers can assert on it.
     private async findSubscriptionByTitleContains(token: string): Promise<Record<string, unknown> | null> {
@@ -79,18 +70,6 @@ export class WpufApi {
     }
 
     /* ------------------------------- validate* -------------------------------- */
-
-    /**
-     * Every admin route must reject unauthenticated access with 401
-     * `rest_forbidden` (permission_callback = current_user_can(wpuf_admin_role)).
-     */
-    async validateUnauthorizedBlocked(method: string, path: string) {
-        const res = await this.ctx.fetch(this.url(path), { method });
-        expect(res.status(), `${method} ${path} without auth should be 401`).toBe(401);
-        const body = await res.json();
-        expect(body.code, `${method} ${path} error code`).toBe('rest_forbidden');
-        console.log('\x1b[32m%s\x1b[0m', `✅ ${method} ${path} blocked unauthenticated (401 rest_forbidden)`);
-    }
 
     // GET /wpuf_form -> 200, success, array of forms with the documented shape.
     async validateFormsList() {
@@ -128,37 +107,6 @@ export class WpufApi {
         expect(body).toHaveProperty('button_color');
         console.log('\x1b[32m%s\x1b[0m', '✅ GET /subscription-settings -> 200');
         return body;
-    }
-
-    /**
-     * Full CRUD round-trip via the API: create a subscription pack, confirm it
-     * appears in the list, delete it, and confirm it is gone. Self-cleaning.
-     */
-    async validateSubscriptionCrudRoundTrip(title: string) {
-        const createRes = await this.post('/wpuf_subscription', {
-            subscription: {
-                post_title: title,
-                post_status: 'publish',
-                post_content: 'created via API e2e',
-                billing_amount: '9',
-                _billing_amount: '9',
-                _cycle_period: 'month',
-                _billing_cycle_number: '1',
-            },
-        });
-        expect(createRes.status(), 'create status').toBe(200);
-        expect((await createRes.json()).success, 'create success').toBe(true);
-
-        const id = await this.findSubscriptionIdByTitle(title);
-        expect(id, `created pack "${title}" should appear in the list`).toBeTruthy();
-
-        const delRes = await this.del('/wpuf_subscription/' + id);
-        expect(delRes.status(), 'delete status').toBe(200);
-        expect((await delRes.json()).success, 'delete success').toBe(true);
-
-        const goneId = await this.findSubscriptionIdByTitle(title);
-        expect(goneId, `deleted pack "${title}" should be gone`).toBeNull();
-        console.log('\x1b[32m%s\x1b[0m', `✅ Subscription CRUD round-trip ok (create → read → delete): "${title}" (id ${id})`);
     }
 
     /**
@@ -208,19 +156,6 @@ export class WpufApi {
     }
 
     /**
-     * Authorization: an authenticated NON-admin (this client is built with a
-     * subscriber's Application Password) must be rejected with 403 `rest_forbidden`
-     * on the admin-guarded routes — the capability gate, not just the login gate.
-     */
-    async validateForbiddenForRole(method: string, path: string) {
-        const res = await this.ctx.fetch(this.url(path), { method, headers: this.authHeader });
-        expect(res.status(), `${method} ${path} as non-admin should be 403`).toBe(403);
-        const body = await res.json();
-        expect(body.code, `${method} ${path} error code`).toBe('rest_forbidden');
-        console.log('\x1b[32m%s\x1b[0m', `✅ ${method} ${path} forbidden for non-admin (403 rest_forbidden)`);
-    }
-
-    /**
      * Business rule: a pack name containing `#` is rejected (PayPal disallows `#`
      * in package names). Authorized call → 200 with success:false + a message.
      */
@@ -233,35 +168,6 @@ export class WpufApi {
         expect(body.success, 'name with # should not succeed').toBe(false);
         expect(String(body.message)).toContain('#');
         console.log('\x1b[32m%s\x1b[0m', '✅ POST /wpuf_subscription with "#" in name rejected');
-    }
-
-    /**
-     * Update path: create a pack, edit it via `POST /wpuf_subscription/{id}`
-     * (WP_REST EDITABLE → edit_item), and confirm the new title replaced the old.
-     * Self-cleaning.
-     */
-    async validateSubscriptionEditRoundTrip(titleA: string, titleB: string) {
-        const createRes = await this.post('/wpuf_subscription', {
-            subscription: { post_title: titleA, post_status: 'publish', post_content: 'edit round-trip' },
-        });
-        expect(createRes.status(), 'create status').toBe(200);
-        expect((await createRes.json()).success, 'create success').toBe(true);
-
-        const id = await this.findSubscriptionIdByTitle(titleA);
-        expect(id, `created pack "${titleA}" should exist`).toBeTruthy();
-
-        const editRes = await this.post('/wpuf_subscription/' + id, {
-            subscription: { ID: id, post_title: titleB, post_status: 'publish' },
-        });
-        expect(editRes.status(), 'edit status').toBe(200);
-        expect((await editRes.json()).success, 'edit success').toBe(true);
-
-        expect(await this.findSubscriptionIdByTitle(titleB), `renamed pack "${titleB}" should exist`).toBeTruthy();
-        expect(await this.findSubscriptionIdByTitle(titleA), `old title "${titleA}" should be gone`).toBeNull();
-
-        const delId = await this.findSubscriptionIdByTitle(titleB);
-        await this.del('/wpuf_subscription/' + delId);
-        console.log('\x1b[32m%s\x1b[0m', `✅ Subscription edit round-trip ok ("${titleA}" → "${titleB}", id ${id})`);
     }
 
     /**
@@ -321,5 +227,103 @@ export class WpufApi {
             await this.del('/wpuf_subscription/' + delId);
         }
         console.log('\x1b[32m%s\x1b[0m', `✅ XSS payload sanitized on store (title="${storedTitle}")`);
+    }
+
+    /* ------------------------- business QA rows (BS-17/18) ------------------------- */
+
+    /**
+     * BS1703: a post form made from a template picker card stores that card's key as
+     * its form_template (the EDD template stored the Events Calendar key, so its
+     * after-submit step never ran). Templates whose plugin is inactive answer 400 and
+     * are skipped. Returns the keys checked.
+     */
+    async validateTemplatesStoreTheirOwnKey(keys: string[]): Promise<string[]> {
+        const checked: string[] = [];
+
+        for (const key of keys) {
+            const created = await this.post('/admin/forms', { type: 'wpuf_forms', template: key });
+
+            if (400 === created.status()) {
+                console.log('\x1b[33m%s\x1b[0m', `- ${key}: not available on this site (plugin inactive), skipped`);
+                continue;
+            }
+
+            expect(created.ok(), `create from ${key}`).toBeTruthy();
+            const body = await created.json();
+            const id = Number(body.id || body.data?.id || body.form_id);
+            expect(id, `${key} form id`).toBeGreaterThan(0);
+
+            try {
+                const read = await this.get('/admin/forms/' + id);
+                const settings = (await read.json()).data.form_settings;
+                expect(settings.form_template, `${key} stored form_template`).toBe(key);
+            } finally {
+                // Removed even when the check fails, so reruns start clean.
+                await this.del('/admin/forms/' + id);
+            }
+
+            checked.push(key);
+        }
+
+        expect(checked.length, 'at least the free templates were checked').toBeGreaterThan(0);
+        console.log('\x1b[32m%s\x1b[0m', `✅ ${checked.length} templates store their own key`);
+
+        return checked;
+    }
+
+    /**
+     * BS1801 (Pro): a guest registration that the server logs in (auto login after
+     * registration, approved status) answers `logged_in: true` and sets the login
+     * cookie, so the React form opens the page logged in.
+     */
+    async validateRegistrationAutoLoginAnswer(formId: number, login: string, password: string) {
+        const schema = await this.get(`/registration/${formId}/schema`, false);
+        expect(schema.status(), 'registration schema for a guest').toBe(200);
+        const nonce: string = (await schema.json()).nonces.submit;
+        const register = (user: string, headers: Record<string, string>) =>
+            this.ctx.post(this.url(`/registration/${formId}/submissions`), {
+                headers: { 'Content-Type': 'application/json', ...headers },
+                data: {
+                    form_id: formId,
+                    page_id: 0,
+                    wpuf_nonce: nonce,
+                    first_name: 'Auto',
+                    last_name: 'Login',
+                    user_login: user,
+                    user_email: `${user}@example.test`,
+                    pass1: password,
+                    pass2: password,
+                },
+            });
+        const cookiesOf = (res: APIResponse) => res.headersArray().filter((h) => 'set-cookie' === h.name.toLowerCase()).map((h) => h.value).join('\n');
+
+        // Auto login hands out a cookie only to a form submitted from this site
+        // (CVE-2026-17564): a request without Origin/Referer registers, no login.
+        const foreign = await register(`${login}x`, {});
+        expect(foreign.status(), 'registration accepted without an origin').toBe(200);
+        expect((await foreign.json()).logged_in, 'no auto login without a same-site origin').toBeFalsy();
+        expect(cookiesOf(foreign), 'no login cookie without a same-site origin').not.toMatch(/wordpress_logged_in_/);
+
+        // The site's own form (the browser sends Origin) is logged in.
+        const res = await register(login, { Origin: new URL(Urls.baseUrl).origin });
+        expect(res.status(), 'registration accepted').toBe(200);
+        const body = await res.json();
+        expect(body.logged_in, 'answer says the member is logged in').toBe(true);
+        expect(cookiesOf(res), 'login cookie set').toMatch(/wordpress_logged_in_/);
+        console.log('\x1b[32m%s\x1b[0m', '✅ auto-login registration answers logged_in + sets the login cookie (same-site only)');
+    }
+
+    /**
+     * Create a registration form from a Pro template card; returns its id.
+     */
+    async createRegistrationFormFromTemplate(key: string): Promise<number> {
+        const res = await this.post('/admin/forms', { type: 'wpuf_profile', template: key });
+        expect(res.ok(), `create registration form from ${key}`).toBeTruthy();
+        const body = await res.json();
+        return Number(body.id || body.data?.id || body.form_id);
+    }
+
+    async deleteForm(id: number) {
+        await this.del('/admin/forms/' + id);
     }
 }

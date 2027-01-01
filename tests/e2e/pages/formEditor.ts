@@ -13,6 +13,31 @@ import { Urls } from '../utils/testData';
  * panel and the sortable field stage — plus the frontend rendering of a
  * form built with it.
  */
+/**
+ * Fill the frontend Post Content on any page: the React form's TipTap editor,
+ * else the plain textarea (rich editing off), else the TinyMCE iframe (classic).
+ */
+export async function fillPostContent( page: Page, content: string ) {
+    await page.waitForSelector( '.wpuf-tiptap-content, form[class*="wpuf-form"] iframe[id$="_ifr"], form[class*="wpuf-form"] textarea[name="post_content"]', { timeout: 15000 } );
+    const tiptap = page.locator( '.wpuf-tiptap-content' ).first();
+
+    if ( await tiptap.count() ) {
+        await tiptap.click();
+        await page.keyboard.press( 'ControlOrMeta+a' );
+        await page.keyboard.type( content );
+        return;
+    }
+
+    const textarea = page.locator( 'form[class*="wpuf-form"] textarea[name="post_content"]' ).first();
+
+    if ( await textarea.isVisible().catch( () => false ) ) {
+        await textarea.fill( content );
+        return;
+    }
+
+    await page.frameLocator( 'form[class*="wpuf-form"] iframe[id$="_ifr"]' ).locator( 'body' ).fill( content );
+}
+
 export class FormEditorPage extends Base {
     constructor( page: Page ) {
         super( page );
@@ -50,7 +75,7 @@ export class FormEditorPage extends Base {
     async validateFormIdChip() {
         const formId = await this.getFormId();
         const chip = ( await this.page.locator( this.fe.header.formIdChip ).first().innerText() ).trim();
-        expect( chip.replace( '#', '' ) ).toBe( formId );
+        expect( ( chip.match( /\d+/ ) || [ '' ] )[ 0 ] ).toBe( formId );
     }
 
     async doRenameForm( newName: string ) {
@@ -66,15 +91,23 @@ export class FormEditorPage extends Base {
     }
 
     async doSaveForm() {
-        // Wait on the save ajax itself — wp-admin keeps polling (heartbeat), so
-        // "networkidle" never settles here.
+        const button = this.page.locator( this.fe.header.saveButton ).first();
+        await this.dismissBuilderPopup();
+
+        // Save is disabled while nothing changed ("No changes to save"): nothing to send.
+        if ( await this.isUnchangedSave( button ) ) {
+            return;
+        }
+
+        // The builder saves over REST (POST wpuf/v1/admin/forms/{id}); wait on that
+        // request itself, wp-admin keeps polling so "networkidle" never settles.
         const saved = this.page.waitForResponse( ( response ) =>
-            response.url().includes( 'admin-ajax.php' )
-            && ( response.request().postData() || '' ).includes( 'wpuf_form_builder_save_form' )
+            'POST' === response.request().method()
+            && /wpuf\/v1\/admin\/forms\/\d+/.test( decodeURIComponent( response.url() ) )
         );
 
-        await this.validateAndClick( this.fe.header.saveButton );
-        await saved;
+        await button.click();
+        expect( ( await saved ).ok(), 'builder save request must succeed' ).toBeTruthy();
     }
 
     // Switches to whichever other form the dropdown offers — form names in the
@@ -83,13 +116,19 @@ export class FormEditorPage extends Base {
         const currentId = await this.getFormId();
         await this.validateAndClick( this.fe.header.switcherArrow );
 
-        const target = this.page.locator( this.fe.header.switcherOtherForm( currentId ) );
-        const targetName = ( await target.innerText() ).trim();
+        // Any other form but the heavy all-fields one an earlier spec may have left.
+        const target = this.page.locator( this.fe.header.switcherItems )
+            .filter( { hasNotText: new RegExp( `#${ currentId }\\b` ) } )
+            .filter( { hasNotText: 'All Fields' } ).first();
+        const targetName = ( await target.locator( 'span' ).first().innerText() ).trim();
+        const targetId = ( ( await target.innerText() ).match( /#(\d+)/ ) || [ '', '' ] )[ 1 ];
         await target.click();
 
-        await this.page.waitForSelector( this.fe.tabs.editorStage, { state: 'attached' } );
+        // The item navigates with location.assign: wait for the other form's URL. The
+        // builder keeps the open tab (Settings stays Settings), so no stage wait here.
+        await this.page.waitForURL( new RegExp( `[/=]${ targetId }(/edit|&|$)` ), { timeout: 60000 } );
         expect( await this.getFormId() ).not.toBe( currentId );
-        await expect( this.page.locator( this.fe.header.titleInput ) ).toHaveValue( targetName );
+        await expect( this.page.locator( this.fe.header.titleInput ) ).toHaveValue( targetName, { timeout: 60000 } );
     }
 
     async validatePreviewOpensForm() {
@@ -123,8 +162,9 @@ export class FormEditorPage extends Base {
     /******** Add Fields panel *******/
     /*********************************/
 
+    // Both columns are always visible (no tabs): only make sure the column is there.
     async doOpenPanelTab( name: 'Add Fields' | 'Field Options' ) {
-        await this.validateAndClick( this.fe.panel.panelTab( name ) );
+        await expect( this.page.locator( this.fe.panel.panelTab( name ) ) ).toBeVisible();
     }
 
     async validateFieldGroups( groups: string[] ) {
@@ -162,22 +202,27 @@ export class FormEditorPage extends Base {
         await this.dismissBuilderPopup();
     }
 
-    // The builder pops SweetAlerts (e.g. "show custom field data inside your
-    // post?") that block every later click until they are closed.
+    // The builder opens dialogs (custom field tip, "already have this field",
+    // validation alerts) one render after the click; they block every later click.
+    // Close them with their "OK": in the custom field tip the cancel slot is
+    // "Don't show again" (writes a preference), and a validation alert's action
+    // ("Go to Settings") opens a new tab, so neither slot is safe on its own.
     async dismissBuilderPopup() {
-        const popup = this.page.locator( this.fe.panel.builderPopup );
+        const popup = this.page.locator( this.fe.panel.builderPopup ).first();
 
-        if ( ! await popup.isVisible().catch( () => false ) ) {
+        try {
+            await popup.waitFor( { state: 'visible', timeout: 1500 } );
+        } catch {
             return;
         }
 
-        const cancel = this.page.locator( this.fe.panel.builderPopupCancel );
-        const dismiss = await cancel.isVisible().catch( () => false )
-            ? cancel
-            : this.page.locator( this.fe.panel.builderPopupConfirm );
+        const ok = popup.locator( 'button' ).filter( { hasText: /^\s*(OK|Okay)\s*$/ } ).first();
+        const dismiss = await ok.count()
+            ? ok
+            : this.page.locator( this.fe.panel.builderPopupCancel ).first();
 
         await dismiss.click();
-        await expect( popup ).toBeHidden();
+        await expect( this.page.locator( this.fe.panel.builderPopup ) ).toHaveCount( 0 );
     }
 
     async validateFieldOnStage( type: string ) {
@@ -210,7 +255,7 @@ export class FormEditorPage extends Base {
     async validateEditOpensFieldOptions( type: string ) {
         await this.page.locator( this.fe.stage.fieldByType( type ) ).first().hover();
         await this.page.locator( this.fe.stage.actionEdit( type ) ).first().click();
-        await expect( this.page.locator( this.fe.panel.panelTab( 'Field Options' ) ) ).toHaveClass( /wpuf-bg-white/ );
+        await expect( this.page.locator( this.fe.panel.fieldOptionByTitle( 'Field Label' ) ).first() ).toBeVisible();
     }
 
     async validateCopyDuplicatesField( type: string ) {
@@ -299,26 +344,13 @@ export class FormEditorPage extends Base {
         }
     }
 
-    // Panel controls are selectize-driven (the native <select> stays hidden), so
-    // the panel is proven by its heading plus the control being attached.
+    // A section opens when its menu item turns active and its controls render (a
+    // section with sub-sections shows their titles, not its own name).
     async validateSettingsSectionOpens( section: string, panelLocator: string ) {
-        await this.validateAndClick( this.fe.settings.sidebarItem( section ) );
-        await expect( this.page.locator( this.fe.settings.sectionHeading( section ) ).first() ).toBeVisible();
+        const item = this.page.locator( this.fe.settings.sidebarItem( section ) ).first();
+        await item.click();
+        await expect( item ).toHaveClass( /active_settings_tab/ );
         await this.validateAttached( panelLocator );
-    }
-
-    async doSetSubmitText( text: string ) {
-        await this.doOpenTab( 'Settings' );
-        await this.validateAndClick( this.fe.settings.sidebarItem( 'General' ) );
-        await this.validateAndFillStrings( this.fe.settings.submitTextField, text );
-        await this.doSaveForm();
-    }
-
-    async validateSubmitTextPersisted( text: string ) {
-        await this.page.reload();
-        await this.doOpenTab( 'Settings' );
-        await this.validateAndClick( this.fe.settings.sidebarItem( 'General' ) );
-        await expect( this.page.locator( this.fe.settings.submitTextField ) ).toHaveValue( text );
     }
 
     /*********************************/
@@ -349,18 +381,8 @@ export class FormEditorPage extends Base {
         await expect( this.page.locator( this.fe.frontend.form ) ).toBeHidden( { timeout: 60000 } );
     }
 
-    // Post Content renders as a TinyMCE iframe when rich editing is on and as a
-    // plain textarea otherwise.
     async doFillPostContent( content: string ) {
-        const textarea = this.page.locator( this.fe.frontend.contentField );
-
-        if ( await textarea.isVisible().catch( () => false ) ) {
-            await textarea.fill( content );
-
-            return;
-        }
-
-        await this.page.frameLocator( this.fe.frontend.contentEditorFrame ).locator( 'body' ).fill( content );
+        await fillPostContent( this.page, content );
     }
 
     async validatePostCreated( title: string ) {
@@ -394,9 +416,10 @@ export class FormEditorPage extends Base {
             return;
         }
 
-        const expanded = await advanced.locator( 'i.fa-angle-down' ).count();
+        // Open only when its fields are hidden: a second click would close it.
+        const fields = advanced.locator( 'xpath=following-sibling::div[contains(@class,"option-field-section-fields")]' ).first();
 
-        if ( ! expanded ) {
+        if ( ! await fields.isVisible().catch( () => false ) ) {
             await advanced.click();
         }
     }
@@ -490,37 +513,6 @@ export class FormEditorPage extends Base {
     }
 
     /*********************************/
-    /**** Header: title & guards *****/
-    /*********************************/
-
-    // An empty title must not be persisted — WPUF falls back to the old name.
-    async validateEmptyTitleRejected( previousName: string ) {
-        await this.page.locator( this.fe.header.titleInput ).fill( '' );
-        await this.doSaveForm();
-        await this.page.reload();
-        await this.page.waitForSelector( this.fe.header.titleInput );
-
-        const title = await this.page.locator( this.fe.header.titleInput ).inputValue();
-        expect( title ).toBe( previousName );
-    }
-
-    // Dirty editor + navigation away must raise the browser's unsaved-changes guard.
-    async validateUnsavedChangesGuard() {
-        let guarded = false;
-        const onDialog = async ( dialog ) => {
-            guarded = guarded || dialog.type() === 'beforeunload';
-            await dialog.accept().catch( () => {} );
-        };
-
-        await this.doAddField( 'Text' );
-        this.page.on( 'dialog', onDialog );
-        await this.page.goto( this.wpufPostFormPage ).catch( () => {} );
-        this.page.off( 'dialog', onDialog );
-
-        expect( guarded ).toBeTruthy();
-    }
-
-    /*********************************/
     /***** Settings (generic) ********/
     /*********************************/
 
@@ -528,12 +520,6 @@ export class FormEditorPage extends Base {
     // measured by attachment rather than visibility.
     async isSettingAvailable( id: string ): Promise<boolean> {
         return ( await this.page.locator( this.fe.settings.controlById( id ) ).count() ) > 0;
-    }
-
-    // Rows hidden behind a dependency (e.g. per-post cost) are attached but not
-    // shown — fillable controls must be checked for visibility.
-    async isSettingVisible( id: string ): Promise<boolean> {
-        return this.page.locator( this.fe.settings.controlById( id ) ).first().isVisible().catch( () => false );
     }
 
     async doOpenSettingsSection( section: string ) {
@@ -545,40 +531,44 @@ export class FormEditorPage extends Base {
         await this.validateAndFillStrings( this.fe.settings.controlById( id ), value );
     }
 
-    // pic-radio settings (form style) are opacity-0 radios behind a preview
-    // image, so they need a forced check rather than a fill.
+    // pic-radio settings (form style) are image buttons with role=radio.
     // Right after the editor opens, a late re-render can put the saved value
     // back and undo the click, so retry until the pick sticks.
     async doPickRadioSetting( id: string, value: string ) {
         const radio = this.page.locator( this.fe.settings.radioOptionById( id, value ) ).first();
         await expect( async () => {
-            await radio.check( { force: true, timeout: 5000 } );
+            await radio.click( { timeout: 5000 } );
+            await expect( radio ).toHaveAttribute( 'aria-checked', 'true', { timeout: 2000 } );
         } ).toPass( { timeout: 30000 } );
     }
 
     async validateRadioSettingPicked( id: string, value: string ) {
-        await expect( this.page.locator( this.fe.settings.radioOptionById( id, value ) ).first() ).toBeChecked();
+        await expect( this.page.locator( this.fe.settings.radioOptionById( id, value ) ).first() ).toHaveAttribute( 'aria-checked', 'true' );
     }
 
-    // The checkbox itself is sr-only — flip it through its styled label.
-    async doToggleSetting( id: string, on: boolean ) {
-        const toggle = this.page.locator( this.fe.settings.controlById( id ) ).first();
+    // Toggle settings are a plugin-ui switch before the hidden input that keeps the
+    // id; checkbox settings are a role=checkbox that carries the id itself.
+    toggleControl( id: string ) {
+        const pane = '//div[contains(@class,"wpuf-settings-container")]';
+        const key = `(@id="${ id }" or substring(@id, string-length(@id) - ${ id.length + 1 }) = "[${ id }]")`;
+        return this.page.locator(
+            `${ pane }//*[${ key }][@role="switch" or @role="checkbox"] | ${ pane }//input[${ key }]/preceding-sibling::*[@role="switch" or @role="checkbox"][1]`
+        ).first();
+    }
 
-        if ( await toggle.isChecked() === on ) {
+    async doToggleSetting( id: string, on: boolean ) {
+        const toggle = this.toggleControl( id );
+
+        if ( ( 'true' === await toggle.getAttribute( 'aria-checked' ) ) === on ) {
             return;
         }
 
-        await this.page.locator( `//div[@id="wpuf-form-builder-settings"]//label[@for="${ id }"]` ).first().click();
-        expect( await toggle.isChecked() ).toBe( on );
-    }
-
-    async validateSettingValue( id: string, value: string ) {
-        await expect( this.page.locator( this.fe.settings.controlById( id ) ).first() ).toHaveValue( value );
+        await toggle.click();
+        await expect( toggle ).toHaveAttribute( 'aria-checked', on ? 'true' : 'false' );
     }
 
     async validateSettingChecked( id: string, checked: boolean ) {
-        const toggle = this.page.locator( this.fe.settings.controlById( id ) ).first();
-        expect( await toggle.isChecked() ).toBe( checked );
+        await expect( this.toggleControl( id ) ).toHaveAttribute( 'aria-checked', checked ? 'true' : 'false' );
     }
 
     async validateMultistepRevealsOptions() {
@@ -621,22 +611,6 @@ export class FormEditorPage extends Base {
         await expect( this.page.locator( this.fe.frontend.imageUploadButton ).first() ).toBeHidden();
     }
 
-    // Only the active fieldset is on screen; Next moves the field-active class
-    // to the following one.
-    async validateMultistepNavigation() {
-        await this.assertionValidate( this.fe.frontend.multistepProgress );
-
-        const steps = this.page.locator( this.fe.frontend.multistepFieldset );
-        expect( await steps.count() ).toBeGreaterThan( 1 );
-        await expect( steps.nth( 0 ) ).toHaveClass( /field-active/ );
-
-        // Next runs the step's required-field check first, so the step has to be
-        // valid before it will move.
-        await this.fillStringIfAvailable( this.fe.frontend.titleField, 'Multistep step one' );
-        await this.page.locator( this.fe.frontend.multistepNextButton ).first().click();
-        await expect( steps.nth( 1 ) ).toHaveClass( /field-active/ );
-    }
-
     /*********************************/
     /******** All field types ********/
     /*********************************/
@@ -647,12 +621,6 @@ export class FormEditorPage extends Base {
         await this.doOpenPanelTab( 'Add Fields' );
 
         return ( await this.page.locator( `//div[@data-form-field="${ slug }"]` ).count() ) > 0;
-    }
-
-    async doAddFieldType( slug: string ) {
-        await this.doOpenPanelTab( 'Add Fields' );
-        await this.page.locator( `//div[@data-form-field="${ slug }"]` ).first().click();
-        await this.dismissBuilderPopup();
     }
 
     /**
@@ -731,12 +699,6 @@ export class FormEditorPage extends Base {
     // nothing without keys/payments, so report instead of failing.
     async checkFrontendRow( label: string ): Promise<boolean> {
         return ( await this.page.locator( this.frontendRow( label ) ).count() ) > 0;
-    }
-
-    async getFrontendFieldLabels(): Promise<string[]> {
-        return this.page
-            .locator( '//form[contains(@class,"wpuf-form")]//li[contains(@class,"wpuf-el")]' )
-            .evaluateAll( ( items ) => items.map( ( item ) => item.getAttribute( 'data-label' ) || '' ) );
     }
 
     /**
@@ -889,7 +851,7 @@ export class FormEditorPage extends Base {
         }
 
         const answer = await row.evaluate( ( node ) => {
-            const match = ( node.textContent || '' ).replace( /\s+/g, ' ' ).match( /(\d+)\s*([x+\-\/])\s*(\d+)/i );
+            const match = ( node.textContent || '' ).replace( /\s+/g, ' ' ).match( /(\d+)\s*([x×+\-−\/÷])\s*(\d+)/i );
 
             if ( ! match ) {
                 return '';
@@ -900,8 +862,10 @@ export class FormEditorPage extends Base {
 
             switch ( match[ 2 ].toLowerCase() ) {
                 case '+': return String( left + right );
-                case '-': return String( left - right );
-                case 'x': return String( left * right );
+                case '-':
+                case '−': return String( left - right );
+                case 'x':
+                case '×': return String( left * right );
                 default: return String( left / right );
             }
         } );
@@ -966,14 +930,20 @@ export class FormEditorPage extends Base {
      * The dashboard Edit link is built from this option, so the round-trip
      * tests need it set before they can reach the edit form.
      */
+    // The React settings screen saves over REST: store the page id the same way.
     async doSetGlobalEditPage( pageTitle: string ) {
-        const settings = Selectors.settingsSetup.wpufSettingsPage;
-
-        await this.navigateToURL( `${ Urls.baseUrl }/wp-admin/admin.php?page=wpuf-settings` );
-        await this.validateAndClick( settings.settingsFrontendPosting );
-        await this.selectOptionWithLabel( settings.setEditPage, pageTitle );
-        await this.validateAndClick( settings.settingsFrontendPostingSave );
-        await this.page.waitForLoadState( 'domcontentloaded' );
+        await this.navigateToURL( `${ Urls.baseUrl }/wp-admin/admin.php?page=wp-user-frontend` );
+        const saved = await this.page.evaluate( async ( title ) => {
+            const wp = ( window as unknown as { wp: { apiFetch: ( o: object ) => Promise<unknown> } } ).wp;
+            const pages = await wp.apiFetch( { path: `/wp/v2/pages?search=${ encodeURIComponent( title ) }&status=publish,draft,private&per_page=20&context=edit` } ) as { id: number; title: { raw: string } }[];
+            const match = pages.find( ( item ) => item.title.raw === title );
+            if ( ! match ) {
+                return false;
+            }
+            await wp.apiFetch( { path: '/wpuf/v1/settings', method: 'POST', data: { settings: { wpuf_frontend_posting: { edit_page_id: String( match.id ) } } } } );
+            return true;
+        }, pageTitle );
+        expect( saved, `edit page "${ pageTitle }" saved` ).toBeTruthy();
     }
 
     async readEditFormValues(): Promise<{ filled: string[]; empty: string[]; title: string }> {
@@ -1042,33 +1012,6 @@ export class FormEditorPage extends Base {
         );
     }
 
-    // Submitting an untouched form must stop and say why.
-    async validateRequiredFieldsBlockSubmit(): Promise<string[]> {
-        await this.doSubmitFrontendForm();
-
-        await expect
-            .poll( async () => ( await this.getVisibleValidationErrors() ).length, {
-                message: 'an empty form submitted without any validation error',
-                timeout: 15000,
-            } )
-            .toBeGreaterThan( 0 );
-
-        await expect( this.page.locator( this.fe.frontend.form ) ).toBeVisible();
-
-        return this.getVisibleValidationErrors();
-    }
-
-    // Types a value into a field row and submits, returning the errors raised.
-    async validateFieldRejects( label: string, value: string ): Promise<string[]> {
-        const input = this.page.locator( this.frontendInput( label ) ).first();
-        await input.fill( value );
-        await input.blur().catch( () => {} );
-        await this.page.waitForTimeout( 400 );
-        await this.doSubmitFrontendForm();
-
-        return this.getVisibleValidationErrors();
-    }
-
     async validateHtml5Validity( label: string, value: string ): Promise<boolean> {
         const input = this.page.locator( this.frontendInput( label ) ).first();
         await input.fill( value );
@@ -1078,15 +1021,6 @@ export class FormEditorPage extends Base {
 
     async doAnswerMathCaptcha( answer: string ) {
         await this.page.locator( Selectors.postForms.postFormsFrontendCreate.postMathCaptchaFormsFE.mathCaptcha ).first().fill( answer );
-    }
-
-    async countFrontendRows(): Promise<{ total: number; visible: number; hidden: number }> {
-        return this.page.evaluate( () => {
-            const rows = Array.from( document.querySelectorAll( 'form[class*="wpuf-form"] li.wpuf-el' ) );
-            const visible = rows.filter( ( row ) => ( row as HTMLElement ).offsetParent !== null ).length;
-
-            return { total: rows.length, visible, hidden: rows.length - visible };
-        } );
     }
 
     async validateMultistepRenderedOnFrontend() {

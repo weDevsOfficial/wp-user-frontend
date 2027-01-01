@@ -18,6 +18,9 @@ class Form_Field_Post_Title extends Field_Contract {
      * @return void
      */
     public function render( $field_settings, $form_id, $type = 'post', $post_id = null ) {
+        // Forms built elsewhere (The Events Calendar templates) can lack these keys; an empty value prints as before.
+        $field_settings = wp_parse_args( $field_settings, [ 'default' => '', 'required' => '', 'placeholder' => '', 'size' => '' ] );
+
         if ( isset( $post_id ) ) {
             $value = get_post_field( $field_settings['name'], $post_id );
         } else {

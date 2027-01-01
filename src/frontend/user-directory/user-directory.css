@@ -1,0 +1,1888 @@
+/**
+ * The `[wpuf_user_listing]` directory and profile, after develop's look:
+ * free directory layout-3 (centred bordered cards, 1 / 2 / 3 columns) and
+ * profile layout-2 (cover, avatar over it, contact row, underlined tabs).
+ * Fonts are the kit's. A layout sets only the custom properties at the top
+ * (Pro's layouts add their own `.wpuf-ud--layout-N` blocks). Every rule
+ * under `.wpuf-frontend` (tools/frontend-css/check.mjs).
+ *
+ * On Tailwind classes so far: the About tab, the file viewer, the A-Z bar,
+ * the tab title and the comment head. Still here: classes the PHP
+ * directory, the Pro templates and blocks or the Elementor widget print too
+ * (`.wpuf-ud`, cards, grid, table, files, comments, search, sort), the
+ * layout and tone variants keyed off root modifier classes, the shared
+ * controls (`.wpuf-ud-button`, `-link`, `-iconbtn`) and the one focus look.
+ */
+
+.wpuf-frontend.wpuf-ud-root {
+    container-type: inline-size;
+    clear: both;
+    margin-block: 0 24px;
+}
+
+.wpuf-frontend .wpuf-ud {
+    /* The site's one frontend accent (kit tokens, #1939), not a colour per layout. */
+    --wpuf-ud-primary: var(--wpuf-fe-primary);
+    --wpuf-ud-primary-hover: var(--wpuf-fe-primary-hover);
+    --wpuf-ud-primary-text: var(--wpuf-fe-primary-text);
+    /* A directory's own colours (PHP: Frontend\Directory\Mount_Style) arrive as --wpuf-ud-own-* on the
+       mount. Every colour below goes through one of these, so the list and a profile change together. */
+    --wpuf-ud-surface: var(--wpuf-ud-own-surface, #fff);
+    --wpuf-ud-soft: var(--wpuf-ud-own-soft, #f9fafb);
+    --wpuf-ud-fill: var(--wpuf-ud-own-fill, #e5e7eb);
+    --wpuf-ud-primary-soft: color-mix(in srgb, var(--wpuf-fe-primary) 12%, var(--wpuf-ud-surface));
+    --wpuf-ud-primary-wash: color-mix(in srgb, var(--wpuf-fe-primary) 5%, var(--wpuf-ud-surface));
+    --wpuf-ud-border: var(--wpuf-ud-own-border, #d1d5db);
+    --wpuf-ud-line: var(--wpuf-ud-own-border, #e5e7eb);
+    --wpuf-ud-text: var(--wpuf-ud-own-text, #111827);
+    --wpuf-ud-body: var(--wpuf-ud-own-text, #374151);
+    --wpuf-ud-muted: var(--wpuf-ud-own-muted, #4b5563);
+    --wpuf-ud-faint: var(--wpuf-ud-own-muted, #6b7280);
+    --wpuf-ud-dim: var(--wpuf-ud-own-muted, #9ca3af);
+    /* The kit's dropdowns; without a picked colour these stay unset and the kit's own apply. */
+    --wpuf-m-border: var(--wpuf-ud-own-border);
+    --wpuf-m-input-bg: var(--wpuf-ud-own-surface);
+    --wpuf-m-pop: var(--wpuf-ud-own-surface);
+    --wpuf-m-input-text: var(--wpuf-ud-own-text);
+    --wpuf-m-muted: var(--wpuf-ud-own-muted);
+    --wpuf-m-hover: var(--wpuf-ud-own-soft);
+    color: var(--wpuf-ud-text);
+}
+
+/* A tab another app mounts in (Pro's Activity) is a .wpuf-frontend of its own: it keeps the directory's style. */
+.wpuf-frontend.wpuf-ud-root .wpuf-frontend {
+    --wpuf-fe-text: inherit;
+    --wpuf-fe-muted: inherit;
+    --wpuf-fe-faint: inherit;
+    --wpuf-fe-border: inherit;
+    --wpuf-fe-soft: inherit;
+    --wpuf-fe-hover: inherit;
+    --wpuf-fe-surface: inherit;
+    --wpuf-fe-primary: inherit;
+    --wpuf-fe-primary-hover: inherit;
+    --wpuf-fe-primary-text: inherit;
+    --wpuf-fe-focus: inherit;
+    --wpuf-fe-radius: inherit;
+    --wpuf-fe-radius-lg: inherit;
+    --wpuf-fe-radius-xl: inherit;
+}
+
+/* Only with a picked colour: otherwise the placeholder stays as the browser or the theme has it. */
+.wpuf-frontend.wpuf-ud-root[style*="--wpuf-ud-own-muted"] ::placeholder {
+    color: var(--wpuf-ud-own-muted);
+}
+
+.wpuf-frontend .wpuf-ud *,
+.wpuf-frontend .wpuf-ud *::before,
+.wpuf-frontend .wpuf-ud *::after {
+    box-sizing: border-box;
+}
+
+.wpuf-frontend .wpuf-ud-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.wpuf-frontend .wpuf-ud-result-count {
+    margin: 0 0 1rem;
+    font-size: 0.875rem;
+    color: var(--wpuf-ud-faint);
+}
+
+.wpuf-frontend .wpuf-ud-result-count:empty {
+    display: none;
+}
+
+/* Focus: one look for every link and control (the theme's grey box otherwise), keyboard only. */
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud a:focus,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud button:focus,
+.wpuf-frontend .wpuf-ud input:focus {
+    outline: none;
+}
+
+/* Classic themes style every <button> and every focused link (Twenty Twenty-One: `button:not(:hover):not(:active)...`,
+   `.site a:focus:not(...)`), stronger than one class of ours. The id in :not() is on nothing: it lifts the rules of the
+   directory's own buttons and links above those, all of them alike, so their order among themselves stays. A new rule
+   for a button or a link here needs it too. */
+.wpuf-frontend:not(#wpuf-ud) :where(.wpuf-ud-tabs__nav button, .wpuf-ud-files__groups button, .wpuf-ud-view-switch button, .wpuf-ud-chip button, .wpuf-ud-az__letter, .wpuf-ud-link, .wpuf-ud-button, .wpuf-ud-search__clear, .wpuf-ud-tag-banner__clear, .wpuf-ud-tag--more, .wpuf-ud-facets__toggle, .wpuf-ud-viewer__close, .wpuf-ud .wpuf-profile-photo__change, .wpuf-ud .wpuf-profile-photo__remove, .wpuf-ud .wpuf-profile-cover__actions .wpuf-btn) {
+    box-shadow: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) :where(.wpuf-ud-link) {
+    border-radius: 0;
+}
+
+.wpuf-frontend:not(#wpuf-ud) :where(.wpuf-ud a:focus:not(.wpuf-btn)) {
+    background: none;
+}
+
+/* The member's own photo and cover buttons (kit PhotoControls). */
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-profile-photo__change {
+    background-color: rgba(17, 24, 39, 0.8);
+    color: #fff;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-profile-photo__remove {
+    background-color: var(--wpuf-fe-surface);
+    color: var(--wpuf-fe-danger);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-profile-cover__actions .wpuf-btn {
+    background-color: color-mix(in srgb, var(--wpuf-fe-surface) 92%, transparent);
+    color: var(--wpuf-fe-text);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-profile-cover__actions .wpuf-btn:hover:not(:disabled) {
+    background-color: var(--wpuf-fe-hover);
+}
+
+/* The kit's dropdown, at rest and on hover (kit.css). */
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-select__trigger {
+    background-color: var(--wpuf-m-input-bg, #fff);
+    color: var(--wpuf-m-input-text, #111827);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud a:focus-visible,
+.wpuf-frontend .wpuf-ud button:focus-visible,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud button:not(:where(.wpuf-select__trigger)):focus-visible {
+    border-radius: var(--wpuf-ud-own-radius-sm, 6px);
+    outline: 2px solid var(--wpuf-ud-primary);
+    outline-offset: 2px;
+    /* Not the kit's grey focus shadow as well. */
+    box-shadow: none;
+}
+
+/* Buttons and links */
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button:hover,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button:focus-visible {
+    background: var(--wpuf-ud-primary-hover);
+    color: var(--wpuf-ud-primary-text);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button:focus-visible,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-link:focus-visible,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-back:focus-visible,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files a:focus-visible {
+    outline: 2px solid var(--wpuf-ud-primary);
+    outline-offset: 2px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Reset: an outline button, so "nothing to reset yet" reads as a quiet grey
+   button, not a faded broken one (#1955). */
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--secondary {
+    background: var(--wpuf-ud-surface);
+    box-shadow: inset 0 0 0 1px var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--secondary:hover,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--secondary:focus-visible {
+    background: var(--wpuf-ud-primary-wash);
+    color: var(--wpuf-ud-primary-hover);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--secondary:disabled {
+    opacity: 1;
+    background: var(--wpuf-ud-surface);
+    box-shadow: inset 0 0 0 1px var(--wpuf-ud-border);
+    color: var(--wpuf-ud-faint);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--icon {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--wpuf-ud-primary);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Toolbar */
+
+.wpuf-frontend .wpuf-ud-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 24px;
+}
+
+.wpuf-frontend .wpuf-ud-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 200px;
+    max-width: 320px;
+    height: 40px;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-dim);
+    box-sizing: border-box;
+}
+
+.wpuf-frontend .wpuf-ud-search > svg {
+    position: absolute;
+    left: 14px;
+    pointer-events: none;
+}
+
+.wpuf-frontend .wpuf-ud-search input {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0 36px 0 42px;
+    border: 0;
+    border-radius: var(--wpuf-fe-radius);
+    background: transparent;
+    box-shadow: none;
+    color: var(--wpuf-ud-text);
+    font: inherit;
+    font-size: 14px;
+}
+
+.wpuf-frontend .wpuf-ud-search input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.wpuf-frontend .wpuf-ud-search:focus-within {
+    border-color: var(--wpuf-ud-primary);
+    box-shadow: 0 0 0 1px var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-search input:focus {
+    outline: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-search__clear {
+    position: absolute;
+    right: 8px;
+    display: inline-flex;
+    padding: 4px;
+    border: 0;
+    border-radius: var(--wpuf-ud-own-radius-sm, 4px);
+    background: none;
+    color: var(--wpuf-ud-faint);
+    cursor: pointer;
+}
+
+/* The first control after the search box starts the group at the end of the row. */
+.wpuf-frontend .wpuf-ud-sort {
+    display: flex;
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Toolbar controls share one height and the field border; icon buttons take the layout colour on hover and focus. */
+.wpuf-frontend .wpuf-ud-toolbar .wpuf-select .wpuf-select__trigger {
+    min-height: 40px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.wpuf-frontend .wpuf-ud-sortpair {
+    display: flex;
+    align-items: stretch;
+}
+
+.wpuf-frontend .wpuf-ud-sortpair .wpuf-select {
+    width: auto;
+    min-width: 150px;
+}
+
+.wpuf-frontend .wpuf-ud-sortpair .wpuf-select .wpuf-select__trigger {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-surface);
+    box-shadow: none;
+    color: var(--wpuf-ud-muted, #4b5563);
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+/* Joined to the sort select on its left. */
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-sortpair .wpuf-select + .wpuf-ud-iconbtn--order {
+    margin-left: -1px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn:hover:not(:disabled),
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn:focus-visible {
+    position: relative;
+    border-color: var(--wpuf-ud-primary);
+    background: var(--wpuf-ud-primary-wash);
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--wpuf-ud-primary) 20%, transparent);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-iconbtn:disabled {
+    color: var(--wpuf-ud-faint);
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+/* The kit Select draws its own focus ring. */
+.wpuf-frontend .wpuf-ud .wpuf-select__trigger:focus-visible {
+    outline: none;
+}
+
+/* The kit Select at the toolbar's height, accented in the layout's colour (not the kit's blue). */
+.wpuf-frontend .wpuf-ud {
+    --wpuf-m-accent: var(--wpuf-ud-primary);
+    --wpuf-m-ring: color-mix(in srgb, var(--wpuf-ud-primary) 20%, transparent);
+    --wpuf-m-radius: var(--wpuf-fe-radius);
+    --wpuf-m-radius-sm: var(--wpuf-ud-own-radius-sm);
+}
+
+.wpuf-frontend .wpuf-ud-sort .wpuf-select {
+    width: auto;
+    min-width: 150px;
+}
+
+.wpuf-frontend .wpuf-ud-sort .wpuf-select .wpuf-select__trigger {
+    min-height: 40px;
+    padding: 9px 12px 9px 14px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-sort .wpuf-ud-button {
+    min-height: 40px;
+    padding-inline: 24px;
+}
+
+/* The grid: 1 column on phones, the layout's columns at full width */
+
+.wpuf-frontend .wpuf-ud-grid {
+    --wpuf-ud-columns: 1;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    transition: opacity 0.15s ease;
+}
+
+.wpuf-frontend .wpuf-ud-grid.is-loading,
+.wpuf-frontend .wpuf-ud-table-wrap.is-loading,
+.wpuf-frontend .wpuf-ud-tab .is-loading {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+@container (min-width: 560px) {
+    .wpuf-frontend .wpuf-ud--cols-2 .wpuf-ud-grid,
+    .wpuf-frontend .wpuf-ud--cols-3 .wpuf-ud-grid,
+    .wpuf-frontend .wpuf-ud--cols-4 .wpuf-ud-grid {
+        --wpuf-ud-columns: 2;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 760px) {
+    .wpuf-frontend .wpuf-ud--cols-4 .wpuf-ud-grid {
+        --wpuf-ud-columns: 3;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 900px) {
+    .wpuf-frontend .wpuf-ud--cols-3 .wpuf-ud-grid {
+        --wpuf-ud-columns: 3;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 1000px) {
+    .wpuf-frontend .wpuf-ud--cols-4 .wpuf-ud-grid {
+        --wpuf-ud-columns: 4;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* Cards: centred and bordered (card), centred without a frame (plain), avatar beside the text (side) */
+
+.wpuf-frontend .wpuf-ud-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+    padding: 24px;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-surface);
+    text-align: center;
+}
+
+.wpuf-frontend .wpuf-ud--card .wpuf-ud-card {
+    min-height: 300px;
+}
+
+.wpuf-frontend .wpuf-ud--plain .wpuf-ud-card {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.wpuf-frontend .wpuf-ud--side .wpuf-ud-card {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 24px;
+    min-height: 180px;
+    padding: 20px;
+    text-align: left;
+}
+
+.wpuf-frontend .wpuf-ud-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    align-self: stretch;
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud--side .wpuf-ud-card__body {
+    align-items: flex-start;
+}
+
+.wpuf-frontend .wpuf-ud-card__name {
+    margin: 0 0 4px;
+    color: var(--wpuf-ud-text);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+    overflow-wrap: anywhere;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__name a,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-table__name {
+    color: inherit;
+    text-decoration: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__name a:hover,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-table__name:hover {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__photo {
+    display: inline-flex;
+    max-width: 100%;
+    border-radius: inherit;
+    color: inherit;
+    /* The initials are the link's text: no theme underline on them. */
+    text-decoration: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__photo:hover {
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-ud-card__line {
+    max-width: 100%;
+    margin: 0;
+    color: var(--wpuf-ud-muted);
+    font-size: 14px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__line a {
+    color: var(--wpuf-ud-faint);
+    text-decoration: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__line a:hover {
+    color: var(--wpuf-ud-text);
+}
+
+/* View Profile at the foot of the card (beside it, centred, in layout-10). */
+.wpuf-frontend .wpuf-ud-card__info {
+    display: flex;
+    flex-direction: column;
+    align-items: inherit;
+    gap: 4px;
+    max-width: 100%;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card__body > .wpuf-ud-button {
+    margin-top: auto;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-card > .wpuf-ud-button {
+    flex: none;
+    align-self: center;
+}
+
+/* No room for photo, text and button in a row (phones): the button goes below, then the text. */
+.wpuf-frontend .wpuf-ud--side .wpuf-ud-card:has(> .wpuf-ud-button) {
+    flex-wrap: wrap;
+}
+
+.wpuf-frontend .wpuf-ud--side .wpuf-ud-card:has(> .wpuf-ud-button) .wpuf-ud-card__body {
+    flex-basis: 140px;
+}
+
+.wpuf-frontend .wpuf-ud-card--skeleton {
+    justify-content: center;
+    min-height: 300px;
+}
+
+/* Table (layout-1) */
+
+.wpuf-frontend .wpuf-ud-table-wrap {
+    /* Positioned, so the screen-reader-only spans in the cells stay inside the scroll box on phones. */
+    position: relative;
+    overflow-x: auto;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: var(--wpuf-fe-radius);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: opacity 0.15s ease;
+}
+
+.wpuf-frontend .wpuf-ud-table {
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-collapse: collapse;
+    background: var(--wpuf-ud-surface);
+    font-size: 14px;
+}
+
+.wpuf-frontend .wpuf-ud-table th {
+    padding: 16px;
+    border: 0;
+    border-bottom: 1px solid var(--wpuf-ud-border);
+    background: var(--wpuf-ud-soft);
+    color: var(--wpuf-ud-primary);
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.wpuf-frontend .wpuf-ud-table td {
+    padding: 16px;
+    border: 0;
+    border-bottom: 1px solid var(--wpuf-ud-line);
+    color: var(--wpuf-ud-text);
+    text-align: center;
+    vertical-align: middle;
+}
+
+.wpuf-frontend .wpuf-ud-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.wpuf-frontend .wpuf-ud-table tbody tr:hover {
+    background: var(--wpuf-ud-soft);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-table a:not(.wpuf-ud-button) {
+    color: var(--wpuf-ud-text);
+    text-decoration: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-table a:not(.wpuf-ud-button):hover {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-table .wpuf-ud-avatar {
+    margin: 0 auto;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-table .wpuf-ud-button {
+    padding-inline: 24px;
+    white-space: nowrap;
+}
+
+/* Avatar */
+
+.wpuf-frontend .wpuf-ud-avatar {
+    display: inline-flex;
+    flex: none;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--wpuf-ud-primary-soft);
+}
+
+.wpuf-frontend .wpuf-ud-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.2s ease;
+}
+
+/* Lazy photos: a grey box of the photo's size until it arrives, then a fade. */
+.wpuf-frontend .wpuf-ud-avatar.is-loading {
+    background: var(--wpuf-ud-fill);
+}
+
+.wpuf-frontend .wpuf-ud-avatar.is-loading img {
+    opacity: 0;
+}
+
+.wpuf-frontend .wpuf-ud-files img {
+    background: var(--wpuf-ud-fill);
+}
+
+/* Initials fill the avatar's inner box (a bordered profile avatar is smaller inside), centred both ways. */
+.wpuf-frontend .wpuf-ud-avatar .wpuf-avatar--initials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0;
+    line-height: 1;
+}
+
+/* Initials on the layout's soft tint, in its colour (not a flat grey disc). */
+.wpuf-frontend .wpuf-ud-avatar .wpuf-avatar--initials {
+    background: var(--wpuf-ud-primary-soft);
+    color: var(--wpuf-ud-primary);
+    font-weight: 600;
+}
+
+.wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-list .wpuf-ud-avatar,
+.wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-list .wpuf-avatar--initials,
+.wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-table .wpuf-ud-avatar,
+.wpuf-frontend .wpuf-ud--avatar-rounded .wpuf-ud-table .wpuf-avatar--initials {
+    border-radius: var(--wpuf-ud-own-photo, 20px);
+}
+
+.wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-list .wpuf-ud-avatar,
+.wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-list .wpuf-avatar--initials,
+.wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-table .wpuf-ud-avatar,
+.wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-table .wpuf-avatar--initials {
+    border-radius: var(--wpuf-ud-own-photo, 10px);
+}
+
+/* A square avatar fills the card's width up to its size (develop's big photo layouts). */
+.wpuf-frontend .wpuf-ud--avatar-square .wpuf-ud-card .wpuf-ud-avatar {
+    max-width: 100%;
+    height: auto !important;
+    aspect-ratio: 1;
+}
+
+.wpuf-frontend .wpuf-ud--side .wpuf-ud-socials {
+    justify-content: flex-start;
+}
+
+/* Social links */
+
+.wpuf-frontend .wpuf-ud-socials {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-socials a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
+}
+
+/* The kit's status label and empty tab icon in a profile follow the corners too. */
+
+.wpuf-frontend .wpuf-ud :is(.wpuf-pill, .wpuf-empty-state__icon) {
+    border-radius: var(--wpuf-ud-own-pill, 999px);
+}
+
+/* Pagination: the kit's buttons, centred, the current page in the layout's colour. */
+
+.wpuf-frontend .wpuf-ud .wpuf-pagination {
+    justify-content: center;
+    gap: 6px;
+    margin-top: 40px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-pagination__link {
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: var(--wpuf-ud-own-radius-sm, 6px);
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-body);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    text-decoration: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-pagination__link:hover {
+    border-color: var(--wpuf-ud-primary);
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-pagination__link:focus-visible {
+    outline: 2px solid var(--wpuf-ud-primary);
+    outline-offset: 2px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud .wpuf-pagination__link.is-current {
+    border-color: var(--wpuf-ud-primary);
+    background: var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary-text);
+}
+
+/* Profile: shared pieces */
+
+.wpuf-frontend .wpuf-ud-profile {
+    max-width: 1152px;
+    margin: 0 auto;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 32px;
+    padding: 8px 16px;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    color: var(--wpuf-ud-body);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-back:hover {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-profile__cover {
+    height: 200px;
+    overflow: hidden;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-own-cover, none);
+    /* Also behind an image, while it loads or when its file is gone. */
+    background-color: var(--wpuf-ud-fill);
+}
+
+.wpuf-frontend .wpuf-ud-profile__cover {
+    position: relative;
+}
+
+/* The head overlaps the cover: keep it above the (positioned) cover. */
+.wpuf-frontend .wpuf-ud-profile__body {
+    position: relative;
+    z-index: 1;
+}
+
+/* The kit's cover buttons show on hover / focus of the cover. */
+.wpuf-frontend .wpuf-ud-profile__cover:hover .wpuf-profile-cover__actions {
+    opacity: 1;
+}
+
+/* The kit lifts its photo control for the account hero; here the layout places the avatar. */
+.wpuf-frontend .wpuf-ud-profile .wpuf-profile-photo {
+    margin-top: 0;
+    align-self: inherit;
+}
+
+.wpuf-frontend .wpuf-ud-profile__cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wpuf-frontend .wpuf-ud-profile__avatar {
+    border: 4px solid var(--wpuf-ud-surface);
+    background: var(--wpuf-ud-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.wpuf-frontend .wpuf-ud-profile__name {
+    margin: 16px 0 8px;
+    color: var(--wpuf-ud-text);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+    outline: none;
+    overflow-wrap: anywhere;
+}
+
+.wpuf-frontend .wpuf-ud-side-title {
+    margin: 0 0 12px;
+    color: var(--wpuf-ud-faint);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* Contact: circles (layout-2), a list (sidebars), plain links (banner) */
+
+.wpuf-frontend .wpuf-ud-contact {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-contact li {
+    margin: 0;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact a:where(:not(.wpuf-ud-button)),
+.wpuf-frontend .wpuf-ud-contact__text {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    color: var(--wpuf-ud-body);
+    font-size: 14px;
+    text-align: left;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact a:where(:not(.wpuf-ud-button)):hover {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-contact__icon {
+    display: inline-flex;
+    flex: none;
+    color: var(--wpuf-ud-dim);
+}
+
+.wpuf-frontend .wpuf-ud-contact--circles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px 32px;
+    width: 100%;
+    margin-top: 8px;
+    padding: 16px 0;
+    border-block: 1px solid var(--wpuf-ud-line);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact--circles a:where(:not(.wpuf-ud-button)),
+.wpuf-frontend .wpuf-ud-contact--circles .wpuf-ud-contact__text {
+    gap: 12px;
+    color: var(--wpuf-ud-text);
+    font-weight: 500;
+}
+
+.wpuf-frontend .wpuf-ud-contact--circles small {
+    display: block;
+    color: var(--wpuf-ud-faint);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.wpuf-frontend .wpuf-ud-contact--circles .wpuf-ud-contact__icon {
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
+    background: var(--wpuf-ud-primary-soft);
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-contact--list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wpuf-frontend .wpuf-ud-contact--inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact--inline a {
+    color: var(--wpuf-ud-muted);
+}
+
+/* Message / Edit Profile: a row (centred, banner) or full-width buttons (sidebars) */
+
+.wpuf-frontend .wpuf-ud-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-actions .wpuf-ud-button {
+    min-height: 44px;
+    padding-inline: 24px;
+}
+
+/* Beside the contact details */
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-contact .wpuf-ud-actions .wpuf-ud-button {
+    min-height: 40px;
+    padding-inline: 16px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-actions .wpuf-ud-button--icon {
+    width: 44px;
+    padding: 0;
+}
+
+.wpuf-frontend .wpuf-ud-actions--stack {
+    flex-direction: column;
+    width: 100%;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-actions--stack .wpuf-ud-button {
+    justify-content: space-between;
+    width: 100%;
+    padding-inline: 16px;
+    border-radius: var(--wpuf-fe-radius);
+}
+
+/* Social list (sidebars) */
+
+.wpuf-frontend .wpuf-ud-social-list ul {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-surface);
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-social-list li + li {
+    border-top: 1px solid var(--wpuf-ud-line);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-social-list a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    color: var(--wpuf-ud-text);
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-social-list a > svg {
+    margin-left: auto;
+    color: var(--wpuf-ud-dim);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-social-list a:hover > svg {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-social-list__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
+    background: var(--wpuf-ud-primary);
+}
+
+/* Text members write (any language): each line takes the direction of its own script, so Arabic or Hebrew punctuation lands on the right side; the column alignment stays the page's */
+
+.wpuf-frontend .wpuf-ud-bio p,
+.wpuf-frontend .wpuf-ud-about__value,
+.wpuf-frontend .wpuf-ud-about__list li,
+.wpuf-frontend .wpuf-ud-profile__name,
+.wpuf-frontend .wpuf-ud-card__name {
+    unicode-bidi: plaintext;
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+}
+
+/* Admin-written labels and member text with no spaces (a long URL, a pasted token) wrap instead of widening the page */
+
+.wpuf-frontend .wpuf-ud-about__section,
+.wpuf-frontend .wpuf-ud-about__heading,
+.wpuf-frontend .wpuf-ud-about__label,
+.wpuf-frontend .wpuf-ud-bio,
+.wpuf-frontend .wpuf-ud-tab__title,
+.wpuf-frontend .wpuf-ud-files__name,
+.wpuf-frontend .wpuf-ud-comments {
+    overflow-wrap: anywhere;
+}
+
+/* Bio */
+
+.wpuf-frontend .wpuf-ud-bio p {
+    margin: 0;
+    color: var(--wpuf-ud-faint);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-bio .wpuf-ud-link {
+    margin-left: 6px;
+}
+
+/* Centred (layout-2): the head overlaps the cover */
+
+.wpuf-frontend .wpuf-ud-profile--center .wpuf-ud-profile__head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 0 16px;
+    text-align: center;
+}
+
+.wpuf-frontend .wpuf-ud-profile--center.has-cover .wpuf-ud-profile__head {
+    margin-top: -80px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--center .wpuf-ud-profile__name {
+    margin: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile--center .wpuf-ud-bio {
+    max-width: 720px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--center .wpuf-ud-bio p {
+    text-align: center;
+}
+
+/* Banner (layout-3): identity left, actions and social icons right */
+
+.wpuf-frontend .wpuf-ud-profile__banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding: 0 16px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--banner.has-cover .wpuf-ud-profile__avatar {
+    margin-top: -80px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--banner .wpuf-ud-profile__name {
+    font-size: 30px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 16px;
+    padding-top: 16px;
+}
+
+.wpuf-frontend .wpuf-ud-profile--banner .wpuf-ud-bio {
+    margin-top: 16px;
+    padding: 0 16px;
+}
+
+/* Sidebar (layout-1, layout-4): details beside the tabs; layout-4 is one card without a cover */
+
+.wpuf-frontend .wpuf-ud-profile--sidebar.has-cover .wpuf-ud-profile__cover {
+    margin-bottom: 32px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile__side .wpuf-ud-profile__name {
+    margin: 0;
+    font-size: 20px;
+}
+
+.wpuf-frontend .wpuf-ud-profile__main {
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile.is-card .wpuf-ud-profile__body {
+    padding: 40px;
+    border: 1px solid var(--wpuf-ud-own-border, #e8e8e8);
+    border-radius: var(--wpuf-fe-radius-lg);
+    background: var(--wpuf-ud-surface);
+}
+
+@container (min-width: 900px) {
+    .wpuf-frontend .wpuf-ud-profile__grid {
+        grid-template-columns: minmax(240px, 1fr) 3fr;
+        gap: 40px;
+    }
+
+    /* The avatar overlaps the cover: inset it like the banner layout's. */
+    .wpuf-frontend .wpuf-ud-profile--sidebar.has-cover .wpuf-ud-profile__side {
+        margin-top: -112px;
+        padding-left: 16px;
+    }
+
+    .wpuf-frontend .wpuf-ud-profile.is-card .wpuf-ud-profile__side {
+        padding-right: 40px;
+        border-right: 1px solid var(--wpuf-ud-own-border, #e8e8e8);
+    }
+}
+
+.wpuf-frontend .wpuf-ud-profile--sidebar .wpuf-ud-tabs {
+    margin-top: 0;
+}
+
+.wpuf-frontend .wpuf-ud-profile--sidebar .wpuf-ud-tabs__nav,
+.wpuf-frontend .wpuf-ud-profile--banner .wpuf-ud-tabs__nav {
+    justify-content: flex-start;
+}
+
+.wpuf-frontend .wpuf-ud-profile--sidebar .wpuf-ud-tabs__panel {
+    padding: 24px;
+}
+
+/* Tabs */
+
+.wpuf-frontend .wpuf-ud-tabs,
+.wpuf-frontend .wpuf-ud-tabs-skeleton {
+    margin-top: 32px;
+}
+
+.wpuf-frontend .wpuf-ud-tabs-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.wpuf-frontend .wpuf-ud-tabs__nav {
+    display: flex;
+    flex-wrap: nowrap;
+    /* One row that scrolls on phones; centred only while it fits. */
+    justify-content: safe center;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--wpuf-ud-line);
+    scrollbar-width: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button {
+    position: relative;
+    flex: none;
+    margin: 0;
+    padding: 16px 24px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--wpuf-ud-faint);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button:hover {
+    color: var(--wpuf-ud-text);
+}
+
+/* Keyboard focus: a ring inside the tab (an outline would be clipped by the scrolling nav). */
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button:focus {
+    outline: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button:focus-visible {
+    outline: none;
+    border-radius: var(--wpuf-ud-own-radius-sm, 6px);
+    box-shadow: inset 0 0 0 2px var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button.is-active {
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button.is-active::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 3px;
+    background: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-tabs__panel {
+    padding-top: 32px;
+}
+
+/* Comments */
+
+.wpuf-frontend .wpuf-ud-comments {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-comments li {
+    margin: 0;
+    padding: 20px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-surface);
+}
+
+.wpuf-frontend .wpuf-ud-comments h4 {
+    margin: 0;
+    color: var(--wpuf-ud-text);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.wpuf-frontend .wpuf-ud-comments p {
+    margin: 12px 0 0;
+    color: var(--wpuf-ud-muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Files */
+
+.wpuf-frontend .wpuf-ud-files__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--wpuf-ud-line);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files__groups button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 -1px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--wpuf-ud-faint);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files__groups button:focus {
+    outline: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files__groups button:focus-visible {
+    outline: none;
+    border-radius: var(--wpuf-ud-own-radius-sm, 6px);
+    box-shadow: inset 0 0 0 2px var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files__groups button.is-active {
+    border-bottom-color: var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-files__count {
+    padding: 0 8px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
+    background: var(--wpuf-ud-primary-soft);
+    color: var(--wpuf-ud-primary);
+    font-size: 12px;
+}
+
+.wpuf-frontend .wpuf-ud-files {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@container (min-width: 560px) {
+    .wpuf-frontend .wpuf-ud-files {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 900px) {
+    .wpuf-frontend .wpuf-ud-files {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+.wpuf-frontend .wpuf-ud-files li {
+    margin: 0;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files a {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--wpuf-ud-text);
+    text-decoration: none;
+}
+
+.wpuf-frontend .wpuf-ud-files img,
+.wpuf-frontend .wpuf-ud-files__tile {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--wpuf-fe-radius);
+    object-fit: cover;
+}
+
+.wpuf-frontend .wpuf-ud-files__tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.wpuf-frontend .wpuf-ud-files__name {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.wpuf-frontend .wpuf-ud-files__size {
+    margin-top: -4px;
+    color: var(--wpuf-ud-faint);
+    font-size: 12px;
+}
+
+@media (max-width: 600px) {
+    .wpuf-frontend .wpuf-ud-search {
+        max-width: none;
+    }
+
+    .wpuf-frontend .wpuf-ud-sort {
+        flex-wrap: wrap;
+        width: 100%;
+        gap: 8px;
+    }
+
+    /* "Search By" on its own row; Sort By, its order and Reset share the next, so every label fits. */
+    .wpuf-frontend .wpuf-ud-sort > .wpuf-select {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .wpuf-frontend .wpuf-ud-sortpair {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .wpuf-frontend .wpuf-ud-sortpair .wpuf-select {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    /* Every tab stays in view on a phone: they wrap instead of scrolling out of sight (#1955). */
+    .wpuf-frontend .wpuf-ud-tabs__nav {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
+    .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tabs__nav button {
+        padding: 12px 14px;
+    }
+}
+
+/* About tab (Pro's items) */
+
+.wpuf-frontend .wpuf-ud-about {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.wpuf-frontend .wpuf-ud-files--compact {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 16px;
+}
+
+/* File viewer (FileViewer.jsx, Tailwind classes): its focus ring stays with the directory's other focus rules */
+
+.wpuf-frontend .wpuf-ud-viewer__close:focus-visible,
+.wpuf-frontend .wpuf-ud-viewer__nav:focus-visible,
+.wpuf-frontend .wpuf-ud-viewer__action:focus-visible {
+    outline: 2px solid var(--wpuf-ud-primary);
+    outline-offset: 2px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-files a {
+    cursor: zoom-in;
+}
+
+/* Pro: faceted filter (classic facet-bar.php) */
+
+/* Pro: the Grid / List switch and the filter close the toolbar's row; the filter's panel and chips take a row of their own. */
+
+.wpuf-frontend .wpuf-ud-toolbar .wpuf-ud-facets {
+    display: contents;
+}
+
+.wpuf-frontend .wpuf-ud-toolbar .wpuf-ud-facets__panel,
+.wpuf-frontend .wpuf-ud-toolbar .wpuf-ud-facets__chips {
+    flex: 1 0 100%;
+    box-sizing: border-box;
+    margin: 0;
+}
+
+.wpuf-frontend .wpuf-ud-view-switch {
+    display: inline-flex;
+    flex: none;
+    overflow: hidden;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: var(--wpuf-fe-radius);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-muted);
+    cursor: pointer;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button + button {
+    border-left: 1px solid var(--wpuf-ud-border);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button:hover {
+    background: var(--wpuf-ud-soft);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button[aria-pressed="true"] {
+    background: var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary-text);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-view-switch button:focus-visible {
+    outline: 2px solid var(--wpuf-ud-primary);
+    outline-offset: -2px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__toggle:hover {
+    background: var(--wpuf-ud-soft);
+}
+
+.wpuf-frontend .wpuf-ud-facets__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
+    background: var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary-text);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* One row: each label beside its control, the actions at the end. It wraps when the fields need more room. */
+.wpuf-frontend .wpuf-ud-facets__panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius-lg);
+    background: var(--wpuf-ud-surface);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    accent-color: var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-facets__fields {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    min-width: min(100%, 420px);
+}
+
+.wpuf-frontend .wpuf-ud-facet {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.wpuf-frontend .wpuf-ud-facet .wpuf-select {
+    width: 190px;
+}
+
+.wpuf-frontend .wpuf-ud-facet__label {
+    color: var(--wpuf-ud-body);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.wpuf-frontend .wpuf-ud-facet .wpuf-select__trigger {
+    min-height: 40px;
+    font-size: 14px;
+}
+
+.wpuf-frontend .wpuf-ud-facet__range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--wpuf-ud-dim);
+}
+
+.wpuf-frontend .wpuf-ud-facet__range input {
+    width: 104px;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--wpuf-ud-border);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-surface);
+    box-shadow: none;
+    color: var(--wpuf-ud-body);
+    font: inherit;
+    font-size: 14px;
+}
+
+.wpuf-frontend .wpuf-ud-facet__range input[type="date"] {
+    width: 156px;
+}
+
+.wpuf-frontend .wpuf-ud-facet__range input[type="text"] {
+    width: 190px;
+}
+
+.wpuf-frontend .wpuf-ud-facet__range input:focus {
+    border-color: var(--wpuf-ud-primary);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--wpuf-ud-primary);
+}
+
+.wpuf-frontend .wpuf-ud-facets__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__actions .wpuf-ud-link {
+    color: var(--wpuf-ud-faint);
+    font-size: 14px;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    text-decoration: none;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--quiet,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--quiet:hover,
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-button--quiet:focus-visible {
+    border: 1px solid var(--wpuf-ud-border);
+    background: var(--wpuf-ud-surface);
+    color: var(--wpuf-ud-body);
+}
+
+@media (max-width: 600px) {
+    /* One field in a row, the actions below them. */
+    .wpuf-frontend .wpuf-ud-facet,
+    .wpuf-frontend .wpuf-ud-facets__actions {
+        flex: 1 0 100%;
+    }
+
+    .wpuf-frontend .wpuf-ud-facet__label {
+        flex: 0 0 38%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* The two ends of a range need the whole line, their label is above them. */
+    .wpuf-frontend .wpuf-ud-facet--range {
+        flex-wrap: wrap;
+    }
+
+    .wpuf-frontend .wpuf-ud-facet--range .wpuf-ud-facet__label,
+    .wpuf-frontend .wpuf-ud-facet--range .wpuf-ud-facet__range {
+        flex: 1 0 100%;
+    }
+
+    .wpuf-frontend .wpuf-ud-facet .wpuf-select,
+    .wpuf-frontend .wpuf-ud-facet__range {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+
+    .wpuf-frontend .wpuf-ud-facet__range input,
+    .wpuf-frontend .wpuf-ud-facet__range input[type="text"],
+    .wpuf-frontend .wpuf-ud-facet__range input[type="date"] {
+        width: 100%;
+        padding: 8px;
+    }
+
+    .wpuf-frontend:not(#wpuf-ud) .wpuf-ud-facets__actions .wpuf-ud-button {
+        flex: 1 1 0;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 379px) {
+    /* No room for two dates side by side. */
+    .wpuf-frontend .wpuf-ud-facet__range:has(input[type="date"]) {
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+
+.wpuf-frontend .wpuf-ud-facets__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 4px 8px;
+    border-radius: var(--wpuf-ud-own-radius-sm, 4px);
+    background: var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary-text);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-chip button {
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+/* Pro: the tag a list is filtered by (classic tag-active-banner.php) */
+
+.wpuf-frontend .wpuf-ud-tag-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--wpuf-ud-line);
+    border-radius: var(--wpuf-fe-radius);
+    background: var(--wpuf-ud-soft);
+    color: var(--wpuf-ud-faint);
+    font-size: 13px;
+}
+
+.wpuf-frontend .wpuf-ud-tag-banner__kicker {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.wpuf-frontend .wpuf-ud-tag-banner strong {
+    color: var(--wpuf-ud-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tag-banner__clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--wpuf-ud-muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* Pro: member tags in the profile header (classic member-tags.php) */
+
+.wpuf-frontend .wpuf-ud-tags {
+    margin-top: 8px;
+}
+
+.wpuf-frontend .wpuf-ud-tags ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wpuf-frontend .wpuf-ud-profile--center .wpuf-ud-tags ul {
+    justify-content: center;
+}
+
+.wpuf-frontend .wpuf-ud-tags li {
+    margin: 0;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border: 0;
+    border-radius: var(--wpuf-ud-own-pill, 999px);
+    background: var(--wpuf-ud-primary-wash);
+    color: var(--wpuf-ud-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 20px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tag:hover {
+    background: var(--wpuf-ud-primary);
+    color: var(--wpuf-ud-primary-text);
+}
+
+.wpuf-frontend:not(#wpuf-ud) .wpuf-ud-tag--more {
+    background: var(--wpuf-ud-own-soft, #f3f4f6);
+    color: var(--wpuf-ud-muted);
+}

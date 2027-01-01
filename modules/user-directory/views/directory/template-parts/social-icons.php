@@ -56,9 +56,10 @@ if ( $has_social_links ) : ?>
             </a>
         <?php endif; ?>
 
-        <?php if ( $instagram_url ) :
+        <?php
+        if ( $instagram_url ) :
             $gradient_id = 'wpuf-ig-gradient-' . esc_attr( $user->ID );
-        ?>
+            ?>
             <a href="<?php echo esc_url( $instagram_url ); ?>" target="_blank" rel="noopener" class="wpuf-social-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M24 12C24 18.6 18.6 24 12 24C5.4 24 0 18.6 0 12C0 5.4 5.4 0 12 0C18.6 0 24 5.4 24 12Z" fill="url(#<?php echo esc_attr( $gradient_id ); ?>)"/>

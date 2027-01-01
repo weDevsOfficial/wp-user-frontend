@@ -15,7 +15,7 @@ class Post_Form_Template_Post extends Form_Template {
         $this->enabled     = true;
         $this->title       = __( 'Post Form', 'wp-user-frontend' );
         $this->description = __( 'Form for creating a blog post.', 'wp-user-frontend' );
-        $this->image       = WPUF_ASSET_URI . '/images/templates/post.svg';
+        $this->image       = WPUF_ASSET_URI . '/images/templates/post.webp';
         $this->form_fields = [
             [
                 'input_type'       => 'text',
@@ -103,8 +103,10 @@ class Post_Form_Template_Post extends Form_Template {
                 'label'               => __( 'Excerpt', 'wp-user-frontend' ),
                 'name'                => 'post_excerpt',
                 'is_meta'             => 'no',
-                'help'                => __( 'Provide a short description of this post (optional)',
-                    'wp-user-frontend' ),
+                'help'                => __(
+                    'Provide a short description of this post (optional)',
+                    'wp-user-frontend'
+                ),
                 'css'                 => '',
                 'rows'                => '5',
                 'cols'                => '25',
@@ -189,7 +191,7 @@ class Post_Form_Template_Post extends Form_Template {
                 Short Description: {post_excerpt}
                 Author: {author}
                 Post URL: {permalink}
-                Edit URL: {editlink}'
+                Edit URL: {editlink}',
             ],
         ];
     }

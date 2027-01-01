@@ -81,6 +81,10 @@
         "msInactiveBgColor": { "type": "string", "default": "" }
     },
     "supports": {
+        "typography": {
+            "__experimentalFontFamily": true,
+            "__experimentalDefaultControls": { "fontFamily": true }
+        },
         "color": { "background": true, "text": false, "gradients": false },
         "spacing": { "margin": true, "padding": true },
         "align": [ "wide", "full" ],

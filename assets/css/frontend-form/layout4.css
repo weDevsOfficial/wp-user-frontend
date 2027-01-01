@@ -1060,8 +1060,8 @@ ul.wpuf-form li .wpuf-fields #wpuf-insert-image-container a.wpuf-insert-image {
     width: 100% !important;
 }
 
-/* Native select: hide the OS arrow, use the same chevron as the multiselect widget */
-.wpuf-form-add.wpuf-form-layout4 ul.wpuf-form li .wpuf-fields select {
+/* Native select: hide the OS arrow, use the same chevron as the multiselect widget. A list box (multiple) has no arrow. */
+.wpuf-form-add.wpuf-form-layout4 ul.wpuf-form li .wpuf-fields select:not([multiple]) {
     -webkit-appearance: none !important;
     -moz-appearance: none !important;
     appearance: none !important;

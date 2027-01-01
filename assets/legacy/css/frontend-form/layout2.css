@@ -1068,8 +1068,8 @@ body ul.wpuf-form li label.wpuf-form-sub-label {
     width: 100% !important;
 }
 
-/* Native select: hide the OS arrow, use the same chevron as the multiselect widget */
-.wpuf-form-add.wpuf-form-layout2 ul.wpuf-form li .wpuf-fields select {
+/* Native select: hide the OS arrow, use the same chevron as the multiselect widget. Changed in develop's copy: not for a list box (multiple). */
+.wpuf-form-add.wpuf-form-layout2 ul.wpuf-form li .wpuf-fields select:not([multiple]) {
     -webkit-appearance: none !important;
     -moz-appearance: none !important;
     appearance: none !important;
